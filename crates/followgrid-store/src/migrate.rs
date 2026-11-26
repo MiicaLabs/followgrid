@@ -1,0 +1,189 @@
+//! Ordered schema migrations driven by `PRAGMA user_version`.
+
+use crate::error::{Result, StoreError};
+use rusqlite::{Connection, TransactionBehavior};
+
+/// One schema step; `version` is the `user_version` the database has afterwards.
+pub(crate) struct Migration {
+    pub version: u32,
+    pub sql: &'static str,
+}
+
+const MIGRATIONS: &[Migration] = &[Migration {
+    version: 1,
+    sql: include_str!("migrations/0001_init.sql"),
+}];
+
+/// Highest schema version this build understands.
+pub const LATEST_VERSION: u32 = 1;
+
+/// Reads the database's current schema version.
+pub fn schema_version(conn: &Connection) -> Result<u32> {
+    let raw: i64 = conn.query_row("PRAGMA user_version", [], |row| row.get(0))?;
+    u32::try_from(raw).map_err(|_| StoreError::InvalidData(format!("bad user_version {raw}")))
+}
+
+/// Brings the database to [`LATEST_VERSION`]; idempotent.
+///
+/// Fails with [`StoreError::SchemaTooNew`] when the database was written by a newer build.
+pub fn migrate(conn: &mut Connection) -> Result<u32> {
+    apply(conn, MIGRATIONS)
+}
+
+pub(crate) fn apply(conn: &mut Connection, migrations: &[Migration]) -> Result<u32> {
+    let latest = migrations.last().map_or(0, |m| m.version);
+    guard_downgrade(conn, latest)?;
+    for migration in migrations {
+        // Re-read under the write lock so two processes cannot apply the same step.
+        let tx = conn.transaction_with_behavior(TransactionBehavior::Immediate)?;
+        if schema_version(&tx)? >= migration.version {
+            continue;
+        }
+        tx.execute_batch(migration.sql)?;
+        tx.pragma_update(None, "user_version", migration.version)?;
+        tx.commit()?;
+    }
+    Ok(latest)
+}
+
+fn guard_downgrade(conn: &Connection, latest: u32) -> Result<()> {
+    let found = schema_version(conn)?;
+    if found > latest {
+        return Err(StoreError::SchemaTooNew {
+            found,
+            supported: latest,
+        });
+    }
+    Ok(())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    const TABLES: [&str; 6] = [
+        "meetings",
+        "transcript_segments",
+        "notes",
+        "action_cards",
+        "audio_blobs",
+        "sync_outbox",
+    ];
+
+    #[test]
+    fn applies_and_is_idempotent() {
+        let mut conn = Connection::open_in_memory().unwrap();
+        assert_eq!(migrate(&mut conn).unwrap(), LATEST_VERSION);
+        assert_eq!(schema_version(&conn).unwrap(), LATEST_VERSION);
+        assert_eq!(migrate(&mut conn).unwrap(), LATEST_VERSION);
+        for table in TABLES {
+            let n: i64 = conn
+                .query_row(
+                    "SELECT count(*) FROM sqlite_master WHERE name = ?1",
+                    [table],
+                    |r| r.get(0),
+                )
+                .unwrap();
+            assert_eq!(n, 1, "missing table {table}");
+        }
+    }
+
+    #[test]
+    fn migrations_are_ordered_and_contiguous() {
+        for (i, m) in MIGRATIONS.iter().enumerate() {
+            assert_eq!(m.version as usize, i + 1);
+        }
+        assert_eq!(MIGRATIONS.last().map(|m| m.version), Some(LATEST_VERSION));
+    }
+
+    #[test]
+    fn refuses_newer_schema() {
+        let mut conn = Connection::open_in_memory().unwrap();
+        migrate(&mut conn).unwrap();
+        conn.pragma_update(None, "user_version", LATEST_VERSION + 1)
+            .unwrap();
+        let err = migrate(&mut conn).unwrap_err();
+        assert!(matches!(
+            err,
+            StoreError::SchemaTooNew { found, supported }
+                if found == LATEST_VERSION + 1 && supported == LATEST_VERSION
+        ));
+    }
+
+    #[test]
+    fn failed_step_rolls_back() {
+        let mut conn = Connection::open_in_memory().unwrap();
+        let broken = [Migration {
+            version: 1,
+            sql: "CREATE TABLE t (a); THIS IS NOT SQL;",
+        }];
+        assert!(apply(&mut conn, &broken).is_err());
+        assert_eq!(schema_version(&conn).unwrap(), 0);
+        let n: i64 = conn
+            .query_row(
+                "SELECT count(*) FROM sqlite_master WHERE name = 't'",
+                [],
+                |r| r.get(0),
+            )
+            .unwrap();
+        assert_eq!(n, 0);
+    }
+
+    #[test]
+    fn foreign_keys_cascade_and_reject_orphans() {
+        let mut conn = Connection::open_in_memory().unwrap();
+        conn.execute_batch("PRAGMA foreign_keys = ON;").unwrap();
+        migrate(&mut conn).unwrap();
+        let orphan = conn.execute(
+            "INSERT INTO transcript_segments (meeting_id, source, start_ms, end_ms, text)
+             VALUES ('nope', 'me', 0, 1, 'x')",
+            [],
+        );
+        assert!(orphan.is_err());
+        conn.execute(
+            "INSERT INTO meetings (id, title, status, started_at_ms, created_at_ms, updated_at_ms)
+             VALUES ('m1', 't', 'ready', 0, 0, 0)",
+            [],
+        )
+        .unwrap();
+        conn.execute(
+            "INSERT INTO transcript_segments (meeting_id, source, start_ms, end_ms, text)
+             VALUES ('m1', 'me', 0, 1, 'hello')",
+            [],
+        )
+        .unwrap();
+        conn.execute("DELETE FROM meetings WHERE id = 'm1'", [])
+            .unwrap();
+        let left: i64 = conn
+            .query_row("SELECT count(*) FROM transcript_segments", [], |r| r.get(0))
+            .unwrap();
+        assert_eq!(left, 0);
+        // Cascaded deletes must also clear the search index.
+        let hits: i64 = conn
+            .query_row(
+                "SELECT count(*) FROM transcript_fts WHERE transcript_fts MATCH 'hello'",
+                [],
+                |r| r.get(0),
+            )
+            .unwrap();
+        assert_eq!(hits, 0);
+    }
+
+    #[test]
+    fn check_constraints_reject_bad_enums() {
+        let mut conn = Connection::open_in_memory().unwrap();
+        migrate(&mut conn).unwrap();
+        let bad = conn.execute(
+            "INSERT INTO meetings (id, title, status, started_at_ms, created_at_ms, updated_at_ms)
+             VALUES ('m1', 't', 'bogus', 0, 0, 0)",
+            [],
+        );
+        assert!(bad.is_err());
+        let bad_retention = conn.execute(
+            "INSERT INTO meetings (id, title, status, started_at_ms, retention, created_at_ms, updated_at_ms)
+             VALUES ('m1', 't', 'ready', 0, 'days:x', 0, 0)",
+            [],
+        );
+        assert!(bad_retention.is_err());
+    }
+}
