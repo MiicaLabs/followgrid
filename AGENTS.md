@@ -31,9 +31,9 @@ followgrid/
 ├── crates/
 │   ├── followgrid-domain/     # Entités métier pures, règles, erreurs & traits d'extension (aucune dépendance OS/UI/DB)
 │   ├── followgrid-protocol/   # Contrats IPC, événements & enveloppes de sync annotés #[derive(TS)] (ts-rs)
-│   ├── followgrid-store/      # Persistance rusqlite (acteur single-writer WAL), FTS5, sqlite-vec, CAS Opus, sync_outbox
-│   ├── followgrid-audio/      # Capture Dual-Stream (CoreAudio Tap / WASAPI loopback) & encodage Opus
-│   ├── followgrid-ai/         # Traits SttProvider/LlmProvider, sherpa-onnx, embeddings ONNX (ort), adaptateurs BYOK
+│   ├── followgrid-store/      # Persistance rusqlite (acteur single-writer WAL), FTS5, CAS audio, sync_outbox (sqlite-vec chargé à l'exécution si disponible)
+│   ├── followgrid-audio/      # Capture Dual-Stream (CoreAudio Tap / WASAPI loopback) & encodage (Opus non lié à ce stade, repli PCM étiqueté)
+│   ├── followgrid-ai/         # Traits SttProvider/LlmProvider, vérification des modèles, adaptateurs BYOK (runtimes ONNX natifs non liés à ce stade)
 │   ├── followgrid-os/         # System Tray, raccourcis, Keychain (keyring), Sleep/Wake, réseau TLS entreprise
 │   └── followgrid-daemon/     # Orchestration locale, machines à états, serveur MCP & boucle d'événements
 ├── packages/
@@ -43,3 +43,33 @@ followgrid/
     ├── desktop/               # Application Tauri v2 (src-tauri/) + UI SolidJS v2 + ui-sdk
     ├── cli/                   # Binaire `followgrid` (mcp, doctor) & Native Messaging Host `followgrid-nmh`
     └── chrome-ext/            # Extension Chrome compagnon
+```
+
+---
+
+## 3. Invariants d'exécution
+
+- **Un seul process écrivain** : l'application desktop est le seul process qui écrit dans SQLite, purge les blobs et exécute l'outbox. `followgrid mcp`, `followgrid doctor` et `followgrid-nmh` sont des clients en lecture seule et ne lancent ni capture, ni purge, ni exécution d'outbox. `--data-dir` change le répertoire de données (tests, profils isolés).
+- **Approbation humaine** : seule la source `ApprovalSource::DesktopUi` peut approuver une carte d'action. MCP et les autres clients ne peuvent que proposer.
+- **Atomicité** : une carte est approuvée si et seulement si son entrée d'outbox `action_dispatch` existe, créée dans la même transaction.
+- **Nouvelle `Command`** : toute nouvelle commande du protocole doit être classée dans `is_allowed` (`apps/desktop/src-tauri/src/commands.rs`) pour chaque fenêtre ; le défaut est le refus.
+- **`dispatch_from`** : tout appelant autre que l'UI desktop passe par `DaemonHandle::dispatch_from(ApprovalSource, Command)` avec sa vraie source.
+- **Événements par fenêtre** : émettre avec `emit_to` vers la fenêtre concernée. Les transcripts ne doivent jamais atteindre le popover.
+- **Local Strict** : tout accès réseau passe par `GuardedTransport`. Un nouvel adaptateur qui contourne ce garde-fou est refusé en revue.
+- **Modèles locaux** : aucun modèle n'est chargé sans `VerifiedModel` (SHA-256 et signature Ed25519 d'une clé de confiance).
+- **Effacement** : supprimer une réunion supprime ses lignes, ses index et ses blobs audio orphelins ; tout nouveau stockage lié à une réunion doit être couvert par `delete_meeting`.
+- **`unsafe`** : interdit par les lints du workspace, sauf le chargement d'extension SQLite dans `followgrid-store` (module `vec`).
+
+---
+
+## 4. Contrôles avant commit
+
+```bash
+cargo fmt --all -- --check
+cargo clippy --workspace --all-targets -- -D warnings
+cargo test --workspace
+cargo test -p followgrid-protocol export_bindings && git diff --exit-code packages/protocol-ts
+pnpm install --frozen-lockfile && pnpm -r typecheck
+```
+
+La CI (`.github/workflows/ci.yml`) rejoue ces contrôles et ajoute `cargo deny check` ainsi qu'un job MSRV (Rust 1.90).
