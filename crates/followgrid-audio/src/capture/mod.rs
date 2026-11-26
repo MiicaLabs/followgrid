@@ -30,6 +30,16 @@ pub enum CaptureError {
     PermissionDenied,
 }
 
+/// Whether a capture delivers real audio or generated stand-in audio.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum CaptureKind {
+    /// Audio from the platform backend.
+    Real,
+    /// Generated audio (mock backend): recordings contain no real sound, so
+    /// callers should surface a warning.
+    Simulated,
+}
+
 /// Which sources a session records.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum CaptureMode {
@@ -140,13 +150,18 @@ pub trait AudioCapture: Send {
     fn start(&mut self) -> Result<(), CaptureError>;
     fn stop(&mut self) -> Result<(), CaptureError>;
     fn is_running(&self) -> bool;
+    /// Whether frames come from the platform or are simulated.
+    fn kind(&self) -> CaptureKind {
+        CaptureKind::Real
+    }
     /// Sources this session delivers.
     fn sources(&self) -> &[AudioSource];
     /// Next ready frame for `source`, or `None` when nothing is buffered.
     fn next_frame(&mut self, source: AudioSource) -> Result<Option<AudioFrame>, CaptureError>;
 }
 
-/// Platform backend for the current OS, or the mock where none exists.
+/// Platform backend for the current OS, or the mock where none exists; check
+/// [`AudioCapture::kind`] on the result to tell them apart.
 ///
 /// The platform backends currently fail on `start` with
 /// [`CaptureError::NotImplemented`].
@@ -204,6 +219,13 @@ mod tests {
         assert_eq!(f[2], 0.5);
     }
 
+    #[cfg(not(any(target_os = "macos", target_os = "windows")))]
+    #[test]
+    fn default_capture_without_a_platform_backend_is_simulated() {
+        let c = default_capture(CaptureConfig::default(), CaptureMode::Mic);
+        assert_eq!(c.kind(), CaptureKind::Simulated);
+    }
+
     #[cfg(target_os = "macos")]
     #[test]
     fn default_backend_reports_not_implemented() {
@@ -213,5 +235,6 @@ mod tests {
             Err(CaptureError::NotImplemented { .. })
         ));
         assert!(!c.is_running());
+        assert_eq!(c.kind(), CaptureKind::Real);
     }
 }

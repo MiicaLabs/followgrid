@@ -1,7 +1,8 @@
 //! Deterministic capture backend for tests and for platforms without a real one.
 
 use super::{
-    AudioCapture, AudioFrame, CaptureConfig, CaptureError, CaptureMode, FrameData, SampleFormat,
+    AudioCapture, AudioFrame, CaptureConfig, CaptureError, CaptureKind, CaptureMode, FrameData,
+    SampleFormat,
 };
 use followgrid_domain::AudioSource;
 use std::f32::consts::TAU;
@@ -101,6 +102,10 @@ impl AudioCapture for MockCapture {
         self.running
     }
 
+    fn kind(&self) -> CaptureKind {
+        CaptureKind::Simulated
+    }
+
     fn sources(&self) -> &[AudioSource] {
         self.mode.sources()
     }
@@ -147,6 +152,12 @@ mod tests {
             freq_hz: 1_000.0,
             amplitude: 0.5,
         }
+    }
+
+    #[test]
+    fn mock_reports_simulated_kind() {
+        let c = MockCapture::new(CaptureConfig::default(), CaptureMode::Mic, sine(), sine());
+        assert_eq!(c.kind(), CaptureKind::Simulated);
     }
 
     #[test]

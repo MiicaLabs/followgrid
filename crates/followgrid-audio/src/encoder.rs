@@ -1,5 +1,10 @@
 //! Opus encoder port. The codec itself is supplied by a native binding later;
-//! this crate only defines the contract and a pass-through test double.
+//! this crate only defines the contract and a lossless PCM fallback.
+//!
+//! The real Opus encoder plugs in by implementing [`OpusEncoder`] once the
+//! native library is available; no cargo feature is declared for it yet because
+//! that needs a native dependency. Every encoder reports its own codec label so
+//! stored audio is never mislabelled.
 
 use thiserror::Error;
 
@@ -12,6 +17,11 @@ pub enum EncoderError {
     #[error("encoder backend failure: {0}")]
     Backend(String),
 }
+
+/// Codec label of [`PcmEncoder`] output: little-endian signed 16-bit PCM.
+pub const CODEC_PCM_S16LE: &str = "pcm_s16le";
+/// Codec label an Opus implementation of [`OpusEncoder`] returns.
+pub const CODEC_OPUS: &str = "opus";
 
 /// Opus application hint.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -69,22 +79,27 @@ impl EncoderConfig {
 }
 
 /// Encodes fixed-size mono PCM frames into packets.
+///
+/// The concatenated output of successive `encode` calls must be decodable as one
+/// stream, so a packet-based codec has to frame its own packets.
 pub trait OpusEncoder: Send {
+    /// Label of the bytes this encoder emits (see [`CODEC_PCM_S16LE`], [`CODEC_OPUS`]).
+    fn codec(&self) -> &'static str;
     /// Encode exactly one frame of `frame_samples` samples.
     fn encode(&mut self, pcm: &[f32]) -> Result<Vec<u8>, EncoderError>;
     /// Drain anything the encoder still holds at end of stream.
     fn flush(&mut self) -> Result<Vec<u8>, EncoderError>;
 }
 
-/// Stand-in that emits little-endian `i16` PCM. It keeps the pipeline
-/// testable without a codec; its output is not Opus.
+/// Lossless fallback that emits little-endian `i16` PCM, labelled
+/// [`CODEC_PCM_S16LE`]. Its output is not Opus and takes about 10x the space.
 #[derive(Debug)]
-pub struct NullEncoder {
+pub struct PcmEncoder {
     config: EncoderConfig,
     frames_encoded: u64,
 }
 
-impl NullEncoder {
+impl PcmEncoder {
     pub fn new(config: EncoderConfig) -> Result<Self, EncoderError> {
         config.validate()?;
         Ok(Self {
@@ -99,7 +114,11 @@ impl NullEncoder {
     }
 }
 
-impl OpusEncoder for NullEncoder {
+impl OpusEncoder for PcmEncoder {
+    fn codec(&self) -> &'static str {
+        CODEC_PCM_S16LE
+    }
+
     fn encode(&mut self, pcm: &[f32]) -> Result<Vec<u8>, EncoderError> {
         if pcm.len() != self.config.frame_samples {
             return Err(EncoderError::FrameSize {
@@ -156,13 +175,13 @@ mod tests {
     }
 
     #[test]
-    fn null_encoder_emits_le_i16() {
+    fn pcm_encoder_emits_le_i16() {
         let cfg = EncoderConfig {
             sample_rate_hz: 16_000,
             frame_samples: 160,
             ..EncoderConfig::default()
         };
-        let mut enc = NullEncoder::new(cfg).unwrap();
+        let mut enc = PcmEncoder::new(cfg).unwrap();
         let mut pcm = vec![0.0; 160];
         pcm[0] = 1.0;
         pcm[1] = -2.0; // clamped
@@ -174,8 +193,8 @@ mod tests {
     }
 
     #[test]
-    fn null_encoder_rejects_wrong_frame_size() {
-        let mut enc = NullEncoder::new(EncoderConfig::default()).unwrap();
+    fn pcm_encoder_rejects_wrong_frame_size() {
+        let mut enc = PcmEncoder::new(EncoderConfig::default()).unwrap();
         assert_eq!(
             enc.encode(&[0.0; 10]),
             Err(EncoderError::FrameSize {
