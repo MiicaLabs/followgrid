@@ -1,6 +1,6 @@
 //! OS integration for Followgrid: secret storage, a TLS transport that trusts the
-//! platform certificate store, power and network event fan-out, permission helpers
-//! and data directory resolution.
+//! platform certificate store, power and network event fan-out, permission helpers,
+//! data directory resolution and a single-instance lock.
 //!
 //! Native hooks that need FFI are not implemented yet; the corresponding watchers
 //! and checkers are typed stubs that report [`Unsupported`] instead of guessing.
@@ -9,6 +9,7 @@ mod error;
 mod hub;
 
 pub mod http;
+pub mod lock;
 pub mod network;
 pub mod paths;
 pub mod permissions;
@@ -17,6 +18,7 @@ pub mod secrets;
 
 pub use error::Unsupported;
 pub use http::{HttpConfig, SystemTlsTransport};
+pub use lock::{InstanceLock, LockError};
 pub use network::{
     NetworkEvent, NetworkHub, NetworkObserver, NetworkWatcher, PlatformNetworkWatcher,
     TcpConnector, TcpProbe, probe,

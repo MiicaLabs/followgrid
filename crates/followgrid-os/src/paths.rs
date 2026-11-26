@@ -129,10 +129,23 @@ impl AppPaths {
             self.models_dir(),
             self.logs_dir(),
         ] {
-            std::fs::create_dir_all(&dir).map_err(|source| PathsError::Io { path: dir, source })?;
+            create_private_dir(&dir).map_err(|source| PathsError::Io { path: dir, source })?;
         }
         Ok(())
     }
+}
+
+/// Creates `dir` (and missing parents) and, on unix, restricts `dir` itself to
+/// its owner (mode 0700) even when it already existed with looser permissions.
+/// Windows relies on the per-user ACL of `%LOCALAPPDATA%`.
+pub fn create_private_dir(dir: &Path) -> io::Result<()> {
+    std::fs::create_dir_all(dir)?;
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::PermissionsExt;
+        std::fs::set_permissions(dir, std::fs::Permissions::from_mode(0o700))?;
+    }
+    Ok(())
 }
 
 #[cfg(test)]
@@ -209,6 +222,24 @@ mod tests {
         assert!(paths.models_dir().is_dir());
         assert!(paths.logs_dir().is_dir());
         assert!(!paths.db_path().exists());
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn ensure_dirs_restricts_the_data_dir_to_the_owner() {
+        use std::os::unix::fs::PermissionsExt;
+        let mode = |p: &Path| std::fs::metadata(p).unwrap().permissions().mode() & 0o777;
+        let tmp = tempfile::tempdir().unwrap();
+        let root = tmp.path().join("Followgrid");
+        // A pre-existing directory with loose permissions gets tightened.
+        std::fs::create_dir(&root).unwrap();
+        std::fs::set_permissions(&root, std::fs::Permissions::from_mode(0o755)).unwrap();
+        let paths = AppPaths::with_root(&root);
+        paths.ensure_dirs().unwrap();
+        assert_eq!(mode(&root), 0o700);
+        assert_eq!(mode(&paths.models_dir()), 0o700);
+        assert_eq!(mode(&paths.logs_dir()), 0o700);
+        assert_eq!(mode(&paths.blobs_dir()), 0o700);
     }
 
     #[test]

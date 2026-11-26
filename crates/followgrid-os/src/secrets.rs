@@ -70,6 +70,13 @@ fn validate_key(key: &str) -> Result<(), SecretError> {
 
 /// Keychain (macOS), Credential Manager (Windows) or Secret Service (Linux) store.
 /// The account name is the key; the service is [`KEYCHAIN_SERVICE`].
+///
+/// keyring 4 default features (`v1`) enable the `keychain` store of
+/// `apple-native-keyring-store`, which is the legacy macOS keychain, not the
+/// Data Protection keychain (the `protected` feature). Items are stored and
+/// access-controlled differently in the two, so switching later makes existing
+/// secrets unreachable. Decide which store to use before the first signed
+/// release.
 #[derive(Debug, Clone, Copy, Default)]
 pub struct KeyringSecretStore;
 
