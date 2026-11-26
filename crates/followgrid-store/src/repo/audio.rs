@@ -6,7 +6,34 @@
 use crate::actor::StoreHandle;
 use crate::error::{Result, StoreError};
 use followgrid_domain::{MeetingId, RetentionPolicy};
-use rusqlite::{Connection, params};
+use rusqlite::{Connection, OptionalExtension, params};
+
+/// Encoding of a stored blob; mirrors the `audio_blobs.codec` CHECK constraint.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum AudioCodec {
+    Opus,
+    PcmS16le,
+}
+
+impl AudioCodec {
+    #[must_use]
+    pub fn as_str(self) -> &'static str {
+        match self {
+            Self::Opus => "opus",
+            Self::PcmS16le => "pcm_s16le",
+        }
+    }
+
+    pub fn parse(raw: &str) -> Result<Self> {
+        match raw {
+            "opus" => Ok(Self::Opus),
+            "pcm_s16le" => Ok(Self::PcmS16le),
+            other => Err(StoreError::InvalidData(format!(
+                "unknown audio codec {other}"
+            ))),
+        }
+    }
+}
 
 /// One stored blob attributed to a meeting.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -15,6 +42,7 @@ pub struct AudioBlob {
     /// SHA-256 (hex) of the plaintext, i.e. the blob store address.
     pub sha256: String,
     pub size_bytes: u64,
+    pub codec: AudioCodec,
     pub start_ms: i64,
     pub end_ms: i64,
     pub is_encrypted: bool,
@@ -49,11 +77,12 @@ fn to_u64(value: i64) -> Result<u64> {
 fn register(conn: &Connection, b: &AudioBlob) -> Result<()> {
     conn.prepare_cached(
         "INSERT INTO audio_blobs
-            (meeting_id, sha256, size_bytes, start_ms, end_ms, is_encrypted,
+            (meeting_id, sha256, size_bytes, codec, start_ms, end_ms, is_encrypted,
              created_at_ms, last_accessed_ms)
-         VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8)
+         VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9)
          ON CONFLICT (meeting_id, sha256) DO UPDATE SET
             size_bytes = excluded.size_bytes,
+            codec = excluded.codec,
             start_ms = excluded.start_ms,
             end_ms = excluded.end_ms,
             is_encrypted = excluded.is_encrypted,
@@ -63,6 +92,7 @@ fn register(conn: &Connection, b: &AudioBlob) -> Result<()> {
         b.meeting_id.as_str(),
         b.sha256,
         to_i64(b.size_bytes)?,
+        b.codec.as_str(),
         b.start_ms,
         b.end_ms,
         b.is_encrypted,
@@ -75,7 +105,7 @@ fn register(conn: &Connection, b: &AudioBlob) -> Result<()> {
 fn list(conn: &Connection, meeting_id: &MeetingId) -> Result<Vec<AudioBlob>> {
     let rows = conn
         .prepare_cached(
-            "SELECT sha256, size_bytes, start_ms, end_ms, is_encrypted, created_at_ms,
+            "SELECT sha256, size_bytes, codec, start_ms, end_ms, is_encrypted, created_at_ms,
                     last_accessed_ms
              FROM audio_blobs WHERE meeting_id = ?1 ORDER BY start_ms, id",
         )?
@@ -83,21 +113,23 @@ fn list(conn: &Connection, meeting_id: &MeetingId) -> Result<Vec<AudioBlob>> {
             Ok((
                 r.get::<_, String>(0)?,
                 r.get::<_, i64>(1)?,
-                r.get::<_, i64>(2)?,
+                r.get::<_, String>(2)?,
                 r.get::<_, i64>(3)?,
-                r.get::<_, bool>(4)?,
-                r.get::<_, i64>(5)?,
+                r.get::<_, i64>(4)?,
+                r.get::<_, bool>(5)?,
                 r.get::<_, i64>(6)?,
+                r.get::<_, i64>(7)?,
             ))
         })?
         .collect::<rusqlite::Result<Vec<_>>>()?;
     rows.into_iter()
         .map(
-            |(sha256, size, start_ms, end_ms, is_encrypted, created, accessed)| {
+            |(sha256, size, codec, start_ms, end_ms, is_encrypted, created, accessed)| {
                 Ok(AudioBlob {
                     meeting_id: meeting_id.clone(),
                     sha256,
                     size_bytes: to_u64(size)?,
+                    codec: AudioCodec::parse(&codec)?,
                     start_ms,
                     end_ms,
                     is_encrypted,
@@ -118,7 +150,26 @@ fn is_referenced(conn: &Connection, sha256: &str) -> Result<bool> {
 }
 
 /// Deletes a meeting's blob rows and returns the hashes nothing else references anymore.
-fn release_meeting(conn: &Connection, meeting_id: &MeetingId) -> Result<Vec<Orphan>> {
+///
+/// With `only_if_transcript_complete`, nothing is released unless the meeting's
+/// transcript is final; the check shares the transaction with the delete.
+pub(crate) fn release_meeting(
+    conn: &Connection,
+    meeting_id: &MeetingId,
+    only_if_transcript_complete: bool,
+) -> Result<Vec<Orphan>> {
+    if only_if_transcript_complete {
+        let complete: Option<bool> = conn
+            .query_row(
+                "SELECT transcript_complete FROM meetings WHERE id = ?1",
+                [meeting_id.as_str()],
+                |r| r.get(0),
+            )
+            .optional()?;
+        if complete != Some(true) {
+            return Ok(Vec::new());
+        }
+    }
     let held = conn
         .prepare_cached("SELECT sha256, size_bytes FROM audio_blobs WHERE meeting_id = ?1")?
         .query_map([meeting_id.as_str()], |r| {
@@ -232,9 +283,18 @@ impl StoreHandle {
         })
     }
 
-    pub(crate) fn release_meeting_audio(&self, meeting_id: &MeetingId) -> Result<Vec<Orphan>> {
+    /// Whether any meeting still references the blob with this hash.
+    pub(crate) fn is_blob_referenced(&self, sha256: &str) -> Result<bool> {
+        self.read(|c| is_referenced(c, sha256))
+    }
+
+    pub(crate) fn release_meeting_audio(
+        &self,
+        meeting_id: &MeetingId,
+        only_if_transcript_complete: bool,
+    ) -> Result<Vec<Orphan>> {
         let id = meeting_id.clone();
-        self.write(move |c| release_meeting(c, &id))
+        self.write(move |c| release_meeting(c, &id, only_if_transcript_complete))
     }
 
     pub(crate) fn evict_lru_rows(&self, budget_bytes: u64) -> Result<Vec<Orphan>> {
@@ -271,6 +331,53 @@ mod tests {
             store.list_audio_blobs(&b.meeting_id).unwrap()[0].last_accessed_ms,
             9_999
         );
+    }
+
+    #[test]
+    fn codec_round_trips_and_is_validated() {
+        use super::AudioCodec;
+        let (_dir, store, _clock) = store();
+        store
+            .upsert_meeting(&meeting("m1", 0, RetentionPolicy::Keep))
+            .unwrap();
+        let mut pcm = blob("m1", 'a', 10, 1);
+        pcm.codec = AudioCodec::PcmS16le;
+        store.register_audio_blob(&pcm).unwrap();
+        assert_eq!(
+            store.list_audio_blobs(&pcm.meeting_id).unwrap()[0].codec,
+            AudioCodec::PcmS16le
+        );
+        // Re-registering the same hash refreshes the codec.
+        pcm.codec = AudioCodec::Opus;
+        store.register_audio_blob(&pcm).unwrap();
+        assert_eq!(
+            store.list_audio_blobs(&pcm.meeting_id).unwrap()[0].codec,
+            AudioCodec::Opus
+        );
+        assert!(AudioCodec::parse("mp3").is_err());
+        for c in [AudioCodec::Opus, AudioCodec::PcmS16le] {
+            assert_eq!(AudioCodec::parse(c.as_str()).unwrap(), c);
+        }
+    }
+
+    #[test]
+    fn guarded_release_waits_for_the_transcript() {
+        let (_dir, store, _clock) = store();
+        let m = meeting("m1", 0, RetentionPolicy::ZeroAudio);
+        store.upsert_meeting(&m).unwrap();
+        store.register_audio_blob(&blob("m1", 'a', 10, 1)).unwrap();
+
+        assert!(store.release_meeting_audio(&m.id, true).unwrap().is_empty());
+        assert_eq!(store.list_audio_blobs(&m.id).unwrap().len(), 1);
+
+        store.set_transcript_complete(&m.id, true).unwrap();
+        assert_eq!(store.release_meeting_audio(&m.id, true).unwrap().len(), 1);
+        assert!(store.list_audio_blobs(&m.id).unwrap().is_empty());
+
+        // An unguarded release ignores the flag.
+        store.set_transcript_complete(&m.id, false).unwrap();
+        store.register_audio_blob(&blob("m1", 'b', 10, 1)).unwrap();
+        assert_eq!(store.release_meeting_audio(&m.id, false).unwrap().len(), 1);
     }
 
     #[test]

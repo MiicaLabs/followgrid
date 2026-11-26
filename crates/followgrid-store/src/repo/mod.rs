@@ -2,6 +2,7 @@
 
 pub mod actions;
 pub mod audio;
+pub mod erase;
 pub mod meetings;
 pub mod outbox;
 pub mod search;

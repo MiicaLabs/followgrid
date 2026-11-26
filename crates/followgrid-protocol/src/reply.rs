@@ -1,0 +1,17 @@
+use crate::dto::{ActionCardDto, DeletionSummaryDto, MeetingDto, SearchHitDto};
+use serde::{Deserialize, Serialize};
+use ts_rs::TS;
+
+/// Réponse du daemon à une commande, sérialisée en `{ kind, data }`
+/// (sans `data` pour un simple accusé de réception).
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, TS)]
+#[serde(tag = "kind", content = "data", rename_all = "snake_case")]
+pub enum CommandReply {
+    Ack,
+    Meeting(MeetingDto),
+    Meetings(Vec<MeetingDto>),
+    ActionCard(ActionCardDto),
+    ActionCards(Vec<ActionCardDto>),
+    SearchHits(Vec<SearchHitDto>),
+    MeetingDeleted(DeletionSummaryDto),
+}

@@ -16,6 +16,12 @@ pub enum StoreError {
          upgrade the application before opening this database"
     )]
     SchemaTooNew { found: u32, supported: u32 },
+    /// A read-only open found a database that has not been migrated to this build's schema.
+    #[error(
+        "database schema version {found} is older than the required version {expected}; \
+         start the application once to migrate it"
+    )]
+    SchemaTooOld { found: u32, expected: u32 },
     #[error(transparent)]
     Domain(#[from] DomainError),
     #[error("{entity} not found: {id}")]
@@ -28,6 +34,9 @@ pub enum StoreError {
     /// Stored bytes do not hash to their address.
     #[error("blob integrity check failed for {0}")]
     Corrupt(String),
+    /// A write job panicked; its transaction was rolled back and the writer keeps serving.
+    #[error("a store write job panicked: {0}")]
+    WriterPanicked(String),
     /// The writer actor has been shut down.
     #[error("store is closed")]
     Closed,

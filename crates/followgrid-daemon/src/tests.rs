@@ -242,7 +242,7 @@ fn approve_and_reject_through_the_state_machine() {
     let events = h.handle.subscribe();
     let meeting = start(&h, "Deal review");
     let approved = propose(&h, &meeting);
-    let rejected = propose(&h, &meeting);
+    let rejected_id = propose(&h, &meeting);
 
     let CommandReply::ActionCard(card) = h
         .handle
@@ -262,7 +262,7 @@ fn approve_and_reject_through_the_state_machine() {
     let CommandReply::ActionCard(card) = h
         .handle
         .dispatch(Command::ActionReject {
-            action_id: rejected,
+            action_id: rejected_id.clone(),
         })
         .unwrap()
     else {
@@ -270,10 +270,10 @@ fn approve_and_reject_through_the_state_machine() {
     };
     assert_eq!(card.state, followgrid_protocol::ActionStateDto::Rejected);
 
-    // Approval is final for the UI path: a second approval is an illegal transition.
+    // A rejected card cannot be approved afterwards.
     assert!(matches!(
         h.handle.dispatch(Command::ActionApprove {
-            action_id: approved
+            action_id: rejected_id
         }),
         Err(DaemonError::Domain(DomainError::InvalidTransition { .. }))
     ));
@@ -342,11 +342,19 @@ fn approval_is_queued_for_dispatch_once() {
     let h = harness(false, |_| {});
     let meeting = start(&h, "Outbox");
     let id = propose(&h, &meeting);
-    h.handle
-        .dispatch(Command::ActionApprove {
-            action_id: id.clone(),
-        })
-        .unwrap();
+    // A repeated approval (double click, retry after a timeout) is not queued twice.
+    for _ in 0..2 {
+        let CommandReply::ActionCard(card) = h
+            .handle
+            .dispatch(Command::ActionApprove {
+                action_id: id.clone(),
+            })
+            .unwrap()
+        else {
+            panic!("expected a card");
+        };
+        assert_eq!(card.state, followgrid_protocol::ActionStateDto::Approved);
+    }
     let Harness { daemon, dir, .. } = h;
     daemon.shutdown().unwrap();
     let store = followgrid_store::StoreHandle::open_default(
@@ -359,6 +367,10 @@ fn approval_is_queued_for_dispatch_once() {
     assert_eq!(pending.len(), 1);
     assert_eq!(pending[0].entity_id, id);
     assert_eq!(pending[0].target, "linear_issue");
+    assert_eq!(
+        pending[0].kind,
+        followgrid_store::OutboxKind::ActionDispatch
+    );
 }
 
 #[test]
@@ -673,4 +685,123 @@ fn handle_is_send_sync_static() {
     fn check<T: Send + Sync + 'static>() {}
     check::<crate::DaemonHandle>();
     check::<crate::DaemonError>();
+}
+
+fn list_ids(h: &Harness, limit: u32, offset: u32) -> Vec<String> {
+    let CommandReply::Meetings(meetings) = h
+        .handle
+        .dispatch(Command::ListMeetings { limit, offset })
+        .unwrap()
+    else {
+        panic!("expected meetings");
+    };
+    meetings.into_iter().map(|m| m.id).collect()
+}
+
+#[test]
+fn list_commands_page_newest_first() {
+    let h = harness(false, |_| {});
+    let mut ids = Vec::new();
+    for title in ["one", "two", "three"] {
+        h.clock.advance(1_000);
+        ids.push(start(&h, title));
+        h.handle.dispatch(Command::MeetingStop).unwrap();
+    }
+    ids.reverse();
+    assert_eq!(list_ids(&h, 2, 0), ids[..2]);
+    assert_eq!(list_ids(&h, 2, 2), ids[2..]);
+    assert_eq!(list_ids(&h, u32::MAX, 0), ids);
+
+    let newest = &ids[0];
+    let first = propose(&h, newest);
+    h.clock.advance(1_000);
+    let second = propose(&h, newest);
+    let CommandReply::ActionCards(cards) = h
+        .handle
+        .dispatch(Command::ListActionCards {
+            meeting_id: newest.clone(),
+        })
+        .unwrap()
+    else {
+        panic!("expected cards");
+    };
+    let listed: Vec<_> = cards.iter().map(|c| c.id.clone()).collect();
+    assert_eq!(listed, [second, first]);
+    assert!(matches!(
+        h.handle.dispatch(Command::ListActionCards {
+            meeting_id: "bad id".into()
+        }),
+        Err(DaemonError::Domain(DomainError::InvalidId(_)))
+    ));
+}
+
+#[test]
+fn delete_meeting_erases_what_it_owns() {
+    let h = harness(false, |_| {});
+    let id = start(&h, "Erase me");
+    let delete = |id: &str| {
+        h.handle.dispatch(Command::DeleteMeeting {
+            meeting_id: id.to_owned(),
+        })
+    };
+    // A meeting being recorded cannot be erased.
+    assert!(matches!(
+        delete(&id),
+        Err(DaemonError::InvalidArgument {
+            field: "meeting_id",
+            ..
+        })
+    ));
+    h.handle.dispatch(Command::MeetingStop).unwrap();
+
+    h.handle
+        .dispatch(Command::NoteUpsert {
+            meeting_id: id.clone(),
+            timestamp_ms: 12_000,
+            doc_json: "{}".into(),
+            content_md: "confidential figures".into(),
+        })
+        .unwrap();
+    let card = propose(&h, &id);
+    h.handle
+        .dispatch(Command::ActionApprove { action_id: card })
+        .unwrap();
+
+    let CommandReply::MeetingDeleted(summary) = delete(&id).unwrap() else {
+        panic!("expected a deletion summary");
+    };
+    assert_eq!(
+        (summary.notes, summary.action_cards, summary.outbox_entries),
+        (1, 1, 1)
+    );
+    assert!(list_ids(&h, 10, 0).is_empty());
+    let CommandReply::SearchHits(hits) = h
+        .handle
+        .dispatch(Command::SearchMeetings {
+            query: "confidential".into(),
+            limit: 5,
+        })
+        .unwrap()
+    else {
+        panic!("expected hits");
+    };
+    assert!(hits.is_empty());
+    assert!(matches!(
+        delete(&id),
+        Err(DaemonError::NotFound {
+            entity: "meeting",
+            ..
+        })
+    ));
+}
+
+#[cfg(unix)]
+#[test]
+fn data_directory_is_owner_only() {
+    use std::os::unix::fs::PermissionsExt;
+    let h = harness(false, |_| {});
+    let root = h.dir.path().join("Followgrid");
+    let mode = |p: &std::path::Path| std::fs::metadata(p).unwrap().permissions().mode() & 0o777;
+    assert_eq!(mode(&root), 0o700);
+    assert_eq!(mode(&root.join("followgrid.db")), 0o600);
 }

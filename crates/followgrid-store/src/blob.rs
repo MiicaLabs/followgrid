@@ -5,15 +5,18 @@
 //! (the hash is bound to the ciphertext as associated data).
 
 use crate::error::{Result, StoreError};
+use crate::private;
 use followgrid_domain::{BlobCipher, BlobStore, DomainError, NoopBlobCipher};
 use sha2::{Digest, Sha256};
+use std::collections::hash_map::RandomState;
 use std::fs::{self, File};
+use std::hash::BuildHasher;
 use std::io::{self, ErrorKind, Write};
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 use std::sync::atomic::{AtomicU64, Ordering};
 use std::thread;
-use std::time::Duration;
+use std::time::{Duration, UNIX_EPOCH};
 
 const RETRIES: u32 = 3;
 const RETRY_DELAY: Duration = Duration::from_millis(20);
@@ -21,6 +24,25 @@ const TMP_SUFFIX: &str = "tmp";
 
 /// Distinguishes concurrent writers of the same hash within one process.
 static TMP_SEQ: AtomicU64 = AtomicU64::new(0);
+
+/// A blob file found on disk.
+pub(crate) struct BlobFile {
+    pub hash: String,
+    /// Size of the stored (possibly encrypted) bytes.
+    pub size_bytes: u64,
+    pub modified_ms: i64,
+}
+
+/// Unique across processes (pid), threads and restarts (random part), so two writers
+/// of the same hash, even from separate processes, never share a temporary file.
+fn tmp_file_name(name: &str) -> String {
+    let seq = TMP_SEQ.fetch_add(1, Ordering::Relaxed);
+    let random = RandomState::new().hash_one(seq);
+    format!(
+        "{name}.{:x}-{random:016x}-{seq:x}.{TMP_SUFFIX}",
+        std::process::id()
+    )
+}
 
 /// Lowercase hex SHA-256 of `data`.
 #[must_use]
@@ -42,6 +64,9 @@ fn is_valid_hash(hash: &str) -> bool {
             .all(|b| b.is_ascii_digit() || (b'a'..=b'f').contains(&b))
 }
 
+/// Transient failures worth retrying. `PermissionDenied` and the raw codes 32/33
+/// (Windows `ERROR_SHARING_VIOLATION` / `ERROR_LOCK_VIOLATION`) cover a file briefly
+/// held open by an antivirus or indexer.
 fn is_transient(err: &io::Error) -> bool {
     matches!(
         err.kind(),
@@ -49,7 +74,8 @@ fn is_transient(err: &io::Error) -> bool {
             | ErrorKind::WouldBlock
             | ErrorKind::TimedOut
             | ErrorKind::ResourceBusy
-    )
+            | ErrorKind::PermissionDenied
+    ) || matches!(err.raw_os_error(), Some(32 | 33))
 }
 
 /// Runs `op`, retrying transient I/O failures a few times with a short pause.
@@ -82,18 +108,15 @@ fn write_atomic(target: &Path, bytes: &[u8]) -> io::Result<()> {
     let dir = target
         .parent()
         .ok_or_else(|| io::Error::new(ErrorKind::InvalidInput, "blob path has no parent"))?;
-    fs::create_dir_all(dir)?;
+    private::create_private_dir_all(dir)?;
     let name = target
         .file_name()
         .and_then(|n| n.to_str())
         .ok_or_else(|| io::Error::new(ErrorKind::InvalidInput, "blob path has no file name"))?;
     // Same directory as the target so the rename never crosses a volume.
-    let tmp = dir.join(format!(
-        "{name}.{}.{TMP_SUFFIX}",
-        TMP_SEQ.fetch_add(1, Ordering::Relaxed)
-    ));
+    let tmp = dir.join(tmp_file_name(name));
     let result = (|| {
-        let mut file = File::create(&tmp)?;
+        let mut file = private::create_new_private_file(&tmp)?;
         file.write_all(bytes)?;
         file.sync_all()?;
         drop(file);
@@ -190,6 +213,43 @@ impl FsBlobStore {
             Err(err) if err.kind() == ErrorKind::NotFound => Ok(()),
             Err(err) => Err(err.into()),
         }
+    }
+
+    /// Every well-formed blob file on disk (temporary files are skipped).
+    pub(crate) fn list_blobs(&self) -> Result<Vec<BlobFile>> {
+        let mut blobs = Vec::new();
+        let Ok(shards) = fs::read_dir(self.blobs_dir()) else {
+            return Ok(blobs);
+        };
+        for shard in shards {
+            let shard = shard?.path();
+            if !shard.is_dir() {
+                continue;
+            }
+            for entry in fs::read_dir(&shard)? {
+                let entry = entry?;
+                let name = entry.file_name();
+                let Some(hash) = name.to_str().filter(|n| is_valid_hash(n)) else {
+                    continue;
+                };
+                // A file removed since the listing is simply gone.
+                let Ok(meta) = entry.metadata() else { continue };
+                if !meta.is_file() {
+                    continue;
+                }
+                let modified_ms = meta
+                    .modified()
+                    .ok()
+                    .and_then(|t| t.duration_since(UNIX_EPOCH).ok())
+                    .map_or(0, |d| i64::try_from(d.as_millis()).unwrap_or(i64::MAX));
+                blobs.push(BlobFile {
+                    hash: hash.to_owned(),
+                    size_bytes: meta.len(),
+                    modified_ms,
+                });
+            }
+        }
+        Ok(blobs)
     }
 
     /// Deletes leftover `*.tmp` files from interrupted writes. Run at startup, before
@@ -452,11 +512,79 @@ mod tests {
         let fatal: io::Result<()> = retry_io(
             || {
                 calls.set(calls.get() + 1);
-                Err(io::Error::from(ErrorKind::PermissionDenied))
+                Err(io::Error::from(ErrorKind::NotFound))
             },
             Duration::from_millis(1),
         );
         assert!(fatal.is_err());
         assert_eq!(calls.get(), 1);
+    }
+
+    #[test]
+    fn retries_lock_and_sharing_violations() {
+        let denied = || io::Error::from(ErrorKind::PermissionDenied);
+        // Windows ERROR_SHARING_VIOLATION and ERROR_LOCK_VIOLATION.
+        let raw = |code| io::Error::from_raw_os_error(code);
+        for make in [&denied as &dyn Fn() -> io::Error, &|| raw(32), &|| raw(33)] {
+            let calls = Cell::new(0);
+            let out: io::Result<()> = retry_io(
+                || {
+                    calls.set(calls.get() + 1);
+                    Err(make())
+                },
+                Duration::from_millis(1),
+            );
+            assert!(out.is_err());
+            assert_eq!(calls.get(), 1 + RETRIES);
+        }
+        assert!(!is_transient(&raw(2)));
+    }
+
+    #[test]
+    fn temp_names_are_unique_and_carry_the_pid() {
+        let names: std::collections::HashSet<_> = (0..100).map(|_| tmp_file_name("blob")).collect();
+        assert_eq!(names.len(), 100);
+        let pid = format!(".{:x}-", std::process::id());
+        assert!(
+            names
+                .iter()
+                .all(|n| n.contains(&pid) && n.ends_with(".tmp"))
+        );
+    }
+
+    #[test]
+    fn lists_only_well_formed_blob_files() {
+        let dir = tempfile::tempdir().unwrap();
+        let store = FsBlobStore::new(dir.path());
+        assert!(store.list_blobs().unwrap().is_empty());
+        let hash = store.put(b"listed").unwrap();
+        let shard = store
+            .blob_path(&hash)
+            .unwrap()
+            .parent()
+            .unwrap()
+            .to_path_buf();
+        fs::write(shard.join(format!("{hash}.1.tmp")), b"partial").unwrap();
+        fs::write(shard.join("not-a-hash"), b"x").unwrap();
+
+        let listed = store.list_blobs().unwrap();
+        assert_eq!(listed.len(), 1);
+        assert_eq!(listed[0].hash, hash);
+        assert_eq!(listed[0].size_bytes, 6);
+        assert!(listed[0].modified_ms > 0);
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn blob_files_and_directories_are_owner_only() {
+        use std::os::unix::fs::PermissionsExt;
+        let mode = |p: &Path| fs::metadata(p).unwrap().permissions().mode() & 0o777;
+        let dir = tempfile::tempdir().unwrap();
+        let store = FsBlobStore::new(dir.path().join("data"));
+        let path = store.blob_path(&store.put(b"private").unwrap()).unwrap();
+        assert_eq!(mode(&path), 0o600);
+        for ancestor in path.ancestors().skip(1).take(4) {
+            assert_eq!(mode(ancestor), 0o700, "{}", ancestor.display());
+        }
     }
 }

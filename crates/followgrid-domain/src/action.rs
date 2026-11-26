@@ -3,6 +3,10 @@
 use crate::error::{DomainError, Result};
 use crate::ids::{ActionCardId, MeetingId};
 
+/// État d'une carte d'action.
+///
+/// Une carte est `Approved` si et seulement si son entrée de file d'envoi
+/// (`action_dispatch`) existe : le stockage écrit les deux dans la même transaction.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum ActionState {
     Draft,
@@ -140,6 +144,15 @@ impl ApprovalSource {
             Self::Daemon => "daemon",
         }
     }
+
+    /// Refuse toute origine autre que l'interface desktop.
+    pub fn ensure_can_approve(self) -> Result<()> {
+        if self == Self::DesktopUi {
+            Ok(())
+        } else {
+            Err(DomainError::ApprovalNotAllowed(self.label()))
+        }
+    }
 }
 
 #[derive(Debug, Clone, PartialEq)]
@@ -151,6 +164,7 @@ pub struct ActionCard {
     pub title: String,
     pub payload_json: String,
     pub source_quote: Option<String>,
+    /// Décalage en ms depuis le début de l'enregistrement audio (pas un horodatage epoch).
     pub source_ts_ms: Option<i64>,
     pub origin: ActionOrigin,
     pub last_error: Option<String>,
@@ -200,9 +214,7 @@ impl ActionCard {
 
     /// Approuve l'action ; refusé si la demande ne vient pas de l'interface desktop.
     pub fn approve(&mut self, source: ApprovalSource) -> Result<()> {
-        if source != ApprovalSource::DesktopUi {
-            return Err(DomainError::ApprovalNotAllowed(source.label()));
-        }
+        source.ensure_can_approve()?;
         self.transition(ActionState::Approved)
     }
 
@@ -247,6 +259,15 @@ mod tests {
         assert_eq!(c.state, ActionState::Executed);
         assert_eq!(c.version, 4);
         assert!(c.state.is_terminal());
+    }
+
+    #[test]
+    fn approver_check_is_shared() {
+        assert!(ApprovalSource::DesktopUi.ensure_can_approve().is_ok());
+        assert_eq!(
+            ApprovalSource::Daemon.ensure_can_approve(),
+            Err(DomainError::ApprovalNotAllowed("daemon"))
+        );
     }
 
     #[test]

@@ -73,7 +73,9 @@ pub struct Meeting {
     pub id: MeetingId,
     pub title: String,
     pub status: MeetingStatus,
+    /// Millisecondes epoch Unix (horloge murale), contrairement aux décalages des segments et notes.
     pub started_at_ms: i64,
+    /// Millisecondes epoch Unix.
     pub ended_at_ms: Option<i64>,
     pub retention: RetentionPolicy,
 }
@@ -119,7 +121,9 @@ impl Meeting {
 pub struct TranscriptSegment {
     pub meeting_id: MeetingId,
     pub source: AudioSource,
+    /// Décalage en ms depuis le début de l'enregistrement audio.
     pub start_ms: i64,
+    /// Décalage en ms depuis le début de l'enregistrement audio.
     pub end_ms: i64,
     pub text: String,
     pub confidence: Option<f32>,
@@ -156,6 +160,8 @@ impl TranscriptSegment {
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct HybridNote {
     pub meeting_id: MeetingId,
+    /// Décalage en ms depuis le début de l'enregistrement audio (et non un horodatage epoch) :
+    /// il situe la note dans la lecture et identifie la note au sein de la réunion.
     pub timestamp_ms: i64,
     /// Document ProseMirror sérialisé en JSON.
     pub doc_json: String,

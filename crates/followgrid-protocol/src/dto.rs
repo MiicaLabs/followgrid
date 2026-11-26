@@ -76,8 +76,10 @@ pub struct MeetingDto {
     pub id: String,
     pub title: String,
     pub status: MeetingStatusDto,
+    /// Millisecondes epoch Unix.
     #[ts(type = "number")]
     pub started_at_ms: i64,
+    /// Millisecondes epoch Unix.
     #[ts(type = "number | null")]
     pub ended_at_ms: Option<i64>,
 }
@@ -123,7 +125,30 @@ impl From<&ActionCard> for ActionCardDto {
 pub struct SearchHitDto {
     pub meeting_id: String,
     pub source_type: String,
+    /// Décalage en ms depuis le début de l'enregistrement audio (pas un horodatage epoch).
     #[ts(type = "number")]
     pub timestamp_ms: i64,
     pub snippet: String,
+}
+
+/// Ce qu'un effacement de réunion a supprimé.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, TS)]
+pub struct DeletionSummaryDto {
+    pub segments: u32,
+    pub notes: u32,
+    pub action_cards: u32,
+    pub audio_refs: u32,
+    pub outbox_entries: u32,
+    pub vectors: u32,
+    pub blobs_removed: u32,
+    #[ts(type = "number")]
+    pub bytes_freed: u64,
+}
+
+/// Condition dégradée que l'interface peut afficher (le daemon survit mais fonctionne
+/// avec moins de capacités). `code` est stable et destiné au code ; `message` à l'humain.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
+pub struct Warning {
+    pub code: String,
+    pub message: String,
 }

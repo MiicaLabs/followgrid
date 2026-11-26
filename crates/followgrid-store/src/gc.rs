@@ -5,10 +5,16 @@
 //! that no meeting references anymore.
 
 use crate::actor::StoreHandle;
+use crate::blob::FsBlobStore;
 use crate::error::Result;
 use crate::repo::audio::Orphan;
-use followgrid_domain::{BlobStore, Clock, MeetingId, RetentionPolicy};
+use crate::repo::erase::ErasureReport;
+use followgrid_domain::{Clock, MeetingId, RetentionPolicy};
 use std::sync::Arc;
+
+/// A blob file is written before its database row, so a file younger than this may
+/// still be about to be registered and is never swept as an orphan.
+const ORPHAN_GRACE_MS: i64 = 10 * 60 * 1_000;
 
 /// What a GC pass removed.
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
@@ -27,12 +33,12 @@ impl GcReport {
 /// Garbage collector bound to a store, a blob store and a clock.
 pub struct Gc {
     store: StoreHandle,
-    blobs: Arc<dyn BlobStore>,
+    blobs: Arc<FsBlobStore>,
     clock: Arc<dyn Clock>,
 }
 
 impl Gc {
-    pub fn new(store: StoreHandle, blobs: Arc<dyn BlobStore>, clock: Arc<dyn Clock>) -> Self {
+    pub fn new(store: StoreHandle, blobs: Arc<FsBlobStore>, clock: Arc<dyn Clock>) -> Self {
         Self {
             store,
             blobs,
@@ -46,7 +52,7 @@ impl Gc {
         let mut report = GcReport::default();
         let mut first_error = None;
         for orphan in orphans {
-            match self.blobs.delete(&orphan.sha256) {
+            match self.blobs.delete_blob(&orphan.sha256) {
                 Ok(()) => {
                     report.blobs_removed += 1;
                     report.bytes_freed += orphan.size_bytes;
@@ -57,18 +63,56 @@ impl Gc {
             }
         }
         match first_error {
-            Some(err) => Err(err.into()),
+            Some(err) => Err(err),
             None => Ok(report),
         }
     }
 
-    fn purge_meeting(&self, id: &MeetingId) -> Result<GcReport> {
-        let orphans = self.store.release_meeting_audio(id)?;
+    /// Releases a meeting's audio; with `only_if_transcript_complete` it is a no-op until
+    /// the transcript is final (checked in the same transaction as the delete).
+    fn purge_meeting(&self, id: &MeetingId, only_if_transcript_complete: bool) -> Result<GcReport> {
+        let orphans = self
+            .store
+            .release_meeting_audio(id, only_if_transcript_complete)?;
+        self.delete_files(orphans)
+    }
+
+    /// Erases a meeting for good: in one transaction its segments, notes, action cards,
+    /// audio references, search-index rows and queued outbox payloads; then the files no
+    /// other meeting references. Fails with `NotFound` for an unknown meeting.
+    ///
+    /// If a file cannot be removed the rows are already gone; the error is returned and
+    /// [`sweep_orphans`](Self::sweep_orphans) removes what is left later.
+    pub fn delete_meeting(&self, id: &MeetingId) -> Result<ErasureReport> {
+        let erased = self.store.delete_meeting_rows(id)?;
+        let files = self.delete_files(erased.orphans)?;
+        Ok(ErasureReport {
+            blobs_removed: files.blobs_removed,
+            bytes_freed: files.bytes_freed,
+            ..erased.report
+        })
+    }
+
+    /// Removes blob files that no meeting references (leftovers of failed deletions or
+    /// crashes). Files younger than ten minutes are spared: they may be written but not
+    /// yet registered.
+    pub fn sweep_orphans(&self) -> Result<GcReport> {
+        let now = self.clock.now_ms();
+        let mut orphans = Vec::new();
+        for file in self.blobs.list_blobs()? {
+            let settled = now.saturating_sub(file.modified_ms) >= ORPHAN_GRACE_MS;
+            if settled && !self.store.is_blob_referenced(&file.hash)? {
+                orphans.push(Orphan {
+                    sha256: file.hash,
+                    size_bytes: file.size_bytes,
+                });
+            }
+        }
         self.delete_files(orphans)
     }
 
     /// Records that transcription is final and, for `ZeroAudio` meetings, purges the
-    /// audio right away.
+    /// audio right away. `ZeroAudio` audio is never deleted before this has been recorded.
     pub fn complete_transcription(&self, id: &MeetingId) -> Result<GcReport> {
         self.store.set_transcript_complete(id, true)?;
         let zero_audio = self
@@ -76,7 +120,7 @@ impl Gc {
             .get_meeting(id)?
             .is_some_and(|m| m.retention == RetentionPolicy::ZeroAudio);
         if zero_audio {
-            self.purge_meeting(id)
+            self.purge_meeting(id, true)
         } else {
             Ok(GcReport::default())
         }
@@ -97,7 +141,8 @@ impl Gc {
                 .retention
                 .should_purge_audio(age_ms, owner.transcript_complete)
             {
-                total.absorb(self.purge_meeting(&owner.meeting_id)?);
+                let zero_audio = owner.retention == RetentionPolicy::ZeroAudio;
+                total.absorb(self.purge_meeting(&owner.meeting_id, zero_audio)?);
             }
         }
         Ok(total)
@@ -122,10 +167,10 @@ impl Gc {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::AudioBlob;
     use crate::blob::FsBlobStore;
     use crate::testutil::{FakeClock, meeting, store_with_clock};
-    use followgrid_domain::Meeting;
+    use crate::{AudioBlob, AudioCodec};
+    use followgrid_domain::{BlobStore, HybridNote, Meeting};
     use tempfile::TempDir;
 
     const DAY_MS: i64 = 86_400_000;
@@ -170,6 +215,7 @@ mod tests {
                     meeting_id: meeting_id.clone(),
                     sha256: hash.clone(),
                     size_bytes: content.len() as u64,
+                    codec: AudioCodec::Opus,
                     start_ms: 0,
                     end_ms: 1,
                     is_encrypted: false,
@@ -325,5 +371,94 @@ mod tests {
                 bytes_freed: 100
             }
         );
+    }
+
+    #[test]
+    fn zero_audio_is_never_purged_before_its_transcript_is_complete() {
+        let f = fixture();
+        let open = f.meeting("open", RetentionPolicy::ZeroAudio, Some(1));
+        let done = f.meeting("done", RetentionPolicy::ZeroAudio, Some(1));
+        let open_hash = f.audio(&open.id, &[1; 8], 1);
+        let done_hash = f.audio(&done.id, &[2; 8], 1);
+        f.store.set_transcript_complete(&done.id, true).unwrap();
+
+        f.clock.set(10_000 * DAY_MS);
+        let report = f.gc.run(None).unwrap();
+        assert_eq!(
+            report,
+            GcReport {
+                blobs_removed: 1,
+                bytes_freed: 8
+            }
+        );
+        assert!(f.blobs.exists(&open_hash));
+        assert!(!f.blobs.exists(&done_hash));
+    }
+
+    #[test]
+    fn delete_meeting_erases_rows_and_files_but_keeps_shared_blobs() {
+        let f = fixture();
+        let gone = f.meeting("gone", RetentionPolicy::Keep, Some(1));
+        let other = f.meeting("other", RetentionPolicy::Keep, Some(1));
+        let own = f.audio(&gone.id, &[1; 10], 1);
+        let shared = f.audio(&gone.id, &[2; 20], 1);
+        f.audio(&other.id, &[2; 20], 1);
+        f.store
+            .upsert_note(&HybridNote::new(gone.id.clone(), 4, "{}", "private words").unwrap())
+            .unwrap();
+
+        let report = f.gc.delete_meeting(&gone.id).unwrap();
+        assert_eq!(
+            report,
+            ErasureReport {
+                notes: 1,
+                audio_refs: 2,
+                blobs_removed: 1,
+                bytes_freed: 10,
+                ..ErasureReport::default()
+            }
+        );
+        assert!(f.store.get_meeting(&gone.id).unwrap().is_none());
+        assert!(f.store.list_audio_blobs(&gone.id).unwrap().is_empty());
+        assert!(f.store.search("private", 5).unwrap().is_empty());
+        assert!(!f.blobs.exists(&own));
+        assert!(f.blobs.exists(&shared));
+        assert_eq!(f.store.list_audio_blobs(&other.id).unwrap().len(), 1);
+
+        // Erasing the last holder removes the shared file too; unknown ids are reported.
+        let report = f.gc.delete_meeting(&other.id).unwrap();
+        assert_eq!(report.blobs_removed, 1);
+        assert!(!f.blobs.exists(&shared));
+        assert!(matches!(
+            f.gc.delete_meeting(&other.id),
+            Err(crate::StoreError::NotFound { .. })
+        ));
+    }
+
+    #[test]
+    fn sweep_removes_unreferenced_files_only_once_settled() {
+        let f = fixture();
+        let m = f.meeting("m1", RetentionPolicy::Keep, Some(1));
+        let kept = f.audio(&m.id, &[1; 10], 1);
+        let stray = f.blobs.put(&[9; 30]).unwrap();
+
+        // Both files were just written: the stray one may still be about to be registered.
+        let written = f.blobs.list_blobs().unwrap()[0].modified_ms;
+        f.clock.set(written + 60_000);
+        assert_eq!(f.gc.sweep_orphans().unwrap(), GcReport::default());
+        assert!(f.blobs.exists(&stray));
+
+        f.clock.set(written + ORPHAN_GRACE_MS + 60_000);
+        let report = f.gc.sweep_orphans().unwrap();
+        assert_eq!(
+            report,
+            GcReport {
+                blobs_removed: 1,
+                bytes_freed: 30
+            }
+        );
+        assert!(!f.blobs.exists(&stray));
+        assert!(f.blobs.exists(&kept));
+        assert_eq!(f.gc.sweep_orphans().unwrap(), GcReport::default());
     }
 }

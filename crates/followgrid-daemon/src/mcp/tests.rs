@@ -6,7 +6,7 @@ use followgrid_domain::{
     MeetingId, RetentionPolicy, TranscriptSegment,
 };
 use followgrid_protocol::Event;
-use followgrid_store::{ActionTransition, StoreError, StoreHandle};
+use followgrid_store::{StoreError, StoreHandle};
 use serde_json::{Value, json};
 use std::io::Cursor;
 use tempfile::TempDir;
@@ -281,7 +281,7 @@ fn proposals_stop_at_pending_review_and_cannot_be_approved() {
     // Even straight at the store, an MCP-sourced approval is refused by the domain.
     let err = f
         .store
-        .update_action_state(&id, ActionTransition::Approve(ApprovalSource::Mcp))
+        .approve_action_card(&id, ApprovalSource::Mcp, |_| Err(StoreError::Closed))
         .unwrap_err();
     assert!(matches!(
         err,

@@ -1,7 +1,7 @@
 //! Shared helpers for unit tests.
 
-use crate::AudioBlob;
 use crate::actor::{StoreHandle, StoreOptions};
+use crate::{AudioBlob, AudioCodec};
 use followgrid_domain::{Clock, Meeting, MeetingId, RetentionPolicy};
 use std::sync::Arc;
 use std::sync::atomic::{AtomicI64, Ordering};
@@ -59,6 +59,7 @@ pub fn audio_blob(meeting_id: &str, sha_char: char, size: u64, accessed: i64) ->
         meeting_id: MeetingId::new(meeting_id).unwrap(),
         sha256: sha_char.to_string().repeat(64),
         size_bytes: size,
+        codec: AudioCodec::Opus,
         start_ms: 0,
         end_ms: 1_000,
         is_encrypted: false,

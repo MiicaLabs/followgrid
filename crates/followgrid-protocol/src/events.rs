@@ -1,4 +1,4 @@
-use crate::dto::AudioSourceDto;
+use crate::dto::{AudioSourceDto, Warning};
 use serde::{Deserialize, Serialize};
 use ts_rs::TS;
 
@@ -29,7 +29,15 @@ pub struct TranscriptDeltaEvent {
 pub enum Event {
     AudioLevel(AudioLevelEvent),
     TranscriptDelta(TranscriptDeltaEvent),
-    MeetingStarted { meeting_id: String },
-    MeetingStopped { meeting_id: String },
-    ActionStateChanged { action_id: String },
+    MeetingStarted {
+        meeting_id: String,
+    },
+    MeetingStopped {
+        meeting_id: String,
+    },
+    ActionStateChanged {
+        action_id: String,
+    },
+    /// Le daemon fonctionne en mode dégradé ; voir [`Warning`].
+    Warning(Warning),
 }

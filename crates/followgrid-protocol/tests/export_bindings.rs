@@ -1,8 +1,9 @@
 //! Génère les types TypeScript dans `packages/protocol-ts/src/generated/`.
 
 use followgrid_protocol::{
-    ActionCardDto, ActionStateDto, AudioLevelEvent, AudioSourceDto, Command, Event, MeetingDto,
-    MeetingStatusDto, SearchHitDto, SyncEnvelope, SyncKind, TranscriptDeltaEvent,
+    ActionCardDto, ActionStateDto, AudioLevelEvent, AudioSourceDto, Command, CommandReply,
+    DeletionSummaryDto, Event, MeetingDto, MeetingStatusDto, SearchHitDto, SyncEnvelope, SyncKind,
+    TranscriptDeltaEvent, Warning,
 };
 use std::fmt::Write as _;
 use std::path::PathBuf;
@@ -36,6 +37,8 @@ fn export_bindings() {
         AudioLevelEvent,
         AudioSourceDto,
         Command,
+        CommandReply,
+        DeletionSummaryDto,
         Event,
         MeetingDto,
         MeetingStatusDto,
@@ -43,6 +46,7 @@ fn export_bindings() {
         SyncEnvelope,
         SyncKind,
         TranscriptDeltaEvent,
+        Warning,
     );
 
     let mut index = String::from(

@@ -42,8 +42,10 @@ pub fn open_writer(path: &Path, opener: &dyn DbOpener) -> Result<Connection> {
             "WAL journal mode unavailable (got {mode})"
         )));
     }
+    // secure_delete overwrites erased content so a deleted meeting does not linger in free pages.
     conn.execute_batch(
         "PRAGMA foreign_keys = ON;
+         PRAGMA secure_delete = ON;
          PRAGMA synchronous = NORMAL;
          PRAGMA temp_store = MEMORY;",
     )?;
@@ -98,6 +100,10 @@ mod tests {
             .query_row("PRAGMA synchronous", [], |r| r.get(0))
             .unwrap();
         assert_eq!(sync, 1);
+        let secure: i64 = conn
+            .query_row("PRAGMA secure_delete", [], |r| r.get(0))
+            .unwrap();
+        assert_eq!(secure, 1);
     }
 
     #[test]

@@ -4,6 +4,9 @@
 //! binary). A host that ships it registers it before opening the store; the store
 //! then detects it and creates the table. Without it, [`try_enable`] returns `false`
 //! and everything else works unchanged.
+//!
+//! Chunk ids must start with `<meeting id>:`; erasing a meeting deletes its rows by
+//! that prefix.
 
 use rusqlite::Connection;
 

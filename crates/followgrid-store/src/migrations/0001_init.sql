@@ -1,5 +1,9 @@
 -- Initial schema. Enum columns are CHECK-constrained to the exact strings
 -- produced by the domain types' `as_str` / `to_db_string`.
+--
+-- No database has shipped yet, so this file is edited in place instead of adding a
+-- table-rebuild migration (SQLite cannot alter a CHECK constraint). Once a release
+-- ships, every schema change must be a new numbered migration.
 
 CREATE TABLE meetings (
     id                  TEXT PRIMARY KEY,
@@ -33,6 +37,8 @@ CREATE INDEX idx_segments_meeting ON transcript_segments (meeting_id, start_ms);
 CREATE TABLE notes (
     id            INTEGER PRIMARY KEY,
     meeting_id    TEXT NOT NULL REFERENCES meetings (id) ON DELETE CASCADE,
+    -- Offset in milliseconds from the start of the audio recording, not an epoch time.
+    -- Also the note's identity within the meeting (see UNIQUE below).
     timestamp_ms  INTEGER NOT NULL,
     doc_json      TEXT NOT NULL,
     content_md    TEXT NOT NULL,
@@ -41,6 +47,9 @@ CREATE TABLE notes (
     UNIQUE (meeting_id, timestamp_ms)
 );
 
+-- A card is 'approved' if and only if its sync_outbox entry (kind 'action_dispatch')
+-- exists: both are written in the same transaction. `source_ts_ms` is an offset from the
+-- start of the audio recording, like `notes.timestamp_ms`.
 CREATE TABLE action_cards (
     id            TEXT PRIMARY KEY,
     meeting_id    TEXT NOT NULL REFERENCES meetings (id) ON DELETE CASCADE,
@@ -78,9 +87,10 @@ CREATE TABLE audio_blobs (
 CREATE INDEX idx_audio_sha ON audio_blobs (sha256);
 CREATE INDEX idx_audio_lru ON audio_blobs (last_accessed_ms);
 
+-- `kind` is frozen to these two values.
 CREATE TABLE sync_outbox (
     id              INTEGER PRIMARY KEY,
-    kind            TEXT NOT NULL CHECK (kind IN ('action_dispatch', 'sync')),
+    kind            TEXT NOT NULL CHECK (kind IN ('action_dispatch', 'entity_sync')),
     entity_id       TEXT NOT NULL,
     idempotency_key TEXT NOT NULL UNIQUE,
     target          TEXT NOT NULL,

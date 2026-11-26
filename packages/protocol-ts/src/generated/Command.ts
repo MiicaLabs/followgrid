@@ -4,4 +4,8 @@ import type { AudioSourceDto } from "./AudioSourceDto";
 /**
  * Commandes IPC envoyées par les interfaces vers le daemon.
  */
-export type Command = { "type": "meeting_start", title: string, } | { "type": "meeting_pause" } | { "type": "meeting_stop" } | { "type": "note_upsert", meeting_id: string, timestamp_ms: number, doc_json: string, content_md: string, } | { "type": "action_approve", action_id: string, } | { "type": "action_reject", action_id: string, } | { "type": "search_meetings", query: string, limit: number, } | { "type": "audio_test_start", source: AudioSourceDto, } | { "type": "audio_test_stop" };
+export type Command = { "type": "meeting_start", title: string, } | { "type": "meeting_pause" } | { "type": "meeting_stop" } | { "type": "note_upsert", meeting_id: string, 
+/**
+ * Décalage en ms depuis le début de l'enregistrement audio (pas un horodatage epoch).
+ */
+timestamp_ms: number, doc_json: string, content_md: string, } | { "type": "action_approve", action_id: string, } | { "type": "action_reject", action_id: string, } | { "type": "search_meetings", query: string, limit: number, } | { "type": "delete_meeting", meeting_id: string, } | { "type": "list_meetings", limit: number, offset: number, } | { "type": "list_action_cards", meeting_id: string, } | { "type": "audio_test_start", source: AudioSourceDto, } | { "type": "audio_test_stop" };

@@ -24,25 +24,15 @@ use config::DaemonPolicy;
 use event_loop::{Bridge, LoopMsg, Warnings};
 use followgrid_ai::GuardedTransport;
 use followgrid_domain::{ApprovalSource, NetworkTransport, PolicyProvider};
-use followgrid_os::{NetworkHub, PowerHub};
-use followgrid_protocol::{ActionCardDto, Command, Event, MeetingDto, SearchHitDto};
+use followgrid_os::{NetworkHub, PathsError, PowerHub};
+use followgrid_protocol::{Command, Event, MeetingDto};
 use followgrid_store::{FsBlobStore, Gc, StoreHandle, StoreOptions};
 use orchestrator::{Orchestrator, Status};
-use serde::Serialize;
 use std::sync::Arc;
 use std::sync::mpsc::{self, Receiver, Sender};
 use std::thread::JoinHandle;
 
-/// Reply to a dispatched [`Command`].
-#[derive(Debug, Clone, Serialize)]
-#[serde(tag = "kind", content = "data", rename_all = "snake_case")]
-pub enum CommandReply {
-    Ack,
-    Meeting(MeetingDto),
-    Meetings(Vec<MeetingDto>),
-    ActionCard(ActionCardDto),
-    SearchHits(Vec<SearchHitDto>),
-}
+pub use followgrid_protocol::CommandReply;
 
 struct Shared {
     tx: Sender<LoopMsg>,
@@ -185,6 +175,12 @@ impl Daemon {
 
     /// Like [`Daemon::start`] with explicit adapters (tests, alternative platforms).
     pub fn start_with(config: DaemonConfig, adapters: Adapters) -> Result<Self, DaemonError> {
+        // The data directory holds recordings and transcripts: owner-only from creation.
+        let root = config.paths.root();
+        followgrid_store::create_private_dir_all(root).map_err(|source| PathsError::Io {
+            path: root.to_path_buf(),
+            source,
+        })?;
         config.paths.ensure_dirs()?;
         let store = StoreHandle::open(
             config.paths.db_path(),

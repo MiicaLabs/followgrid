@@ -10,6 +10,8 @@ pub mod connection;
 pub mod error;
 pub mod gc;
 pub mod migrate;
+mod private;
+pub mod read_only;
 pub mod repo;
 pub mod vec;
 
@@ -21,8 +23,12 @@ pub use blob::{FsBlobStore, sha256_hex};
 pub use connection::PlainDbOpener;
 pub use error::{Result, StoreError};
 pub use gc::{Gc, GcReport};
-pub use repo::actions::ActionTransition;
-pub use repo::audio::AudioBlob;
+pub use private::create_private_dir_all;
+pub use read_only::ReadOnlyStore;
+pub use repo::actions::{ActionTransition, Approval};
+pub use repo::audio::{AudioBlob, AudioCodec};
+pub use repo::erase::ErasureReport;
+pub use repo::meetings::MAX_PAGE_LIMIT;
 pub use repo::outbox::{
     EnqueueOutcome, NewOutboxEntry, OutboxEntry, OutboxId, OutboxKind, OutboxState,
 };

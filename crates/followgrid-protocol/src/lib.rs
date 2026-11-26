@@ -4,11 +4,14 @@
 pub mod commands;
 pub mod dto;
 pub mod events;
+pub mod reply;
 pub mod sync;
 
 pub use commands::Command;
 pub use dto::{
-    ActionCardDto, ActionStateDto, AudioSourceDto, MeetingDto, MeetingStatusDto, SearchHitDto,
+    ActionCardDto, ActionStateDto, AudioSourceDto, DeletionSummaryDto, MeetingDto,
+    MeetingStatusDto, SearchHitDto, Warning,
 };
 pub use events::{AudioLevelEvent, Event, TranscriptDeltaEvent};
+pub use reply::CommandReply;
 pub use sync::{SCHEMA_VERSION, SyncEnvelope, SyncKind};

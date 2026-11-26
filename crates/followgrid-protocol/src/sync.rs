@@ -4,6 +4,7 @@ use ts_rs::TS;
 /// Version courante du schéma d'enveloppe.
 pub const SCHEMA_VERSION: u32 = 1;
 
+/// Valeurs identiques à la colonne `kind` de `sync_outbox` (`action_dispatch`, `entity_sync`).
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, TS)]
 #[serde(rename_all = "snake_case")]
 pub enum SyncKind {

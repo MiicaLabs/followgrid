@@ -2,10 +2,18 @@
 
 use crate::actor::StoreHandle;
 use crate::error::{Result, StoreError};
+use crate::read_only::ReadOnlyStore;
 use followgrid_domain::{
     AudioSource, HybridNote, Meeting, MeetingId, MeetingStatus, RetentionPolicy, TranscriptSegment,
 };
 use rusqlite::{Connection, OptionalExtension, Row, params};
+
+/// Upper bound of any page the store returns, whatever the caller asks for.
+pub const MAX_PAGE_LIMIT: u32 = 200;
+
+pub(crate) fn clamp_limit(limit: u32) -> u32 {
+    limit.min(MAX_PAGE_LIMIT)
+}
 
 struct MeetingRow {
     id: String,
@@ -77,14 +85,14 @@ fn get_meeting(conn: &Connection, id: &MeetingId) -> Result<Option<Meeting>> {
         .transpose()
 }
 
-fn list_meetings(conn: &Connection, limit: u32) -> Result<Vec<Meeting>> {
+fn list_meetings(conn: &Connection, limit: u32, offset: u32) -> Result<Vec<Meeting>> {
     let sql = format!(
-        "SELECT {} FROM meetings ORDER BY started_at_ms DESC, id LIMIT ?1",
+        "SELECT {} FROM meetings ORDER BY started_at_ms DESC, id LIMIT ?1 OFFSET ?2",
         MeetingRow::COLUMNS
     );
     let rows = conn
         .prepare_cached(&sql)?
-        .query_map([limit], MeetingRow::read)?
+        .query_map([clamp_limit(limit), offset], MeetingRow::read)?
         .collect::<rusqlite::Result<Vec<_>>>()?;
     rows.into_iter().map(MeetingRow::into_domain).collect()
 }
@@ -242,9 +250,14 @@ impl StoreHandle {
         self.read(|c| get_meeting(c, id))
     }
 
-    /// Most recent meetings first.
+    /// Most recent meetings first; `limit` is capped at [`MAX_PAGE_LIMIT`].
     pub fn list_meetings(&self, limit: u32) -> Result<Vec<Meeting>> {
-        self.read(|c| list_meetings(c, limit))
+        self.list_meetings_page(limit, 0)
+    }
+
+    /// A page of meetings, most recent first; `limit` is capped at [`MAX_PAGE_LIMIT`].
+    pub fn list_meetings_page(&self, limit: u32, offset: u32) -> Result<Vec<Meeting>> {
+        self.read(|c| list_meetings(c, limit, offset))
     }
 
     /// Appends segments atomically; returns how many were stored.
@@ -257,7 +270,8 @@ impl StoreHandle {
         self.read(|c| list_segments(c, meeting_id))
     }
 
-    /// One note per `(meeting, timestamp)`; re-saving replaces its content.
+    /// One note per `(meeting, timestamp)`; re-saving replaces its content. The timestamp
+    /// is an offset in ms from the start of the audio recording, not an epoch time.
     pub fn upsert_note(&self, note: &HybridNote) -> Result<()> {
         let note = note.clone();
         let now = self.now_ms();
@@ -285,6 +299,32 @@ impl StoreHandle {
 
     pub fn is_transcript_complete(&self, meeting_id: &MeetingId) -> Result<bool> {
         self.read(|c| is_transcript_complete(c, meeting_id))
+    }
+}
+
+impl ReadOnlyStore {
+    pub fn get_meeting(&self, id: &MeetingId) -> Result<Option<Meeting>> {
+        self.read(|c| get_meeting(c, id))
+    }
+
+    pub fn list_meetings_page(&self, limit: u32, offset: u32) -> Result<Vec<Meeting>> {
+        self.read(|c| list_meetings(c, limit, offset))
+    }
+
+    pub fn list_segments(&self, meeting_id: &MeetingId) -> Result<Vec<TranscriptSegment>> {
+        self.read(|c| list_segments(c, meeting_id))
+    }
+
+    pub fn get_note(
+        &self,
+        meeting_id: &MeetingId,
+        timestamp_ms: i64,
+    ) -> Result<Option<HybridNote>> {
+        self.read(|c| get_note(c, meeting_id, timestamp_ms))
+    }
+
+    pub fn list_notes(&self, meeting_id: &MeetingId) -> Result<Vec<HybridNote>> {
+        self.read(|c| list_notes(c, meeting_id))
     }
 }
 
@@ -331,6 +371,36 @@ mod tests {
             .map(|m| m.id.to_string())
             .collect();
         assert_eq!(ids, ["b", "c"]);
+    }
+
+    #[test]
+    fn pages_walk_the_list_and_are_bounded() {
+        let (_dir, store, _clock) = store();
+        for at in 0..5 {
+            store
+                .upsert_meeting(&meeting(&format!("m{at}"), at, RetentionPolicy::Keep))
+                .unwrap();
+        }
+        let ids = |limit, offset| {
+            store
+                .list_meetings_page(limit, offset)
+                .unwrap()
+                .into_iter()
+                .map(|m| m.id.to_string())
+                .collect::<Vec<_>>()
+        };
+        assert_eq!(ids(2, 0), ["m4", "m3"]);
+        assert_eq!(ids(2, 2), ["m2", "m1"]);
+        assert_eq!(ids(2, 4), ["m0"]);
+        assert!(ids(2, 9).is_empty());
+        assert_eq!(ids(u32::MAX, 0).len(), 5);
+
+        for at in 5..(i64::from(super::MAX_PAGE_LIMIT) + 20) {
+            store
+                .upsert_meeting(&meeting(&format!("m{at}"), at, RetentionPolicy::Keep))
+                .unwrap();
+        }
+        assert_eq!(ids(u32::MAX, 0).len(), super::MAX_PAGE_LIMIT as usize);
     }
 
     #[test]

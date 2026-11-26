@@ -13,6 +13,7 @@ pub enum Command {
     MeetingStop,
     NoteUpsert {
         meeting_id: String,
+        /// Décalage en ms depuis le début de l'enregistrement audio (pas un horodatage epoch).
         #[ts(type = "number")]
         timestamp_ms: i64,
         doc_json: String,
@@ -27,6 +28,19 @@ pub enum Command {
     SearchMeetings {
         query: String,
         limit: u32,
+    },
+    /// Efface définitivement la réunion et tout ce qui en dépend (audio compris).
+    DeleteMeeting {
+        meeting_id: String,
+    },
+    /// Réunions les plus récentes d'abord ; `limit` est plafonné côté daemon.
+    ListMeetings {
+        limit: u32,
+        offset: u32,
+    },
+    /// Cartes d'action d'une réunion, les plus récentes d'abord.
+    ListActionCards {
+        meeting_id: String,
     },
     AudioTestStart {
         source: AudioSourceDto,

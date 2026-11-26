@@ -14,7 +14,7 @@ pub enum OutboxKind {
     /// Dispatch of an approved action card to an external service.
     ActionDispatch,
     /// Replication of a local change.
-    Sync,
+    EntitySync,
 }
 
 impl OutboxKind {
@@ -22,14 +22,14 @@ impl OutboxKind {
     pub fn as_str(self) -> &'static str {
         match self {
             Self::ActionDispatch => "action_dispatch",
-            Self::Sync => "sync",
+            Self::EntitySync => "entity_sync",
         }
     }
 
     pub fn parse(raw: &str) -> Result<Self> {
         match raw {
             "action_dispatch" => Ok(Self::ActionDispatch),
-            "sync" => Ok(Self::Sync),
+            "entity_sync" => Ok(Self::EntitySync),
             other => Err(invalid("outbox_kind", other)),
         }
     }
@@ -105,10 +105,12 @@ pub struct OutboxEntry {
     pub next_retry_ms: i64,
     pub state: OutboxState,
     pub last_error: Option<String>,
+    /// Lease deadline (unix ms) while `in_flight`; `None` otherwise.
+    pub claimed_until_ms: Option<i64>,
 }
 
 const COLUMNS: &str = "id, kind, entity_id, idempotency_key, target, payload_json, attempts, \
-                       max_attempts, next_retry_ms, state, last_error";
+                       max_attempts, next_retry_ms, state, last_error, claimed_until";
 
 struct EntryRow {
     id: i64,
@@ -122,6 +124,7 @@ struct EntryRow {
     next_retry_ms: i64,
     state: String,
     last_error: Option<String>,
+    claimed_until_ms: Option<i64>,
 }
 
 impl EntryRow {
@@ -138,6 +141,7 @@ impl EntryRow {
             next_retry_ms: r.get(8)?,
             state: r.get(9)?,
             last_error: r.get(10)?,
+            claimed_until_ms: r.get(11)?,
         })
     }
 
@@ -154,11 +158,16 @@ impl EntryRow {
             next_retry_ms: self.next_retry_ms,
             state: OutboxState::parse(&self.state)?,
             last_error: self.last_error,
+            claimed_until_ms: self.claimed_until_ms,
         })
     }
 }
 
-fn enqueue(conn: &Connection, e: &NewOutboxEntry, now_ms: i64) -> Result<EnqueueOutcome> {
+pub(crate) fn enqueue(
+    conn: &Connection,
+    e: &NewOutboxEntry,
+    now_ms: i64,
+) -> Result<EnqueueOutcome> {
     let inserted: Option<i64> = conn
         .prepare_cached(
             "INSERT INTO sync_outbox
@@ -192,19 +201,37 @@ fn enqueue(conn: &Connection, e: &NewOutboxEntry, now_ms: i64) -> Result<Enqueue
     Ok(EnqueueOutcome::Duplicate(OutboxId(existing)))
 }
 
-fn claim(conn: &Connection, limit: u32, now_ms: i64) -> Result<Vec<OutboxEntry>> {
+/// Hands out due entries under a lease of `lease_ms`.
+///
+/// Besides `pending` entries whose retry time has come, an `in_flight` entry whose lease
+/// expired is claimable again (its worker crashed), unless it already spent its attempt
+/// budget, in which case it is dead-lettered instead. Runs inside the writer's
+/// `BEGIN IMMEDIATE` transaction, so two claims never return the same entry.
+fn claim(conn: &Connection, limit: u32, now_ms: i64, lease_ms: i64) -> Result<Vec<OutboxEntry>> {
+    conn.execute(
+        "UPDATE sync_outbox
+         SET state = 'dead_letter', claimed_until = NULL, updated_at_ms = ?1,
+             last_error = COALESCE(last_error, 'lease expired after the last attempt')
+         WHERE state = 'in_flight' AND claimed_until < ?1 AND attempts >= max_attempts",
+        [now_ms],
+    )?;
     let sql = format!(
         "UPDATE sync_outbox
-         SET state = 'in_flight', attempts = attempts + 1, updated_at_ms = ?1
+         SET state = 'in_flight', attempts = attempts + 1, updated_at_ms = ?1,
+             claimed_until = ?3
          WHERE id IN (
             SELECT id FROM sync_outbox
-            WHERE state = 'pending' AND next_retry_ms <= ?1
+            WHERE (state = 'pending' AND next_retry_ms <= ?1)
+               OR (state = 'in_flight' AND claimed_until < ?1)
             ORDER BY next_retry_ms, id LIMIT ?2)
          RETURNING {COLUMNS}"
     );
     let rows = conn
         .prepare_cached(&sql)?
-        .query_map(params![now_ms, limit], EntryRow::read)?
+        .query_map(
+            params![now_ms, limit, now_ms.saturating_add(lease_ms)],
+            EntryRow::read,
+        )?
         .collect::<rusqlite::Result<Vec<_>>>()?;
     let mut entries = rows
         .into_iter()
@@ -223,7 +250,7 @@ fn conflict(id: OutboxId) -> StoreError {
 
 fn ack(conn: &Connection, id: OutboxId, now_ms: i64) -> Result<()> {
     let changed = conn.execute(
-        "UPDATE sync_outbox SET state = 'completed', last_error = NULL, updated_at_ms = ?2
+        "UPDATE sync_outbox SET state = 'completed', last_error = NULL, claimed_until = NULL, updated_at_ms = ?2
          WHERE id = ?1 AND state = 'in_flight'",
         params![id.0, now_ms],
     )?;
@@ -244,7 +271,7 @@ fn fail(
         .query_row(
             "UPDATE sync_outbox
              SET state = CASE WHEN attempts >= max_attempts THEN 'dead_letter' ELSE 'pending' END,
-                 last_error = ?2, next_retry_ms = ?3, updated_at_ms = ?4
+                 last_error = ?2, next_retry_ms = ?3, claimed_until = NULL, updated_at_ms = ?4
              WHERE id = ?1 AND state = 'in_flight'
              RETURNING state",
             params![id.0, error, retry_at_ms, now_ms],
@@ -274,10 +301,11 @@ impl StoreHandle {
         self.write(move |c| enqueue(c, &entry, now))
     }
 
-    /// Atomically moves up to `limit` due entries to `in_flight` (counting an attempt each).
-    pub fn claim_outbox(&self, limit: u32) -> Result<Vec<OutboxEntry>> {
+    /// Atomically moves up to `limit` due entries to `in_flight` (counting an attempt each)
+    /// and leases them for `lease_ms`; a lease that expires makes the entry claimable again.
+    pub fn claim_outbox(&self, limit: u32, lease_ms: i64) -> Result<Vec<OutboxEntry>> {
         let now = self.now_ms();
-        self.write(move |c| claim(c, limit, now))
+        self.write(move |c| claim(c, limit, now, lease_ms))
     }
 
     /// Marks a claimed entry as delivered.
@@ -304,7 +332,7 @@ impl StoreHandle {
         let now = self.now_ms();
         self.write(move |c| {
             Ok(c.execute(
-                "UPDATE sync_outbox SET state = 'pending', updated_at_ms = ?1
+                "UPDATE sync_outbox SET state = 'pending', claimed_until = NULL, updated_at_ms = ?1
                  WHERE state = 'in_flight'",
                 [now],
             )?)
@@ -320,6 +348,8 @@ impl StoreHandle {
 mod tests {
     use super::*;
     use crate::testutil::store;
+
+    const LEASE: i64 = 30_000;
 
     fn entry(key: &str) -> NewOutboxEntry {
         NewOutboxEntry {
@@ -354,12 +384,12 @@ mod tests {
         store.enqueue_outbox(entry("k1")).unwrap();
         store.enqueue_outbox(entry("k2")).unwrap();
 
-        let claimed = store.claim_outbox(1).unwrap();
+        let claimed = store.claim_outbox(1, LEASE).unwrap();
         assert_eq!(claimed.len(), 1);
         assert_eq!(claimed[0].state, OutboxState::InFlight);
         assert_eq!(claimed[0].attempts, 1);
         // Already claimed work is not handed out twice.
-        let rest = store.claim_outbox(10).unwrap();
+        let rest = store.claim_outbox(10, LEASE).unwrap();
         assert_eq!(rest.len(), 1);
         assert_ne!(rest[0].id, claimed[0].id);
 
@@ -379,16 +409,16 @@ mod tests {
         let (_dir, store, clock) = store();
         store.enqueue_outbox(entry("k1")).unwrap();
 
-        let first = store.claim_outbox(1).unwrap().remove(0);
+        let first = store.claim_outbox(1, LEASE).unwrap().remove(0);
         assert_eq!(
             store.fail_outbox(first.id, "boom", 60_000).unwrap(),
             OutboxState::Pending
         );
         // Not due until the delay has elapsed.
-        assert!(store.claim_outbox(1).unwrap().is_empty());
+        assert!(store.claim_outbox(1, LEASE).unwrap().is_empty());
 
         clock.set(1_000_000 + 60_000);
-        let second = store.claim_outbox(1).unwrap().remove(0);
+        let second = store.claim_outbox(1, LEASE).unwrap().remove(0);
         assert_eq!(second.attempts, 2);
         assert_eq!(second.last_error.as_deref(), Some("boom"));
         assert_eq!(
@@ -408,14 +438,106 @@ mod tests {
     fn recover_requeues_in_flight() {
         let (_dir, store, _clock) = store();
         store.enqueue_outbox(entry("k1")).unwrap();
-        store.claim_outbox(1).unwrap();
+        store.claim_outbox(1, LEASE).unwrap();
         assert_eq!(store.recover_outbox().unwrap(), 1);
-        assert_eq!(store.claim_outbox(1).unwrap().len(), 1);
+        assert_eq!(store.claim_outbox(1, LEASE).unwrap().len(), 1);
+    }
+
+    #[test]
+    fn claim_sets_a_lease_and_ack_clears_it() {
+        let (_dir, store, _clock) = store();
+        store.enqueue_outbox(entry("k1")).unwrap();
+        let claimed = store.claim_outbox(1, LEASE).unwrap().remove(0);
+        assert_eq!(claimed.claimed_until_ms, Some(1_000_000 + LEASE));
+        store.ack_outbox(claimed.id).unwrap();
+        let done = store.list_outbox(OutboxState::Completed, 10).unwrap();
+        assert_eq!(done[0].claimed_until_ms, None);
+    }
+
+    #[test]
+    fn expired_lease_is_reclaimed_but_live_one_is_not() {
+        let (_dir, store, clock) = store();
+        store.enqueue_outbox(entry("k1")).unwrap();
+        let first = store.claim_outbox(1, LEASE).unwrap().remove(0);
+
+        clock.set(1_000_000 + LEASE);
+        assert!(store.claim_outbox(1, LEASE).unwrap().is_empty());
+
+        clock.set(1_000_000 + LEASE + 1);
+        let second = store.claim_outbox(1, LEASE).unwrap().remove(0);
+        assert_eq!(second.id, first.id);
+        assert_eq!(second.attempts, 2);
+        assert_eq!(second.claimed_until_ms, Some(1_000_000 + 2 * LEASE + 1));
+    }
+
+    #[test]
+    fn expired_lease_without_attempts_left_is_dead_lettered() {
+        let (_dir, store, clock) = store();
+        store.enqueue_outbox(entry("k1")).unwrap();
+        store.claim_outbox(1, LEASE).unwrap();
+        clock.set(1_000_000 + LEASE + 1);
+        store.claim_outbox(1, LEASE).unwrap();
+        clock.set(1_000_000 + 2 * LEASE + 2);
+        assert!(store.claim_outbox(1, LEASE).unwrap().is_empty());
+        let dead = store.list_outbox(OutboxState::DeadLetter, 10).unwrap();
+        assert_eq!(dead.len(), 1);
+        assert_eq!(dead[0].attempts, 2);
+        assert_eq!(dead[0].claimed_until_ms, None);
+    }
+
+    #[test]
+    fn finished_entries_are_never_reclaimed() {
+        let (_dir, store, clock) = store();
+        store.enqueue_outbox(entry("done")).unwrap();
+        store.enqueue_outbox(entry("dead")).unwrap();
+        let done = store.claim_outbox(1, LEASE).unwrap().remove(0);
+        store.ack_outbox(done.id).unwrap();
+        let dead = store.claim_outbox(1, LEASE).unwrap().remove(0);
+        store.fail_outbox(dead.id, "x", 0).unwrap();
+        store.claim_outbox(1, LEASE).unwrap();
+        let dead_id = dead.id;
+        assert_eq!(
+            store.fail_outbox(dead_id, "y", 0).unwrap(),
+            OutboxState::DeadLetter
+        );
+        clock.set(1_000_000 + 10 * LEASE);
+        assert!(store.claim_outbox(10, LEASE).unwrap().is_empty());
+    }
+
+    #[test]
+    fn concurrent_claims_never_return_the_same_entry() {
+        let (_dir, store, _clock) = store();
+        for i in 0..40 {
+            store.enqueue_outbox(entry(&format!("k{i}"))).unwrap();
+        }
+        let workers: Vec<_> = (0..8)
+            .map(|_| {
+                let store = store.clone();
+                std::thread::spawn(move || {
+                    let mut ids = Vec::new();
+                    loop {
+                        let got = store.claim_outbox(3, LEASE).unwrap();
+                        if got.is_empty() {
+                            return ids;
+                        }
+                        ids.extend(got.into_iter().map(|e| e.id));
+                    }
+                })
+            })
+            .collect();
+        let mut all: Vec<OutboxId> = workers
+            .into_iter()
+            .flat_map(|w| w.join().unwrap())
+            .collect();
+        assert_eq!(all.len(), 40);
+        all.sort();
+        all.dedup();
+        assert_eq!(all.len(), 40);
     }
 
     #[test]
     fn kind_and_state_round_trip() {
-        for k in [OutboxKind::ActionDispatch, OutboxKind::Sync] {
+        for k in [OutboxKind::ActionDispatch, OutboxKind::EntitySync] {
             assert_eq!(OutboxKind::parse(k.as_str()).unwrap(), k);
         }
         for s in [
@@ -427,5 +549,6 @@ mod tests {
             assert_eq!(OutboxState::parse(s.as_str()).unwrap(), s);
         }
         assert!(OutboxKind::parse("x").is_err());
+        assert!(OutboxKind::parse("sync").is_err());
     }
 }

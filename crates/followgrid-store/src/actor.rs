@@ -3,10 +3,12 @@
 
 use crate::connection::{self, PlainDbOpener};
 use crate::error::{Result, StoreError};
+use crate::private;
 use crate::vec;
 use followgrid_domain::{Clock, DbOpener, SystemClock};
 use rusqlite::{Connection, TransactionBehavior};
-use std::fs;
+use std::any::Any;
+use std::panic::{AssertUnwindSafe, catch_unwind};
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::mpsc::{self, Receiver, SyncSender};
@@ -45,14 +47,14 @@ fn lock<T>(mutex: &Mutex<T>) -> MutexGuard<'_, T> {
     mutex.lock().unwrap_or_else(PoisonError::into_inner)
 }
 
-struct ReaderPool {
-    path: PathBuf,
-    opener: Arc<dyn DbOpener>,
-    idle: Mutex<Vec<Connection>>,
+pub(crate) struct ReaderPool {
+    pub(crate) path: PathBuf,
+    pub(crate) opener: Arc<dyn DbOpener>,
+    pub(crate) idle: Mutex<Vec<Connection>>,
 }
 
 impl ReaderPool {
-    fn with<T>(&self, f: impl FnOnce(&Connection) -> Result<T>) -> Result<T> {
+    pub(crate) fn with<T>(&self, f: impl FnOnce(&Connection) -> Result<T>) -> Result<T> {
         let pooled = lock(&self.idle).pop();
         let conn = match pooled {
             Some(conn) => conn,
@@ -110,8 +112,9 @@ impl StoreHandle {
     pub fn open(path: impl AsRef<Path>, options: StoreOptions) -> Result<Self> {
         let path = path.as_ref().to_path_buf();
         if let Some(parent) = path.parent().filter(|p| !p.as_os_str().is_empty()) {
-            fs::create_dir_all(parent)?;
+            private::create_private_dir_all(parent)?;
         }
+        private::ensure_private_file(&path)?;
         // Open and migrate on the caller's thread so failures are reported synchronously.
         let conn = connection::open_writer(&path, options.opener.as_ref())?;
         let vector_search = vec::try_enable(&conn);
@@ -139,6 +142,9 @@ impl StoreHandle {
     }
 
     /// Runs `f` inside one `BEGIN IMMEDIATE` transaction on the writer thread.
+    ///
+    /// A panic in `f` is reported as [`StoreError::WriterPanicked`], its transaction is
+    /// rolled back and the writer keeps serving later jobs.
     pub(crate) fn write<T, F>(&self, f: F) -> Result<T>
     where
         T: Send + 'static,
@@ -146,7 +152,16 @@ impl StoreHandle {
     {
         let (reply_tx, reply_rx) = mpsc::channel();
         let job: Job = Box::new(move |conn| {
-            let _ = reply_tx.send(in_transaction(conn, f));
+            let outcome = catch_unwind(AssertUnwindSafe(|| in_transaction(conn, f)));
+            let result = outcome.unwrap_or_else(|payload| {
+                // Unwinding drops the transaction guard, which rolls back; this only
+                // guarantees no write lock outlives a job that bypassed the guard.
+                if !conn.is_autocommit() {
+                    let _ = conn.execute_batch("ROLLBACK");
+                }
+                Err(StoreError::WriterPanicked(panic_message(payload.as_ref())))
+            });
+            let _ = reply_tx.send(result);
         });
         self.tx
             .send(Msg::Job(job))
@@ -192,6 +207,14 @@ impl StoreHandle {
     }
 }
 
+fn panic_message(payload: &(dyn Any + Send)) -> String {
+    payload
+        .downcast_ref::<&str>()
+        .map(|s| (*s).to_owned())
+        .or_else(|| payload.downcast_ref::<String>().cloned())
+        .unwrap_or_else(|| "non-string panic payload".to_owned())
+}
+
 fn in_transaction<T>(conn: &mut Connection, f: impl FnOnce(&Connection) -> Result<T>) -> Result<T> {
     let tx = conn.transaction_with_behavior(TransactionBehavior::Immediate)?;
     let value = f(&tx)?;
@@ -222,7 +245,7 @@ fn run_actor(mut conn: Connection, rx: &Receiver<Msg>) {
 mod tests {
     use super::*;
     use crate::testutil::{meeting, store};
-    use followgrid_domain::{AudioSource, RetentionPolicy, TranscriptSegment};
+    use followgrid_domain::{AudioSource, MeetingId, RetentionPolicy, TranscriptSegment};
     use std::fs;
 
     #[test]
@@ -318,6 +341,52 @@ mod tests {
         let clone = store.clone();
         assert!(matches!(clone.upsert_meeting(&m), Err(StoreError::Closed)));
         assert!(matches!(clone.get_meeting(&m.id), Err(StoreError::Closed)));
+    }
+
+    #[test]
+    fn a_panicking_job_is_reported_and_the_writer_survives() {
+        let (_dir, store, _clock) = store();
+        let err = store
+            .write(|c| -> Result<()> {
+                c.execute(
+                    "INSERT INTO meetings (id, title, status, started_at_ms, created_at_ms, updated_at_ms)
+                     VALUES ('half', 't', 'ready', 0, 0, 0)",
+                    [],
+                )?;
+                panic!("job exploded");
+            })
+            .unwrap_err();
+        assert!(matches!(&err, StoreError::WriterPanicked(m) if m.contains("job exploded")));
+
+        // The half-done insert was rolled back and the lock released.
+        let half = MeetingId::new("half").unwrap();
+        assert!(store.get_meeting(&half).unwrap().is_none());
+        let m = meeting("m1", 0, RetentionPolicy::Keep);
+        store.upsert_meeting(&m).unwrap();
+        assert_eq!(store.get_meeting(&m.id).unwrap(), Some(m));
+        store.shutdown().unwrap();
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn files_and_directories_are_owner_only() {
+        use std::os::unix::fs::PermissionsExt;
+        let mode = |p: &Path| fs::metadata(p).unwrap().permissions().mode() & 0o777;
+
+        let dir = tempfile::tempdir().unwrap();
+        let data = dir.path().join("nested").join("data");
+        let db = data.join("followgrid.db");
+        let store = StoreHandle::open_default(&db).unwrap();
+        store
+            .upsert_meeting(&meeting("m1", 0, RetentionPolicy::Keep))
+            .unwrap();
+        assert_eq!(mode(&data), 0o700);
+        assert_eq!(mode(data.parent().unwrap()), 0o700);
+        assert_eq!(mode(&db), 0o600);
+        // Sidecar files exist while the store is open and inherit the database mode.
+        assert_eq!(mode(&data.join("followgrid.db-wal")), 0o600);
+        assert_eq!(mode(&data.join("followgrid.db-shm")), 0o600);
+        store.shutdown().unwrap();
     }
 
     #[test]

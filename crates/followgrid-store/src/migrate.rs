@@ -9,13 +9,19 @@ pub(crate) struct Migration {
     pub sql: &'static str,
 }
 
-const MIGRATIONS: &[Migration] = &[Migration {
-    version: 1,
-    sql: include_str!("migrations/0001_init.sql"),
-}];
+const MIGRATIONS: &[Migration] = &[
+    Migration {
+        version: 1,
+        sql: include_str!("migrations/0001_init.sql"),
+    },
+    Migration {
+        version: 2,
+        sql: include_str!("migrations/0002_codec_lease.sql"),
+    },
+];
 
 /// Highest schema version this build understands.
-pub const LATEST_VERSION: u32 = 1;
+pub const LATEST_VERSION: u32 = 2;
 
 /// Reads the database's current schema version.
 pub fn schema_version(conn: &Connection) -> Result<u32> {
@@ -44,6 +50,22 @@ pub(crate) fn apply(conn: &mut Connection, migrations: &[Migration]) -> Result<u
         tx.commit()?;
     }
     Ok(latest)
+}
+
+/// Requires the schema to be exactly [`LATEST_VERSION`] without ever modifying it.
+pub(crate) fn require_current(conn: &Connection) -> Result<()> {
+    let found = schema_version(conn)?;
+    match found.cmp(&LATEST_VERSION) {
+        std::cmp::Ordering::Equal => Ok(()),
+        std::cmp::Ordering::Greater => Err(StoreError::SchemaTooNew {
+            found,
+            supported: LATEST_VERSION,
+        }),
+        std::cmp::Ordering::Less => Err(StoreError::SchemaTooOld {
+            found,
+            expected: LATEST_VERSION,
+        }),
+    }
 }
 
 fn guard_downgrade(conn: &Connection, latest: u32) -> Result<()> {
@@ -185,5 +207,55 @@ mod tests {
             [],
         );
         assert!(bad_retention.is_err());
+    }
+
+    #[test]
+    fn upgrade_from_v1_keeps_rows_and_defaults_codec_to_opus() {
+        let mut conn = Connection::open_in_memory().unwrap();
+        apply(&mut conn, &MIGRATIONS[..1]).unwrap();
+        assert_eq!(schema_version(&conn).unwrap(), 1);
+        conn.execute_batch(
+            "INSERT INTO meetings (id, title, status, started_at_ms, created_at_ms, updated_at_ms)
+             VALUES ('m1', 't', 'ready', 0, 0, 0);
+             INSERT INTO audio_blobs (meeting_id, sha256, size_bytes, start_ms, end_ms,
+                                      created_at_ms, last_accessed_ms)
+             VALUES ('m1', replace(hex(zeroblob(32)), '0', 'a'), 1, 0, 1, 0, 0);
+             INSERT INTO sync_outbox (kind, entity_id, idempotency_key, target, payload_json,
+                                      next_retry_ms, created_at_ms, updated_at_ms)
+             VALUES ('entity_sync', 'e', 'k', 't', '{}', 0, 0, 0);",
+        )
+        .unwrap();
+        assert_eq!(migrate(&mut conn).unwrap(), LATEST_VERSION);
+        let codec: String = conn
+            .query_row("SELECT codec FROM audio_blobs", [], |r| r.get(0))
+            .unwrap();
+        assert_eq!(codec, "opus");
+        let lease: Option<i64> = conn
+            .query_row("SELECT claimed_until FROM sync_outbox", [], |r| r.get(0))
+            .unwrap();
+        assert_eq!(lease, None);
+        let bad = conn.execute("UPDATE audio_blobs SET codec = 'mp3'", []);
+        assert!(bad.is_err());
+        assert!(
+            conn.execute("UPDATE audio_blobs SET codec = NULL", [])
+                .is_err()
+        );
+    }
+
+    #[test]
+    fn outbox_kind_is_frozen() {
+        let mut conn = Connection::open_in_memory().unwrap();
+        migrate(&mut conn).unwrap();
+        let insert = |kind: &str| {
+            conn.execute(
+                "INSERT INTO sync_outbox (kind, entity_id, idempotency_key, target, payload_json,
+                                          next_retry_ms, created_at_ms, updated_at_ms)
+                 VALUES (?1, 'e', ?1, 't', '{}', 0, 0, 0)",
+                [kind],
+            )
+        };
+        assert!(insert("action_dispatch").is_ok());
+        assert!(insert("entity_sync").is_ok());
+        assert!(insert("sync").is_err());
     }
 }

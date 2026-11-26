@@ -15,10 +15,13 @@ use followgrid_domain::{
 };
 use followgrid_os::{NetworkEvent, PowerEvent};
 use followgrid_protocol::{
-    ActionCardDto, AudioLevelEvent, Command, Event, MeetingDto, SearchHitDto, SyncEnvelope,
-    SyncKind, TranscriptDeltaEvent,
+    ActionCardDto, AudioLevelEvent, Command, DeletionSummaryDto, Event, MeetingDto, SearchHitDto,
+    SyncEnvelope, SyncKind, TranscriptDeltaEvent,
 };
-use followgrid_store::{ActionTransition, Gc, HitSource, NewOutboxEntry, OutboxKind, StoreHandle};
+use followgrid_store::{
+    ActionTransition, ErasureReport, Gc, HitSource, MAX_PAGE_LIMIT, NewOutboxEntry, OutboxKind,
+    StoreError, StoreHandle,
+};
 use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, AtomicU8, AtomicU64, Ordering};
 
@@ -40,6 +43,45 @@ pub(crate) fn new_id(prefix: &str, now_ms: i64) -> String {
         std::process::id(),
         SEQ.fetch_add(1, Ordering::Relaxed)
     )
+}
+
+/// The `action_dispatch` entry of an approved card; its key makes a repeat a no-op.
+fn dispatch_entry(
+    card: &followgrid_domain::ActionCard,
+    now_ms: i64,
+) -> Result<NewOutboxEntry, StoreError> {
+    let key = format!("action:{}:v{}", card.id, card.version);
+    let envelope = SyncEnvelope::new(
+        key.clone(),
+        SyncKind::ActionDispatch,
+        card.id.to_string(),
+        card.version,
+        card.payload_json.clone(),
+        now_ms,
+    );
+    Ok(NewOutboxEntry {
+        kind: OutboxKind::ActionDispatch,
+        entity_id: card.id.to_string(),
+        idempotency_key: key,
+        target: card.kind.as_str().to_owned(),
+        payload_json: serde_json::to_string(&envelope)
+            .map_err(|err| StoreError::InvalidData(err.to_string()))?,
+        max_attempts: OUTBOX_MAX_ATTEMPTS,
+    })
+}
+
+fn erasure_summary(report: &ErasureReport) -> DeletionSummaryDto {
+    let count = |n: usize| u32::try_from(n).unwrap_or(u32::MAX);
+    DeletionSummaryDto {
+        segments: count(report.segments),
+        notes: count(report.notes),
+        action_cards: count(report.action_cards),
+        audio_refs: count(report.audio_refs),
+        outbox_entries: count(report.outbox_entries),
+        vectors: count(report.vectors),
+        blobs_removed: count(report.blobs_removed),
+        bytes_freed: report.bytes_freed,
+    }
 }
 
 /// State read from other threads without a round trip through the loop.
@@ -348,13 +390,23 @@ impl Orchestrator {
                 doc_json,
                 content_md,
             } => self.upsert_note(&meeting_id, timestamp_ms, doc_json, content_md),
-            Command::ActionApprove { action_id } => {
-                self.transition_action(&action_id, ActionTransition::Approve(origin))
-            }
-            Command::ActionReject { action_id } => {
-                self.transition_action(&action_id, ActionTransition::Reject)
-            }
+            Command::ActionApprove { action_id } => self.approve_action(&action_id, origin),
+            Command::ActionReject { action_id } => self.reject_action(&action_id),
             Command::SearchMeetings { query, limit } => self.search(&query, limit),
+            Command::DeleteMeeting { meeting_id } => self.delete_meeting(&meeting_id),
+            Command::ListMeetings { limit, offset } => {
+                let meetings = self.store.list_meetings_page(limit, offset)?;
+                Ok(CommandReply::Meetings(
+                    meetings.iter().map(MeetingDto::from).collect(),
+                ))
+            }
+            Command::ListActionCards { meeting_id } => {
+                let id = MeetingId::new(meeting_id)?;
+                let cards = self.store.list_action_cards_page(&id, MAX_PAGE_LIMIT, 0)?;
+                Ok(CommandReply::ActionCards(
+                    cards.iter().map(ActionCardDto::from).collect(),
+                ))
+            }
             Command::AudioTestStart { source } => self.start_audio_test(source.into()),
             Command::AudioTestStop => {
                 self.stop_audio_test();
@@ -494,43 +546,48 @@ impl Orchestrator {
     }
 
     /// Only an approval from the desktop UI passes the domain check; every other origin
-    /// is refused by `ActionCard::approve` before anything is persisted.
-    fn transition_action(
+    /// is refused before anything is persisted. The card and its dispatch entry are
+    /// written in one transaction, so a repeated approval changes nothing.
+    fn approve_action(
         &self,
         action_id: &str,
-        change: ActionTransition,
+        origin: ApprovalSource,
     ) -> Result<CommandReply, DaemonError> {
         let id = ActionCardId::new(action_id)?;
-        let approving = matches!(change, ActionTransition::Approve(_));
-        let card = self.store.update_action_state(&id, change)?;
-        if approving {
-            self.enqueue_dispatch(&card)?;
-        }
+        let now = self.clock.now_ms();
+        let approval = self
+            .store
+            .approve_action_card(&id, origin, move |card| dispatch_entry(card, now))?;
+        self.hub.publish(&Event::ActionStateChanged {
+            action_id: id.to_string(),
+        });
+        Ok(CommandReply::ActionCard(ActionCardDto::from(
+            &approval.card,
+        )))
+    }
+
+    fn reject_action(&self, action_id: &str) -> Result<CommandReply, DaemonError> {
+        let id = ActionCardId::new(action_id)?;
+        let card = self
+            .store
+            .update_action_state(&id, ActionTransition::Reject)?;
         self.hub.publish(&Event::ActionStateChanged {
             action_id: id.to_string(),
         });
         Ok(CommandReply::ActionCard(ActionCardDto::from(&card)))
     }
 
-    fn enqueue_dispatch(&self, card: &followgrid_domain::ActionCard) -> Result<(), DaemonError> {
-        let key = format!("action:{}:v{}", card.id, card.version);
-        let envelope = SyncEnvelope::new(
-            key.clone(),
-            SyncKind::ActionDispatch,
-            card.id.to_string(),
-            card.version,
-            card.payload_json.clone(),
-            self.clock.now_ms(),
-        );
-        self.store.enqueue_outbox(NewOutboxEntry {
-            kind: OutboxKind::ActionDispatch,
-            entity_id: card.id.to_string(),
-            idempotency_key: key,
-            target: card.kind.as_str().to_owned(),
-            payload_json: serde_json::to_string(&envelope)?,
-            max_attempts: OUTBOX_MAX_ATTEMPTS,
-        })?;
-        Ok(())
+    /// Permanent erasure; the meeting being recorded cannot be deleted.
+    fn delete_meeting(&self, meeting_id: &str) -> Result<CommandReply, DaemonError> {
+        let id = MeetingId::new(meeting_id)?;
+        if self.session.as_ref().is_some_and(|s| s.meeting.id == id) {
+            return Err(DaemonError::InvalidArgument {
+                field: "meeting_id",
+                reason: "the meeting is still being recorded".to_owned(),
+            });
+        }
+        let report = self.gc.delete_meeting(&id)?;
+        Ok(CommandReply::MeetingDeleted(erasure_summary(&report)))
     }
 
     fn search(&self, query: &str, limit: u32) -> Result<CommandReply, DaemonError> {
