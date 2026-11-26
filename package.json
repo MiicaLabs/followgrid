@@ -1,0 +1,13 @@
+{
+  "name": "followgrid-workspace",
+  "private": true,
+  "packageManager": "pnpm@11.21.0",
+  "engines": { "node": ">=22.12.0" },
+  "scripts": {
+    "typecheck": "pnpm -r typecheck",
+    "lint": "cargo clippy --workspace --all-targets -- -D warnings && pnpm -r --if-present lint",
+    "test": "cargo test --workspace && pnpm -r --if-present test",
+    "bindings:gen": "cargo test -p followgrid-protocol export_bindings",
+    "dev:desktop": "pnpm --filter desktop tauri dev"
+  }
+}
