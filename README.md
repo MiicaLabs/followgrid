@@ -59,7 +59,8 @@ followgrid/
 │   └── followgrid-daemon/      # Orchestration locale, machines à états & serveur MCP
 ├── packages/
 │   ├── protocol-ts/            # Types TypeScript générés automatiquement par ts-rs
-│   └── editor-core/            # Adaptateur headless ProseMirror / TipTap Core
+│   ├── editor-core/            # Adaptateur headless ProseMirror / TipTap Core
+│   └── design-tokens/          # Tokens CSS partagés (couleurs, typo, formes, thème ui-sdk)
 └── apps/
     ├── desktop/                # Application Tauri v2 + UI SolidJS v2 + ui-sdk
     ├── cli/                    # Binaire `followgrid` (doctor, mcp) & pont `followgrid-nmh`

@@ -30,6 +30,7 @@ followgrid-daemon      orchestration, boucle d'événements, serveur MCP local
 
 - `packages/protocol-ts` : types générés depuis `followgrid-protocol` (`cargo test -p followgrid-protocol export_bindings`).
 - `packages/editor-core` : adaptateur headless ProseMirror / TipTap Core.
+- `packages/design-tokens` : tokens CSS communs (couleurs, typographie, formes, mouvement), thème sombre et mapping vers ui-sdk.
 - `apps/desktop` : coquille Tauri v2 fine + UI SolidJS v2 (entrées `popover` et `main`).
 - `apps/cli` : `followgrid` (`doctor`, `mcp`) et `followgrid-nmh` (Native Messaging Host).
 - `apps/chrome-ext` : extension Manifest V3.

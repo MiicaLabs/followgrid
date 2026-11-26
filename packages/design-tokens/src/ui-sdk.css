@@ -1,0 +1,37 @@
+/*
+ * Maps the Followgrid tokens onto ui-sdk's --ui-* theme. Load with
+ * @ui-sdk/core/web.css: these rules are unlayered, so they win over its
+ * @layer ui-sdk defaults whatever the import order.
+ */
+:root {
+  --ui-background: var(--color-eggshell);
+  --ui-foreground: var(--color-ink);
+  --ui-muted: var(--color-warm-taupe);
+  --ui-muted-foreground: var(--color-smoke-strong);
+  --ui-border: var(--color-stone);
+  --ui-input: var(--color-control-edge);
+  --ui-primary: var(--ui-foreground);
+  --ui-primary-foreground: var(--ui-background);
+  --ui-destructive: var(--color-danger);
+  --ui-ring: var(--ui-input);
+  --ui-ring-border: var(--ui-foreground);
+  --ui-overlay: var(--color-overlay);
+  --ui-shadow: var(--shadow-subtle);
+  --ui-radius: var(--radius-small-elements);
+  --ui-spacing: var(--spacing-unit);
+  --ui-font-size: var(--text-body-sm);
+  --ui-line-height: var(--leading-body-sm);
+  --ui-font-sans: var(--font-inter);
+  --ui-font-mono: var(--font-geist-mono);
+}
+
+/* Buttons stay pills, as on the site. */
+[data-slot='button'] {
+  border-radius: var(--radius-buttons);
+  font-weight: var(--font-weight-medium);
+}
+
+:focus-visible {
+  outline: 2px solid var(--ui-foreground);
+  outline-offset: 3px;
+}
