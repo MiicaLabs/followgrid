@@ -1,0 +1,217 @@
+//! Capture abstraction: one trait, per-source frames, platform stubs and a mock.
+
+use followgrid_domain::AudioSource;
+use std::borrow::Cow;
+use thiserror::Error;
+
+pub mod mock;
+
+#[cfg(target_os = "macos")]
+pub mod macos;
+#[cfg(target_os = "windows")]
+pub mod windows;
+
+/// Errors raised by capture backends.
+#[derive(Debug, Error, PartialEq, Eq)]
+pub enum CaptureError {
+    #[error("capture backend `{backend}` is not supported on this platform")]
+    Unsupported { backend: &'static str },
+    #[error("capture backend `{backend}` is not implemented yet")]
+    NotImplemented { backend: &'static str },
+    #[error("invalid capture configuration: {0}")]
+    InvalidConfig(&'static str),
+    #[error("capture is already running")]
+    AlreadyRunning,
+    #[error("capture is not running")]
+    NotRunning,
+    #[error("audio source {0:?} is not part of this capture session")]
+    SourceUnavailable(AudioSource),
+    #[error("audio permission denied")]
+    PermissionDenied,
+}
+
+/// Which sources a session records.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum CaptureMode {
+    /// Microphone only ([`AudioSource::Mic`]).
+    Mic,
+    /// System output only ([`AudioSource::System`]).
+    System,
+    /// Both sources as two independent streams, never mixed, so each speaker
+    /// channel can be transcribed on its own.
+    DualStream,
+}
+
+impl CaptureMode {
+    #[must_use]
+    pub fn sources(self) -> &'static [AudioSource] {
+        match self {
+            Self::Mic => &[AudioSource::Mic],
+            Self::System => &[AudioSource::System],
+            Self::DualStream => &[AudioSource::Mic, AudioSource::System],
+        }
+    }
+}
+
+/// Sample representation delivered by a backend.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum SampleFormat {
+    F32,
+    I16,
+}
+
+/// Capture parameters shared by all backends.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct CaptureConfig {
+    pub sample_rate_hz: u32,
+    pub format: SampleFormat,
+    /// Samples per frame (mono).
+    pub frame_samples: usize,
+}
+
+impl Default for CaptureConfig {
+    /// 48 kHz mono `f32`, 20 ms frames.
+    fn default() -> Self {
+        Self {
+            sample_rate_hz: 48_000,
+            format: SampleFormat::F32,
+            frame_samples: 960,
+        }
+    }
+}
+
+impl CaptureConfig {
+    pub fn validate(&self) -> Result<(), CaptureError> {
+        if self.sample_rate_hz == 0 {
+            return Err(CaptureError::InvalidConfig("sample rate must be non-zero"));
+        }
+        if self.frame_samples == 0 {
+            return Err(CaptureError::InvalidConfig("frame size must be non-zero"));
+        }
+        Ok(())
+    }
+}
+
+/// Sample payload of a frame.
+#[derive(Debug, Clone, PartialEq)]
+pub enum FrameData {
+    F32(Vec<f32>),
+    I16(Vec<i16>),
+}
+
+impl FrameData {
+    #[must_use]
+    pub fn len(&self) -> usize {
+        match self {
+            Self::F32(v) => v.len(),
+            Self::I16(v) => v.len(),
+        }
+    }
+
+    #[must_use]
+    pub fn is_empty(&self) -> bool {
+        self.len() == 0
+    }
+
+    /// Samples as `f32` in `[-1, 1]`, converting only when needed.
+    #[must_use]
+    pub fn to_f32(&self) -> Cow<'_, [f32]> {
+        match self {
+            Self::F32(v) => Cow::Borrowed(v),
+            Self::I16(v) => Cow::Owned(v.iter().map(|&s| f32::from(s) / 32_768.0).collect()),
+        }
+    }
+}
+
+/// One chunk of mono audio from a single source.
+#[derive(Debug, Clone, PartialEq)]
+pub struct AudioFrame {
+    pub source: AudioSource,
+    /// Per-source monotonically increasing frame counter.
+    pub seq: u64,
+    /// Index of the first sample since capture start; gaps reveal dropped audio.
+    pub start_sample: u64,
+    pub data: FrameData,
+}
+
+/// A capture session. Backends fill per-source buffers from their realtime
+/// callback; consumers pull whole frames without blocking.
+pub trait AudioCapture: Send {
+    fn start(&mut self) -> Result<(), CaptureError>;
+    fn stop(&mut self) -> Result<(), CaptureError>;
+    fn is_running(&self) -> bool;
+    /// Sources this session delivers.
+    fn sources(&self) -> &[AudioSource];
+    /// Next ready frame for `source`, or `None` when nothing is buffered.
+    fn next_frame(&mut self, source: AudioSource) -> Result<Option<AudioFrame>, CaptureError>;
+}
+
+/// Platform backend for the current OS, or the mock where none exists.
+///
+/// The platform backends currently fail on `start` with
+/// [`CaptureError::NotImplemented`].
+#[must_use]
+pub fn default_capture(config: CaptureConfig, mode: CaptureMode) -> Box<dyn AudioCapture> {
+    #[cfg(target_os = "macos")]
+    {
+        Box::new(macos::CoreAudioTapCapture::new(config, mode))
+    }
+    #[cfg(target_os = "windows")]
+    {
+        Box::new(windows::WasapiLoopbackCapture::new(config, mode))
+    }
+    #[cfg(not(any(target_os = "macos", target_os = "windows")))]
+    {
+        Box::new(mock::MockCapture::new(
+            config,
+            mode,
+            mock::Signal::Silence,
+            mock::Signal::Silence,
+        ))
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn mode_sources() {
+        assert_eq!(CaptureMode::Mic.sources(), &[AudioSource::Mic]);
+        assert_eq!(CaptureMode::System.sources(), &[AudioSource::System]);
+        assert_eq!(
+            CaptureMode::DualStream.sources(),
+            &[AudioSource::Mic, AudioSource::System]
+        );
+    }
+
+    #[test]
+    fn config_validation() {
+        assert!(CaptureConfig::default().validate().is_ok());
+        let bad = CaptureConfig {
+            frame_samples: 0,
+            ..CaptureConfig::default()
+        };
+        assert!(bad.validate().is_err());
+    }
+
+    #[test]
+    fn i16_converts_to_unit_range() {
+        let d = FrameData::I16(vec![0, i16::MIN, 16_384]);
+        let f = d.to_f32();
+        assert_eq!(f[0], 0.0);
+        assert_eq!(f[1], -1.0);
+        assert_eq!(f[2], 0.5);
+    }
+
+    #[cfg(target_os = "macos")]
+    #[test]
+    fn default_backend_reports_not_implemented() {
+        let mut c = default_capture(CaptureConfig::default(), CaptureMode::DualStream);
+        assert!(matches!(
+            c.start(),
+            Err(CaptureError::NotImplemented { .. })
+        ));
+        assert!(!c.is_running());
+    }
+}
