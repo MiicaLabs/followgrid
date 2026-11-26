@@ -1,0 +1,275 @@
+//! Local Strict enforcement and local/remote provider selection.
+//!
+//! The policy is read on every call instead of being cached, so toggling Local
+//! Strict at runtime takes effect on the very next request.
+
+use followgrid_domain::{
+    DomainError, HttpResponse, LlmProvider, NetworkTransport, PolicyProvider, Result,
+};
+use std::sync::Arc;
+
+use crate::error::AiError;
+
+/// Answers "may data leave this machine right now?".
+#[derive(Clone)]
+pub struct NetworkGuard {
+    policy: Arc<dyn PolicyProvider>,
+}
+
+impl NetworkGuard {
+    #[must_use]
+    pub fn new(policy: Arc<dyn PolicyProvider>) -> Self {
+        Self { policy }
+    }
+
+    pub fn check(&self) -> Result<()> {
+        if self.policy.local_strict() {
+            Err(DomainError::LocalStrictViolation)
+        } else {
+            Ok(())
+        }
+    }
+}
+
+/// Transport that refuses before any I/O while Local Strict is active.
+pub struct GuardedTransport {
+    guard: NetworkGuard,
+    inner: Arc<dyn NetworkTransport>,
+}
+
+impl GuardedTransport {
+    #[must_use]
+    pub fn new(policy: Arc<dyn PolicyProvider>, inner: Arc<dyn NetworkTransport>) -> Self {
+        Self {
+            guard: NetworkGuard::new(policy),
+            inner,
+        }
+    }
+}
+
+impl NetworkTransport for GuardedTransport {
+    fn post_json(
+        &self,
+        url: &str,
+        headers: &[(String, String)],
+        body: &str,
+    ) -> Result<HttpResponse> {
+        self.guard.check()?;
+        self.inner.post_json(url, headers, body)
+    }
+}
+
+/// Which side of the trust boundary a provider sits on.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Route {
+    Local,
+    Remote,
+}
+
+/// Picks between an on-device provider and a remote (BYOK) one.
+///
+/// Remote is never selected while Local Strict is active, even when no local
+/// provider exists: the request fails instead of silently leaving the machine.
+pub struct ProviderRouter<P: ?Sized> {
+    policy: Arc<dyn PolicyProvider>,
+    local: Option<Arc<P>>,
+    remote: Option<Arc<P>>,
+    prefer_remote: bool,
+}
+
+/// Router over language-model providers.
+pub type LlmRouter = ProviderRouter<dyn LlmProvider>;
+
+impl<P: ?Sized> ProviderRouter<P> {
+    /// Prefers the local provider whenever one is configured.
+    #[must_use]
+    pub fn new(
+        policy: Arc<dyn PolicyProvider>,
+        local: Option<Arc<P>>,
+        remote: Option<Arc<P>>,
+    ) -> Self {
+        Self {
+            policy,
+            local,
+            remote,
+            prefer_remote: false,
+        }
+    }
+
+    /// Try the remote provider first when Local Strict allows it.
+    #[must_use]
+    pub fn prefer_remote(mut self) -> Self {
+        self.prefer_remote = true;
+        self
+    }
+
+    /// Resolve the provider for one request.
+    pub fn select(&self) -> Result<(Route, Arc<P>)> {
+        let local = self.local.as_ref().map(|p| (Route::Local, Arc::clone(p)));
+        if self.policy.local_strict() {
+            return local.ok_or(DomainError::LocalStrictViolation);
+        }
+        let remote = self.remote.as_ref().map(|p| (Route::Remote, Arc::clone(p)));
+        let picked = if self.prefer_remote {
+            remote.or(local)
+        } else {
+            local.or(remote)
+        };
+        picked.ok_or_else(|| AiError::NoProvider.into())
+    }
+}
+
+impl LlmProvider for ProviderRouter<dyn LlmProvider> {
+    fn name(&self) -> &'static str {
+        "router"
+    }
+
+    fn complete(&self, prompt: &str) -> Result<String> {
+        let (_, provider) = self.select()?;
+        provider.complete(prompt)
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use followgrid_domain::RetentionPolicy;
+    use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
+
+    #[derive(Default)]
+    struct TogglePolicy(AtomicBool);
+
+    impl TogglePolicy {
+        fn set(&self, on: bool) {
+            self.0.store(on, Ordering::SeqCst);
+        }
+    }
+
+    impl PolicyProvider for TogglePolicy {
+        fn retention_policy(&self) -> RetentionPolicy {
+            RetentionPolicy::Keep
+        }
+        fn local_strict(&self) -> bool {
+            self.0.load(Ordering::SeqCst)
+        }
+    }
+
+    #[derive(Default)]
+    struct CountingTransport(AtomicUsize);
+
+    impl NetworkTransport for CountingTransport {
+        fn post_json(&self, _: &str, _: &[(String, String)], _: &str) -> Result<HttpResponse> {
+            self.0.fetch_add(1, Ordering::SeqCst);
+            Ok(HttpResponse {
+                status: 200,
+                body: "{}".into(),
+            })
+        }
+    }
+
+    struct FixedLlm(&'static str, AtomicUsize);
+
+    impl FixedLlm {
+        fn new(name: &'static str) -> Arc<Self> {
+            Arc::new(Self(name, AtomicUsize::new(0)))
+        }
+        fn calls(&self) -> usize {
+            self.1.load(Ordering::SeqCst)
+        }
+    }
+
+    impl LlmProvider for FixedLlm {
+        fn name(&self) -> &'static str {
+            self.0
+        }
+        fn complete(&self, _: &str) -> Result<String> {
+            self.1.fetch_add(1, Ordering::SeqCst);
+            Ok(self.0.to_owned())
+        }
+    }
+
+    #[test]
+    fn guarded_transport_never_reaches_inner_under_local_strict() {
+        let policy = Arc::new(TogglePolicy::default());
+        policy.set(true);
+        let inner = Arc::new(CountingTransport::default());
+        let t = GuardedTransport::new(policy, inner.clone());
+        for _ in 0..3 {
+            assert_eq!(
+                t.post_json("https://example.test", &[], "{}"),
+                Err(DomainError::LocalStrictViolation)
+            );
+        }
+        assert_eq!(inner.0.load(Ordering::SeqCst), 0);
+    }
+
+    #[test]
+    fn guarded_transport_reacts_to_runtime_toggle() {
+        let policy = Arc::new(TogglePolicy::default());
+        let inner = Arc::new(CountingTransport::default());
+        let t = GuardedTransport::new(policy.clone(), inner.clone());
+
+        assert!(t.post_json("u", &[], "{}").is_ok());
+        policy.set(true);
+        assert_eq!(
+            t.post_json("u", &[], "{}"),
+            Err(DomainError::LocalStrictViolation)
+        );
+        policy.set(false);
+        assert!(t.post_json("u", &[], "{}").is_ok());
+        assert_eq!(inner.0.load(Ordering::SeqCst), 2);
+    }
+
+    #[test]
+    fn router_prefers_local_and_falls_back_to_remote() {
+        let policy = Arc::new(TogglePolicy::default());
+        let local = FixedLlm::new("local");
+        let remote = FixedLlm::new("remote");
+
+        let both = LlmRouter::new(policy.clone(), Some(local.clone()), Some(remote.clone()));
+        assert_eq!(both.complete("p").unwrap(), "local");
+
+        let remote_only = LlmRouter::new(policy.clone(), None, Some(remote.clone()));
+        assert_eq!(remote_only.select().unwrap().0, Route::Remote);
+
+        let neither = LlmRouter::new(policy.clone(), None, None);
+        assert!(matches!(neither.select(), Err(DomainError::Provider(_))));
+
+        let remote_first = LlmRouter::new(policy, Some(local), Some(remote)).prefer_remote();
+        assert_eq!(remote_first.select().unwrap().0, Route::Remote);
+    }
+
+    #[test]
+    fn router_never_selects_remote_under_local_strict() {
+        let policy = Arc::new(TogglePolicy::default());
+        policy.set(true);
+        let local = FixedLlm::new("local");
+        let remote = FixedLlm::new("remote");
+
+        // Even when remote is preferred, strict mode wins.
+        let router = LlmRouter::new(policy.clone(), Some(local.clone()), Some(remote.clone()))
+            .prefer_remote();
+        assert_eq!(router.complete("p").unwrap(), "local");
+
+        let remote_only = LlmRouter::new(policy, None, Some(remote.clone()));
+        assert_eq!(
+            remote_only.complete("p"),
+            Err(DomainError::LocalStrictViolation)
+        );
+        assert_eq!(remote.calls(), 0);
+    }
+
+    #[test]
+    fn router_toggle_takes_effect_immediately() {
+        let policy = Arc::new(TogglePolicy::default());
+        let local = FixedLlm::new("local");
+        let remote = FixedLlm::new("remote");
+        let router = LlmRouter::new(policy.clone(), Some(local), Some(remote)).prefer_remote();
+
+        assert_eq!(router.complete("p").unwrap(), "remote");
+        policy.set(true);
+        assert_eq!(router.complete("p").unwrap(), "local");
+        policy.set(false);
+        assert_eq!(router.complete("p").unwrap(), "remote");
+    }
+}

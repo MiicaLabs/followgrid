@@ -1,0 +1,334 @@
+//! Bring-your-own-key client for OpenAI-compatible chat-completions endpoints.
+//!
+//! All traffic goes through the injected [`NetworkTransport`], so wrapping it in
+//! a guarded transport makes this provider unreachable under Local Strict. The
+//! API key is fetched per request from a [`SecretProvider`] and is never kept
+//! in the struct.
+
+use crate::error::AiError;
+use followgrid_domain::{DomainError, LlmProvider, NetworkTransport, Result};
+use serde::{Deserialize, Serialize};
+use std::fmt;
+use std::sync::Arc;
+
+/// Supplies the API key on demand (for example from the OS keychain).
+pub trait SecretProvider: Send + Sync {
+    fn api_key(&self) -> std::result::Result<String, AiError>;
+}
+
+impl<F> SecretProvider for F
+where
+    F: Fn() -> std::result::Result<String, AiError> + Send + Sync,
+{
+    fn api_key(&self) -> std::result::Result<String, AiError> {
+        self()
+    }
+}
+
+#[derive(Serialize)]
+struct ChatRequest<'a> {
+    model: &'a str,
+    messages: [ChatMessage<'a>; 1],
+    #[serde(skip_serializing_if = "Option::is_none")]
+    temperature: Option<f32>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    max_tokens: Option<u32>,
+}
+
+#[derive(Serialize)]
+struct ChatMessage<'a> {
+    role: &'static str,
+    content: &'a str,
+}
+
+#[derive(Deserialize)]
+struct ChatResponse {
+    choices: Vec<Choice>,
+}
+
+#[derive(Deserialize)]
+struct Choice {
+    message: ResponseMessage,
+}
+
+#[derive(Deserialize)]
+struct ResponseMessage {
+    content: Option<String>,
+}
+
+#[derive(Deserialize)]
+struct ErrorEnvelope {
+    error: ErrorBody,
+}
+
+#[derive(Deserialize)]
+struct ErrorBody {
+    message: String,
+}
+
+pub struct OpenAiCompatProvider {
+    base_url: String,
+    model: String,
+    temperature: Option<f32>,
+    max_tokens: Option<u32>,
+    secrets: Arc<dyn SecretProvider>,
+    transport: Arc<dyn NetworkTransport>,
+}
+
+impl OpenAiCompatProvider {
+    /// `base_url` is the API root, for example `https://host/v1`.
+    #[must_use]
+    pub fn new(
+        base_url: impl Into<String>,
+        model: impl Into<String>,
+        secrets: Arc<dyn SecretProvider>,
+        transport: Arc<dyn NetworkTransport>,
+    ) -> Self {
+        Self {
+            base_url: base_url.into().trim_end_matches('/').to_owned(),
+            model: model.into(),
+            temperature: None,
+            max_tokens: None,
+            secrets,
+            transport,
+        }
+    }
+
+    #[must_use]
+    pub fn with_temperature(mut self, temperature: f32) -> Self {
+        self.temperature = Some(temperature);
+        self
+    }
+
+    #[must_use]
+    pub fn with_max_tokens(mut self, max_tokens: u32) -> Self {
+        self.max_tokens = Some(max_tokens);
+        self
+    }
+
+    fn request_body(&self, prompt: &str) -> Result<String> {
+        let body = ChatRequest {
+            model: &self.model,
+            messages: [ChatMessage {
+                role: "user",
+                content: prompt,
+            }],
+            temperature: self.temperature,
+            max_tokens: self.max_tokens,
+        };
+        serde_json::to_string(&body)
+            .map_err(|e| AiError::BadResponse(format!("request encoding failed: {e}")).into())
+    }
+}
+
+// Hand-written so neither the key source nor the key can reach logs.
+impl fmt::Debug for OpenAiCompatProvider {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.debug_struct("OpenAiCompatProvider")
+            .field("base_url", &self.base_url)
+            .field("model", &self.model)
+            .field("api_key", &"<redacted>")
+            .finish_non_exhaustive()
+    }
+}
+
+fn status_error(status: u16, body: &str) -> AiError {
+    match status {
+        401 | 403 => AiError::Unauthorized { status },
+        429 => AiError::RateLimited,
+        _ => {
+            let message = serde_json::from_str::<ErrorEnvelope>(body)
+                .map(|e| e.error.message)
+                .unwrap_or_default();
+            AiError::HttpStatus {
+                status,
+                message: message.chars().take(200).collect(),
+            }
+        }
+    }
+}
+
+impl LlmProvider for OpenAiCompatProvider {
+    fn name(&self) -> &'static str {
+        "openai-compatible"
+    }
+
+    fn complete(&self, prompt: &str) -> Result<String> {
+        let body = self.request_body(prompt)?;
+        let key = self.secrets.api_key()?;
+        let headers = [
+            ("Authorization".to_owned(), format!("Bearer {key}")),
+            ("Content-Type".to_owned(), "application/json".to_owned()),
+        ];
+        let url = format!("{}/chat/completions", self.base_url);
+        // Transport errors (including a Local Strict refusal) pass through untouched.
+        let response = self.transport.post_json(&url, &headers, &body)?;
+        if !(200..300).contains(&response.status) {
+            return Err(status_error(response.status, &response.body).into());
+        }
+        let parsed: ChatResponse = serde_json::from_str(&response.body)
+            .map_err(|e| DomainError::from(AiError::BadResponse(e.to_string())))?;
+        parsed
+            .choices
+            .into_iter()
+            .next()
+            .and_then(|c| c.message.content)
+            .ok_or_else(|| AiError::BadResponse("missing choices[0].message.content".into()).into())
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use followgrid_domain::HttpResponse;
+    use std::sync::Mutex;
+
+    type Recorded = (String, Vec<(String, String)>, String);
+
+    struct FakeTransport {
+        reply: Result<HttpResponse>,
+        seen: Mutex<Vec<Recorded>>,
+    }
+
+    impl FakeTransport {
+        fn replying(status: u16, body: &str) -> Arc<Self> {
+            Arc::new(Self {
+                reply: Ok(HttpResponse {
+                    status,
+                    body: body.to_owned(),
+                }),
+                seen: Mutex::new(Vec::new()),
+            })
+        }
+    }
+
+    impl NetworkTransport for FakeTransport {
+        fn post_json(
+            &self,
+            url: &str,
+            headers: &[(String, String)],
+            body: &str,
+        ) -> Result<HttpResponse> {
+            self.seen
+                .lock()
+                .unwrap()
+                .push((url.to_owned(), headers.to_vec(), body.to_owned()));
+            match &self.reply {
+                Ok(r) => Ok(r.clone()),
+                Err(e) => Err(match e {
+                    DomainError::LocalStrictViolation => DomainError::LocalStrictViolation,
+                    other => DomainError::Network(format!("{other}")),
+                }),
+            }
+        }
+    }
+
+    fn provider(transport: Arc<FakeTransport>) -> OpenAiCompatProvider {
+        OpenAiCompatProvider::new(
+            "https://api.example.test/v1/",
+            "test-model",
+            Arc::new(|| Ok("sk-super-secret".to_owned())),
+            transport,
+        )
+    }
+
+    #[test]
+    fn builds_request_and_parses_content() {
+        let t = FakeTransport::replying(
+            200,
+            r#"{"choices":[{"message":{"role":"assistant","content":"hi there"}}]}"#,
+        );
+        let p = provider(t.clone())
+            .with_temperature(0.2)
+            .with_max_tokens(64);
+        assert_eq!(p.complete("hello").unwrap(), "hi there");
+
+        let seen = t.seen.lock().unwrap();
+        let (url, headers, body) = &seen[0];
+        assert_eq!(url, "https://api.example.test/v1/chat/completions");
+        assert!(headers.contains(&("Authorization".into(), "Bearer sk-super-secret".into())));
+        let v: serde_json::Value = serde_json::from_str(body).unwrap();
+        assert_eq!(v["model"], "test-model");
+        assert_eq!(v["messages"][0]["role"], "user");
+        assert_eq!(v["messages"][0]["content"], "hello");
+        assert_eq!(v["max_tokens"], 64);
+        assert!(v["temperature"].is_number());
+    }
+
+    #[test]
+    fn optional_fields_are_omitted_by_default() {
+        let t = FakeTransport::replying(200, r#"{"choices":[{"message":{"content":"x"}}]}"#);
+        provider(t.clone()).complete("p").unwrap();
+        let body = t.seen.lock().unwrap()[0].2.clone();
+        assert!(!body.contains("temperature") && !body.contains("max_tokens"));
+    }
+
+    #[test]
+    fn http_errors_are_typed() {
+        let cases = [
+            (401, "{}", "rejected the credentials"),
+            (429, "{}", "rate limit"),
+            (500, r#"{"error":{"message":"boom"}}"#, "HTTP 500: boom"),
+            (502, "<html>", "HTTP 502"),
+        ];
+        for (status, body, expected) in cases {
+            let err = provider(FakeTransport::replying(status, body))
+                .complete("p")
+                .unwrap_err();
+            let DomainError::Provider(msg) = err else {
+                panic!("unexpected error kind");
+            };
+            assert!(msg.contains(expected), "{msg}");
+            assert!(!msg.contains("sk-super-secret"));
+        }
+    }
+
+    #[test]
+    fn malformed_or_empty_responses_fail() {
+        for body in [
+            "not json",
+            r#"{"choices":[]}"#,
+            r#"{"choices":[{"message":{"content":null}}]}"#,
+        ] {
+            assert!(
+                provider(FakeTransport::replying(200, body))
+                    .complete("p")
+                    .is_err(),
+                "{body}"
+            );
+        }
+    }
+
+    #[test]
+    fn missing_secret_skips_the_network() {
+        let t = FakeTransport::replying(200, "{}");
+        let p = OpenAiCompatProvider::new(
+            "https://x.test",
+            "m",
+            Arc::new(|| Err(AiError::MissingSecret("keychain locked".into()))),
+            t.clone(),
+        );
+        assert!(p.complete("p").is_err());
+        assert!(t.seen.lock().unwrap().is_empty());
+    }
+
+    #[test]
+    fn local_strict_refusal_passes_through() {
+        let t = Arc::new(FakeTransport {
+            reply: Err(DomainError::LocalStrictViolation),
+            seen: Mutex::new(Vec::new()),
+        });
+        assert_eq!(
+            provider(t).complete("p"),
+            Err(DomainError::LocalStrictViolation)
+        );
+    }
+
+    #[test]
+    fn debug_output_redacts_the_key() {
+        let p = provider(FakeTransport::replying(200, "{}"));
+        let dbg = format!("{p:?}");
+        assert!(dbg.contains("<redacted>"));
+        assert!(!dbg.contains("sk-super-secret"));
+    }
+}
