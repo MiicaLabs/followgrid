@@ -1,0 +1,322 @@
+use super::McpServer;
+use crate::event_loop::EventHub;
+use crate::testutil::FakeClock;
+use followgrid_domain::{
+    ActionOrigin, ActionState, ApprovalSource, AudioSource, DomainError, HybridNote, Meeting,
+    MeetingId, RetentionPolicy, TranscriptSegment,
+};
+use followgrid_protocol::Event;
+use followgrid_store::{ActionTransition, StoreError, StoreHandle};
+use serde_json::{Value, json};
+use std::io::Cursor;
+use tempfile::TempDir;
+
+struct Fixture {
+    _dir: TempDir,
+    store: StoreHandle,
+    hub: EventHub,
+    server: McpServer,
+}
+
+fn fixture() -> Fixture {
+    let dir = tempfile::tempdir().unwrap();
+    let store = StoreHandle::open_default(dir.path().join("followgrid.db")).unwrap();
+    let id = MeetingId::new("m1").unwrap();
+    store
+        .upsert_meeting(&Meeting::start(
+            id.clone(),
+            "Roadmap review",
+            1_000,
+            RetentionPolicy::Keep,
+        ))
+        .unwrap();
+    store
+        .insert_segments(vec![
+            TranscriptSegment::new(
+                id.clone(),
+                AudioSource::System,
+                61_000,
+                64_000,
+                "we ship friday",
+                None,
+            )
+            .unwrap(),
+        ])
+        .unwrap();
+    store
+        .upsert_note(
+            &HybridNote::new(id, 2_000, "{\"type\":\"doc\"}", "Landing page is blocked").unwrap(),
+        )
+        .unwrap();
+    let hub = EventHub::new();
+    let server = McpServer::new(store.clone(), FakeClock::new(5_000), hub.clone());
+    Fixture {
+        _dir: dir,
+        store,
+        hub,
+        server,
+    }
+}
+
+/// Sends every line through `serve` and returns the parsed output lines.
+fn exchange(server: &McpServer, lines: &[Value]) -> Vec<Value> {
+    let input: String = lines.iter().map(|l| format!("{l}\n")).collect();
+    let mut out = Vec::new();
+    server.serve(Cursor::new(input), &mut out).unwrap();
+    String::from_utf8(out)
+        .unwrap()
+        .lines()
+        .map(|l| serde_json::from_str(l).unwrap())
+        .collect()
+}
+
+fn call(server: &McpServer, name: &str, arguments: Value) -> Value {
+    let request = json!({
+        "jsonrpc": "2.0", "id": 7, "method": "tools/call",
+        "params": { "name": name, "arguments": arguments }
+    });
+    exchange(server, &[request]).remove(0)
+}
+
+#[test]
+fn initialize_negotiates_and_notifications_get_no_reply() {
+    let f = fixture();
+    let out = exchange(
+        &f.server,
+        &[
+            json!({"jsonrpc":"2.0","id":1,"method":"initialize","params":{
+                "protocolVersion":"2025-03-26","capabilities":{},
+                "clientInfo":{"name":"test","version":"0"}}}),
+            json!({"jsonrpc":"2.0","method":"notifications/initialized"}),
+            json!({"jsonrpc":"2.0","id":2,"method":"ping"}),
+        ],
+    );
+    assert_eq!(out.len(), 2);
+    assert_eq!(out[0]["id"], 1);
+    assert_eq!(out[0]["result"]["protocolVersion"], "2025-03-26");
+    assert_eq!(out[0]["result"]["serverInfo"]["name"], "followgrid");
+    assert!(out[0]["result"]["capabilities"]["tools"].is_object());
+    assert_eq!(out[1], json!({"jsonrpc":"2.0","id":2,"result":{}}));
+}
+
+#[test]
+fn unsupported_protocol_version_falls_back_to_ours() {
+    let f = fixture();
+    let out = exchange(
+        &f.server,
+        &[
+            json!({"jsonrpc":"2.0","id":"a","method":"initialize","params":{"protocolVersion":"1999-01-01"}}),
+        ],
+    );
+    assert_eq!(out[0]["id"], "a");
+    assert_eq!(out[0]["result"]["protocolVersion"], "2025-06-18");
+}
+
+#[test]
+fn lists_exactly_the_read_and_propose_tools() {
+    let f = fixture();
+    let out = exchange(
+        &f.server,
+        &[json!({"jsonrpc":"2.0","id":1,"method":"tools/list"})],
+    );
+    let names: Vec<&str> = out[0]["result"]["tools"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|t| t["name"].as_str().unwrap())
+        .collect();
+    assert_eq!(
+        names,
+        [
+            "search_meetings",
+            "list_meetings",
+            "get_meeting",
+            "propose_action_card"
+        ]
+    );
+    for tool in out[0]["result"]["tools"].as_array().unwrap() {
+        assert_eq!(tool["inputSchema"]["type"], "object");
+    }
+}
+
+#[test]
+fn unknown_method_is_32601_and_notifications_stay_silent() {
+    let f = fixture();
+    let out = exchange(
+        &f.server,
+        &[
+            json!({"jsonrpc":"2.0","id":3,"method":"resources/subscribe"}),
+            json!({"jsonrpc":"2.0","method":"whatever/else"}),
+        ],
+    );
+    assert_eq!(out.len(), 1);
+    assert_eq!(out[0]["id"], 3);
+    assert_eq!(out[0]["error"]["code"], -32601);
+}
+
+#[test]
+fn malformed_input_gets_protocol_errors() {
+    let f = fixture();
+    let mut out = Vec::new();
+    f.server
+        .serve(
+            Cursor::new("not json\n\n[1,2]\n{\"jsonrpc\":\"2.0\",\"id\":[1],\"method\":\"ping\"}\n{\"id\":4,\"method\":\"ping\"}\n"),
+            &mut out,
+        )
+        .unwrap();
+    let replies: Vec<Value> = String::from_utf8(out)
+        .unwrap()
+        .lines()
+        .map(|l| serde_json::from_str(l).unwrap())
+        .collect();
+    let codes: Vec<i64> = replies
+        .iter()
+        .map(|r| r["error"]["code"].as_i64().unwrap())
+        .collect();
+    assert_eq!(codes, [-32700, -32600, -32600, -32600]);
+    assert_eq!(replies[0]["id"], Value::Null);
+}
+
+#[test]
+fn reads_meetings_notes_and_transcript() {
+    let f = fixture();
+    let list = call(&f.server, "list_meetings", json!({}));
+    assert_eq!(list["result"]["isError"], false);
+    assert_eq!(
+        list["result"]["structuredContent"]["meetings"][0]["title"],
+        "Roadmap review"
+    );
+    // The text block mirrors the structured result for clients that only read content.
+    let text = list["result"]["content"][0]["text"].as_str().unwrap();
+    assert_eq!(
+        serde_json::from_str::<Value>(text).unwrap(),
+        list["result"]["structuredContent"]
+    );
+
+    let one = call(
+        &f.server,
+        "get_meeting",
+        json!({"meeting_id":"m1","include_transcript":true}),
+    );
+    let data = &one["result"]["structuredContent"];
+    assert_eq!(data["notes"][0]["content_md"], "Landing page is blocked");
+    assert_eq!(data["transcript"][0]["source"], "others");
+    assert_eq!(data["transcript_truncated"], false);
+
+    let search = call(&f.server, "search_meetings", json!({"query":"friday"}));
+    let hit = &search["result"]["structuredContent"]["hits"][0];
+    assert_eq!(hit["meeting_id"], "m1");
+    assert_eq!(hit["deep_link"], "followgrid://play/m1?t=61");
+}
+
+#[test]
+fn tool_failures_are_reported_in_band() {
+    let f = fixture();
+    for (name, args) in [
+        ("get_meeting", json!({"meeting_id":"ghost"})),
+        ("get_meeting", json!({})),
+        ("search_meetings", json!({"query":"  "})),
+        (
+            "propose_action_card",
+            json!({"meeting_id":"m1","kind":"rm_rf","title":"x"}),
+        ),
+        (
+            "propose_action_card",
+            json!({"meeting_id":"ghost","kind":"webhook","title":"x"}),
+        ),
+        (
+            "propose_action_card",
+            json!({"meeting_id":"m1","kind":"webhook","title":"x","payload":"str"}),
+        ),
+    ] {
+        let reply = call(&f.server, name, args);
+        assert_eq!(reply["result"]["isError"], true, "{name}: {reply}");
+        assert!(reply.get("error").is_none());
+    }
+}
+
+#[test]
+fn unknown_tool_is_invalid_params() {
+    let f = fixture();
+    for name in ["approve_action_card", "execute_action", "delete_meeting"] {
+        let reply = call(&f.server, name, json!({"action_id":"a"}));
+        assert_eq!(reply["error"]["code"], -32602, "{name}");
+    }
+    let missing = exchange(
+        &f.server,
+        &[json!({"jsonrpc":"2.0","id":1,"method":"tools/call","params":{}})],
+    );
+    assert_eq!(missing[0]["error"]["code"], -32602);
+}
+
+#[test]
+fn proposals_stop_at_pending_review_and_cannot_be_approved() {
+    let f = fixture();
+    let events = f.hub.subscribe();
+    // `state` and `approved` hints are not part of the schema and must change nothing.
+    let reply = call(
+        &f.server,
+        "propose_action_card",
+        json!({
+            "meeting_id": "m1", "kind": "gmail_draft", "title": "Email the client",
+            "payload": {"to": "a@example.com"}, "source_quote": "we ship friday",
+            "source_ts_ms": 61_000, "state": "approved", "approved": true
+        }),
+    );
+    let card = &reply["result"]["structuredContent"]["action_card"];
+    assert_eq!(reply["result"]["isError"], false);
+    assert_eq!(card["state"], "pending_review");
+    assert_eq!(card["source_quote"], "we ship friday");
+
+    let id = followgrid_domain::ActionCardId::new(card["id"].as_str().unwrap()).unwrap();
+    let stored = f.store.get_action_card(&id).unwrap().unwrap();
+    assert_eq!(stored.origin, ActionOrigin::Mcp);
+    assert_eq!(stored.state, ActionState::PendingReview);
+    assert_eq!(stored.source_ts_ms, Some(61_000));
+    assert!(matches!(
+        events.try_recv().unwrap(),
+        Event::ActionStateChanged { action_id } if action_id == id.to_string()
+    ));
+
+    // Even straight at the store, an MCP-sourced approval is refused by the domain.
+    let err = f
+        .store
+        .update_action_state(&id, ActionTransition::Approve(ApprovalSource::Mcp))
+        .unwrap_err();
+    assert!(matches!(
+        err,
+        StoreError::Domain(DomainError::ApprovalNotAllowed(_))
+    ));
+    assert_eq!(
+        f.store.get_action_card(&id).unwrap().unwrap().state,
+        ActionState::PendingReview
+    );
+}
+
+#[test]
+fn transcript_is_capped() {
+    let f = fixture();
+    let id = MeetingId::new("m1").unwrap();
+    let many: Vec<_> = (0..5)
+        .map(|i| {
+            TranscriptSegment::new(
+                id.clone(),
+                AudioSource::Mic,
+                i * 10,
+                i * 10 + 5,
+                format!("line {i}"),
+                None,
+            )
+            .unwrap()
+        })
+        .collect();
+    f.store.insert_segments(many).unwrap();
+    let reply = call(
+        &f.server,
+        "get_meeting",
+        json!({"meeting_id":"m1","include_transcript":true,"segment_limit":2}),
+    );
+    let data = &reply["result"]["structuredContent"];
+    assert_eq!(data["transcript"].as_array().unwrap().len(), 2);
+    assert_eq!(data["transcript_truncated"], true);
+}

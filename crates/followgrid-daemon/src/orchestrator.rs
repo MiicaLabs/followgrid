@@ -1,0 +1,630 @@
+//! Command handling and audio wiring. Owned by the event-loop thread, so it needs no locks.
+
+use crate::CommandReply;
+use crate::config::CaptureFactory;
+use crate::error::{DaemonError, DaemonWarning};
+use crate::event_loop::{EventHub, Warnings};
+use crate::lifecycle::CaptureGate;
+use followgrid_audio::capture::mock::{MockCapture, Signal};
+use followgrid_audio::{
+    AudioCapture, CaptureConfig, CaptureError, CaptureMode, Level, level::LevelMeter,
+};
+use followgrid_domain::{
+    ActionCardId, ApprovalSource, AudioSource, Clock, HybridNote, Meeting, MeetingId,
+    RetentionPolicy, SttProvider, SttRequest,
+};
+use followgrid_os::{NetworkEvent, PowerEvent};
+use followgrid_protocol::{
+    ActionCardDto, AudioLevelEvent, Command, Event, MeetingDto, SearchHitDto, SyncEnvelope,
+    SyncKind, TranscriptDeltaEvent,
+};
+use followgrid_store::{ActionTransition, Gc, HitSource, NewOutboxEntry, OutboxKind, StoreHandle};
+use std::sync::Arc;
+use std::sync::atomic::{AtomicBool, AtomicU8, AtomicU64, Ordering};
+
+const MAX_TITLE_CHARS: usize = 200;
+const MAX_SEARCH_LIMIT: u32 = 200;
+/// Bounds the work of one pump so a backend that never reports "empty" cannot stall commands.
+const MAX_FRAMES_PER_PUMP: usize = 8;
+const STT_RATE_HZ: u32 = 16_000;
+/// Audio gathered per recognition request.
+const STT_CHUNK_SAMPLES: usize = 3 * STT_RATE_HZ as usize;
+const OUTBOX_MAX_ATTEMPTS: u32 = 5;
+
+/// Process-unique id; the pid keeps ids from separate processes (app and CLI) apart.
+pub(crate) fn new_id(prefix: &str, now_ms: i64) -> String {
+    static SEQ: AtomicU64 = AtomicU64::new(0);
+    format!(
+        "{prefix}-{:x}-{:x}-{:x}",
+        now_ms.max(0),
+        std::process::id(),
+        SEQ.fetch_add(1, Ordering::Relaxed)
+    )
+}
+
+/// State read from other threads without a round trip through the loop.
+#[derive(Default)]
+pub(crate) struct Status {
+    capturing: AtomicBool,
+    network: AtomicU8,
+}
+
+impl Status {
+    pub(crate) fn is_capturing(&self) -> bool {
+        self.capturing.load(Ordering::SeqCst)
+    }
+
+    /// `None` until the first network event.
+    pub(crate) fn network_online(&self) -> Option<bool> {
+        match self.network.load(Ordering::SeqCst) {
+            1 => Some(true),
+            2 => Some(false),
+            _ => None,
+        }
+    }
+}
+
+struct Sink<'a> {
+    store: &'a StoreHandle,
+    hub: &'a EventHub,
+    warnings: &'a Warnings,
+}
+
+#[derive(Default)]
+struct Meters(Vec<(AudioSource, LevelMeter)>);
+
+impl Meters {
+    fn push(&mut self, source: AudioSource, samples: &[f32]) -> Level {
+        let index = self.0.iter().position(|(s, _)| *s == source);
+        let index = index.unwrap_or_else(|| {
+            self.0.push((source, LevelMeter::new(0.8)));
+            self.0.len() - 1
+        });
+        self.0[index].1.push(samples)
+    }
+}
+
+fn emit_level(hub: &EventHub, source: AudioSource, level: Level) {
+    hub.publish(&Event::AudioLevel(AudioLevelEvent {
+        source: source.into(),
+        rms: level.rms,
+        peak: level.peak,
+    }));
+}
+
+/// Pulls whatever each source has ready, concatenated per source.
+fn drain(capture: &mut dyn AudioCapture) -> Vec<(AudioSource, Vec<f32>)> {
+    let sources = capture.sources().to_vec();
+    let mut out = Vec::new();
+    for source in sources {
+        let mut samples = Vec::new();
+        for _ in 0..MAX_FRAMES_PER_PUMP {
+            match capture.next_frame(source) {
+                Ok(Some(frame)) => samples.extend_from_slice(&frame.data.to_f32()),
+                Ok(None) | Err(_) => break,
+            }
+        }
+        if !samples.is_empty() {
+            out.push((source, samples));
+        }
+    }
+    out
+}
+
+/// Feeds 16 kHz mono blocks to the speech provider and stores what it returns.
+struct SttPump {
+    provider: Arc<dyn SttProvider>,
+    meeting_id: MeetingId,
+    decimation: usize,
+    lanes: Vec<Lane>,
+    failed: bool,
+}
+
+struct Lane {
+    source: AudioSource,
+    /// Capture-rate samples not yet forming a whole decimation step.
+    carry: Vec<f32>,
+    block: Vec<f32>,
+    emitted: u64,
+}
+
+impl SttPump {
+    /// `None` when the capture rate is not an integer multiple of the recognizer's rate.
+    fn new(
+        provider: Arc<dyn SttProvider>,
+        meeting_id: MeetingId,
+        capture_rate_hz: u32,
+    ) -> Option<Self> {
+        if capture_rate_hz < STT_RATE_HZ || !capture_rate_hz.is_multiple_of(STT_RATE_HZ) {
+            return None;
+        }
+        Some(Self {
+            provider,
+            meeting_id,
+            decimation: (capture_rate_hz / STT_RATE_HZ) as usize,
+            lanes: Vec::new(),
+            failed: false,
+        })
+    }
+
+    fn push(&mut self, source: AudioSource, samples: &[f32], sink: &Sink<'_>) {
+        if self.failed {
+            return;
+        }
+        let index = self.lanes.iter().position(|l| l.source == source);
+        let index = index.unwrap_or_else(|| {
+            self.lanes.push(Lane {
+                source,
+                carry: Vec::new(),
+                block: Vec::new(),
+                emitted: 0,
+            });
+            self.lanes.len() - 1
+        });
+        let decimation = self.decimation;
+        let lane = &mut self.lanes[index];
+        lane.carry.extend_from_slice(samples);
+        let whole = lane.carry.len() / decimation * decimation;
+        // Averaging each group is a crude low-pass that avoids aliasing speech energy.
+        lane.block.extend(
+            lane.carry[..whole]
+                .chunks_exact(decimation)
+                .map(|g| g.iter().sum::<f32>() / g.len() as f32),
+        );
+        lane.carry.drain(..whole);
+        if lane.block.len() >= STT_CHUNK_SAMPLES {
+            self.transcribe(index, sink);
+        }
+    }
+
+    fn flush(&mut self, sink: &Sink<'_>) {
+        for index in 0..self.lanes.len() {
+            if !self.failed && !self.lanes[index].block.is_empty() {
+                self.transcribe(index, sink);
+            }
+        }
+    }
+
+    fn transcribe(&mut self, index: usize, sink: &Sink<'_>) {
+        let lane = &mut self.lanes[index];
+        let block = std::mem::take(&mut lane.block);
+        let offset_ms = i64::try_from(lane.emitted * 1_000 / u64::from(STT_RATE_HZ)).unwrap_or(0);
+        lane.emitted += block.len() as u64;
+        let request = SttRequest {
+            meeting_id: &self.meeting_id,
+            source: lane.source,
+            offset_ms,
+            samples: &block,
+        };
+        match self.provider.transcribe(&request) {
+            Ok(segments) if segments.is_empty() => {}
+            Ok(segments) => {
+                if let Err(err) = sink.store.insert_segments(segments.clone()) {
+                    sink.warnings
+                        .push(DaemonWarning::Transcription(err.to_string()));
+                    return;
+                }
+                for segment in segments {
+                    sink.hub
+                        .publish(&Event::TranscriptDelta(TranscriptDeltaEvent {
+                            meeting_id: segment.meeting_id.to_string(),
+                            source: segment.source.into(),
+                            start_ms: segment.start_ms,
+                            end_ms: segment.end_ms,
+                            text: segment.text,
+                            is_final: true,
+                        }));
+                }
+            }
+            Err(err) => {
+                // One report is enough; retrying every block would only repeat it.
+                self.failed = true;
+                sink.warnings
+                    .push(DaemonWarning::Transcription(err.to_string()));
+            }
+        }
+    }
+}
+
+pub(crate) struct Session {
+    meeting: Meeting,
+    capture: Box<dyn AudioCapture>,
+    gate: CaptureGate,
+    meters: Meters,
+    stt: Option<SttPump>,
+}
+
+impl Session {
+    fn ingest(&mut self, sink: &Sink<'_>) {
+        for (source, samples) in drain(self.capture.as_mut()) {
+            emit_level(sink.hub, source, self.meters.push(source, &samples));
+            if let Some(stt) = &mut self.stt {
+                stt.push(source, &samples, sink);
+            }
+        }
+    }
+
+    fn flush(&mut self, sink: &Sink<'_>) {
+        if let Some(stt) = &mut self.stt {
+            stt.flush(sink);
+        }
+    }
+
+    /// Makes the capture state match the gate; pending audio is kept before pausing.
+    fn sync_capture(&mut self, sink: &Sink<'_>) -> Result<(), CaptureError> {
+        let want = self.gate.should_capture();
+        let running = self.capture.is_running();
+        if want && !running {
+            self.capture.start()?;
+        } else if !want && running {
+            self.ingest(sink);
+            self.flush(sink);
+            self.capture.stop()?;
+        }
+        Ok(())
+    }
+}
+
+pub(crate) struct AudioTest {
+    capture: Box<dyn AudioCapture>,
+    meters: Meters,
+}
+
+pub(crate) struct Orchestrator {
+    store: StoreHandle,
+    gc: Gc,
+    clock: Arc<dyn Clock>,
+    factory: Arc<dyn CaptureFactory>,
+    stt: Option<Arc<dyn SttProvider>>,
+    hub: EventHub,
+    warnings: Warnings,
+    status: Arc<Status>,
+    session: Option<Session>,
+    test: Option<AudioTest>,
+}
+
+impl Orchestrator {
+    #[allow(clippy::too_many_arguments)]
+    pub(crate) fn new(
+        store: StoreHandle,
+        gc: Gc,
+        clock: Arc<dyn Clock>,
+        factory: Arc<dyn CaptureFactory>,
+        stt: Option<Arc<dyn SttProvider>>,
+        hub: EventHub,
+        warnings: Warnings,
+        status: Arc<Status>,
+    ) -> Self {
+        Self {
+            store,
+            gc,
+            clock,
+            factory,
+            stt,
+            hub,
+            warnings,
+            status,
+            session: None,
+            test: None,
+        }
+    }
+
+    fn sink(&self) -> Sink<'_> {
+        Sink {
+            store: &self.store,
+            hub: &self.hub,
+            warnings: &self.warnings,
+        }
+    }
+
+    pub(crate) fn is_pumping(&self) -> bool {
+        self.test.is_some()
+            || self
+                .session
+                .as_ref()
+                .is_some_and(|s| s.capture.is_running())
+    }
+
+    fn refresh_status(&self) {
+        let capturing = self
+            .session
+            .as_ref()
+            .is_some_and(|s| s.capture.is_running() && s.gate.should_capture());
+        self.status.capturing.store(capturing, Ordering::SeqCst);
+    }
+
+    pub(crate) fn handle_command(
+        &mut self,
+        origin: ApprovalSource,
+        command: Command,
+    ) -> Result<CommandReply, DaemonError> {
+        match command {
+            Command::MeetingStart { title } => self.start_meeting(&title),
+            Command::MeetingPause => self.toggle_pause(),
+            Command::MeetingStop => self.stop_meeting(),
+            Command::NoteUpsert {
+                meeting_id,
+                timestamp_ms,
+                doc_json,
+                content_md,
+            } => self.upsert_note(&meeting_id, timestamp_ms, doc_json, content_md),
+            Command::ActionApprove { action_id } => {
+                self.transition_action(&action_id, ActionTransition::Approve(origin))
+            }
+            Command::ActionReject { action_id } => {
+                self.transition_action(&action_id, ActionTransition::Reject)
+            }
+            Command::SearchMeetings { query, limit } => self.search(&query, limit),
+            Command::AudioTestStart { source } => self.start_audio_test(source.into()),
+            Command::AudioTestStop => {
+                self.stop_audio_test();
+                Ok(CommandReply::Ack)
+            }
+        }
+    }
+
+    /// Starts the platform backend; where it is a stub, records silence from the mock and
+    /// reports the downgrade instead of failing the meeting.
+    fn open_capture(
+        &self,
+        mode: CaptureMode,
+    ) -> Result<(Box<dyn AudioCapture>, CaptureConfig), DaemonError> {
+        let config = CaptureConfig::default();
+        let mut capture = self.factory.create(config, mode);
+        match capture.start() {
+            Ok(()) => Ok((capture, config)),
+            Err(err @ (CaptureError::NotImplemented { .. } | CaptureError::Unsupported { .. })) => {
+                self.warnings.push(DaemonWarning::CaptureFallback {
+                    reason: err.to_string(),
+                });
+                let mut mock = MockCapture::new(config, mode, Signal::Silence, Signal::Silence);
+                mock.start()?;
+                Ok((Box::new(mock), config))
+            }
+            Err(err) => Err(err.into()),
+        }
+    }
+
+    fn start_meeting(&mut self, title: &str) -> Result<CommandReply, DaemonError> {
+        if let Some(active) = &self.session {
+            return Err(DaemonError::MeetingInProgress(
+                active.meeting.id.to_string(),
+            ));
+        }
+        let title = title.trim();
+        if title.is_empty() || title.chars().count() > MAX_TITLE_CHARS {
+            return Err(DaemonError::InvalidArgument {
+                field: "title",
+                reason: format!("must be 1 to {MAX_TITLE_CHARS} characters"),
+            });
+        }
+        self.stop_audio_test();
+        let now = self.clock.now_ms();
+        let id = MeetingId::new(new_id("m", now))?;
+        let meeting = Meeting::start(id.clone(), title, now, RetentionPolicy::Keep);
+        let (mut capture, config) = self.open_capture(CaptureMode::DualStream)?;
+        if let Err(err) = self.store.upsert_meeting(&meeting) {
+            let _ = capture.stop();
+            return Err(err.into());
+        }
+        let stt = self
+            .stt
+            .clone()
+            .and_then(|p| SttPump::new(p, id.clone(), config.sample_rate_hz));
+        let dto = MeetingDto::from(&meeting);
+        self.session = Some(Session {
+            meeting,
+            capture,
+            gate: CaptureGate::default(),
+            meters: Meters::default(),
+            stt,
+        });
+        self.refresh_status();
+        self.hub.publish(&Event::MeetingStarted {
+            meeting_id: id.to_string(),
+        });
+        Ok(CommandReply::Meeting(dto))
+    }
+
+    /// Pauses a running meeting, or resumes one the user paused.
+    fn toggle_pause(&mut self) -> Result<CommandReply, DaemonError> {
+        let sink = Sink {
+            store: &self.store,
+            hub: &self.hub,
+            warnings: &self.warnings,
+        };
+        let session = self.session.as_mut().ok_or(DaemonError::NoActiveMeeting)?;
+        let pause = !session.gate.user_paused();
+        session.gate.set_user_paused(pause);
+        let synced = session.sync_capture(&sink);
+        if synced.is_err() {
+            // Keep the gate truthful when the backend refused to resume.
+            session.gate.set_user_paused(!pause);
+        }
+        self.refresh_status();
+        synced?;
+        Ok(CommandReply::Ack)
+    }
+
+    fn stop_meeting(&mut self) -> Result<CommandReply, DaemonError> {
+        let mut session = self.session.take().ok_or(DaemonError::NoActiveMeeting)?;
+        {
+            let sink = self.sink();
+            if session.capture.is_running() {
+                session.ingest(&sink);
+            }
+            session.flush(&sink);
+        }
+        // A capture that already stopped (paused, asleep) reports `NotRunning`; that is fine.
+        let _ = session.capture.stop();
+        self.refresh_status();
+
+        let mut meeting = session.meeting;
+        meeting.stop(self.clock.now_ms())?;
+        self.store.upsert_meeting(&meeting)?;
+        if let Err(err) = self.gc.complete_transcription(&meeting.id) {
+            self.warnings
+                .push(DaemonWarning::Maintenance(err.to_string()));
+        }
+        meeting.status = followgrid_domain::MeetingStatus::Ready;
+        self.store.upsert_meeting(&meeting)?;
+        self.hub.publish(&Event::MeetingStopped {
+            meeting_id: meeting.id.to_string(),
+        });
+        Ok(CommandReply::Meeting(MeetingDto::from(&meeting)))
+    }
+
+    fn upsert_note(
+        &self,
+        meeting_id: &str,
+        timestamp_ms: i64,
+        doc_json: String,
+        content_md: String,
+    ) -> Result<CommandReply, DaemonError> {
+        let id = MeetingId::new(meeting_id)?;
+        if self.store.get_meeting(&id)?.is_none() {
+            return Err(DaemonError::NotFound {
+                entity: "meeting",
+                id: id.to_string(),
+            });
+        }
+        let note = HybridNote::new(id, timestamp_ms, doc_json, content_md)?;
+        self.store.upsert_note(&note)?;
+        Ok(CommandReply::Ack)
+    }
+
+    /// Only an approval from the desktop UI passes the domain check; every other origin
+    /// is refused by `ActionCard::approve` before anything is persisted.
+    fn transition_action(
+        &self,
+        action_id: &str,
+        change: ActionTransition,
+    ) -> Result<CommandReply, DaemonError> {
+        let id = ActionCardId::new(action_id)?;
+        let approving = matches!(change, ActionTransition::Approve(_));
+        let card = self.store.update_action_state(&id, change)?;
+        if approving {
+            self.enqueue_dispatch(&card)?;
+        }
+        self.hub.publish(&Event::ActionStateChanged {
+            action_id: id.to_string(),
+        });
+        Ok(CommandReply::ActionCard(ActionCardDto::from(&card)))
+    }
+
+    fn enqueue_dispatch(&self, card: &followgrid_domain::ActionCard) -> Result<(), DaemonError> {
+        let key = format!("action:{}:v{}", card.id, card.version);
+        let envelope = SyncEnvelope::new(
+            key.clone(),
+            SyncKind::ActionDispatch,
+            card.id.to_string(),
+            card.version,
+            card.payload_json.clone(),
+            self.clock.now_ms(),
+        );
+        self.store.enqueue_outbox(NewOutboxEntry {
+            kind: OutboxKind::ActionDispatch,
+            entity_id: card.id.to_string(),
+            idempotency_key: key,
+            target: card.kind.as_str().to_owned(),
+            payload_json: serde_json::to_string(&envelope)?,
+            max_attempts: OUTBOX_MAX_ATTEMPTS,
+        })?;
+        Ok(())
+    }
+
+    fn search(&self, query: &str, limit: u32) -> Result<CommandReply, DaemonError> {
+        let hits = self.store.search(query, limit.min(MAX_SEARCH_LIMIT))?;
+        let hits = hits
+            .into_iter()
+            .map(|hit| SearchHitDto {
+                meeting_id: hit.meeting_id.to_string(),
+                source_type: match hit.source {
+                    HitSource::Transcript => "transcript",
+                    HitSource::Note => "note",
+                }
+                .to_owned(),
+                timestamp_ms: hit.timestamp_ms,
+                snippet: hit.snippet,
+            })
+            .collect();
+        Ok(CommandReply::SearchHits(hits))
+    }
+
+    fn start_audio_test(&mut self, source: AudioSource) -> Result<CommandReply, DaemonError> {
+        if self.session.is_some() {
+            return Err(DaemonError::CaptureBusy);
+        }
+        self.stop_audio_test();
+        let mode = match source {
+            AudioSource::Mic => CaptureMode::Mic,
+            AudioSource::System => CaptureMode::System,
+        };
+        let (capture, _) = self.open_capture(mode)?;
+        self.test = Some(AudioTest {
+            capture,
+            meters: Meters::default(),
+        });
+        Ok(CommandReply::Ack)
+    }
+
+    fn stop_audio_test(&mut self) {
+        if let Some(mut test) = self.test.take() {
+            let _ = test.capture.stop();
+        }
+    }
+
+    /// One capture cycle: levels for the UI and, in a meeting, audio for recognition.
+    pub(crate) fn pump(&mut self) {
+        let sink = Sink {
+            store: &self.store,
+            hub: &self.hub,
+            warnings: &self.warnings,
+        };
+        if let Some(session) = self.session.as_mut().filter(|s| s.capture.is_running()) {
+            session.ingest(&sink);
+        }
+        if let Some(test) = &mut self.test {
+            for (source, samples) in drain(test.capture.as_mut()) {
+                emit_level(sink.hub, source, test.meters.push(source, &samples));
+            }
+        }
+    }
+
+    pub(crate) fn on_power(&mut self, event: PowerEvent) {
+        let asleep = event == PowerEvent::Sleep;
+        if asleep {
+            self.stop_audio_test();
+        }
+        let sink = Sink {
+            store: &self.store,
+            hub: &self.hub,
+            warnings: &self.warnings,
+        };
+        if let Some(session) = self.session.as_mut() {
+            session.gate.set_asleep(asleep);
+            if let Err(err) = session.sync_capture(&sink) {
+                self.warnings
+                    .push(DaemonWarning::CaptureResume(err.to_string()));
+            }
+        }
+        self.refresh_status();
+    }
+
+    pub(crate) fn on_network(&self, event: NetworkEvent) {
+        let value = match event {
+            NetworkEvent::Online => 1,
+            NetworkEvent::Offline => 2,
+        };
+        self.status.network.store(value, Ordering::SeqCst);
+    }
+
+    /// Final cleanup before the thread exits: an open meeting is closed, not abandoned.
+    pub(crate) fn finish(&mut self) {
+        self.stop_audio_test();
+        if self.session.is_some() {
+            let _ = self.stop_meeting();
+        }
+        self.refresh_status();
+    }
+}

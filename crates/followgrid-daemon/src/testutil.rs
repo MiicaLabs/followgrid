@@ -1,0 +1,72 @@
+//! Shared fixtures for unit tests.
+
+use crate::{Adapters, Daemon, DaemonConfig, DaemonHandle};
+use followgrid_domain::Clock;
+use followgrid_os::AppPaths;
+use std::sync::Arc;
+use std::sync::atomic::{AtomicI64, Ordering};
+use std::sync::mpsc::Receiver;
+use std::time::{Duration, Instant};
+use tempfile::TempDir;
+
+/// Manually advanced clock.
+#[derive(Debug)]
+pub(crate) struct FakeClock(AtomicI64);
+
+impl FakeClock {
+    pub(crate) fn new(now_ms: i64) -> Arc<Self> {
+        Arc::new(Self(AtomicI64::new(now_ms)))
+    }
+
+    pub(crate) fn advance(&self, ms: i64) {
+        self.0.fetch_add(ms, Ordering::SeqCst);
+    }
+}
+
+impl Clock for FakeClock {
+    fn now_ms(&self) -> i64 {
+        self.0.load(Ordering::SeqCst)
+    }
+}
+
+pub(crate) struct Harness {
+    pub dir: TempDir,
+    pub daemon: Daemon,
+    pub handle: DaemonHandle,
+    pub clock: Arc<FakeClock>,
+}
+
+pub(crate) fn harness(local_strict: bool, tweak: impl FnOnce(&mut Adapters)) -> Harness {
+    let dir = tempfile::tempdir().unwrap();
+    let paths = AppPaths::with_root(dir.path().join("Followgrid"));
+    let clock = FakeClock::new(1_700_000_000_000);
+    let mut adapters = Adapters::production(&paths);
+    adapters.clock = clock.clone();
+    adapters.tick = Duration::from_millis(5);
+    tweak(&mut adapters);
+    let mut config = DaemonConfig::new(paths);
+    config.local_strict = local_strict;
+    let daemon = Daemon::start_with(config, adapters).unwrap();
+    let handle = daemon.handle();
+    Harness {
+        dir,
+        daemon,
+        handle,
+        clock,
+    }
+}
+
+/// Waits for the first event matching `pred`.
+pub(crate) fn wait_for<T>(
+    rx: &Receiver<followgrid_protocol::Event>,
+    mut pred: impl FnMut(&followgrid_protocol::Event) -> Option<T>,
+) -> T {
+    let deadline = Instant::now() + Duration::from_secs(5);
+    loop {
+        let left = deadline.saturating_duration_since(Instant::now());
+        let event = rx.recv_timeout(left).expect("timed out waiting for event");
+        if let Some(found) = pred(&event) {
+            return found;
+        }
+    }
+}
