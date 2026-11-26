@@ -1,0 +1,11 @@
+{
+  "identifier": "main",
+  "description": "Main window: meetings, notes and action review.",
+  "windows": ["main"],
+  "permissions": [
+    "allow-dispatch",
+    "core:event:allow-listen",
+    "core:event:allow-unlisten",
+    "core:window:allow-close"
+  ]
+}

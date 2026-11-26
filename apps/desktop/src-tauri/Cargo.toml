@@ -1,0 +1,27 @@
+[package]
+name = "followgrid-desktop"
+description = "Followgrid desktop shell: Tauri windows and tray around the resident daemon"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+publish.workspace = true
+
+[lib]
+name = "followgrid_desktop_lib"
+crate-type = ["rlib"]
+
+[build-dependencies]
+tauri-build.workspace = true
+
+[dependencies]
+followgrid-daemon.workspace = true
+followgrid-os.workspace = true
+followgrid-protocol.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+tauri.workspace = true
+
+[lints]
+workspace = true
