@@ -1,0 +1,32 @@
+{
+  "name": "@followgrid/editor-core",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Framework-agnostic ProseMirror/TipTap editor core for Followgrid notes.",
+  "license": "Apache-2.0",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "@tiptap/core": "3.35.0",
+    "@tiptap/extension-bold": "3.35.0",
+    "@tiptap/extension-bullet-list": "3.35.0",
+    "@tiptap/extension-document": "3.35.0",
+    "@tiptap/extension-heading": "3.35.0",
+    "@tiptap/extension-italic": "3.35.0",
+    "@tiptap/extension-list-item": "3.35.0",
+    "@tiptap/extension-paragraph": "3.35.0",
+    "@tiptap/extension-text": "3.35.0",
+    "@tiptap/pm": "3.35.0"
+  },
+  "devDependencies": {
+    "happy-dom": "21.0.4",
+    "typescript": "5.9.3",
+    "vitest": "5.1.2"
+  }
+}
