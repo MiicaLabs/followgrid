@@ -1,11 +1,12 @@
 //! Bring-your-own-key client for OpenAI-compatible chat-completions endpoints.
 //!
-//! All traffic goes through the injected [`NetworkTransport`], so wrapping it in
-//! a guarded transport makes this provider unreachable under Local Strict. The
-//! API key is fetched per request from a [`SecretProvider`] and is never kept
+//! All traffic goes through a [`GuardedTransport`], which the constructor
+//! requires by type, so this provider is unreachable under Local Strict and
+//! cannot be wired to a raw transport. The API key is fetched per request from a [`SecretProvider`] and is never kept
 //! in the struct.
 
 use crate::error::AiError;
+use crate::router::GuardedTransport;
 use followgrid_domain::{DomainError, LlmProvider, NetworkTransport, Result};
 use serde::{Deserialize, Serialize};
 use std::fmt;
@@ -72,7 +73,7 @@ pub struct OpenAiCompatProvider {
     temperature: Option<f32>,
     max_tokens: Option<u32>,
     secrets: Arc<dyn SecretProvider>,
-    transport: Arc<dyn NetworkTransport>,
+    transport: Arc<GuardedTransport>,
 }
 
 impl OpenAiCompatProvider {
@@ -82,7 +83,7 @@ impl OpenAiCompatProvider {
         base_url: impl Into<String>,
         model: impl Into<String>,
         secrets: Arc<dyn SecretProvider>,
-        transport: Arc<dyn NetworkTransport>,
+        transport: Arc<GuardedTransport>,
     ) -> Self {
         Self {
             base_url: base_url.into().trim_end_matches('/').to_owned(),
@@ -180,8 +181,23 @@ impl LlmProvider for OpenAiCompatProvider {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use followgrid_domain::HttpResponse;
+    use followgrid_domain::{HttpResponse, NetworkTransport, PolicyProvider, RetentionPolicy};
     use std::sync::Mutex;
+
+    struct Strict(bool);
+
+    impl PolicyProvider for Strict {
+        fn retention_policy(&self) -> RetentionPolicy {
+            RetentionPolicy::Keep
+        }
+        fn local_strict(&self) -> bool {
+            self.0
+        }
+    }
+
+    fn guarded(inner: Arc<FakeTransport>, strict: bool) -> Arc<GuardedTransport> {
+        Arc::new(GuardedTransport::new(Arc::new(Strict(strict)), inner))
+    }
 
     type Recorded = (String, Vec<(String, String)>, String);
 
@@ -228,7 +244,7 @@ mod tests {
             "https://api.example.test/v1/",
             "test-model",
             Arc::new(|| Ok("sk-super-secret".to_owned())),
-            transport,
+            guarded(transport, false),
         )
     }
 
@@ -306,22 +322,23 @@ mod tests {
             "https://x.test",
             "m",
             Arc::new(|| Err(AiError::MissingSecret("keychain locked".into()))),
-            t.clone(),
+            guarded(t.clone(), false),
         );
         assert!(p.complete("p").is_err());
         assert!(t.seen.lock().unwrap().is_empty());
     }
 
     #[test]
-    fn local_strict_refusal_passes_through() {
-        let t = Arc::new(FakeTransport {
-            reply: Err(DomainError::LocalStrictViolation),
-            seen: Mutex::new(Vec::new()),
-        });
-        assert_eq!(
-            provider(t).complete("p"),
-            Err(DomainError::LocalStrictViolation)
+    fn local_strict_blocks_the_provider_before_any_io() {
+        let t = FakeTransport::replying(200, r#"{"choices":[{"message":{"content":"x"}}]}"#);
+        let p = OpenAiCompatProvider::new(
+            "https://api.example.test/v1",
+            "m",
+            Arc::new(|| Ok("sk-super-secret".to_owned())),
+            guarded(t.clone(), true),
         );
+        assert_eq!(p.complete("p"), Err(DomainError::LocalStrictViolation));
+        assert!(t.seen.lock().unwrap().is_empty());
     }
 
     #[test]

@@ -1,6 +1,6 @@
 //! Configuration and the injectable adapters the daemon is wired from.
 
-use followgrid_ai::{SherpaSttConfig, SherpaSttProvider};
+use followgrid_ai::{SherpaSttConfig, SherpaSttProvider, TrustAnchor, VerifiedModel};
 use followgrid_audio::capture::mock::Signal;
 use followgrid_audio::{AudioCapture, CaptureConfig, CaptureMode, default_capture};
 use followgrid_domain::{
@@ -137,8 +137,14 @@ impl Adapters {
     pub fn production(paths: &AppPaths) -> Self {
         let stt_dir = paths.models_dir().join("stt");
         let stt: Option<Arc<dyn SttProvider>> = if stt_dir.is_dir() {
-            SherpaSttProvider::new(SherpaSttConfig::new(stt_dir))
+            // The default trust anchor is empty, so no model verifies and STT stays `None`
+            // until a signing key is provisioned.
+            VerifiedModel::load_dir(&stt_dir, &TrustAnchor::default())
                 .ok()
+                .and_then(|model| {
+                    let config = SherpaSttConfig::new(&model);
+                    SherpaSttProvider::new(model, config).ok()
+                })
                 .map(|p| Arc::new(p) as Arc<dyn SttProvider>)
         } else {
             None

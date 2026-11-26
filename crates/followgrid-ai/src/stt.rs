@@ -1,6 +1,7 @@
 //! Speech-to-text adapters: a sherpa-onnx skeleton and a scripted mock.
 
 use crate::error::AiError;
+use crate::models::VerifiedModel;
 use followgrid_domain::{SttProvider, SttRequest, TranscriptSegment};
 use std::path::PathBuf;
 
@@ -43,7 +44,8 @@ impl VadConfig {
 
 #[derive(Debug, Clone, PartialEq)]
 pub struct SherpaSttConfig {
-    /// Directory holding the recognizer and VAD model files.
+    /// Directory holding the recognizer and VAD model files; always the
+    /// directory of a verified model.
     pub model_dir: PathBuf,
     pub vad: VadConfig,
     pub num_threads: usize,
@@ -51,9 +53,9 @@ pub struct SherpaSttConfig {
 
 impl SherpaSttConfig {
     #[must_use]
-    pub fn new(model_dir: impl Into<PathBuf>) -> Self {
+    pub fn new(model: &VerifiedModel) -> Self {
         Self {
-            model_dir: model_dir.into(),
+            model_dir: model.dir().to_path_buf(),
             vad: VadConfig::default(),
             num_threads: 2,
         }
@@ -69,17 +71,29 @@ impl SherpaSttConfig {
 
 /// Adapter for the sherpa-onnx runtime. The runtime is not linked in this
 /// build, so `transcribe` always fails with [`AiError::BackendNotLinked`].
+/// It can only be built from a [`VerifiedModel`].
 #[derive(Debug)]
 pub struct SherpaSttProvider {
     config: SherpaSttConfig,
+    model: VerifiedModel,
 }
 
 impl SherpaSttProvider {
     pub const BACKEND: &'static str = "sherpa-onnx";
 
-    pub fn new(config: SherpaSttConfig) -> Result<Self, AiError> {
+    pub fn new(model: VerifiedModel, config: SherpaSttConfig) -> Result<Self, AiError> {
         config.validate()?;
-        Ok(Self { config })
+        if config.model_dir != model.dir() {
+            return Err(AiError::InvalidConfig(
+                "model directory is not the verified model's directory",
+            ));
+        }
+        Ok(Self { config, model })
+    }
+
+    #[must_use]
+    pub fn model(&self) -> &VerifiedModel {
+        &self.model
     }
 
     #[must_use]
@@ -146,6 +160,7 @@ impl SttProvider for MockSttProvider {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::models::test_support::verified;
     use followgrid_domain::{AudioSource, DomainError, MeetingId};
 
     fn request<'a>(id: &'a MeetingId, samples: &'a [f32]) -> SttRequest<'a> {
@@ -157,23 +172,32 @@ mod tests {
         }
     }
 
+    fn sherpa(mutate: impl FnOnce(&mut SherpaSttConfig)) -> Result<SherpaSttProvider, AiError> {
+        let (_dir, model) = verified(&[("model.onnx", b"abc")]);
+        let mut cfg = SherpaSttConfig::new(&model);
+        mutate(&mut cfg);
+        SherpaSttProvider::new(model, cfg)
+    }
+
     #[test]
     fn sherpa_reports_backend_not_linked() {
-        let p = SherpaSttProvider::new(SherpaSttConfig::new("/models/stt")).unwrap();
+        let p = sherpa(|_| {}).unwrap();
         let id = MeetingId::new("m1").unwrap();
         let err = p.transcribe(&request(&id, &[0.0; 16])).unwrap_err();
         assert!(matches!(&err, DomainError::Provider(m) if m.contains("not linked")));
         assert_eq!(p.name(), "sherpa-onnx");
+        assert_eq!(p.model().manifest().name, "test-model");
     }
 
     #[test]
     fn sherpa_rejects_bad_config() {
-        let mut cfg = SherpaSttConfig::new("/models/stt");
-        cfg.vad.threshold = 1.5;
-        assert!(SherpaSttProvider::new(cfg).is_err());
-        let mut cfg = SherpaSttConfig::new("/models/stt");
-        cfg.num_threads = 0;
-        assert!(SherpaSttProvider::new(cfg).is_err());
+        assert!(sherpa(|c| c.vad.threshold = 1.5).is_err());
+        assert!(sherpa(|c| c.num_threads = 0).is_err());
+    }
+
+    #[test]
+    fn sherpa_rejects_a_directory_other_than_the_verified_one() {
+        assert!(sherpa(|c| c.model_dir = PathBuf::from("/elsewhere")).is_err());
     }
 
     #[test]

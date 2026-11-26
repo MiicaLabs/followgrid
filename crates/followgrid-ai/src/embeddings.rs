@@ -1,14 +1,17 @@
 //! Embedding adapters: an ONNX skeleton and a deterministic hash-based mock.
 
 use crate::error::AiError;
+use crate::models::VerifiedModel;
 use followgrid_domain::{EmbeddingProvider, Result};
 use sha2::{Digest, Sha256};
 use std::path::PathBuf;
 
 /// Adapter for an ONNX sentence-embedding model. The ONNX runtime is not
 /// linked in this build, so `embed` fails with [`AiError::BackendNotLinked`].
+/// It can only be built from a [`VerifiedModel`].
 #[derive(Debug)]
 pub struct OnnxEmbeddingProvider {
+    model: VerifiedModel,
     model_path: PathBuf,
     dimensions: usize,
 }
@@ -16,17 +19,28 @@ pub struct OnnxEmbeddingProvider {
 impl OnnxEmbeddingProvider {
     pub const BACKEND: &'static str = "onnxruntime";
 
+    /// `file` is the name of the `.onnx` file in the model's manifest.
     pub fn new(
-        model_path: impl Into<PathBuf>,
+        model: VerifiedModel,
+        file: &str,
         dimensions: usize,
     ) -> std::result::Result<Self, AiError> {
         if dimensions == 0 {
             return Err(AiError::InvalidConfig("dimensions must be non-zero"));
         }
+        let model_path = model.file_path(file).ok_or(AiError::InvalidConfig(
+            "file is not listed in the model manifest",
+        ))?;
         Ok(Self {
-            model_path: model_path.into(),
+            model,
+            model_path,
             dimensions,
         })
+    }
+
+    #[must_use]
+    pub fn model(&self) -> &VerifiedModel {
+        &self.model
     }
 
     #[must_use]
@@ -93,6 +107,7 @@ impl EmbeddingProvider for MockEmbeddingProvider {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::models::test_support::verified;
 
     #[test]
     fn mock_is_deterministic_and_normalised() {
@@ -107,9 +122,18 @@ mod tests {
 
     #[test]
     fn onnx_reports_backend_not_linked() {
-        let p = OnnxEmbeddingProvider::new("/models/e5.onnx", 384).unwrap();
+        let (dir, model) = verified(&[("e5.onnx", b"abc")]);
+        let p = OnnxEmbeddingProvider::new(model.clone(), "e5.onnx", 384).unwrap();
         assert_eq!(p.dimensions(), 384);
+        assert_eq!(p.model_path(), dir.path().join("e5.onnx"));
         assert!(p.embed("x").is_err());
-        assert!(OnnxEmbeddingProvider::new("/m", 0).is_err());
+        assert!(OnnxEmbeddingProvider::new(model, "e5.onnx", 0).is_err());
+    }
+
+    #[test]
+    fn onnx_rejects_files_outside_the_manifest() {
+        let (_dir, model) = verified(&[("e5.onnx", b"abc")]);
+        assert!(OnnxEmbeddingProvider::new(model.clone(), "other.onnx", 8).is_err());
+        assert!(OnnxEmbeddingProvider::new(model, "../e5.onnx", 8).is_err());
     }
 }
