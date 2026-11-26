@@ -1,0 +1,19 @@
+//! Cœur métier pur de Followgrid : aucune dépendance OS, UI, base de données ou réseau.
+
+pub mod action;
+pub mod error;
+pub mod ids;
+pub mod meeting;
+pub mod ports;
+pub mod retention;
+
+pub use action::{ActionCard, ActionKind, ActionOrigin, ActionState, ApprovalSource};
+pub use error::{DomainError, Result};
+pub use ids::{ActionCardId, MeetingId};
+pub use meeting::{AudioSource, HybridNote, Meeting, MeetingStatus, TranscriptSegment};
+pub use ports::{
+    BlobCipher, BlobStore, Clock, DbOpener, EmbeddingProvider, HttpResponse, LlmProvider,
+    NetworkTransport, NoopBlobCipher, PolicyProvider, SttProvider, SttRequest, SyncTransport,
+    SystemClock,
+};
+pub use retention::RetentionPolicy;

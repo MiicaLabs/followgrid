@@ -1,0 +1,222 @@
+//! Réunions, transcription et notes hybrides.
+
+use crate::error::{DomainError, Result};
+use crate::ids::MeetingId;
+use crate::retention::RetentionPolicy;
+
+/// Canal audio d'origine.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+pub enum AudioSource {
+    /// Microphone de l'utilisateur (canal `me`).
+    Mic,
+    /// Audio système (canal `others`).
+    System,
+}
+
+impl AudioSource {
+    #[must_use]
+    pub fn as_str(self) -> &'static str {
+        match self {
+            Self::Mic => "me",
+            Self::System => "others",
+        }
+    }
+
+    pub fn parse(raw: &str) -> Result<Self> {
+        match raw {
+            "me" => Ok(Self::Mic),
+            "others" => Ok(Self::System),
+            other => Err(DomainError::InvalidValue {
+                field: "audio_source",
+                value: other.to_owned(),
+            }),
+        }
+    }
+}
+
+/// État du cycle de vie d'une réunion.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum MeetingStatus {
+    Recording,
+    Processing,
+    Ready,
+    Failed,
+}
+
+impl MeetingStatus {
+    #[must_use]
+    pub fn as_str(self) -> &'static str {
+        match self {
+            Self::Recording => "recording",
+            Self::Processing => "processing",
+            Self::Ready => "ready",
+            Self::Failed => "failed",
+        }
+    }
+
+    pub fn parse(raw: &str) -> Result<Self> {
+        match raw {
+            "recording" => Ok(Self::Recording),
+            "processing" => Ok(Self::Processing),
+            "ready" => Ok(Self::Ready),
+            "failed" => Ok(Self::Failed),
+            other => Err(DomainError::InvalidValue {
+                field: "meeting_status",
+                value: other.to_owned(),
+            }),
+        }
+    }
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct Meeting {
+    pub id: MeetingId,
+    pub title: String,
+    pub status: MeetingStatus,
+    pub started_at_ms: i64,
+    pub ended_at_ms: Option<i64>,
+    pub retention: RetentionPolicy,
+}
+
+impl Meeting {
+    #[must_use]
+    pub fn start(
+        id: MeetingId,
+        title: impl Into<String>,
+        now_ms: i64,
+        retention: RetentionPolicy,
+    ) -> Self {
+        Self {
+            id,
+            title: title.into(),
+            status: MeetingStatus::Recording,
+            started_at_ms: now_ms,
+            ended_at_ms: None,
+            retention,
+        }
+    }
+
+    /// Termine l'enregistrement et passe en traitement.
+    pub fn stop(&mut self, now_ms: i64) -> Result<()> {
+        if self.status != MeetingStatus::Recording {
+            return Err(DomainError::InvalidValue {
+                field: "meeting_status",
+                value: self.status.as_str().to_owned(),
+            });
+        }
+        self.ended_at_ms = Some(now_ms);
+        self.status = MeetingStatus::Processing;
+        Ok(())
+    }
+
+    #[must_use]
+    pub fn duration_ms(&self) -> i64 {
+        self.ended_at_ms.unwrap_or(self.started_at_ms) - self.started_at_ms
+    }
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct TranscriptSegment {
+    pub meeting_id: MeetingId,
+    pub source: AudioSource,
+    pub start_ms: i64,
+    pub end_ms: i64,
+    pub text: String,
+    pub confidence: Option<f32>,
+}
+
+impl TranscriptSegment {
+    pub fn new(
+        meeting_id: MeetingId,
+        source: AudioSource,
+        start_ms: i64,
+        end_ms: i64,
+        text: impl Into<String>,
+        confidence: Option<f32>,
+    ) -> Result<Self> {
+        if end_ms < start_ms {
+            return Err(DomainError::InvalidValue {
+                field: "end_ms",
+                value: end_ms.to_string(),
+            });
+        }
+        Ok(Self {
+            meeting_id,
+            source,
+            start_ms,
+            end_ms,
+            text: text.into(),
+            confidence,
+        })
+    }
+}
+
+/// Note hybride : document structuré (JSON) et rendu Markdown.
+/// Les notes humaines ne sont jamais écrasées par la synthèse.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct HybridNote {
+    pub meeting_id: MeetingId,
+    pub timestamp_ms: i64,
+    /// Document ProseMirror sérialisé en JSON.
+    pub doc_json: String,
+    pub content_md: String,
+}
+
+impl HybridNote {
+    pub fn new(
+        meeting_id: MeetingId,
+        timestamp_ms: i64,
+        doc_json: impl Into<String>,
+        content_md: impl Into<String>,
+    ) -> Result<Self> {
+        let doc_json = doc_json.into();
+        if !doc_json.trim_start().starts_with('{') {
+            return Err(DomainError::InvalidValue {
+                field: "doc_json",
+                value: "objet JSON attendu".into(),
+            });
+        }
+        Ok(Self {
+            meeting_id,
+            timestamp_ms,
+            doc_json,
+            content_md: content_md.into(),
+        })
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn id() -> MeetingId {
+        MeetingId::new("m1").unwrap()
+    }
+
+    #[test]
+    fn meeting_lifecycle() {
+        let mut m = Meeting::start(id(), "Sync", 1_000, RetentionPolicy::Keep);
+        m.stop(5_000).unwrap();
+        assert_eq!(m.status, MeetingStatus::Processing);
+        assert_eq!(m.duration_ms(), 4_000);
+        assert!(m.stop(6_000).is_err());
+    }
+
+    #[test]
+    fn segment_rejects_inverted_range() {
+        assert!(TranscriptSegment::new(id(), AudioSource::Mic, 10, 5, "x", None).is_err());
+    }
+
+    #[test]
+    fn note_requires_json_object() {
+        assert!(HybridNote::new(id(), 0, "oops", "x").is_err());
+        assert!(HybridNote::new(id(), 0, "{\"type\":\"doc\"}", "x").is_ok());
+    }
+
+    #[test]
+    fn source_round_trip() {
+        for s in [AudioSource::Mic, AudioSource::System] {
+            assert_eq!(AudioSource::parse(s.as_str()).unwrap(), s);
+        }
+    }
+}
