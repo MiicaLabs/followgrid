@@ -1,0 +1,37 @@
+[package]
+name = "followgrid-cli"
+description = "Followgrid command line: local diagnostics, the MCP server and the Chrome native messaging host"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+publish.workspace = true
+
+[lib]
+name = "followgrid_cli"
+path = "src/lib.rs"
+
+[[bin]]
+name = "followgrid"
+path = "src/main.rs"
+
+[[bin]]
+name = "followgrid-nmh"
+path = "src/bin/followgrid-nmh.rs"
+
+[dependencies]
+clap.workspace = true
+followgrid-daemon.workspace = true
+followgrid-os.workspace = true
+followgrid-store.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+thiserror.workspace = true
+
+[dev-dependencies]
+rusqlite.workspace = true
+tempfile.workspace = true
+
+[lints]
+workspace = true
