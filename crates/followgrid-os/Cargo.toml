@@ -1,0 +1,21 @@
+[package]
+name = "followgrid-os"
+description = "OS integration for Followgrid: secrets, TLS transport, power, network, permissions and paths"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[dependencies]
+followgrid-domain.workspace = true
+keyring.workspace = true
+reqwest.workspace = true
+thiserror.workspace = true
+zeroize.workspace = true
+
+[dev-dependencies]
+tempfile.workspace = true
+
+[lints]
+workspace = true

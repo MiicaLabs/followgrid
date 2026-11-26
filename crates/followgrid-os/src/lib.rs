@@ -1,0 +1,33 @@
+//! OS integration for Followgrid: secret storage, a TLS transport that trusts the
+//! platform certificate store, power and network event fan-out, permission helpers
+//! and data directory resolution.
+//!
+//! Native hooks that need FFI are not implemented yet; the corresponding watchers
+//! and checkers are typed stubs that report [`Unsupported`] instead of guessing.
+
+mod error;
+mod hub;
+
+pub mod http;
+pub mod network;
+pub mod paths;
+pub mod permissions;
+pub mod power;
+pub mod secrets;
+
+pub use error::Unsupported;
+pub use http::{HttpConfig, SystemTlsTransport};
+pub use network::{
+    NetworkEvent, NetworkHub, NetworkObserver, NetworkWatcher, PlatformNetworkWatcher,
+    TcpConnector, TcpProbe, probe,
+};
+pub use paths::{AppPaths, PathsError, Platform};
+pub use permissions::{
+    FixedPermissionChecker, PermissionChecker, PermissionKind, PermissionStatus,
+    PlatformPermissionChecker, settings_url,
+};
+pub use power::{PlatformPowerWatcher, PowerEvent, PowerHub, PowerObserver, PowerWatcher};
+pub use secrets::{InMemorySecretStore, KeyringSecretStore, Secret, SecretError, SecretStore};
+
+/// Keychain service name and bundle identifier. Changing it orphans stored secrets.
+pub const KEYCHAIN_SERVICE: &str = "sh.followgrid.desktop";

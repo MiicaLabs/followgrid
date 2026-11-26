@@ -1,0 +1,211 @@
+//! Blocking HTTPS transport implementing the domain [`NetworkTransport`] port.
+//!
+//! TLS goes through rustls with the platform certificate verifier (Keychain on
+//! macOS, the Windows certificate store, the system bundle on Linux), so roots
+//! installed by a corporate IT department are honored without extra configuration.
+//!
+//! Proxy behavior: by default reqwest picks up the standard proxy environment
+//! variables (and the system proxy settings on macOS and Windows). That keeps the
+//! app working behind a corporate proxy; set [`HttpConfig::use_system_proxy`] to
+//! `false` for a direct connection.
+//!
+//! The client is blocking: do not call it, or drop it, from inside an async
+//! runtime thread. Use a blocking worker instead.
+
+use std::time::Duration;
+
+use followgrid_domain::{DomainError, HttpResponse, NetworkTransport, Result};
+use reqwest::blocking::Client;
+use reqwest::header::{CONTENT_TYPE, HeaderMap, HeaderName, HeaderValue};
+use reqwest::redirect::Policy;
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct HttpConfig {
+    pub connect_timeout: Duration,
+    /// Whole-request deadline, including reading the body.
+    pub request_timeout: Duration,
+    pub use_system_proxy: bool,
+}
+
+impl Default for HttpConfig {
+    fn default() -> Self {
+        Self {
+            connect_timeout: Duration::from_secs(10),
+            request_timeout: Duration::from_secs(60),
+            use_system_proxy: true,
+        }
+    }
+}
+
+#[derive(Debug)]
+pub struct SystemTlsTransport {
+    client: Client,
+}
+
+impl SystemTlsTransport {
+    pub fn new() -> Result<Self> {
+        Self::with_config(HttpConfig::default())
+    }
+
+    pub fn with_config(config: HttpConfig) -> Result<Self> {
+        let mut builder = Client::builder()
+            .tls_backend_rustls()
+            .connect_timeout(config.connect_timeout)
+            .timeout(config.request_timeout)
+            // A redirect would replay the POST body, and the headers, on another host.
+            .redirect(Policy::none())
+            .user_agent(concat!("followgrid/", env!("CARGO_PKG_VERSION")));
+        if !config.use_system_proxy {
+            builder = builder.no_proxy();
+        }
+        let client = builder.build().map_err(network_error)?;
+        Ok(Self { client })
+    }
+}
+
+/// Drops the URL from the message: query strings can carry credentials.
+fn network_error(err: reqwest::Error) -> DomainError {
+    DomainError::Network(err.without_url().to_string())
+}
+
+fn build_headers(headers: &[(String, String)]) -> Result<HeaderMap> {
+    let mut map = HeaderMap::new();
+    map.insert(CONTENT_TYPE, HeaderValue::from_static("application/json"));
+    for (name, value) in headers {
+        let name =
+            HeaderName::from_bytes(name.as_bytes()).map_err(|_| DomainError::InvalidValue {
+                field: "header name",
+                value: name.clone(),
+            })?;
+        // The value may be a token, so it is not echoed back.
+        let value = HeaderValue::from_str(value).map_err(|_| DomainError::InvalidValue {
+            field: "header value",
+            value: name.to_string(),
+        })?;
+        map.insert(name, value);
+    }
+    Ok(map)
+}
+
+impl NetworkTransport for SystemTlsTransport {
+    fn post_json(
+        &self,
+        url: &str,
+        headers: &[(String, String)],
+        body: &str,
+    ) -> Result<HttpResponse> {
+        let response = self
+            .client
+            .post(url)
+            .headers(build_headers(headers)?)
+            .body(body.to_owned())
+            .send()
+            .map_err(network_error)?;
+        let status = response.status().as_u16();
+        let body = response.text().map_err(network_error)?;
+        Ok(HttpResponse { status, body })
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use std::io::{Read, Write};
+    use std::net::TcpListener;
+    use std::sync::mpsc;
+    use std::thread;
+
+    fn direct() -> SystemTlsTransport {
+        SystemTlsTransport::with_config(HttpConfig {
+            use_system_proxy: false,
+            request_timeout: Duration::from_secs(5),
+            ..HttpConfig::default()
+        })
+        .unwrap()
+    }
+
+    /// Serves one request, replies with `status`/`reply`, and hands back the raw request.
+    fn serve_once(status: &str, reply: &'static str) -> (String, mpsc::Receiver<String>) {
+        let listener = TcpListener::bind("127.0.0.1:0").unwrap();
+        let url = format!("http://{}/v1/echo", listener.local_addr().unwrap());
+        let status = status.to_owned();
+        let (tx, rx) = mpsc::channel();
+        thread::spawn(move || {
+            let (mut stream, _) = listener.accept().unwrap();
+            let mut raw = Vec::new();
+            let mut buf = [0u8; 1024];
+            loop {
+                let n = stream.read(&mut buf).unwrap();
+                raw.extend_from_slice(&buf[..n]);
+                let text = String::from_utf8_lossy(&raw).into_owned();
+                if let Some((head, body)) = text.split_once("\r\n\r\n") {
+                    let len = head
+                        .lines()
+                        .find_map(|l| {
+                            l.to_ascii_lowercase()
+                                .strip_prefix("content-length:")
+                                .map(|v| v.trim().parse::<usize>().unwrap())
+                        })
+                        .unwrap_or(0);
+                    if body.len() >= len {
+                        break;
+                    }
+                }
+                if n == 0 {
+                    break;
+                }
+            }
+            tx.send(String::from_utf8_lossy(&raw).into_owned()).unwrap();
+            let response = format!(
+                "HTTP/1.1 {status}\r\nContent-Length: {}\r\nConnection: close\r\n\r\n{reply}",
+                reply.len()
+            );
+            stream.write_all(response.as_bytes()).unwrap();
+        });
+        (url, rx)
+    }
+
+    #[test]
+    fn post_json_roundtrip() {
+        let (url, rx) = serve_once("200 OK", r#"{"ok":true}"#);
+        let headers = vec![("Authorization".to_owned(), "Bearer t0ken".to_owned())];
+        let resp = direct().post_json(&url, &headers, r#"{"a":1}"#).unwrap();
+        assert_eq!(resp.status, 200);
+        assert_eq!(resp.body, r#"{"ok":true}"#);
+
+        let request = rx.recv().unwrap();
+        let lower = request.to_ascii_lowercase();
+        assert!(request.starts_with("POST /v1/echo HTTP/1.1"));
+        assert!(lower.contains("authorization: bearer t0ken"));
+        assert!(lower.contains("content-type: application/json"));
+        assert!(lower.contains("user-agent: followgrid/"));
+        assert!(request.ends_with(r#"{"a":1}"#));
+    }
+
+    #[test]
+    fn error_status_is_returned_not_raised() {
+        let (url, _rx) = serve_once("429 Too Many Requests", "slow down");
+        let resp = direct().post_json(&url, &[], "{}").unwrap();
+        assert_eq!(resp.status, 429);
+        assert_eq!(resp.body, "slow down");
+    }
+
+    #[test]
+    fn unreachable_address_is_a_network_error() {
+        let listener = TcpListener::bind("127.0.0.1:0").unwrap();
+        let url = format!("http://{}/", listener.local_addr().unwrap());
+        drop(listener);
+        let err = direct().post_json(&url, &[], "{}").unwrap_err();
+        assert!(matches!(err, DomainError::Network(_)), "{err:?}");
+    }
+
+    #[test]
+    fn invalid_header_is_rejected_without_echoing_the_value() {
+        let headers = vec![("X-Token".to_owned(), "bad\nvalue".to_owned())];
+        let err = direct()
+            .post_json("http://127.0.0.1:1/", &headers, "{}")
+            .unwrap_err();
+        assert!(matches!(err, DomainError::InvalidValue { .. }));
+        assert!(!format!("{err}").contains("bad"));
+    }
+}
