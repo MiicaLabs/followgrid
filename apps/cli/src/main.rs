@@ -1,7 +1,8 @@
 use clap::{Parser, Subcommand};
 use followgrid_cli::doctor::{self, Options};
-use followgrid_daemon::{Daemon, DaemonConfig};
+use followgrid_daemon::McpServer;
 use followgrid_os::AppPaths;
+use followgrid_store::ReadOnlyStore;
 use std::io;
 use std::path::PathBuf;
 use std::process::ExitCode;
@@ -32,8 +33,14 @@ enum Command {
         #[arg(long)]
         check_keychain: bool,
     },
-    /// Serve the MCP protocol on stdin/stdout.
-    Mcp,
+    /// Serve the MCP protocol on stdin/stdout, read-only. Proposing an action needs the
+    /// desktop app.
+    Mcp {
+        /// Hand out transcript text even with --local-strict. Only for a client you run
+        /// yourself: a client backed by a cloud model would send the transcript out.
+        #[arg(long)]
+        allow_transcripts: bool,
+    },
 }
 
 fn resolve_paths(data_dir: Option<PathBuf>) -> Result<AppPaths, String> {
@@ -54,16 +61,21 @@ fn run_doctor(paths: &AppPaths, json: bool, options: Options) -> ExitCode {
 }
 
 /// stdout is the protocol channel here, so every message goes to stderr.
-fn run_mcp(paths: AppPaths, local_strict: bool) -> Result<(), String> {
-    let mut config = DaemonConfig::new(paths);
-    config.local_strict = local_strict;
-    let daemon = Daemon::start(config).map_err(|err| format!("cannot start: {err}"))?;
-    let server = daemon.handle().mcp_server();
+///
+/// This process never writes: it opens the database read-only, so it neither takes the
+/// instance lock nor competes with the desktop app for the data directory.
+fn run_mcp(paths: &AppPaths, local_strict: bool, allow_transcripts: bool) -> Result<(), String> {
+    let store = ReadOnlyStore::open_default(paths.db_path()).map_err(|err| {
+        format!(
+            "cannot read {}: {err} (start the Followgrid desktop app once to create it)",
+            paths.db_path().display()
+        )
+    })?;
+    let server = McpServer::read_only(store, local_strict, allow_transcripts);
     let stdin = io::stdin();
-    let served = server.serve(stdin.lock(), io::stdout().lock());
-    let stopped = daemon.shutdown();
-    served.map_err(|err| format!("stdio failed: {err}"))?;
-    stopped.map_err(|err| format!("shutdown failed: {err}"))
+    server
+        .serve(stdin.lock(), io::stdout().lock())
+        .map_err(|err| format!("stdio failed: {err}"))
 }
 
 fn main() -> ExitCode {
@@ -87,12 +99,14 @@ fn main() -> ExitCode {
                 local_strict: cli.local_strict,
             },
         ),
-        Command::Mcp => match run_mcp(paths, cli.local_strict) {
-            Ok(()) => ExitCode::SUCCESS,
-            Err(message) => {
-                eprintln!("followgrid mcp: {message}");
-                ExitCode::FAILURE
+        Command::Mcp { allow_transcripts } => {
+            match run_mcp(&paths, cli.local_strict, allow_transcripts) {
+                Ok(()) => ExitCode::SUCCESS,
+                Err(message) => {
+                    eprintln!("followgrid mcp: {message}");
+                    ExitCode::FAILURE
+                }
             }
-        },
+        }
     }
 }
