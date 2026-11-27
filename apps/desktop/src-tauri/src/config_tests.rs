@@ -1,4 +1,6 @@
-use followgrid_protocol::Command;
+use std::collections::BTreeSet;
+
+use followgrid_protocol::{AudioSourceDto, Command};
 use serde_json::Value;
 
 use crate::commands::is_allowed;
@@ -6,6 +8,11 @@ use crate::commands::is_allowed;
 const CONF: &str = include_str!("../tauri.conf.json");
 const POPOVER_CAP: &str = include_str!("../capabilities/popover.json");
 const MAIN_CAP: &str = include_str!("../capabilities/main.json");
+const INFO_PLIST: &str = include_str!("../Info.plist");
+const ENTITLEMENTS: &str = include_str!("../entitlements.plist");
+/// Generated from the protocol crate; used to check the test below lists every command.
+const COMMAND_TYPES: &str =
+    include_str!("../../../../packages/protocol-ts/src/generated/Command.ts");
 
 fn parse(raw: &str) -> Value {
     serde_json::from_str(raw).unwrap()
@@ -132,6 +139,136 @@ fn popover_lacks_main_only_permissions() {
     assert!(!popover.contains(&"core:window:allow-close"));
     assert!(popover.contains(&"core:window:allow-hide"));
     assert!(!main.contains(&"core:window:allow-hide"));
+}
+
+/// One value of every `Command` variant.
+fn all_commands() -> Vec<Command> {
+    vec![
+        Command::MeetingStart {
+            title: "Standup".into(),
+        },
+        Command::MeetingPause,
+        Command::MeetingStop,
+        Command::NoteUpsert {
+            meeting_id: "m1".into(),
+            timestamp_ms: 0,
+            doc_json: "{}".into(),
+            content_md: String::new(),
+        },
+        Command::ActionApprove {
+            action_id: "a1".into(),
+        },
+        Command::ActionReject {
+            action_id: "a1".into(),
+        },
+        Command::SearchMeetings {
+            query: String::new(),
+            limit: 10,
+        },
+        Command::DeleteMeeting {
+            meeting_id: "m1".into(),
+        },
+        Command::ListMeetings {
+            limit: 10,
+            offset: 0,
+        },
+        Command::ListActionCards {
+            meeting_id: "m1".into(),
+        },
+        Command::AudioTestStart {
+            source: AudioSourceDto::Mic,
+        },
+        Command::AudioTestStop,
+    ]
+}
+
+/// Expected `(main, popover)` permissions. No wildcard arm: a new variant fails to compile
+/// here until someone decides which window may send it.
+fn expected(command: &Command) -> (bool, bool) {
+    match command {
+        Command::MeetingStart { .. }
+        | Command::MeetingPause
+        | Command::MeetingStop
+        | Command::NoteUpsert { .. } => (true, true),
+        Command::ActionApprove { .. }
+        | Command::ActionReject { .. }
+        | Command::SearchMeetings { .. }
+        | Command::DeleteMeeting { .. }
+        | Command::ListMeetings { .. }
+        | Command::ListActionCards { .. }
+        | Command::AudioTestStart { .. }
+        | Command::AudioTestStop => (true, false),
+    }
+}
+
+fn command_type(command: &Command) -> String {
+    serde_json::to_value(command).unwrap()["type"]
+        .as_str()
+        .unwrap()
+        .to_owned()
+}
+
+#[test]
+fn command_list_covers_every_protocol_variant() {
+    let listed: BTreeSet<String> = all_commands().iter().map(command_type).collect();
+    let generated: BTreeSet<String> = COMMAND_TYPES
+        .split("\"type\": \"")
+        .skip(1)
+        .map(|rest| rest.split('"').next().unwrap().to_owned())
+        .collect();
+    assert_eq!(listed, generated);
+}
+
+#[test]
+fn every_command_is_classified_per_window() {
+    for command in all_commands() {
+        let (main, popover) = expected(&command);
+        assert_eq!(is_allowed("main", &command), main, "main: {command:?}");
+        assert_eq!(
+            is_allowed("popover", &command),
+            popover,
+            "popover: {command:?}"
+        );
+    }
+}
+
+#[test]
+fn unknown_windows_may_send_nothing() {
+    for command in all_commands() {
+        for label in ["other", "", "Main", "popover2"] {
+            assert!(!is_allowed(label, &command), "{label:?}: {command:?}");
+        }
+    }
+}
+
+#[test]
+fn popover_cannot_read_or_delete_meetings() {
+    let list = Command::ListMeetings {
+        limit: 10,
+        offset: 0,
+    };
+    let cards = Command::ListActionCards {
+        meeting_id: "m1".into(),
+    };
+    let delete = Command::DeleteMeeting {
+        meeting_id: "m1".into(),
+    };
+    for command in [&list, &cards, &delete] {
+        assert!(is_allowed("main", command));
+        assert!(!is_allowed("popover", command));
+    }
+}
+
+#[test]
+fn macos_bundle_declares_audio_permissions() {
+    assert!(INFO_PLIST.contains("<key>NSMicrophoneUsageDescription</key>"));
+    assert!(INFO_PLIST.contains("<key>NSAudioCaptureUsageDescription</key>"));
+    assert!(ENTITLEMENTS.contains("<key>com.apple.security.device.audio-input</key>"));
+    let conf = parse(CONF);
+    assert_eq!(
+        conf["bundle"]["macOS"]["entitlements"],
+        "entitlements.plist"
+    );
 }
 
 #[test]

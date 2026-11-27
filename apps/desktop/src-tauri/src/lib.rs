@@ -1,6 +1,7 @@
 //! Thin Tauri shell: windows, tray and forwarding to the resident daemon.
 
 mod commands;
+mod events;
 mod state;
 mod tray;
 mod windows;
@@ -9,23 +10,41 @@ mod windows;
 mod config_tests;
 
 use std::error::Error;
-use std::sync::mpsc::Receiver;
+use std::fs::DirBuilder;
+use std::path::Path;
 
 use followgrid_daemon::{Daemon, DaemonConfig};
-use followgrid_os::AppPaths;
-use followgrid_protocol::Event;
-use tauri::{AppHandle, Emitter, Manager, RunEvent};
+use followgrid_os::{AppPaths, InstanceLock, LockError};
+use tauri::{AppHandle, Manager, RunEvent};
 
 use crate::state::AppState;
 
-/// Channel the webviews listen on. A plain string, not a URL scheme.
-const EVENT_CHANNEL: &str = "followgrid-event";
-
 pub fn run() {
+    let paths = match AppPaths::from_env() {
+        Ok(paths) => paths,
+        Err(error) => {
+            eprintln!("failed to start Followgrid: {error}");
+            std::process::exit(1);
+        }
+    };
+    // A second instance must never open the same data directory as another writer.
+    let lock = match acquire_instance(paths.root()) {
+        Ok(lock) => lock,
+        Err(LockError::AlreadyRunning) => {
+            eprintln!(
+                "Followgrid is already running; the existing instance keeps the data directory."
+            );
+            return;
+        }
+        Err(error) => {
+            eprintln!("failed to start Followgrid: {error}");
+            std::process::exit(1);
+        }
+    };
     let app = tauri::Builder::default()
         .invoke_handler(tauri::generate_handler![commands::dispatch])
         .on_window_event(windows::on_window_event)
-        .setup(setup)
+        .setup(move |app| setup(app, paths, lock))
         .build(tauri::generate_context!());
     match app {
         Ok(app) => app.run(on_run_event),
@@ -36,26 +55,29 @@ pub fn run() {
     }
 }
 
-fn setup(app: &mut tauri::App) -> Result<(), Box<dyn Error>> {
-    let daemon = Daemon::start(DaemonConfig::new(AppPaths::from_env()?))?;
-    forward_events(app.handle().clone(), daemon.handle().subscribe())?;
-    app.manage(AppState::new(daemon));
-    tray::create(app.handle())?;
-    Ok(())
+/// Takes the data directory's instance lock, creating the directory owner-only first
+/// since it will hold recordings and transcripts.
+fn acquire_instance(root: &Path) -> Result<InstanceLock, LockError> {
+    let mut builder = DirBuilder::new();
+    builder.recursive(true);
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::DirBuilderExt;
+        builder.mode(0o700);
+    }
+    builder.create(root)?;
+    InstanceLock::acquire(root)
 }
 
-/// Relays daemon events to every window until the daemon drops its sender.
-fn forward_events(app: AppHandle, events: Receiver<Event>) -> std::io::Result<()> {
-    std::thread::Builder::new()
-        .name("followgrid-events".into())
-        .spawn(move || {
-            for event in events {
-                if let Err(error) = app.emit(EVENT_CHANNEL, &event) {
-                    eprintln!("event forwarding failed: {error}");
-                }
-            }
-        })
-        .map(drop)
+fn setup(app: &mut tauri::App, paths: AppPaths, lock: InstanceLock) -> Result<(), Box<dyn Error>> {
+    let mut config = DaemonConfig::new(paths);
+    // `run` already holds the instance lock for the whole process; taking it twice would fail.
+    config.instance_lock = false;
+    let daemon = Daemon::start(config)?;
+    events::forward(app.handle().clone(), daemon.handle().subscribe())?;
+    app.manage(AppState::new(daemon, lock));
+    tray::create(app.handle())?;
+    Ok(())
 }
 
 fn on_run_event(app: &AppHandle, event: RunEvent) {
@@ -78,5 +100,24 @@ fn shutdown_daemon(app: &AppHandle) {
         && let Err(error) = state.shutdown()
     {
         eprintln!("daemon shutdown failed: {error}");
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn second_instance_on_the_same_directory_is_refused() {
+        let root =
+            std::env::temp_dir().join(format!("followgrid-desktop-lock-{}", std::process::id()));
+        let first = acquire_instance(&root).unwrap();
+        assert!(matches!(
+            acquire_instance(&root),
+            Err(LockError::AlreadyRunning)
+        ));
+        drop(first);
+        assert!(acquire_instance(&root).is_ok());
+        let _ = std::fs::remove_dir_all(&root);
     }
 }

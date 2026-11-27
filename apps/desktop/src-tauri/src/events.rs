@@ -1,0 +1,91 @@
+use std::sync::mpsc::Receiver;
+
+use followgrid_protocol::Event;
+use tauri::{AppHandle, Emitter};
+
+use crate::windows::{MAIN, POPOVER};
+
+/// Channel the webviews listen on. A plain string, not a URL scheme.
+pub const EVENT_CHANNEL: &str = "followgrid-event";
+
+/// Routing table: the windows that receive each daemon event. Every event is named, so a
+/// new variant does not compile until it has been routed. The popover only gets what its
+/// capture controls display; transcripts and action changes go to `main` alone.
+///
+/// This narrows what the shell sends. It is not a boundary against a compromised webview:
+/// a page that registers a listener without a window target is not filtered by the shell.
+pub fn recipients(event: &Event) -> &'static [&'static str] {
+    match event {
+        Event::AudioLevel(_)
+        | Event::MeetingStarted { .. }
+        | Event::MeetingStopped { .. }
+        | Event::Warning(_) => &[MAIN, POPOVER],
+        Event::TranscriptDelta(_) | Event::ActionStateChanged { .. } => &[MAIN],
+    }
+}
+
+/// Relays daemon events to their recipient windows until the daemon drops its sender.
+pub fn forward(app: AppHandle, events: Receiver<Event>) -> std::io::Result<()> {
+    std::thread::Builder::new()
+        .name("followgrid-events".into())
+        .spawn(move || {
+            for event in events {
+                for label in recipients(&event) {
+                    if let Err(error) = app.emit_to(*label, EVENT_CHANNEL, &event) {
+                        eprintln!("event forwarding to {label} failed: {error}");
+                    }
+                }
+            }
+        })
+        .map(drop)
+}
+
+#[cfg(test)]
+mod tests {
+    use followgrid_protocol::{AudioLevelEvent, AudioSourceDto, TranscriptDeltaEvent, Warning};
+
+    use super::*;
+
+    #[test]
+    fn popover_never_receives_transcripts() {
+        let delta = Event::TranscriptDelta(TranscriptDeltaEvent {
+            meeting_id: "m1".into(),
+            source: AudioSourceDto::Mic,
+            start_ms: 0,
+            end_ms: 500,
+            text: "hello".into(),
+            is_final: true,
+        });
+        assert_eq!(recipients(&delta), [MAIN]);
+    }
+
+    #[test]
+    fn action_changes_go_to_main_only() {
+        let changed = Event::ActionStateChanged {
+            action_id: "a1".into(),
+        };
+        assert_eq!(recipients(&changed), [MAIN]);
+    }
+
+    #[test]
+    fn capture_status_reaches_both_windows() {
+        let level = Event::AudioLevel(AudioLevelEvent {
+            source: AudioSourceDto::System,
+            rms: 0.1,
+            peak: 0.2,
+        });
+        let started = Event::MeetingStarted {
+            meeting_id: "m1".into(),
+        };
+        let stopped = Event::MeetingStopped {
+            meeting_id: "m1".into(),
+        };
+        let warning = Event::Warning(Warning {
+            code: "capture_simulated".into(),
+            message: "simulated".into(),
+        });
+        for event in [level, started, stopped, warning] {
+            assert_eq!(recipients(&event), [MAIN, POPOVER], "{event:?}");
+        }
+    }
+}
