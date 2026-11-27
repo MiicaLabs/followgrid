@@ -2,10 +2,11 @@ import { Button } from "@ui-sdk/solid/button";
 import { Input } from "@ui-sdk/solid/input";
 import { Meter, MeterIndicator, MeterLabel, MeterTrack } from "@ui-sdk/solid/meter";
 import { getCurrentWindow } from "@tauri-apps/api/window";
-import { createSignal, onSettled } from "solid-js";
-import type { AudioSourceDto, Event } from "@followgrid/protocol-ts";
+import { createSignal, onSettled, Show } from "solid-js";
+import type { AudioSourceDto, Event, Warning } from "@followgrid/protocol-ts";
 import { useDaemonEvents } from "../events";
 import { dispatch, dispatchExpecting, errorMessage } from "../ipc";
+import { warningText } from "../warnings";
 import "./popover.css";
 
 const toPercent = (peak: number) => Math.round(Math.min(1, Math.max(0, peak)) * 100);
@@ -22,6 +23,7 @@ export function Popover() {
   const [levels, setLevels] = createSignal<Record<AudioSourceDto, number>>({ mic: 0, system: 0 });
   const [note, setNote] = createSignal("");
   const [status, setStatus] = createSignal("Ready");
+  const [warning, setWarning] = createSignal<Warning | null>(null);
 
   const capturing = () => meetingId() !== null;
 
@@ -46,6 +48,9 @@ export function Popover() {
         setMeetingId(null);
         setLevels({ mic: 0, system: 0 });
         setStatus("Processing the meeting");
+        break;
+      case "warning":
+        setWarning({ code: event.code, message: event.message });
         break;
       default:
         break;
@@ -91,6 +96,13 @@ export function Popover() {
 
   return (
     <main class="popover">
+      <Show when={warning()}>
+        {(current) => (
+          <p class="warning" role="alert">
+            {warningText(current())}
+          </p>
+        )}
+      </Show>
       <Button class="capture" data-recording={capturing() ? "" : undefined} onClick={toggleCapture}>
         {capturing() ? "Stop capture" : "Start capture"}
       </Button>

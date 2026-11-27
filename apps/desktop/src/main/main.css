@@ -15,6 +15,7 @@
 
 .search,
 .meeting,
+.delete,
 .card-buttons button {
   padding: 0.4rem 0.6rem;
   border: 1px solid var(--border);
@@ -152,6 +153,27 @@
 
 .error {
   margin: 0;
+  color: var(--danger);
+  font-size: 0.75rem;
+}
+
+.meeting-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+}
+
+.delete {
+  border-color: var(--danger);
+  color: var(--danger);
+}
+
+.warning {
+  margin: 0;
+  padding: 0.4rem 0.6rem;
+  border: 1px solid var(--danger);
+  border-radius: 0.5rem;
   color: var(--danger);
   font-size: 0.75rem;
 }

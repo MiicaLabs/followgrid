@@ -1,23 +1,17 @@
 import { invoke } from "@tauri-apps/api/core";
 import { listen } from "@tauri-apps/api/event";
+import { getCurrentWindow } from "@tauri-apps/api/window";
 import type {
   ActionCardDto,
   Command,
+  CommandReply,
+  DeletionSummaryDto,
   Event,
   MeetingDto,
-  SearchHitDto,
 } from "@followgrid/protocol-ts";
 
-/** Event name the shell emits to every window; a plain string, not a URL. */
+/** Event name the shell emits to the windows that need it; a plain string, not a URL. */
 export const EVENT_CHANNEL = "followgrid-event";
-
-/** Serialized daemon reply: `{ kind, data }`, with no `data` for an acknowledgement. */
-export type CommandReply =
-  | { kind: "ack" }
-  | { kind: "meeting"; data: MeetingDto }
-  | { kind: "meetings"; data: MeetingDto[] }
-  | { kind: "action_card"; data: ActionCardDto }
-  | { kind: "search_hits"; data: SearchHitDto[] };
 
 export type ReplyKind = CommandReply["kind"];
 
@@ -44,7 +38,33 @@ export async function dispatchExpecting<K extends ReplyKind>(
   return reply as Extract<CommandReply, { kind: K }>;
 }
 
-/** Resolves to the function that stops listening. */
+export async function listMeetings(limit: number, offset = 0): Promise<MeetingDto[]> {
+  const reply = await dispatchExpecting({ type: "list_meetings", limit, offset }, "meetings");
+  return reply.data;
+}
+
+export async function listActionCards(meetingId: string): Promise<ActionCardDto[]> {
+  const reply = await dispatchExpecting(
+    { type: "list_action_cards", meeting_id: meetingId },
+    "action_cards",
+  );
+  return reply.data;
+}
+
+export async function deleteMeeting(meetingId: string): Promise<DeletionSummaryDto> {
+  const reply = await dispatchExpecting(
+    { type: "delete_meeting", meeting_id: meetingId },
+    "meeting_deleted",
+  );
+  return reply.data;
+}
+
+/**
+ * Resolves to the function that stops listening. The listener is bound to this window's
+ * label: an untargeted listener would also receive events the shell sent to other windows.
+ */
 export function subscribe(handler: (event: Event) => void): Promise<() => void> {
-  return listen<Event>(EVENT_CHANNEL, (message) => handler(message.payload));
+  return listen<Event>(EVENT_CHANNEL, (message) => handler(message.payload), {
+    target: getCurrentWindow().label,
+  });
 }
