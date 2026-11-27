@@ -13,6 +13,16 @@ pnpm --filter desktop typecheck
 pnpm --filter desktop build
 ```
 
+## Design system
+
+Colours, type, spacing, radii and shadows come from `@followgrid/design-tokens`,
+loaded in `src/styles.css`. `src/components.css` styles the ui-sdk parts the app uses.
+Both follow the system light or dark theme.
+
+While the dev server runs, `http://localhost:1420/gallery.html` shows every token and
+component with sample data, and the real popover and main window views. The page is
+not an entry of the production build.
+
 ## Windows
 
 - `popover`: created at startup, hidden instead of closed, shown from the tray.

@@ -1,0 +1,645 @@
+import { confirm } from "@ui-sdk/solid/alert-dialog";
+import { Button } from "@ui-sdk/solid/button";
+import { Checkbox, CheckboxIndicator } from "@ui-sdk/solid/checkbox";
+import { Field, FieldDescription, FieldError, FieldLabel } from "@ui-sdk/solid/field";
+import { Input } from "@ui-sdk/solid/input";
+import { Menu, MenuContent, MenuItem, MenuSeparator, MenuTrigger } from "@ui-sdk/solid/menu";
+import { Meter, MeterIndicator, MeterLabel, MeterTrack } from "@ui-sdk/solid/meter";
+import { OverlayHost } from "@ui-sdk/solid/overlays";
+import { Progress, ProgressIndicator, ProgressLabel, ProgressTrack, ProgressValue } from "@ui-sdk/solid/progress";
+import { Radio, RadioGroup, RadioIndicator } from "@ui-sdk/solid/radio";
+import { SegmentedControl, SegmentedControlIndicator, SegmentedControlItem } from "@ui-sdk/solid/segmented-control";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@ui-sdk/solid/select";
+import { Switch, SwitchThumb } from "@ui-sdk/solid/switch";
+import { Tabs, TabsList, TabsPanel, TabsTab } from "@ui-sdk/solid/tabs";
+import { Textarea } from "@ui-sdk/solid/textarea";
+import { Toast, ToastAction, ToastRegion, ToastTitle, createToaster } from "@ui-sdk/solid/toast";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@ui-sdk/solid/tooltip";
+import type { JSX } from "@solidjs/web";
+import { For, Show, createSignal } from "solid-js";
+import type { ActionCardDto, ActionStateDto } from "@followgrid/protocol-ts";
+import { ActionCardView } from "../components/ActionCardView";
+import { PopoverView } from "../components/PopoverView";
+import { Sidebar, type MeetingRow } from "../components/Sidebar";
+import { StatePill } from "../components/StatePill";
+
+const BASE_COLORS = [
+  ["eggshell", "Canvas, texte sur encre"],
+  ["warm-taupe", "Cartes, bandeaux, survol"],
+  ["stone", "Filets, plaques d'icône, pistes"],
+  ["ink", "Texte, boutons pleins, états actifs"],
+  ["graphite", "Texte secondaire fort, libellés"],
+  ["smoke", "Aide, sur eggshell uniquement"],
+  ["ash", "Décoration et désactivé, jamais du texte"],
+  ["button-border", "Contour des boutons"],
+  ["violet-spark", "Produit : ma voix (micro)"],
+  ["ember-orange", "Produit : audio système, REC"],
+] as const;
+
+const DERIVED_COLORS = [
+  ["smoke-strong", "Aide sur taupe, placeholders"],
+  ["control-edge", "Bord des champs et cases (3:1)"],
+  ["danger", "Erreur, suppression"],
+  ["success", "Succès (toujours avec icône ou libellé)"],
+  ["warning", "Avertissement (toujours avec icône ou libellé)"],
+] as const;
+
+const TYPE_SCALE = [
+  ["display", "48 · 300", "Followgrid"],
+  ["heading", "36 · 300", "Chaque fait renvoie à son audio"],
+  ["heading-sm", "32 · 300", "Notes hybrides"],
+  ["body-lg", "20 · 400", "Le produit propose, vous décidez"],
+  ["subheading", "18 · 400", "Prêt à valider en 1 clic"],
+  ["body", "16 · 400", "Aucun participant n'est ajouté à l'appel."],
+  ["body-sm", "14 · 400", "Texte courant des contrôles et de l'interface."],
+  ["caption", "10 · 400", "LÉGENDE ET MENTION"],
+  ["mono", "13 · Geist Mono", "04:12 · followgrid://play/m1?t=252"],
+] as const;
+
+const SPACES = [4, 8, 12, 16, 20, 24, 32, 40, 48, 64, 96] as const;
+const RADII = [
+  ["small-elements", "8 · champs, lignes"],
+  ["lg", "10 · plaques d'icône"],
+  ["cards", "20 · cartes"],
+  ["large-cards", "24 · grandes cartes"],
+  ["buttons", "pilule · boutons, chips"],
+] as const;
+const SHADOWS = ["subtle", "subtle-4", "subtle-5", "subtle-6"] as const;
+const LIFECYCLE: ActionStateDto[] = ["draft", "pending_review", "approved", "executed"];
+
+const SAMPLE_ROWS: MeetingRow[] = [
+  { id: "m3", label: "Point produit — roadmap T1", detail: "27/11/2026 09:30" },
+  { id: "m2", label: "Appel client — Atelier Rive", detail: "26/11/2026 16:00" },
+  { id: "m1", label: "Revue hebdo équipe", detail: "25/11/2026 11:00" },
+];
+
+const card = (state: ActionStateDto, extra: Partial<ActionCardDto> = {}): ActionCardDto => ({
+  id: `card-${state}`,
+  meeting_id: "m3",
+  kind: "Gmail · brouillon préparé",
+  state,
+  title: "Envoyer le récapitulatif au client",
+  source_quote: "On s'engage à livrer la maquette vendredi.",
+  last_error: null,
+  ...extra,
+});
+
+const WAVE = [14, 22, 30, 18, 36, 28, 40, 24, 32, 20, 38, 26, 16, 34, 42, 30, 22, 36, 18, 28, 40, 24, 14, 32, 38, 20, 26, 34, 16, 30, 22, 36, 28, 18, 40, 24, 32, 14, 26, 38];
+
+function tokenValue(name: string): string {
+  return getComputedStyle(document.documentElement).getPropertyValue(`--color-${name}`).trim();
+}
+
+function Section(props: { id: string; title: string; note?: string; children: JSX.Element }) {
+  return (
+    <section class="g-section" id={props.id} aria-labelledby={`${props.id}-title`}>
+      <h2 id={`${props.id}-title`}>{props.title}</h2>
+      <Show when={props.note}>{(note) => <p class="g-note">{note()}</p>}</Show>
+      {props.children}
+    </section>
+  );
+}
+
+function Specimen(props: { label: string; children: JSX.Element }) {
+  return (
+    <div class="g-specimen">
+      <span class="g-label">{props.label}</span>
+      <div class="g-row">{props.children}</div>
+    </div>
+  );
+}
+
+function PlayerWave(props: { played: number }) {
+  return (
+    <svg class="wave" viewBox="0 0 200 48" preserveAspectRatio="none" aria-hidden="true">
+      <For each={WAVE}>
+        {(height, index) => (
+          <rect
+            class="wave-bar"
+            data-played={index() < props.played ? "" : undefined}
+            x={index() * 5}
+            y={24 - height / 2}
+            width="2"
+            height={height}
+            rx="1"
+          />
+        )}
+      </For>
+    </svg>
+  );
+}
+
+function DualWave() {
+  return (
+    <svg class="wave wave-dual" viewBox="0 0 200 48" preserveAspectRatio="none" aria-hidden="true">
+      <For each={WAVE}>
+        {(height, index) => (
+          <>
+            <rect class="wave-voice" x={index() * 5} y={24 - height / 2} width="2" height={height / 2} rx="1" />
+            <rect class="wave-system" x={index() * 5} y={24} width="2" height={WAVE[(index() * 7) % WAVE.length]! / 2} rx="1" />
+          </>
+        )}
+      </For>
+    </svg>
+  );
+}
+
+export function Gallery() {
+  const toast = createToaster();
+  const [lastChoice, setLastChoice] = createSignal("—");
+  const [query, setQuery] = createSignal("");
+  const [selected, setSelected] = createSignal<string | null>("m3");
+  const [note, setNote] = createSignal("");
+
+  const askConfirm = async () => {
+    const yes = await confirm({
+      title: "Delete this meeting?",
+      description: "Its transcript, notes, actions and audio are erased from this device. This cannot be undone.",
+      confirmLabel: "Delete",
+    });
+    setLastChoice(yes ? "Confirmé" : "Annulé");
+  };
+
+  return (
+    <div class="g-page">
+      <header class="g-header">
+        <div>
+          <h1>Design system Followgrid</h1>
+          <p class="g-note">
+            Aperçu des tokens et des composants tels que l'application desktop les utilise. Le thème suit le réglage clair / sombre du système.
+          </p>
+        </div>
+        <nav class="g-toc" aria-label="Sections">
+          <a href="#couleurs">Couleurs</a>
+          <a href="#typographie">Typographie</a>
+          <a href="#formes">Formes</a>
+          <a href="#boutons">Boutons</a>
+          <a href="#etiquettes">Étiquettes</a>
+          <a href="#champs">Champs</a>
+          <a href="#controles">Contrôles</a>
+          <a href="#retours">Retours</a>
+          <a href="#audio">Audio</a>
+          <a href="#actions">Actions</a>
+          <a href="#ecrans">Écrans</a>
+        </nav>
+      </header>
+
+      <Section id="couleurs" title="Couleurs" note="Le violet et l'orange n'apparaissent que dans les visuels audio : jamais sur un bouton, un lien ou du texte.">
+        <h3>Palette</h3>
+        <ul class="g-swatches">
+          <For each={BASE_COLORS}>
+            {([name, role]) => (
+              <li class="g-swatch">
+                <span class="g-chip" data-color={name} />
+                <strong>{name}</strong>
+                <code>{tokenValue(name)}</code>
+                <span class="g-note">{role}</span>
+              </li>
+            )}
+          </For>
+        </ul>
+        <h3>Dérivées</h3>
+        <ul class="g-swatches">
+          <For each={DERIVED_COLORS}>
+            {([name, role]) => (
+              <li class="g-swatch">
+                <span class="g-chip" data-color={name} />
+                <strong>{name}</strong>
+                <code>{tokenValue(name)}</code>
+                <span class="g-note">{role}</span>
+              </li>
+            )}
+          </For>
+        </ul>
+      </Section>
+
+      <Section id="typographie" title="Typographie" note="Waldenburg (titres) retombe sur Inter ; Inter pour l'interface ; Geist Mono pour les horodatages et les valeurs.">
+        <ul class="g-type">
+          <For each={TYPE_SCALE}>
+            {([name, spec, sample]) => (
+              <li>
+                <span class="g-label">
+                  {name} <code>{spec}</code>
+                </span>
+                <span class="g-type-sample" data-type={name}>
+                  {sample}
+                </span>
+              </li>
+            )}
+          </For>
+        </ul>
+      </Section>
+
+      <Section id="formes" title="Espacement, formes et ombres" note="Base de 4px. Rayons : 8 sur les champs, 20 sur les cartes, pilule sur les boutons.">
+        <Specimen label="Espacement">
+          <For each={SPACES}>
+            {(space) => (
+              <span class="g-space">
+                <span class="g-space-bar" data-space={space} />
+                <code>{space}</code>
+              </span>
+            )}
+          </For>
+        </Specimen>
+        <Specimen label="Rayons">
+          <For each={RADII}>
+            {([name, role]) => (
+              <span class="g-box">
+                <span class="g-box-shape" data-radius={name} />
+                <code>{role}</code>
+              </span>
+            )}
+          </For>
+        </Specimen>
+        <Specimen label="Ombres">
+          <For each={SHADOWS}>
+            {(name) => (
+              <span class="g-box">
+                <span class="g-box-shape" data-radius="small-elements" data-shadow={name} />
+                <code>{name}</code>
+              </span>
+            )}
+          </For>
+        </Specimen>
+      </Section>
+
+      <Section id="boutons" title="Boutons" note="Un seul bouton plein par zone. Une icône seule exige un aria-label.">
+        <Specimen label="Variantes">
+          <Button data-variant="solid">Valider</Button>
+          <Button>Modifier</Button>
+          <Button data-variant="ghost">Annuler</Button>
+          <Button data-variant="destructive">Supprimer</Button>
+        </Specimen>
+        <Specimen label="Tailles : 36 · 40 · 48">
+          <Button data-variant="solid" data-size="sm">
+            Petit
+          </Button>
+          <Button data-variant="solid">Défaut</Button>
+          <Button data-variant="solid" data-size="lg">
+            Grand
+          </Button>
+        </Specimen>
+        <Specimen label="États">
+          <Button data-variant="solid" disabled>
+            Désactivé
+          </Button>
+          <Button disabled>Désactivé</Button>
+          <Button onClick={() => new Promise((resolve) => setTimeout(resolve, 1500))} pendingAnnouncement="Enregistrement">
+            En attente (cliquez)
+          </Button>
+        </Specimen>
+        <Specimen label="Avec icône · icône seule">
+          <Button data-variant="solid">
+            <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <circle cx="12" cy="12" r="7" />
+            </svg>
+            Démarrer la capture
+          </Button>
+          <Button aria-label="Ajouter une note">
+            <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M12 5v14M5 12h14" />
+            </svg>
+          </Button>
+        </Specimen>
+      </Section>
+
+      <Section id="etiquettes" title="Chips, tags et statuts">
+        <Specimen label="Chip">
+          <span class="chip">Sur ce Mac</span>
+          <span class="chip" data-inverted="">
+            Bientôt disponible
+          </span>
+          <span class="dev-pill">En développement</span>
+        </Specimen>
+        <Specimen label="Tags de note">
+          <span class="tag">/décision</span>
+          <span class="tag">/action</span>
+          <span class="tag">/question</span>
+          <span class="tag">/important</span>
+        </Specimen>
+        <Specimen label="Statut d'une action">
+          <For each={["draft", "pending_review", "approved", "executed", "rejected", "failed"] as ActionStateDto[]}>{(state) => <StatePill state={state} />}</For>
+        </Specimen>
+        <Specimen label="Enregistrement">
+          <span class="rec">REC</span>
+        </Specimen>
+        <Specimen label="Cartes">
+          <div class="surface g-card">
+            <strong>Carte posée</strong>
+            <span class="g-note">Taupe, rayon 20.</span>
+          </div>
+          <div class="surface g-card" data-raised="">
+            <strong>Carte blanche</strong>
+            <span class="g-note">Eggshell + ombre subtile.</span>
+          </div>
+        </Specimen>
+      </Section>
+
+      <Section id="champs" title="Champs de saisie" note="Bord control-edge ; au focus le bord passe à l'encre ; invalide : bord et message en danger.">
+        <div class="g-grid">
+          <Field>
+            <FieldLabel>Titre de la réunion</FieldLabel>
+            <Input placeholder="Point produit" />
+            <FieldDescription>Visible dans la liste des réunions.</FieldDescription>
+          </Field>
+          <Field invalid>
+            <FieldLabel>Clé d'API</FieldLabel>
+            <Input defaultValue="sk-" />
+            <FieldError>Cette clé est trop courte.</FieldError>
+          </Field>
+          <Field>
+            <FieldLabel>Désactivé</FieldLabel>
+            <Input disabled placeholder="Démarrez une capture pour prendre des notes" />
+          </Field>
+          <Field>
+            <FieldLabel>Notes</FieldLabel>
+            <Textarea placeholder="Décisions, actions, questions…" />
+          </Field>
+          <Field>
+            <FieldLabel>Langue de transcription</FieldLabel>
+            <Select
+              defaultValue="fr"
+              items={[
+                { value: "fr", label: "Français" },
+                { value: "en", label: "English" },
+                { value: "auto", label: "Détection automatique" },
+              ]}
+            >
+              <SelectTrigger>
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                <For each={[["fr", "Français"], ["en", "English"], ["auto", "Détection automatique"]]}>
+                  {([value, label]) => <SelectItem value={value!}>{label}</SelectItem>}
+                </For>
+              </SelectContent>
+            </Select>
+          </Field>
+        </div>
+      </Section>
+
+      <Section id="controles" title="Contrôles">
+        <div class="g-grid">
+          <Specimen label="Interrupteur">
+            <label data-slot="label">
+              <Switch defaultChecked>
+                <SwitchThumb />
+              </Switch>
+              Mode Local Strict
+            </label>
+            <label data-slot="label">
+              <Switch>
+                <SwitchThumb />
+              </Switch>
+              Mode Zéro Audio
+            </label>
+          </Specimen>
+          <Specimen label="Case à cocher">
+            <label data-slot="label">
+              <Checkbox defaultChecked>
+                <CheckboxIndicator />
+              </Checkbox>
+              Conserver l'audio
+            </label>
+            <label data-slot="label">
+              <Checkbox>
+                <CheckboxIndicator />
+              </Checkbox>
+              Notifier à la fin
+            </label>
+          </Specimen>
+          <Specimen label="Radio">
+            <RadioGroup defaultValue="keep" aria-label="Rétention de l'audio">
+              <label data-slot="label">
+                <Radio value="keep">
+                  <RadioIndicator />
+                </Radio>
+                Conserver
+              </label>
+              <label data-slot="label">
+                <Radio value="zero">
+                  <RadioIndicator />
+                </Radio>
+                Supprimer après transcription
+              </label>
+            </RadioGroup>
+          </Specimen>
+          <Specimen label="Contrôle segmenté">
+            <SegmentedControl defaultValue="notes" aria-label="Vue">
+              <SegmentedControlIndicator />
+              <SegmentedControlItem value="notes">Notes</SegmentedControlItem>
+              <SegmentedControlItem value="transcript">Transcript</SegmentedControlItem>
+              <SegmentedControlItem value="actions">Actions</SegmentedControlItem>
+            </SegmentedControl>
+          </Specimen>
+        </div>
+        <Specimen label="Onglets">
+          <Tabs defaultValue="notes">
+            <TabsList aria-label="Réunion">
+              <TabsTab value="notes">Notes</TabsTab>
+              <TabsTab value="transcript">Transcript</TabsTab>
+              <TabsTab value="actions">Actions</TabsTab>
+            </TabsList>
+            <TabsPanel value="notes">Notes humaines et synthèse, reliées à l'audio.</TabsPanel>
+            <TabsPanel value="transcript">Le transcript n'apparaît jamais dans le popover.</TabsPanel>
+            <TabsPanel value="actions">Les actions proposées attendent votre validation.</TabsPanel>
+          </Tabs>
+        </Specimen>
+        <Specimen label="Menu, info-bulle, raccourci">
+          <Menu onAction={(value) => setLastChoice(String(value))}>
+            <MenuTrigger>Réunion</MenuTrigger>
+            <MenuContent>
+              <MenuItem value="rename">Renommer</MenuItem>
+              <MenuItem value="export" shortcut="mod+e">
+                Exporter en Markdown
+              </MenuItem>
+              <MenuSeparator />
+              <MenuItem value="delete">Supprimer…</MenuItem>
+            </MenuContent>
+          </Menu>
+          <Tooltip>
+            <TooltipTrigger aria-label="Aide sur le mode Local Strict">?</TooltipTrigger>
+            <TooltipContent>Aucun appel réseau sortant.</TooltipContent>
+          </Tooltip>
+          <span>
+            <kbd class="kbd">⌘</kbd> <kbd class="kbd">W</kbd>
+          </span>
+        </Specimen>
+      </Section>
+
+      <Section id="retours" title="Retours à l'utilisateur">
+        <Specimen label="Alerte (icône + libellé, jamais la couleur seule)">
+          <p class="notice" role="alert">
+            La capture est simulée : rien n'est enregistré depuis votre micro.
+          </p>
+        </Specimen>
+        <Specimen label="Dialogue de confirmation · toast">
+          <Button data-variant="destructive" onClick={askConfirm}>
+            Supprimer la réunion…
+          </Button>
+          <Button onClick={() => toast("Action validée en 1 clic", { action: { label: "Annuler", onAction: () => setLastChoice("Annulé via le toast") } })}>Afficher un toast</Button>
+          <span class="g-note">
+            Dernier choix : <code>{lastChoice()}</code>
+          </span>
+        </Specimen>
+        <Specimen label="Progression">
+          <Progress value={60}>
+            <ProgressLabel>Transcription</ProgressLabel>
+            <ProgressValue />
+            <ProgressTrack>
+              <ProgressIndicator />
+            </ProgressTrack>
+          </Progress>
+        </Specimen>
+      </Section>
+
+      <Section id="audio" title="Audio" note="Seul endroit où le violet (ma voix) et l'orange (audio système) sont autorisés.">
+        <Specimen label="Niveaux">
+          <div class="g-meters">
+            <Meter data-source="mic" value={62}>
+              <MeterLabel>Mic</MeterLabel>
+              <MeterTrack>
+                <MeterIndicator />
+              </MeterTrack>
+            </Meter>
+            <Meter data-source="system" value={35}>
+              <MeterLabel>System</MeterLabel>
+              <MeterTrack>
+                <MeterIndicator />
+              </MeterTrack>
+            </Meter>
+          </div>
+        </Specimen>
+        <Specimen label="Forme d'onde double flux">
+          <figure class="g-figure">
+            <DualWave />
+            <figcaption>
+              <span class="legend" data-source="mic">Ma voix</span>
+              <span class="legend" data-source="system">Audio système</span>
+              <span class="chip">Sur ce Mac</span>
+            </figcaption>
+          </figure>
+        </Specimen>
+        <Specimen label="Lecteur audio et citation horodatée">
+          <div class="player">
+            <Button class="player-play" aria-label="Lecture" data-variant="solid">
+              <svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor" aria-hidden="true">
+                <path d="M8 5.5v13l11-6.5-11-6.5Z" />
+              </svg>
+            </Button>
+            <PlayerWave played={15} />
+            <span class="player-time">01:12 / 04:12</span>
+          </div>
+          <button type="button" class="cite">
+            04:12
+          </button>
+          <span class="secret">
+            <code>sk-••••…3f9a</code>
+            <span class="chip">Trousseau</span>
+          </span>
+        </Specimen>
+      </Section>
+
+      <Section id="actions" title="Carte d'action" note="Le produit propose, l'humain décide : seule la fenêtre principale peut valider.">
+        <Specimen label="Cycle de vie">
+          <ol class="g-lifecycle" aria-label="Cycle de vie d'une action">
+            <For each={LIFECYCLE}>
+              {(state, index) => (
+                <li>
+                  <StatePill state={state} />
+                  <Show when={index() < LIFECYCLE.length - 1}>
+                    <span aria-hidden="true">→</span>
+                  </Show>
+                </li>
+              )}
+            </For>
+          </ol>
+        </Specimen>
+        <ul class="g-cards">
+          <ActionCardView
+            card={card("pending_review")}
+            actions={
+              <>
+                <Button data-variant="solid">Approve</Button>
+                <Button>Reject</Button>
+              </>
+            }
+          />
+          <ActionCardView card={card("executed")} />
+          <ActionCardView card={card("failed", { last_error: "Le serveur Gmail n'a pas répondu. Réessayez." })} />
+        </ul>
+      </Section>
+
+      <Section id="ecrans" title="Écrans" note="Les vraies vues de l'app avec des données d'exemple : le popover de la barre de menus (340×340) et la fenêtre principale.">
+        <div class="g-frames">
+          <div class="frame frame-popover">
+            <PopoverView capturing={false} levels={{ mic: 0, system: 0 }} note="" status="Ready" warning={null} onToggleCapture={() => undefined} onNote={() => undefined} onSaveNote={() => undefined} />
+          </div>
+          <div class="frame frame-popover">
+            <PopoverView
+              capturing
+              levels={{ mic: 62, system: 35 }}
+              note={note()}
+              status="Recording"
+              warning={{ code: "capture_simulated", message: "" }}
+              onToggleCapture={() => undefined}
+              onNote={setNote}
+              onSaveNote={() => setNote("")}
+            />
+          </div>
+        </div>
+        <div class="frame frame-main">
+          <div class="layout">
+            <Sidebar
+              query={query()}
+              onQuery={setQuery}
+              liveMeeting="m4"
+              rows={SAMPLE_ROWS}
+              selected={selected()}
+              onSelect={setSelected}
+              warning={null}
+              error={null}
+            />
+            <main class="detail">
+              <article class="meeting-detail">
+                <header class="meeting-head">
+                  <h1>Point produit — roadmap T1</h1>
+                  <Button data-variant="destructive">Delete meeting</Button>
+                </header>
+                <section class="notes" aria-label="Notes">
+                  <div class="editor">
+                    <p>Décision : on livre la maquette vendredi.</p>
+                  </div>
+                </section>
+                <section class="actions" aria-label="Action review">
+                  <h2>Actions to review</h2>
+                  <ul>
+                    <ActionCardView
+                      card={card("pending_review")}
+                      actions={
+                        <>
+                          <Button data-variant="solid">Approve</Button>
+                          <Button>Reject</Button>
+                        </>
+                      }
+                    />
+                  </ul>
+                </section>
+              </article>
+            </main>
+          </div>
+        </div>
+      </Section>
+
+      <ToastRegion toaster={toast}>
+        {() => (
+          <Toast>
+            <ToastTitle />
+            <ToastAction />
+          </Toast>
+        )}
+      </ToastRegion>
+      <OverlayHost />
+    </div>
+  );
+}
