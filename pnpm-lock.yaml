@@ -19,6 +19,9 @@ importers:
 
   apps/desktop:
     dependencies:
+      '@followgrid/design-tokens':
+        specifier: workspace:*
+        version: link:../../packages/design-tokens
       '@followgrid/editor-core':
         specifier: workspace:*
         version: link:../../packages/editor-core

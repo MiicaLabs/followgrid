@@ -12,6 +12,7 @@
     "tauri": "tauri"
   },
   "dependencies": {
+    "@followgrid/design-tokens": "workspace:*",
     "@followgrid/editor-core": "workspace:*",
     "@followgrid/protocol-ts": "workspace:*",
     "@solidjs/web": "2.0.4",

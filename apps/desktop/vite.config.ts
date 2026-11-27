@@ -18,6 +18,8 @@ export default defineConfig({
     target: process.env.TAURI_ENV_PLATFORM === "windows" ? "chrome105" : "safari13",
     minify: !process.env.TAURI_ENV_DEBUG,
     sourcemap: Boolean(process.env.TAURI_ENV_DEBUG),
+    // The CSP has no data: source for fonts, so small font files must stay files.
+    assetsInlineLimit: 0,
     rollupOptions: {
       input: {
         popover: resolve(import.meta.dirname, "popover.html"),

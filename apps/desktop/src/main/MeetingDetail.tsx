@@ -35,11 +35,17 @@ export function MeetingDetail(props: MeetingDetailProps) {
     <article class="meeting-detail">
       <header class="meeting-head">
         <h1>{props.meetingId}</h1>
-        <Button class="delete" onClick={remove}>
+        <Button data-variant="destructive" onClick={remove}>
           Delete meeting
         </Button>
       </header>
-      <Show when={error()}>{(message) => <p class="error">{message()}</p>}</Show>
+      <Show when={error()}>
+        {(message) => (
+          <p class="notice" role="alert">
+            {message()}
+          </p>
+        )}
+      </Show>
       <NoteEditor meetingId={props.meetingId} />
       <ActionCards cards={props.cards} onCard={props.onCard} />
     </article>

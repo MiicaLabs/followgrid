@@ -1,12 +1,9 @@
-import { Button } from "@ui-sdk/solid/button";
-import { Input } from "@ui-sdk/solid/input";
-import { Meter, MeterIndicator, MeterLabel, MeterTrack } from "@ui-sdk/solid/meter";
 import { getCurrentWindow } from "@tauri-apps/api/window";
-import { createSignal, onSettled, Show } from "solid-js";
+import { createSignal, onSettled } from "solid-js";
 import type { AudioSourceDto, Event, Warning } from "@followgrid/protocol-ts";
 import { useDaemonEvents } from "../events";
 import { dispatch, dispatchExpecting, errorMessage } from "../ipc";
-import { warningText } from "../warnings";
+import { PopoverView } from "../components/PopoverView";
 import "./popover.css";
 
 const toPercent = (peak: number) => Math.round(Math.min(1, Math.max(0, peak)) * 100);
@@ -95,48 +92,15 @@ export function Popover() {
   };
 
   return (
-    <main class="popover">
-      <Show when={warning()}>
-        {(current) => (
-          <p class="warning" role="alert">
-            {warningText(current())}
-          </p>
-        )}
-      </Show>
-      <Button class="capture" data-recording={capturing() ? "" : undefined} onClick={toggleCapture}>
-        {capturing() ? "Stop capture" : "Start capture"}
-      </Button>
-
-      <section class="levels" aria-label="Audio levels">
-        <Meter value={levels().mic}>
-          <MeterLabel>Mic</MeterLabel>
-          <MeterTrack>
-            <MeterIndicator />
-          </MeterTrack>
-        </Meter>
-        <Meter value={levels().system}>
-          <MeterLabel>System</MeterLabel>
-          <MeterTrack>
-            <MeterIndicator />
-          </MeterTrack>
-        </Meter>
-      </section>
-
-      <Input
-        class="note"
-        placeholder={capturing() ? "Quick note, Enter to save" : "Start a capture to take notes"}
-        aria-label="Quick note"
-        disabled={!capturing()}
-        value={note()}
-        onValueChange={setNote}
-        onKeyDown={(event: KeyboardEvent) => {
-          if (event.key === "Enter") void saveNote();
-        }}
-      />
-
-      <p class="status" role="status">
-        {status()}
-      </p>
-    </main>
+    <PopoverView
+      capturing={capturing()}
+      levels={levels()}
+      note={note()}
+      status={status()}
+      warning={warning()}
+      onToggleCapture={toggleCapture}
+      onNote={setNote}
+      onSaveNote={saveNote}
+    />
   );
 }

@@ -1,24 +1,16 @@
-import { Button } from "@ui-sdk/solid/button";
-import { Input } from "@ui-sdk/solid/input";
 import { getCurrentWindow } from "@tauri-apps/api/window";
 import { OverlayHost } from "@ui-sdk/solid/overlays";
-import { createMemo, createSignal, For, onSettled, Show } from "solid-js";
+import { createMemo, createSignal, onSettled, Show } from "solid-js";
 import type { ActionCardDto, Event, MeetingDto, SearchHitDto, Warning } from "@followgrid/protocol-ts";
 import { useDaemonEvents } from "../events";
 import { dispatchExpecting, errorMessage, listActionCards, listMeetings } from "../ipc";
-import { warningText } from "../warnings";
+import { Sidebar, type MeetingRow } from "../components/Sidebar";
 import { MeetingDetail } from "./MeetingDetail";
 import "./main.css";
 
 const SEARCH_LIMIT = 50;
 const MEETINGS_LIMIT = 100;
 const SEARCH_DEBOUNCE_MS = 250;
-
-interface MeetingRow {
-  id: string;
-  label: string;
-  detail: string;
-}
 
 export function App() {
   const [hits, setHits] = createSignal<SearchHitDto[]>([]);
@@ -138,47 +130,16 @@ export function App() {
 
   return (
     <div class="layout">
-      <nav class="sidebar" aria-label="Meetings">
-        <Input
-          type="search"
-          class="search"
-          aria-label="Search meetings"
-          placeholder="Search meetings"
-          value={query()}
-          onValueChange={onQuery}
-        />
-        <Show when={liveMeeting()}>
-          {(id) => (
-            <Button class="meeting live" onClick={() => select(id())}>
-              Recording in progress
-            </Button>
-          )}
-        </Show>
-        <ul class="meetings">
-          <For each={meetings()} fallback={<li class="empty">{query().trim() ? "No meetings found" : "No meetings yet"}</li>}>
-            {(meeting) => (
-              <li>
-                <Button
-                  class="meeting"
-                  data-selected={selected() === meeting.id ? "" : undefined}
-                  onClick={() => select(meeting.id)}
-                >
-                  <span class="meeting-id">{meeting.label}</span>
-                  <span class="meeting-snippet">{meeting.detail}</span>
-                </Button>
-              </li>
-            )}
-          </For>
-        </ul>
-        <Show when={warning()}>
-          {(current) => (
-            <p class="warning" role="status">
-              {warningText(current())}
-            </p>
-          )}
-        </Show>
-        <Show when={error()}>{(message) => <p class="error">{message()}</p>}</Show>
-      </nav>
+      <Sidebar
+        query={query()}
+        onQuery={onQuery}
+        liveMeeting={liveMeeting()}
+        rows={meetings()}
+        selected={selected()}
+        onSelect={select}
+        warning={warning()}
+        error={error()}
+      />
 
       <main class="detail">
         <Show when={selected()} keyed fallback={<p class="empty">Select a meeting</p>}>

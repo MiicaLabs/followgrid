@@ -1,6 +1,7 @@
 import { Button } from "@ui-sdk/solid/button";
 import { createSignal, For, Show } from "solid-js";
 import type { ActionCardDto } from "@followgrid/protocol-ts";
+import { ActionCardView } from "../components/ActionCardView";
 import { dispatchExpecting, errorMessage } from "../ipc";
 
 interface ActionCardsProps {
@@ -28,31 +29,29 @@ export function ActionCards(props: ActionCardsProps) {
       <ul>
         <For each={props.cards} fallback={<li class="empty">Nothing to review</li>}>
           {(card) => (
-            <li class="card" data-state={card.state}>
-              <div class="card-head">
-                <strong>{card.title}</strong>
-                <span class="card-kind">{card.kind}</span>
-              </div>
-              <Show when={card.source_quote}>{(quote) => <blockquote>{quote()}</blockquote>}</Show>
-              <Show when={card.last_error}>{(message) => <p class="error">{message()}</p>}</Show>
-              <Show
-                when={card.state === "pending_review"}
-                fallback={<span class="card-state">{card.state.replace("_", " ")}</span>}
-              >
-                <div class="card-buttons">
-                  <Button class="approve" onClick={() => decide(card, "action_approve")}>
-                    Approve
-                  </Button>
-                  <Button class="reject" onClick={() => decide(card, "action_reject")}>
-                    Reject
-                  </Button>
-                </div>
-              </Show>
-            </li>
+            <ActionCardView
+              card={card}
+              actions={
+                card.state === "pending_review" ? (
+                  <>
+                    <Button data-variant="solid" onClick={() => decide(card, "action_approve")}>
+                      Approve
+                    </Button>
+                    <Button onClick={() => decide(card, "action_reject")}>Reject</Button>
+                  </>
+                ) : undefined
+              }
+            />
           )}
         </For>
       </ul>
-      <Show when={error()}>{(message) => <p class="error">{message()}</p>}</Show>
+      <Show when={error()}>
+        {(message) => (
+          <p class="notice" role="alert">
+            {message()}
+          </p>
+        )}
+      </Show>
     </section>
   );
 }

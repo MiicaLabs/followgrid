@@ -54,7 +54,13 @@ export function NoteEditor(props: NoteEditorProps) {
   return (
     <section class="notes" aria-label="Notes">
       <div class="editor" ref={(element) => (host = element)} />
-      <Show when={error()}>{(message) => <p class="error">{message()}</p>}</Show>
+      <Show when={error()}>
+        {(message) => (
+          <p class="notice" role="alert">
+            {message()}
+          </p>
+        )}
+      </Show>
     </section>
   );
 }
