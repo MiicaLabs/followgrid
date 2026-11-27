@@ -20,6 +20,13 @@ pub struct DaemonConfig {
     pub paths: AppPaths,
     /// When set, nothing may leave the machine; see [`crate::DaemonHandle::transport`].
     pub local_strict: bool,
+    /// Audio retention applied to meetings recorded from now on.
+    pub retention: RetentionPolicy,
+    /// Take the data directory's single-instance lock at start-up (default). Only a
+    /// caller that already holds it, or owns a private directory, should turn this off.
+    pub instance_lock: bool,
+    /// Let the MCP server hand out transcript bodies while Local Strict is on.
+    pub mcp_allow_transcripts: bool,
 }
 
 impl DaemonConfig {
@@ -28,7 +35,26 @@ impl DaemonConfig {
         Self {
             paths,
             local_strict: false,
+            retention: RetentionPolicy::Keep,
+            instance_lock: true,
+            mcp_allow_transcripts: false,
         }
+    }
+}
+
+/// Fixed policy for processes that have no daemon (for example the MCP-only CLI).
+#[derive(Debug, Clone, Copy, Default)]
+pub struct StaticPolicy {
+    pub local_strict: bool,
+}
+
+impl PolicyProvider for StaticPolicy {
+    fn retention_policy(&self) -> RetentionPolicy {
+        RetentionPolicy::Keep
+    }
+
+    fn local_strict(&self) -> bool {
+        self.local_strict
     }
 }
 
@@ -39,10 +65,10 @@ pub(crate) struct DaemonPolicy {
 }
 
 impl DaemonPolicy {
-    pub(crate) fn new(local_strict: bool) -> Self {
+    pub(crate) fn new(local_strict: bool, retention: RetentionPolicy) -> Self {
         Self {
             local_strict: AtomicBool::new(local_strict),
-            retention: RetentionPolicy::Keep,
+            retention,
         }
     }
 

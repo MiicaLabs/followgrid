@@ -1,15 +1,18 @@
 //! Local MCP server: JSON-RPC 2.0, one message per line, over any `BufRead`/`Write` pair.
 //!
-//! The server only holds read access plus the ability to insert *proposed* action
-//! cards. Approving or executing an action is not reachable from here: it requires
-//! the desktop UI.
+//! The server reads through a [`ReadOnlyStore`], so it never owns the writer. It can only
+//! hand *proposed* action cards to a [`ProposalSink`]; approving or executing an action
+//! is not reachable from here: it requires the desktop UI.
 
+mod proposals;
 mod rpc;
 mod tools;
 
-use crate::event_loop::EventHub;
-use followgrid_domain::Clock;
-use followgrid_store::StoreHandle;
+pub use proposals::{DesktopRequired, Proposal, ProposalError, ProposalSink, StoreProposalSink};
+
+use crate::config::StaticPolicy;
+use followgrid_domain::PolicyProvider;
+use followgrid_store::ReadOnlyStore;
 use rpc::{INVALID_PARAMS, INVALID_REQUEST, METHOD_NOT_FOUND, PARSE_ERROR, RpcError};
 use serde_json::{Value, json};
 use std::io::{self, BufRead, Write};
@@ -18,19 +21,50 @@ use std::sync::Arc;
 const SUPPORTED_VERSIONS: [&str; 3] = ["2025-06-18", "2025-03-26", "2024-11-05"];
 
 pub struct McpServer {
-    pub(crate) store: StoreHandle,
-    pub(crate) clock: Arc<dyn Clock>,
-    pub(crate) events: EventHub,
+    pub(crate) store: ReadOnlyStore,
+    pub(crate) proposals: Arc<dyn ProposalSink>,
+    pub(crate) policy: Arc<dyn PolicyProvider>,
+    pub(crate) allow_transcripts: bool,
 }
 
 impl McpServer {
+    /// While Local Strict is on, transcript text is withheld unless `allow_transcripts`.
     #[must_use]
-    pub fn new(store: StoreHandle, clock: Arc<dyn Clock>, events: EventHub) -> Self {
+    pub fn new(
+        store: ReadOnlyStore,
+        proposals: Arc<dyn ProposalSink>,
+        policy: Arc<dyn PolicyProvider>,
+        allow_transcripts: bool,
+    ) -> Self {
         Self {
             store,
-            clock,
-            events,
+            proposals,
+            policy,
+            allow_transcripts,
         }
+    }
+
+    /// For a process that does not own the data directory: reads only, and every proposal
+    /// is refused until [`with_proposals`](Self::with_proposals) provides a way to the app.
+    #[must_use]
+    pub fn read_only(store: ReadOnlyStore, local_strict: bool, allow_transcripts: bool) -> Self {
+        Self::new(
+            store,
+            Arc::new(DesktopRequired),
+            Arc::new(StaticPolicy { local_strict }),
+            allow_transcripts,
+        )
+    }
+
+    #[must_use]
+    pub fn with_proposals(mut self, proposals: Arc<dyn ProposalSink>) -> Self {
+        self.proposals = proposals;
+        self
+    }
+
+    /// Transcript bodies must not leave: Local Strict is on and nobody opted in.
+    pub(crate) fn transcripts_withheld(&self) -> bool {
+        self.policy.local_strict() && !self.allow_transcripts
     }
 
     /// Serves requests until the reader reaches end of input.

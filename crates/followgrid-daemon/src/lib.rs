@@ -24,9 +24,10 @@ use config::DaemonPolicy;
 use event_loop::{Bridge, LoopMsg, Warnings};
 use followgrid_ai::GuardedTransport;
 use followgrid_domain::{ApprovalSource, NetworkTransport, PolicyProvider};
-use followgrid_os::{NetworkHub, PathsError, PowerHub};
+use followgrid_os::{InstanceLock, NetworkHub, PathsError, PowerHub};
 use followgrid_protocol::{Command, Event, MeetingDto};
-use followgrid_store::{FsBlobStore, Gc, StoreHandle, StoreOptions};
+use followgrid_store::{FsBlobStore, Gc, ReadOnlyStore, StoreHandle, StoreOptions};
+use mcp::StoreProposalSink;
 use orchestrator::{Orchestrator, Status};
 use std::sync::Arc;
 use std::sync::mpsc::{self, Receiver, Sender};
@@ -43,6 +44,8 @@ struct Shared {
     policy: Arc<DaemonPolicy>,
     transport: Arc<dyn NetworkTransport>,
     store: StoreHandle,
+    read_store: ReadOnlyStore,
+    mcp_allow_transcripts: bool,
     clock: Arc<dyn followgrid_domain::Clock>,
     power: Arc<PowerHub>,
     network: Arc<NetworkHub>,
@@ -108,13 +111,20 @@ impl DaemonHandle {
         Ok(meetings.iter().map(MeetingDto::from).collect())
     }
 
-    /// MCP server bound to this daemon's store and event hub.
+    /// MCP server of the process that owns the data directory: it reads through a
+    /// read-only handle and hands proposed cards to this daemon's store.
     #[must_use]
     pub fn mcp_server(&self) -> McpServer {
-        McpServer::new(
+        let proposals = StoreProposalSink::new(
             self.shared.store.clone(),
             Arc::clone(&self.shared.clock),
             self.shared.hub.clone(),
+        );
+        McpServer::new(
+            self.shared.read_store.clone(),
+            Arc::new(proposals),
+            Arc::clone(&self.shared.policy) as Arc<dyn PolicyProvider>,
+            self.shared.mcp_allow_transcripts,
         )
     }
 
@@ -163,6 +173,8 @@ pub struct Daemon {
     worker: Option<JoinHandle<()>>,
     // The OS hubs hold observers weakly; this keeps the bridge alive.
     _bridge: Arc<Bridge>,
+    // Declared last so the lock outlives the store shutdown in `stop`.
+    _lock: Option<InstanceLock>,
 }
 
 impl Daemon {
@@ -182,6 +194,12 @@ impl Daemon {
             source,
         })?;
         config.paths.ensure_dirs()?;
+        // Taken before the store opens: a second writer on this directory must not get that far.
+        let lock = if config.instance_lock {
+            Some(InstanceLock::acquire(root)?)
+        } else {
+            None
+        };
         let store = StoreHandle::open(
             config.paths.db_path(),
             StoreOptions {
@@ -189,7 +207,7 @@ impl Daemon {
                 ..StoreOptions::default()
             },
         )?;
-        match Self::wire(&config, adapters, &store) {
+        match Self::wire(&config, adapters, &store, lock) {
             Ok(daemon) => Ok(daemon),
             Err(err) => {
                 let _ = store.shutdown();
@@ -202,9 +220,12 @@ impl Daemon {
         config: &DaemonConfig,
         adapters: Adapters,
         store: &StoreHandle,
+        lock: Option<InstanceLock>,
     ) -> Result<Self, DaemonError> {
         let lifecycle = Lifecycle::new();
-        let policy = Arc::new(DaemonPolicy::new(config.local_strict));
+        let policy = Arc::new(DaemonPolicy::new(config.local_strict, config.retention));
+        // The store has just migrated the database, so the schema check cannot fail on version.
+        let read_store = ReadOnlyStore::open_default(config.paths.db_path())?;
         let guarded: Arc<dyn NetworkTransport> = Arc::new(GuardedTransport::new(
             Arc::clone(&policy) as Arc<dyn PolicyProvider>,
             adapters.transport,
@@ -255,6 +276,8 @@ impl Daemon {
             policy,
             transport: guarded,
             store: store.clone(),
+            read_store,
+            mcp_allow_transcripts: config.mcp_allow_transcripts,
             clock: adapters.clock,
             power,
             network,
@@ -263,6 +286,7 @@ impl Daemon {
             handle: DaemonHandle { shared },
             worker: Some(worker),
             _bridge: bridge,
+            _lock: lock,
         })
     }
 

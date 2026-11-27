@@ -1,4 +1,5 @@
-use super::McpServer;
+use super::{McpServer, StoreProposalSink};
+use crate::config::StaticPolicy;
 use crate::event_loop::EventHub;
 use crate::testutil::FakeClock;
 use followgrid_domain::{
@@ -6,9 +7,11 @@ use followgrid_domain::{
     MeetingId, RetentionPolicy, TranscriptSegment,
 };
 use followgrid_protocol::Event;
-use followgrid_store::{StoreError, StoreHandle};
+use followgrid_store::{ReadOnlyStore, StoreError, StoreHandle};
 use serde_json::{Value, json};
 use std::io::Cursor;
+use std::path::PathBuf;
+use std::sync::Arc;
 use tempfile::TempDir;
 
 struct Fixture {
@@ -16,11 +19,13 @@ struct Fixture {
     store: StoreHandle,
     hub: EventHub,
     server: McpServer,
+    db_path: PathBuf,
 }
 
 fn fixture() -> Fixture {
     let dir = tempfile::tempdir().unwrap();
-    let store = StoreHandle::open_default(dir.path().join("followgrid.db")).unwrap();
+    let db_path = dir.path().join("followgrid.db");
+    let store = StoreHandle::open_default(&db_path).unwrap();
     let id = MeetingId::new("m1").unwrap();
     store
         .upsert_meeting(&Meeting::start(
@@ -49,13 +54,28 @@ fn fixture() -> Fixture {
         )
         .unwrap();
     let hub = EventHub::new();
-    let server = McpServer::new(store.clone(), FakeClock::new(5_000), hub.clone());
+    let proposals = StoreProposalSink::new(store.clone(), FakeClock::new(5_000), hub.clone());
+    let server = McpServer::new(
+        ReadOnlyStore::open_default(&db_path).unwrap(),
+        Arc::new(proposals),
+        Arc::new(StaticPolicy::default()),
+        false,
+    );
     Fixture {
         _dir: dir,
         store,
         hub,
         server,
+        db_path,
     }
+}
+
+fn read_only_server(f: &Fixture, local_strict: bool, allow_transcripts: bool) -> McpServer {
+    McpServer::read_only(
+        ReadOnlyStore::open_default(&f.db_path).unwrap(),
+        local_strict,
+        allow_transcripts,
+    )
 }
 
 /// Sends every line through `serve` and returns the parsed output lines.
@@ -319,4 +339,48 @@ fn transcript_is_capped() {
     let data = &reply["result"]["structuredContent"];
     assert_eq!(data["transcript"].as_array().unwrap().len(), 2);
     assert_eq!(data["transcript_truncated"], true);
+}
+
+#[test]
+fn local_strict_withholds_transcripts_unless_the_user_opted_in() {
+    let f = fixture();
+    let args = json!({"meeting_id":"m1","include_transcript":true});
+
+    let strict = read_only_server(&f, true, false);
+    let refused = call(&strict, "get_meeting", args.clone());
+    assert_eq!(refused["result"]["isError"], true, "{refused}");
+    // Without the transcript, the same meeting is still readable.
+    let plain = call(&strict, "get_meeting", json!({"meeting_id":"m1"}));
+    assert_eq!(plain["result"]["isError"], false, "{plain}");
+    // Search snippets taken from the transcript follow the same rule; notes do not.
+    let hits = call(&strict, "search_meetings", json!({"query":"friday"}));
+    let hit = &hits["result"]["structuredContent"]["hits"][0];
+    assert_eq!(hit["snippet_withheld"], true);
+    assert_eq!(hit["snippet"], "");
+
+    let opted_in = read_only_server(&f, true, true);
+    let allowed = call(&opted_in, "get_meeting", args.clone());
+    assert_eq!(allowed["result"]["isError"], false, "{allowed}");
+
+    let open = read_only_server(&f, false, false);
+    assert_eq!(call(&open, "get_meeting", args)["result"]["isError"], false);
+}
+
+#[test]
+fn a_read_only_server_refuses_proposals_without_the_desktop() {
+    let f = fixture();
+    let server = read_only_server(&f, false, false);
+    let reply = call(
+        &server,
+        "propose_action_card",
+        json!({"meeting_id":"m1","kind":"webhook","title":"x"}),
+    );
+    assert_eq!(reply["result"]["isError"], true, "{reply}");
+    assert!(
+        reply["result"]["content"][0]["text"]
+            .as_str()
+            .unwrap()
+            .contains("desktop app must be running")
+    );
+    assert!(f.store.list_meetings(10).unwrap().len() == 1);
 }

@@ -3,7 +3,8 @@
 use crate::lifecycle::LifecycleState;
 use followgrid_audio::CaptureError;
 use followgrid_domain::DomainError;
-use followgrid_os::{PathsError, Unsupported};
+use followgrid_os::{LockError, PathsError, Unsupported};
+use followgrid_protocol::Warning;
 use followgrid_store::StoreError;
 use thiserror::Error;
 
@@ -35,6 +36,8 @@ pub enum DaemonError {
     WorkerPanicked,
     #[error("the daemon is not running (state: {0:?})")]
     NotRunning(LifecycleState),
+    #[error("another Followgrid instance is already running on this data directory")]
+    AlreadyRunning,
     #[error("illegal lifecycle transition {from:?} -> {to:?}")]
     IllegalTransition {
         from: LifecycleState,
@@ -48,6 +51,15 @@ impl From<StoreError> for DaemonError {
             StoreError::Domain(inner) => Self::Domain(inner),
             StoreError::NotFound { entity, id } => Self::NotFound { entity, id },
             other => Self::Store(other),
+        }
+    }
+}
+
+impl From<LockError> for DaemonError {
+    fn from(err: LockError) -> Self {
+        match err {
+            LockError::AlreadyRunning => Self::AlreadyRunning,
+            LockError::Io(source) => Self::Io(source),
         }
     }
 }
@@ -73,6 +85,39 @@ pub enum DaemonWarning {
     CaptureResume(String),
     #[error("maintenance failed: {0}")]
     Maintenance(String),
+    #[error("audio capture is simulated; this recording contains no real sound")]
+    CaptureSimulated,
+    #[error("no speech-to-text model is installed; meetings are recorded without a transcript")]
+    NoSttProvider,
+    #[error("audio could not be saved: {0}")]
+    AudioPersistence(String),
+}
+
+impl DaemonWarning {
+    /// Stable identifier for UIs; the text from `Display` is for humans.
+    #[must_use]
+    pub fn code(&self) -> &'static str {
+        match self {
+            Self::CaptureFallback { .. } => "capture_fallback",
+            Self::PowerEvents(_) => "power_events_unavailable",
+            Self::NetworkEvents(_) => "network_events_unavailable",
+            Self::Transcription(_) => "transcription_failed",
+            Self::CaptureResume(_) => "capture_resume_failed",
+            Self::Maintenance(_) => "maintenance_failed",
+            Self::CaptureSimulated => "capture_simulated",
+            Self::NoSttProvider => "no_stt_provider",
+            Self::AudioPersistence(_) => "audio_not_saved",
+        }
+    }
+}
+
+impl From<&DaemonWarning> for Warning {
+    fn from(warning: &DaemonWarning) -> Self {
+        Self {
+            code: warning.code().to_owned(),
+            message: warning.to_string(),
+        }
+    }
 }
 
 #[cfg(test)]
@@ -85,6 +130,21 @@ mod tests {
     fn errors_are_thread_safe() {
         assert_thread_safe::<DaemonError>();
         assert_thread_safe::<DaemonWarning>();
+    }
+
+    #[test]
+    fn warnings_carry_a_stable_code() {
+        let warning = Warning::from(&DaemonWarning::CaptureSimulated);
+        assert_eq!(warning.code, "capture_simulated");
+        assert!(warning.message.contains("simulated"));
+    }
+
+    #[test]
+    fn lock_errors_map_to_daemon_errors() {
+        assert!(matches!(
+            DaemonError::from(LockError::AlreadyRunning),
+            DaemonError::AlreadyRunning
+        ));
     }
 
     #[test]

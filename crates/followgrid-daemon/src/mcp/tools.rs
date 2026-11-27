@@ -1,17 +1,18 @@
 //! Tool catalogue and handlers. Nothing here can approve, reject or execute an action.
 
-use super::McpServer;
 use super::rpc::{INVALID_PARAMS, RpcError};
+use super::{McpServer, Proposal};
 use crate::error::DaemonError;
-use crate::orchestrator::new_id;
-use followgrid_domain::{ActionCard, ActionCardId, ActionKind, ActionOrigin, MeetingId};
-use followgrid_protocol::{ActionCardDto, Event, MeetingDto};
-use followgrid_store::{ActionTransition, HitSource};
+use followgrid_domain::{ActionKind, MeetingId};
+use followgrid_protocol::{ActionCardDto, MeetingDto};
+use followgrid_store::HitSource;
 use serde_json::{Map, Value, json};
 
 const MAX_PAYLOAD_BYTES: usize = 64 * 1024;
 const MAX_TITLE_CHARS: usize = 200;
 const MAX_QUOTE_CHARS: usize = 2_000;
+const TRANSCRIPTS_WITHHELD: &str = "transcript text is not served while Local Strict is on; \
+    start the MCP server with --mcp-allow-transcripts to allow it";
 
 /// Outcome of a tool run: `Err` carries a message the model can act on (`isError`).
 type ToolResult = Result<Value, String>;
@@ -123,9 +124,12 @@ fn search_meetings(server: &McpServer, args: &Map<String, Value>) -> ToolResult 
     let query = required_str(args, "query")?;
     let limit = bounded_u32(args, "limit", 10, 50);
     let hits = server.store.search(query, limit).map_err(store_failure)?;
+    let withheld = server.transcripts_withheld();
     let hits: Vec<Value> = hits
         .iter()
         .map(|hit| {
+            // A transcript snippet is transcript text: it follows the same rule as `get_meeting`.
+            let hide = withheld && hit.source == HitSource::Transcript;
             json!({
                 "meeting_id": hit.meeting_id.as_str(),
                 "source_type": match hit.source {
@@ -133,7 +137,8 @@ fn search_meetings(server: &McpServer, args: &Map<String, Value>) -> ToolResult 
                     HitSource::Note => "note",
                 },
                 "timestamp_ms": hit.timestamp_ms,
-                "snippet": hit.snippet,
+                "snippet": if hide { "" } else { hit.snippet.as_str() },
+                "snippet_withheld": hide,
                 "deep_link": hit.meeting_id.play_link(seconds(hit.timestamp_ms)),
             })
         })
@@ -147,13 +152,23 @@ fn seconds(ms: i64) -> u32 {
 
 fn list_meetings(server: &McpServer, args: &Map<String, Value>) -> ToolResult {
     let limit = bounded_u32(args, "limit", 20, 100);
-    let meetings = server.store.list_meetings(limit).map_err(store_failure)?;
+    let meetings = server
+        .store
+        .list_meetings_page(limit, 0)
+        .map_err(store_failure)?;
     let meetings: Vec<MeetingDto> = meetings.iter().map(MeetingDto::from).collect();
     Ok(json!({ "meetings": meetings }))
 }
 
 fn get_meeting(server: &McpServer, args: &Map<String, Value>) -> ToolResult {
     let id = meeting_id(args)?;
+    let want_transcript = args
+        .get("include_transcript")
+        .and_then(Value::as_bool)
+        .unwrap_or(false);
+    if want_transcript && server.transcripts_withheld() {
+        return Err(TRANSCRIPTS_WITHHELD.to_owned());
+    }
     let meeting = server
         .store
         .get_meeting(&id)
@@ -179,11 +194,7 @@ fn get_meeting(server: &McpServer, args: &Map<String, Value>) -> ToolResult {
         "notes": notes,
         "actions": actions,
     });
-    if args
-        .get("include_transcript")
-        .and_then(Value::as_bool)
-        .unwrap_or(false)
-    {
+    if want_transcript {
         let limit = bounded_u32(args, "segment_limit", 200, 1_000) as usize;
         let segments = server.store.list_segments(&id).map_err(store_failure)?;
         let truncated = segments.len() > limit;
@@ -240,30 +251,19 @@ fn propose_action_card(server: &McpServer, args: &Map<String, Value>) -> ToolRes
         .map_err(store_failure)?
         .ok_or_else(|| format!("meeting not found: {meeting_id}"))?;
 
-    let id = ActionCardId::new(new_id("a", server.clock.now_ms())).map_err(|e| e.to_string())?;
-    // `state` and any approval hint in the arguments are ignored on purpose: the card is
-    // always created by the MCP origin and moves no further than PendingReview.
-    let mut card = ActionCard::new_draft(
-        id.clone(),
-        meeting_id,
-        kind,
-        ActionOrigin::Mcp,
-        title,
-        payload_json,
-    );
-    card.source_quote = quote;
-    card.source_ts_ms = args.get("source_ts_ms").and_then(Value::as_i64);
-    server
-        .store
-        .insert_action_card(&card)
-        .map_err(store_failure)?;
+    // `state` and any approval hint in the arguments are ignored on purpose: the sink only
+    // creates proposals.
     let card = server
-        .store
-        .update_action_state(&id, ActionTransition::SubmitForReview)
-        .map_err(store_failure)?;
-    server.events.publish(&Event::ActionStateChanged {
-        action_id: id.to_string(),
-    });
+        .proposals
+        .propose(Proposal {
+            meeting_id,
+            kind,
+            title: title.to_owned(),
+            payload_json,
+            source_quote: quote,
+            source_ts_ms: args.get("source_ts_ms").and_then(Value::as_i64),
+        })
+        .map_err(|err| err.to_string())?;
     Ok(json!({
         "action_card": ActionCardDto::from(&card),
         "next_step": "A person must approve this card in the Followgrid desktop app.",

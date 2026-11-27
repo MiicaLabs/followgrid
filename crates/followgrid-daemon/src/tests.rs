@@ -805,3 +805,36 @@ fn data_directory_is_owner_only() {
     assert_eq!(mode(&root), 0o700);
     assert_eq!(mode(&root.join("followgrid.db")), 0o600);
 }
+
+#[test]
+fn a_second_daemon_on_the_same_directory_is_refused_until_the_first_stops() {
+    let h = harness(false, |_| {});
+    let paths = AppPaths::with_root(h.dir.path().join("Followgrid"));
+    let start = || {
+        Daemon::start_with(
+            DaemonConfig::new(paths.clone()),
+            crate::Adapters::production(&paths),
+        )
+    };
+
+    assert!(matches!(start(), Err(DaemonError::AlreadyRunning)));
+
+    h.daemon.shutdown().unwrap();
+    start()
+        .expect("the lock is released with the first daemon")
+        .shutdown()
+        .unwrap();
+}
+
+#[test]
+fn a_caller_that_holds_the_lock_can_start_without_taking_it() {
+    let h = harness(false, |_| {});
+    let paths = AppPaths::with_root(h.dir.path().join("Followgrid-other"));
+    let _held = followgrid_os::InstanceLock::acquire(paths.root()).unwrap();
+    let mut config = DaemonConfig::new(paths.clone());
+    config.instance_lock = false;
+    Daemon::start_with(config, crate::Adapters::production(&paths))
+        .expect("the caller already owns the directory")
+        .shutdown()
+        .unwrap();
+}
