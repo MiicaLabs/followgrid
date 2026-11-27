@@ -187,6 +187,22 @@ impl StoreHandle {
         self.shared.vector_search
     }
 
+    /// Flushes the WAL into the main file and truncates it, as shutdown does. Run after an
+    /// erasure so deleted data does not linger in the WAL.
+    pub fn checkpoint(&self) -> Result<()> {
+        if self.shared.closed.load(Ordering::SeqCst) {
+            return Err(StoreError::Closed);
+        }
+        let (reply_tx, reply_rx) = mpsc::channel();
+        let job: Job = Box::new(move |conn| {
+            let _ = reply_tx.send(checkpoint(conn));
+        });
+        self.tx
+            .send(Msg::Job(job))
+            .map_err(|_| StoreError::Closed)?;
+        reply_rx.recv().map_err(|_| StoreError::Closed)?
+    }
+
     /// Drains queued writes, checkpoints the WAL (`TRUNCATE`) and joins the writer thread.
     ///
     /// Later calls on any clone return [`StoreError::Closed`]; calling it twice is a no-op.
@@ -341,6 +357,22 @@ mod tests {
         let clone = store.clone();
         assert!(matches!(clone.upsert_meeting(&m), Err(StoreError::Closed)));
         assert!(matches!(clone.get_meeting(&m.id), Err(StoreError::Closed)));
+    }
+
+    #[test]
+    fn checkpoint_truncates_the_wal_while_open() {
+        let (dir, store, _clock) = store();
+        let wal = dir.path().join("followgrid.db-wal");
+        store
+            .upsert_meeting(&meeting("m1", 0, RetentionPolicy::Keep))
+            .unwrap();
+        // Keeps the database open so SQLite does not remove the WAL by itself.
+        let _witness = Connection::open(dir.path().join("followgrid.db")).unwrap();
+        assert!(fs::metadata(&wal).unwrap().len() > 0);
+        store.checkpoint().unwrap();
+        assert_eq!(fs::metadata(&wal).map_or(0, |md| md.len()), 0);
+        store.shutdown().unwrap();
+        assert!(matches!(store.checkpoint(), Err(StoreError::Closed)));
     }
 
     #[test]
