@@ -13,6 +13,30 @@ pnpm --filter desktop typecheck
 pnpm --filter desktop build
 ```
 
+## Check audio capture by hand (macOS)
+
+macOS 14.2 or later records the microphone as `me` and the system output as `others`.
+Older versions, and platforms without a backend, record silence and show the
+`capture_fallback` warning in the popover and the main window.
+
+1. Start the app (`pnpm --filter desktop tauri dev`) and start a meeting from the popover.
+2. The first meeting triggers two prompts: microphone access and "System Audio
+   Recording". Allow both. macOS does not report a refusal as an error: the stream
+   just delivers silence, so a refused permission looks like a recording of silence.
+3. Play some audio and talk. Both level meters in the popover should move.
+
+An unbundled dev build is attributed to the app that launched it (Terminal, iTerm, an
+IDE). That app is the one macOS asks, and it must declare `NSAudioCaptureUsageDescription`
+in its own `Info.plist`, otherwise macOS refuses the system-audio request without
+showing a prompt. If no prompt appears, launch the dev build from a terminal app that has
+the entry. A bundled build uses the app's own `Info.plist` and entitlements.
+
+The hardware tests that need these permissions are ignored by default:
+
+```sh
+cargo test -p followgrid-audio -- --ignored
+```
+
 ## Design system
 
 Colours, type, spacing, radii and shadows come from `@followgrid/design-tokens`,
