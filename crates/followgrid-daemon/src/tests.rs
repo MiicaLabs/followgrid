@@ -1163,3 +1163,103 @@ fn a_gap_in_the_capture_moves_later_transcript_segments_forward() {
     let after = wait_for(&events, start_ms);
     assert_eq!((before, after), (0, 30_020));
 }
+
+fn audio_rows(h: &Harness, id: &str) -> Vec<followgrid_store::AudioBlob> {
+    let paths = AppPaths::with_root(h.dir.path().join("Followgrid"));
+    followgrid_store::StoreHandle::open_default(paths.db_path())
+        .unwrap()
+        .list_audio_blobs(&MeetingId::new(id).unwrap())
+        .unwrap()
+}
+
+/// Waits for the first stored chunk (30 s of audio, which the mock produces within a second).
+fn wait_for_audio(h: &Harness, id: &str) {
+    let deadline = Instant::now() + std::time::Duration::from_secs(10);
+    while audio_rows(h, id).is_empty() {
+        assert!(Instant::now() < deadline, "no audio was stored");
+        std::thread::sleep(std::time::Duration::from_millis(10));
+    }
+}
+
+#[test]
+fn a_meeting_keeps_its_audio_across_a_pause() {
+    let h = tone_harness();
+    let id = start(&h, "recorded");
+    wait_for_audio(&h, &id);
+    h.handle.dispatch(Command::MeetingPause).unwrap();
+    h.handle.dispatch(Command::MeetingPause).unwrap();
+    h.handle.dispatch(Command::MeetingStop).unwrap();
+
+    let rows = audio_rows(&h, &id);
+    assert_eq!(rows[0].start_ms, 0);
+    for pair in rows.windows(2) {
+        assert_eq!(pair[0].end_ms, pair[1].start_ms);
+    }
+    for row in &rows {
+        assert_eq!(row.codec, followgrid_store::AudioCodec::PcmS16le);
+        // 48 kHz, 16-bit mono.
+        assert_eq!(row.size_bytes, (row.end_ms - row.start_ms) as u64 * 96);
+    }
+    assert!(
+        h.handle
+            .warnings()
+            .iter()
+            .all(|w| w.code() != "audio_not_saved")
+    );
+}
+
+#[test]
+fn a_silent_meeting_stores_no_audio_and_still_finishes() {
+    let h = harness(false, |_| {});
+    let id = start(&h, "silent");
+    std::thread::sleep(std::time::Duration::from_millis(100));
+    h.handle.dispatch(Command::MeetingStop).unwrap();
+    assert!(audio_rows(&h, &id).is_empty());
+    assert_eq!(list_ids(&h, 10, 0), [id]);
+}
+
+#[test]
+fn a_blob_store_that_cannot_write_is_reported_once() {
+    let h = tone_harness();
+    let paths = AppPaths::with_root(h.dir.path().join("Followgrid"));
+    // Make the blob directory impossible to create.
+    let blobs = paths.root().join("blobs");
+    std::fs::remove_dir_all(&blobs).unwrap();
+    std::fs::write(&blobs, b"x").unwrap();
+    let events = h.handle.subscribe();
+    let id = start(&h, "no space");
+    wait_for(&events, |e| match e {
+        Event::Warning(w) if w.code == "audio_not_saved" => Some(()),
+        _ => None,
+    });
+    h.handle.dispatch(Command::MeetingStop).unwrap();
+    let again = events
+        .try_iter()
+        .filter(|e| matches!(e, Event::Warning(w) if w.code == "audio_not_saved"))
+        .count();
+    assert_eq!(again, 0);
+    assert!(audio_rows(&h, &id).is_empty());
+    assert_eq!(list_ids(&h, 10, 0), [id]);
+}
+
+#[test]
+fn deleting_a_meeting_removes_its_audio_files() {
+    let h = tone_harness();
+    let id = start(&h, "erase audio");
+    wait_for_audio(&h, &id);
+    h.handle.dispatch(Command::MeetingStop).unwrap();
+    let paths = AppPaths::with_root(h.dir.path().join("Followgrid"));
+    let files: Vec<_> = audio_rows(&h, &id)
+        .iter()
+        .map(|r| paths.blobs_dir().join(&r.sha256[..2]).join(&r.sha256))
+        .collect();
+    assert!(!files.is_empty() && files.iter().all(|f| f.is_file()));
+
+    h.handle
+        .dispatch(Command::DeleteMeeting {
+            meeting_id: id.clone(),
+        })
+        .unwrap();
+    assert!(audio_rows(&h, &id).is_empty());
+    assert!(files.iter().all(|f| !f.exists()));
+}

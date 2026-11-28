@@ -8,6 +8,7 @@
 pub mod capture;
 pub mod encoder;
 pub mod level;
+pub mod mix;
 pub mod recording;
 pub mod ring;
 
@@ -20,5 +21,6 @@ pub use encoder::{
     PcmEncoder,
 };
 pub use level::{Level, LevelMeter};
+pub use mix::TimelineMixer;
 pub use recording::{EncodedChunk, RecordingEncoder, RecordingInfo};
 pub use ring::{RingConsumer, RingProducer, ring_buffer};

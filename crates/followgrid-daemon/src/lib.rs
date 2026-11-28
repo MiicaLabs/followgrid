@@ -11,6 +11,7 @@ pub mod lifecycle;
 pub mod mcp;
 
 mod orchestrator;
+mod recorder;
 
 pub use config::{
     Adapters, CaptureFactory, DaemonConfig, MockCaptureFactory, PlatformCaptureFactory,
@@ -227,7 +228,11 @@ impl Daemon {
             adapters.transport,
         ));
         let blobs = Arc::new(FsBlobStore::new(config.paths.root()));
-        let gc = Gc::new(store.clone(), blobs, Arc::clone(&adapters.clock));
+        let gc = Gc::new(
+            store.clone(),
+            Arc::clone(&blobs),
+            Arc::clone(&adapters.clock),
+        );
         let hub = EventHub::new();
         let warnings = Warnings::default();
         let status = Arc::new(Status::default());
@@ -243,6 +248,7 @@ impl Daemon {
         let orchestrator = Orchestrator::new(
             store.clone(),
             gc,
+            blobs,
             Arc::clone(&adapters.clock),
             adapters.capture,
             adapters.stt,

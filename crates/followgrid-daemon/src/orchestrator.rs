@@ -5,6 +5,7 @@ use crate::config::CaptureFactory;
 use crate::error::{DaemonError, DaemonWarning};
 use crate::event_loop::{EventHub, Warnings};
 use crate::lifecycle::CaptureGate;
+use crate::recorder::Recorder;
 use followgrid_audio::capture::mock::{MockCapture, Signal};
 use followgrid_audio::{
     AudioCapture, CaptureConfig, CaptureError, CaptureKind, CaptureMode, Level, level::LevelMeter,
@@ -19,8 +20,8 @@ use followgrid_protocol::{
     SearchHitDto, SyncEnvelope, SyncKind, TranscriptDeltaEvent, Warning,
 };
 use followgrid_store::{
-    ActionTransition, ErasureReport, Gc, HitSource, MAX_PAGE_LIMIT, NewOutboxEntry, OutboxKind,
-    StoreError, StoreHandle,
+    ActionTransition, ErasureReport, FsBlobStore, Gc, HitSource, MAX_PAGE_LIMIT, NewOutboxEntry,
+    OutboxKind, StoreError, StoreHandle,
 };
 use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, AtomicU8, AtomicU64, Ordering};
@@ -307,6 +308,7 @@ pub(crate) struct Session {
     gate: CaptureGate,
     meters: Meters,
     stt: Option<SttPump>,
+    recorder: Option<Recorder>,
 }
 
 impl Session {
@@ -316,6 +318,22 @@ impl Session {
             if let Some(stt) = &mut self.stt {
                 stt.push(source, start_sample, &samples, sink);
             }
+            self.record(sink, |r| r.push(source, start_sample, &samples));
+        }
+    }
+
+    /// Runs one recorder step; a failure stops the recording for this meeting and is reported once.
+    fn record(&mut self, sink: &Sink<'_>, step: impl FnOnce(&mut Recorder) -> Result<(), String>) {
+        if let Some(Err(err)) = self.recorder.as_mut().map(step) {
+            self.recorder = None;
+            sink.warn(DaemonWarning::AudioNotSaved(err));
+        }
+    }
+
+    /// Writes the tail of the recording once the meeting is over.
+    fn finish_recording(&mut self, sink: &Sink<'_>) {
+        if let Some(Err(err)) = self.recorder.take().map(Recorder::finish) {
+            sink.warn(DaemonWarning::AudioNotSaved(err));
         }
     }
 
@@ -323,6 +341,7 @@ impl Session {
         if let Some(stt) = &mut self.stt {
             stt.flush(sink);
         }
+        self.record(sink, Recorder::flush);
     }
 
     /// Makes the capture state match the gate; pending audio is kept before pausing.
@@ -348,6 +367,7 @@ pub(crate) struct AudioTest {
 pub(crate) struct Orchestrator {
     store: StoreHandle,
     gc: Gc,
+    blobs: Arc<FsBlobStore>,
     clock: Arc<dyn Clock>,
     factory: Arc<dyn CaptureFactory>,
     stt: Option<Arc<dyn SttProvider>>,
@@ -363,6 +383,7 @@ impl Orchestrator {
     pub(crate) fn new(
         store: StoreHandle,
         gc: Gc,
+        blobs: Arc<FsBlobStore>,
         clock: Arc<dyn Clock>,
         factory: Arc<dyn CaptureFactory>,
         stt: Option<Arc<dyn SttProvider>>,
@@ -373,6 +394,7 @@ impl Orchestrator {
         Self {
             store,
             gc,
+            blobs,
             clock,
             factory,
             stt,
@@ -516,6 +538,15 @@ impl Orchestrator {
             .stt
             .clone()
             .and_then(|p| SttPump::new(p, id.clone(), config.sample_rate_hz));
+        let recorder = Recorder::new(
+            config,
+            Arc::clone(&self.blobs),
+            self.store.clone(),
+            Arc::clone(&self.clock),
+            id.clone(),
+        )
+        .map_err(|err| self.warn(DaemonWarning::AudioNotSaved(err)))
+        .ok();
         let dto = MeetingDto::from(&meeting);
         self.session = Some(Session {
             meeting,
@@ -523,6 +554,7 @@ impl Orchestrator {
             gate: CaptureGate::default(),
             meters: Meters::default(),
             stt,
+            recorder,
         });
         self.refresh_status();
         self.hub.publish(&Event::MeetingStarted {
@@ -559,6 +591,7 @@ impl Orchestrator {
                 session.ingest(&sink);
             }
             session.flush(&sink);
+            session.finish_recording(&sink);
         }
         // A capture that already stopped (paused, asleep) reports `NotRunning`; that is fine.
         let _ = session.capture.stop();

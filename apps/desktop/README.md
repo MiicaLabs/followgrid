@@ -29,6 +29,11 @@ Older versions, and platforms without a backend, record silence and show the
    headset that is the default input: a "microphone was lost" notice appears and the
    system meter keeps moving. Plug it back in: within a second or two a "microphone is
    recording again" notice replaces it.
+5. Saved audio: record a meeting of about a minute with sound on both sides, then stop it.
+   Open `followgrid.db` in the data directory and run
+   `SELECT start_ms, end_ms, size_bytes, codec FROM audio_blobs;`. Rows are `pcm_s16le`,
+   about 30 s each, and each `start_ms` equals the previous `end_ms`. The `blobs/` folder
+   grows by roughly 5.8 MB per minute. Deleting the meeting empties both.
 
 An unbundled dev build is attributed to the app that launched it (Terminal, iTerm, an
 IDE). That app is the one macOS asks, and it must declare `NSAudioCaptureUsageDescription`
@@ -58,6 +63,7 @@ backend is involved beyond WASAPI, and system audio (loopback) needs no permissi
    device. Expect the same notices as on macOS: none for a switch, a "lost" notice when the
    device disappears with nothing to fall back to, a "recording again" notice when one
    returns. This path has been compiled for Windows but not run on a Windows machine.
+5. Saved audio: same check as step 5 on macOS, with the data in `%LOCALAPPDATA%\Followgrid`.
 
 The hardware tests are ignored by default; run them on Windows with audio playing:
 

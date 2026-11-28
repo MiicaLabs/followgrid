@@ -91,6 +91,8 @@ pub enum DaemonWarning {
     CaptureSimulated,
     #[error("no speech-to-text model is installed; meetings are recorded without a transcript")]
     NoSttProvider,
+    #[error("the audio could not be saved: {0}; the meeting continues without a recording")]
+    AudioNotSaved(String),
     #[error("the {} was lost; recording continues without it", source_label(*.0))]
     CaptureSourceLost(AudioSource),
     #[error("the {} is recording again", source_label(*.0))]
@@ -126,6 +128,7 @@ impl DaemonWarning {
             Self::Maintenance(_) => "maintenance_failed",
             Self::CaptureSimulated => "capture_simulated",
             Self::NoSttProvider => "no_stt_provider",
+            Self::AudioNotSaved(_) => "audio_not_saved",
             Self::CaptureSourceLost(_) => "capture_source_lost",
             Self::CaptureSourceRestored(_) => "capture_source_restored",
         }
@@ -158,6 +161,13 @@ mod tests {
         let warning = Warning::from(&DaemonWarning::CaptureSimulated);
         assert_eq!(warning.code, "capture_simulated");
         assert!(warning.message.contains("simulated"));
+    }
+
+    #[test]
+    fn an_unsaved_recording_is_a_named_warning() {
+        let warning = Warning::from(&DaemonWarning::AudioNotSaved("disk full".into()));
+        assert_eq!(warning.code, "audio_not_saved");
+        assert!(warning.message.contains("disk full"));
     }
 
     #[test]
