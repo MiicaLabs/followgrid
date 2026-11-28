@@ -21,7 +21,6 @@ pub use http::{HttpConfig, SystemTlsTransport};
 pub use lock::{InstanceLock, LockError};
 pub use network::{
     NetworkEvent, NetworkHub, NetworkObserver, NetworkWatcher, PlatformNetworkWatcher,
-    TcpConnector, TcpProbe, probe,
 };
 pub use paths::{AppPaths, PathsError, Platform};
 pub use permissions::{

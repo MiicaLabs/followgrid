@@ -8,7 +8,6 @@ import ListItem from "@tiptap/extension-list-item";
 import Paragraph from "@tiptap/extension-paragraph";
 import Text from "@tiptap/extension-text";
 import { EditorDestroyedError, InvalidDocumentError } from "./errors";
-import { toMarkdown } from "./serialize";
 import { TimestampCitation } from "./timestamp-citation";
 
 export interface CreateEditorOptions {
@@ -55,10 +54,6 @@ export class FollowgridEditor {
 
   getJSON(): JSONContent {
     return this.tiptap.getJSON();
-  }
-
-  getMarkdown(): string {
-    return toMarkdown(this.getJSON());
   }
 
   setContent(doc: JSONContent): void {

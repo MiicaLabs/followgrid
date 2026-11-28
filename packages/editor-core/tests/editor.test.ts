@@ -4,9 +4,7 @@ import {
   createEditor,
   defaultExtensions,
   EditorDestroyedError,
-  fromJSON,
   InvalidDocumentError,
-  toJSON,
   toMarkdown,
   type JSONContent,
 } from "../src";
@@ -57,11 +55,11 @@ describe("timestampCitation node", () => {
 describe("FollowgridEditor", () => {
   it("roundtrips JSON", () => {
     const editor = createEditor({ content: sample });
-    expect(toJSON(editor)).toEqual(sample);
+    expect(editor.getJSON()).toEqual(sample);
     const other = createEditor();
-    fromJSON(other, toJSON(editor));
-    expect(toJSON(other)).toEqual(sample);
-    expect(toMarkdown(toJSON(other))).toBe(
+    other.setContent(editor.getJSON());
+    expect(other.getJSON()).toEqual(sample);
+    expect(toMarkdown(other.getJSON())).toBe(
       "## Notes\n\nsee [01:01](followgrid://play/abc-1?t=61) **now**\n",
     );
     editor.destroy();
@@ -73,14 +71,14 @@ describe("FollowgridEditor", () => {
       InvalidDocumentError,
     );
     const editor = createEditor();
-    expect(() => fromJSON(editor, { type: "doc", content: [{ type: "nope" }] })).toThrow(InvalidDocumentError);
+    expect(() => editor.setContent({ type: "doc", content: [{ type: "nope" }] })).toThrow(InvalidDocumentError);
     editor.destroy();
   });
 
   it("calls onUpdate when content changes", () => {
     const onUpdate = vi.fn();
     const editor = createEditor({ onUpdate });
-    fromJSON(editor, sample);
+    editor.setContent(sample);
     expect(onUpdate).toHaveBeenCalledTimes(1);
     expect(onUpdate).toHaveBeenCalledWith(sample);
     editor.destroy();
@@ -102,11 +100,8 @@ describe("FollowgridEditor", () => {
     expect(editor.isDestroyed).toBe(true);
     expect(tiptap.isDestroyed).toBe(true);
     expect(() => editor.getJSON()).toThrow(EditorDestroyedError);
-    expect(() => editor.getMarkdown()).toThrow(EditorDestroyedError);
     expect(() => editor.setContent(sample)).toThrow(EditorDestroyedError);
     expect(() => editor.tiptap).toThrow(EditorDestroyedError);
-    expect(() => toJSON(editor)).toThrow(EditorDestroyedError);
-    expect(() => fromJSON(editor, sample)).toThrow(EditorDestroyedError);
     expect(onUpdate).not.toHaveBeenCalled();
   });
 });

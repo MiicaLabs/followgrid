@@ -1,15 +1,5 @@
 import type { JSONContent } from "@tiptap/core";
-import type { FollowgridEditor } from "./editor";
 import { buildPlayLink, formatTimestamp } from "./play-link";
-
-export function toJSON(editor: FollowgridEditor): JSONContent {
-  return editor.getJSON();
-}
-
-/** Replaces the editor content after validating it against the schema. */
-export function fromJSON(editor: FollowgridEditor, doc: JSONContent): void {
-  editor.setContent(doc);
-}
 
 // Characters that would otherwise be read as inline Markdown syntax.
 const ESCAPE = /[\\`*_[\]<]/g;

@@ -9,5 +9,5 @@ export {
   parsePlayLink,
   type PlayLink,
 } from "./play-link";
-export { fromJSON, toJSON, toMarkdown } from "./serialize";
+export { toMarkdown } from "./serialize";
 export { TIMESTAMP_CITATION, TimestampCitation } from "./timestamp-citation";

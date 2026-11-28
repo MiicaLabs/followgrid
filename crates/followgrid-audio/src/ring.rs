@@ -55,12 +55,6 @@ impl RingProducer {
     pub fn note_lost(&mut self, samples: u64) {
         self.dropped_samples.fetch_add(samples, Ordering::Relaxed);
     }
-
-    /// Free space in samples.
-    #[must_use]
-    pub fn free(&self) -> usize {
-        self.inner.slots()
-    }
 }
 
 /// Processing side.
@@ -200,7 +194,6 @@ mod tests {
                 thread::yield_now();
             }
         }
-        let tx = producer.join().unwrap();
-        assert_eq!(tx.free(), FRAME * 8);
+        producer.join().unwrap();
     }
 }
