@@ -9,8 +9,8 @@ pub mod sync;
 
 pub use commands::Command;
 pub use dto::{
-    ActionCardDto, ActionStateDto, AudioSourceDto, DeletionSummaryDto, MeetingDto,
-    MeetingStatusDto, NoteDto, SearchHitDto, Warning,
+    ActionCardDto, ActionStateDto, AudioSettingsDto, AudioSourceDto, DeletionSummaryDto,
+    MeetingDto, MeetingStatusDto, NoteDto, SearchHitDto, Warning,
 };
 pub use events::{AudioLevelEvent, Event, TranscriptDeltaEvent};
 pub use reply::CommandReply;

@@ -11,6 +11,7 @@ use followgrid_os::{
     AppPaths, NetworkWatcher, PlatformNetworkWatcher, PlatformPowerWatcher, PowerWatcher,
     SystemTlsTransport,
 };
+use followgrid_store::StoreHandle;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, OnceLock};
 use std::time::Duration;
@@ -20,8 +21,6 @@ pub struct DaemonConfig {
     pub paths: AppPaths,
     /// When set, nothing may leave the machine; see [`crate::DaemonHandle::transport`].
     pub local_strict: bool,
-    /// Audio retention applied to meetings recorded from now on.
-    pub retention: RetentionPolicy,
     /// Take the data directory's single-instance lock at start-up (default). Only a
     /// caller that already holds it, or owns a private directory, should turn this off.
     pub instance_lock: bool,
@@ -35,7 +34,6 @@ impl DaemonConfig {
         Self {
             paths,
             local_strict: false,
-            retention: RetentionPolicy::Keep,
             instance_lock: true,
             mcp_allow_transcripts: false,
         }
@@ -61,14 +59,14 @@ impl PolicyProvider for StaticPolicy {
 /// Runtime policy; read on every outbound call so toggling takes effect immediately.
 pub(crate) struct DaemonPolicy {
     local_strict: AtomicBool,
-    retention: RetentionPolicy,
+    store: StoreHandle,
 }
 
 impl DaemonPolicy {
-    pub(crate) fn new(local_strict: bool, retention: RetentionPolicy) -> Self {
+    pub(crate) fn new(local_strict: bool, store: StoreHandle) -> Self {
         Self {
             local_strict: AtomicBool::new(local_strict),
-            retention,
+            store,
         }
     }
 
@@ -79,7 +77,10 @@ impl DaemonPolicy {
 
 impl PolicyProvider for DaemonPolicy {
     fn retention_policy(&self) -> RetentionPolicy {
-        self.retention
+        // The user can change it at any time, so it is read from the store on each call.
+        self.store
+            .audio_settings()
+            .map_or(RetentionPolicy::Keep, |s| s.retention)
     }
 
     fn local_strict(&self) -> bool {

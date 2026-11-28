@@ -50,4 +50,11 @@ pub enum Command {
         source: AudioSourceDto,
     },
     AudioTestStop,
+    AudioSettingsGet,
+    /// Rétention audio par défaut des prochaines réunions (`keep`, `days:<n>` ou `zero_audio`)
+    /// et budget disque optionnel en Go.
+    AudioSettingsSet {
+        retention: String,
+        budget_gb: Option<u32>,
+    },
 }

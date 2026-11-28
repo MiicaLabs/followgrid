@@ -220,7 +220,7 @@ impl Daemon {
         lock: Option<InstanceLock>,
     ) -> Result<Self, DaemonError> {
         let lifecycle = Lifecycle::new();
-        let policy = Arc::new(DaemonPolicy::new(config.local_strict, config.retention));
+        let policy = Arc::new(DaemonPolicy::new(config.local_strict, store.clone()));
         // The store has just migrated the database, so the schema check cannot fail on version.
         let read_store = ReadOnlyStore::open_default(config.paths.db_path())?;
         let guarded: Arc<dyn NetworkTransport> = Arc::new(GuardedTransport::new(
@@ -241,11 +241,8 @@ impl Daemon {
         if let Err(err) = store.fail_open_meetings() {
             warnings.push(DaemonWarning::Maintenance(err.to_string()));
         }
-        if let Err(err) = gc.purge_expired() {
-            warnings.push(DaemonWarning::Maintenance(err.to_string()));
-        }
 
-        let orchestrator = Orchestrator::new(
+        let mut orchestrator = Orchestrator::new(
             store.clone(),
             gc,
             blobs,
@@ -256,6 +253,7 @@ impl Daemon {
             warnings.clone(),
             Arc::clone(&status),
         );
+        orchestrator.maintain();
         let (tx, rx) = mpsc::channel();
         let worker = event_loop::spawn(orchestrator, rx, adapters.tick)?;
 

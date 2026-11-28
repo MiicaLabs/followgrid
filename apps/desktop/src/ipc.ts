@@ -3,6 +3,7 @@ import { listen } from "@tauri-apps/api/event";
 import { getCurrentWindow } from "@tauri-apps/api/window";
 import type {
   ActionCardDto,
+  AudioSettingsDto,
   Command,
   CommandReply,
   DeletionSummaryDto,
@@ -61,6 +62,22 @@ export async function deleteMeeting(meetingId: string): Promise<DeletionSummaryD
   const reply = await dispatchExpecting(
     { type: "delete_meeting", meeting_id: meetingId },
     "meeting_deleted",
+  );
+  return reply.data;
+}
+
+export async function getAudioSettings(): Promise<AudioSettingsDto> {
+  const reply = await dispatchExpecting({ type: "audio_settings_get" }, "audio_settings");
+  return reply.data;
+}
+
+export async function setAudioSettings(
+  retention: string,
+  budgetGb: number | null,
+): Promise<AudioSettingsDto> {
+  const reply = await dispatchExpecting(
+    { type: "audio_settings_set", retention, budget_gb: budgetGb },
+    "audio_settings",
   );
   return reply.data;
 }

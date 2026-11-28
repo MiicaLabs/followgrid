@@ -2,6 +2,7 @@
 export type { ActionCardDto } from "./ActionCardDto";
 export type { ActionStateDto } from "./ActionStateDto";
 export type { AudioLevelEvent } from "./AudioLevelEvent";
+export type { AudioSettingsDto } from "./AudioSettingsDto";
 export type { AudioSourceDto } from "./AudioSourceDto";
 export type { Command } from "./Command";
 export type { CommandReply } from "./CommandReply";

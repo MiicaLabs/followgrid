@@ -1263,3 +1263,108 @@ fn deleting_a_meeting_removes_its_audio_files() {
     assert!(audio_rows(&h, &id).is_empty());
     assert!(files.iter().all(|f| !f.exists()));
 }
+
+fn set_audio(
+    h: &Harness,
+    retention: &str,
+    budget_gb: Option<u32>,
+) -> Result<CommandReply, DaemonError> {
+    h.handle.dispatch(Command::AudioSettingsSet {
+        retention: retention.to_owned(),
+        budget_gb,
+    })
+}
+
+fn stored_retention(h: &Harness, id: &str) -> followgrid_domain::RetentionPolicy {
+    let paths = AppPaths::with_root(h.dir.path().join("Followgrid"));
+    followgrid_store::StoreHandle::open_default(paths.db_path())
+        .unwrap()
+        .get_meeting(&MeetingId::new(id).unwrap())
+        .unwrap()
+        .unwrap()
+        .retention
+}
+
+#[test]
+fn audio_settings_default_then_validated() {
+    let h = harness(false, |_| {});
+    let get = |h: &Harness| h.handle.dispatch(Command::AudioSettingsGet).unwrap();
+    let dto = |retention: &str, budget_gb| {
+        CommandReply::AudioSettings(followgrid_protocol::AudioSettingsDto {
+            retention: retention.to_owned(),
+            budget_gb,
+        })
+    };
+    assert_eq!(get(&h), dto("keep", None));
+
+    assert_eq!(
+        set_audio(&h, "days:30", Some(5)).unwrap(),
+        dto("days:30", Some(5))
+    );
+    for (retention, budget) in [
+        ("days:0", None),
+        ("days:99999", None),
+        ("days:x", None),
+        ("bogus", None),
+        ("keep", Some(0)),
+        ("keep", Some(10_001)),
+    ] {
+        assert!(
+            matches!(
+                set_audio(&h, retention, budget),
+                Err(DaemonError::InvalidArgument { .. })
+            ),
+            "{retention} {budget:?}"
+        );
+    }
+    // Rejected writes leave the previous value in place.
+    assert_eq!(get(&h), dto("days:30", Some(5)));
+}
+
+#[test]
+fn a_new_meeting_takes_the_current_retention_and_old_ones_keep_theirs() {
+    let h = harness(false, |_| {});
+    let first = start(&h, "keep it");
+    h.handle.dispatch(Command::MeetingStop).unwrap();
+
+    set_audio(&h, "days:7", None).unwrap();
+    let second = start(&h, "week");
+    h.handle.dispatch(Command::MeetingStop).unwrap();
+    set_audio(&h, "zero_audio", None).unwrap();
+    let third = start(&h, "none");
+    h.handle.dispatch(Command::MeetingStop).unwrap();
+
+    use followgrid_domain::RetentionPolicy as R;
+    assert_eq!(stored_retention(&h, &first), R::Keep);
+    assert_eq!(stored_retention(&h, &second), R::Days(7));
+    assert_eq!(stored_retention(&h, &third), R::ZeroAudio);
+}
+
+#[test]
+fn zero_audio_removes_the_audio_when_the_meeting_stops() {
+    let h = tone_harness();
+    set_audio(&h, "zero_audio", None).unwrap();
+    let id = start(&h, "ephemeral");
+    wait_for_audio(&h, &id);
+    h.handle.dispatch(Command::MeetingStop).unwrap();
+    assert!(audio_rows(&h, &id).is_empty());
+}
+
+#[test]
+fn days_retention_purges_without_a_restart() {
+    let h = tone_harness();
+    set_audio(&h, "days:1", Some(1)).unwrap();
+    let id = start(&h, "one day");
+    wait_for_audio(&h, &id);
+    h.handle.dispatch(Command::MeetingStop).unwrap();
+    // Well under the 1 GB budget and younger than a day: nothing is removed.
+    fence(&h);
+    assert!(!audio_rows(&h, &id).is_empty());
+
+    h.clock.advance(2 * 86_400_000);
+    // The loop checks for due maintenance after handling a message, so the second round trip
+    // returns only once the pass triggered by the first has finished.
+    fence(&h);
+    fence(&h);
+    assert!(audio_rows(&h, &id).is_empty());
+}

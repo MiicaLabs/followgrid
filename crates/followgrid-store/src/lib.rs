@@ -32,3 +32,4 @@ pub use repo::outbox::{
     EnqueueOutcome, NewOutboxEntry, OutboxEntry, OutboxId, OutboxKind, OutboxState,
 };
 pub use repo::search::{HitSource, SearchHit};
+pub use repo::settings::AudioSettings;

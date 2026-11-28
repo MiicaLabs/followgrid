@@ -6,6 +6,7 @@ import { useDaemonEvents } from "../events";
 import { dispatchExpecting, errorMessage, listActionCards, listMeetings } from "../ipc";
 import { Sidebar, type MeetingRow } from "../components/Sidebar";
 import { MeetingDetail } from "./MeetingDetail";
+import { RetentionSettings } from "./RetentionSettings";
 import "./main.css";
 
 const SEARCH_LIMIT = 50;
@@ -151,7 +152,12 @@ export function App() {
       />
 
       <main class="detail">
-        <Show when={selected()} keyed fallback={<p class="empty">Select a meeting</p>}>
+        <Show when={selected()} keyed fallback={
+            <>
+              <p class="empty">Select a meeting</p>
+              <RetentionSettings />
+            </>
+          }>
           {(id) => (
             <MeetingDetail
               meetingId={id}

@@ -34,6 +34,11 @@ Older versions, and platforms without a backend, record silence and show the
    `SELECT start_ms, end_ms, size_bytes, codec FROM audio_blobs;`. Rows are `pcm_s16le`,
    about 30 s each, and each `start_ms` equals the previous `end_ms`. The `blobs/` folder
    grows by roughly 5.8 MB per minute. Deleting the meeting empties both.
+6. Retention: with no meeting selected, open "Audio retention" in the main window, choose
+   "Delete once the transcript is ready", save, then record and stop a short meeting. The
+   `audio_blobs` query returns no rows and the `blobs/` files are gone. Set "For a number of
+   days" to 1 and record another: its audio stays until a day after it ended, then is removed
+   by the hourly pass (or at the next start).
 
 An unbundled dev build is attributed to the app that launched it (Terminal, iTerm, an
 IDE). That app is the one macOS asks, and it must declare `NSAudioCaptureUsageDescription`

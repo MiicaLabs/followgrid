@@ -27,6 +27,13 @@ impl From<AudioSourceDto> for AudioSource {
     }
 }
 
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
+pub struct AudioSettingsDto {
+    /// `keep`, `days:<n>` ou `zero_audio`.
+    pub retention: String,
+    pub budget_gb: Option<u32>,
+}
+
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, TS)]
 #[serde(rename_all = "snake_case")]
 pub enum MeetingStatusDto {

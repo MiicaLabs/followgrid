@@ -31,7 +31,9 @@ fn main_may_send(command: &Command) -> bool {
         | Command::ListActionCards { .. }
         | Command::ListNotes { .. }
         | Command::AudioTestStart { .. }
-        | Command::AudioTestStop => true,
+        | Command::AudioTestStop
+        | Command::AudioSettingsGet
+        | Command::AudioSettingsSet { .. } => true,
     }
 }
 
@@ -51,7 +53,9 @@ fn popover_may_send(command: &Command) -> bool {
         | Command::ListActionCards { .. }
         | Command::ListNotes { .. }
         | Command::AudioTestStart { .. }
-        | Command::AudioTestStop => false,
+        | Command::AudioTestStop
+        | Command::AudioSettingsGet
+        | Command::AudioSettingsSet { .. } => false,
     }
 }
 

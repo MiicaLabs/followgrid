@@ -87,6 +87,9 @@ pub(crate) fn spawn(
         .spawn(move || run(&mut orchestrator, &rx, tick))
 }
 
+/// How often an idle loop wakes to check whether maintenance is due.
+const IDLE_WAKE: Duration = Duration::from_secs(3600);
+
 fn run(orchestrator: &mut Orchestrator, rx: &Receiver<LoopMsg>, tick: Duration) {
     let mut last_pump = Instant::now();
     loop {
@@ -99,9 +102,10 @@ fn run(orchestrator: &mut Orchestrator, rx: &Receiver<LoopMsg>, tick: Duration) 
             }
         } else {
             last_pump = Instant::now();
-            match rx.recv() {
+            match rx.recv_timeout(IDLE_WAKE) {
                 Ok(msg) => Some(msg),
-                Err(_) => break,
+                Err(RecvTimeoutError::Timeout) => None,
+                Err(RecvTimeoutError::Disconnected) => break,
             }
         };
         match received {
@@ -121,6 +125,7 @@ fn run(orchestrator: &mut Orchestrator, rx: &Receiver<LoopMsg>, tick: Duration) 
             }
             None => {}
         }
+        orchestrator.maintain_if_due();
         if orchestrator.is_pumping() && last_pump.elapsed() >= tick {
             orchestrator.pump();
             last_pump = Instant::now();

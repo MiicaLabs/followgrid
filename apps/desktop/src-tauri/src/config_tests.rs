@@ -182,6 +182,11 @@ fn all_commands() -> Vec<Command> {
             source: AudioSourceDto::Mic,
         },
         Command::AudioTestStop,
+        Command::AudioSettingsGet,
+        Command::AudioSettingsSet {
+            retention: "keep".into(),
+            budget_gb: None,
+        },
     ]
 }
 
@@ -201,7 +206,9 @@ fn expected(command: &Command) -> (bool, bool) {
         | Command::ListActionCards { .. }
         | Command::ListNotes { .. }
         | Command::AudioTestStart { .. }
-        | Command::AudioTestStop => (true, false),
+        | Command::AudioTestStop
+        | Command::AudioSettingsGet
+        | Command::AudioSettingsSet { .. } => (true, false),
     }
 }
 

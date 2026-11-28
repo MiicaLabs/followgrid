@@ -16,18 +16,29 @@ use followgrid_domain::{
 };
 use followgrid_os::{NetworkEvent, PowerEvent};
 use followgrid_protocol::{
-    ActionCardDto, AudioLevelEvent, Command, DeletionSummaryDto, Event, MeetingDto, NoteDto,
-    SearchHitDto, SyncEnvelope, SyncKind, TranscriptDeltaEvent, Warning,
+    ActionCardDto, AudioLevelEvent, AudioSettingsDto, Command, DeletionSummaryDto, Event,
+    MeetingDto, NoteDto, SearchHitDto, SyncEnvelope, SyncKind, TranscriptDeltaEvent, Warning,
 };
 use followgrid_store::{
-    ActionTransition, ErasureReport, FsBlobStore, Gc, HitSource, MAX_PAGE_LIMIT, NewOutboxEntry,
-    OutboxKind, StoreError, StoreHandle,
+    ActionTransition, AudioSettings, ErasureReport, FsBlobStore, Gc, HitSource, MAX_PAGE_LIMIT,
+    NewOutboxEntry, OutboxKind, StoreError, StoreHandle,
 };
 use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, AtomicU8, AtomicU64, Ordering};
 use std::time::Instant;
 
 const MAX_TITLE_CHARS: usize = 200;
+const MAX_RETENTION_DAYS: u32 = 3650;
+const MAX_BUDGET_GB: u32 = 10_000;
+const BYTES_PER_GB: u64 = 1_000_000_000;
+const MAINTENANCE_EVERY_MS: i64 = 3_600_000;
+
+fn settings_dto(settings: AudioSettings) -> AudioSettingsDto {
+    AudioSettingsDto {
+        retention: settings.retention.to_db_string(),
+        budget_gb: settings.budget_gb,
+    }
+}
 const MAX_SEARCH_LIMIT: u32 = 200;
 /// Bounds the work of one pump so a backend that never reports "empty" cannot stall commands.
 const MAX_FRAMES_PER_PUMP: usize = 8;
@@ -376,6 +387,7 @@ pub(crate) struct Orchestrator {
     status: Arc<Status>,
     session: Option<Session>,
     test: Option<AudioTest>,
+    last_maintenance_ms: i64,
 }
 
 impl Orchestrator {
@@ -395,12 +407,13 @@ impl Orchestrator {
             store,
             gc,
             blobs,
-            clock,
             factory,
             stt,
             hub,
             warnings,
             status,
+            last_maintenance_ms: clock.now_ms(),
+            clock,
             session: None,
             test: None,
         }
@@ -469,6 +482,14 @@ impl Orchestrator {
                     notes.iter().map(NoteDto::from).collect(),
                 ))
             }
+            Command::AudioSettingsGet => {
+                let settings = self.store.audio_settings()?;
+                Ok(CommandReply::AudioSettings(settings_dto(settings)))
+            }
+            Command::AudioSettingsSet {
+                retention,
+                budget_gb,
+            } => self.set_audio_settings(&retention, budget_gb),
             Command::AudioTestStart { source } => self.start_audio_test(source.into()),
             Command::AudioTestStop => {
                 self.stop_audio_test();
@@ -525,7 +546,8 @@ impl Orchestrator {
         self.stop_audio_test();
         let now = self.clock.now_ms();
         let id = MeetingId::new(new_id("m", now))?;
-        let meeting = Meeting::start(id.clone(), title, now, RetentionPolicy::Keep);
+        let retention = self.store.audio_settings()?.retention;
+        let meeting = Meeting::start(id.clone(), title, now, retention);
         let (mut capture, config) = self.open_capture(CaptureMode::DualStream)?;
         if let Err(err) = self.store.upsert_meeting(&meeting) {
             let _ = capture.stop();
@@ -605,6 +627,7 @@ impl Orchestrator {
         }
         meeting.status = followgrid_domain::MeetingStatus::Ready;
         self.store.upsert_meeting(&meeting)?;
+        self.maintain();
         self.hub.publish(&Event::MeetingStopped {
             meeting_id: meeting.id.to_string(),
         });
@@ -708,6 +731,53 @@ impl Orchestrator {
             }),
         );
         Ok(CommandReply::SearchHits(hits))
+    }
+
+    fn set_audio_settings(
+        &mut self,
+        retention: &str,
+        budget_gb: Option<u32>,
+    ) -> Result<CommandReply, DaemonError> {
+        let invalid = |field, reason: &str| DaemonError::InvalidArgument {
+            field,
+            reason: reason.to_owned(),
+        };
+        let retention = RetentionPolicy::from_db_string(retention)
+            .map_err(|_| invalid("retention", "must be keep, days:<n> or zero_audio"))?;
+        if let RetentionPolicy::Days(n) = retention
+            && !(1..=MAX_RETENTION_DAYS).contains(&n)
+        {
+            return Err(invalid("retention", "days must be 1 to 3650"));
+        }
+        if budget_gb.is_some_and(|gb| !(1..=MAX_BUDGET_GB).contains(&gb)) {
+            return Err(invalid("budget_gb", "must be 1 to 10000"));
+        }
+        let settings = AudioSettings {
+            retention,
+            budget_gb,
+        };
+        self.store.set_audio_settings(settings)?;
+        self.maintain();
+        Ok(CommandReply::AudioSettings(settings_dto(settings)))
+    }
+
+    /// Applies retention and the optional disk budget; a failure is reported, never fatal.
+    pub(crate) fn maintain(&mut self) {
+        self.last_maintenance_ms = self.clock.now_ms();
+        let result = self.store.audio_settings().and_then(|s| {
+            self.gc
+                .run(s.budget_gb.map(|gb| u64::from(gb) * BYTES_PER_GB))
+        });
+        if let Err(err) = result {
+            self.warn(DaemonWarning::Maintenance(err.to_string()));
+        }
+    }
+
+    /// Runs [`maintain`](Self::maintain) when an hour passed, so `days:<n>` fires in a long-lived app.
+    pub(crate) fn maintain_if_due(&mut self) {
+        if self.clock.now_ms().saturating_sub(self.last_maintenance_ms) >= MAINTENANCE_EVERY_MS {
+            self.maintain();
+        }
     }
 
     fn start_audio_test(&mut self, source: AudioSource) -> Result<CommandReply, DaemonError> {
