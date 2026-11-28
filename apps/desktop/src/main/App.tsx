@@ -22,21 +22,32 @@ export function App() {
   const [warning, setWarning] = createSignal<Warning | null>(null);
   const [error, setError] = createSignal<string | null>(null);
 
-  // With no query the sidebar lists recent meetings; otherwise the distinct hits of the search.
+  const titles = createMemo(() => new Map(recent().map((meeting) => [meeting.id, meeting.title])));
+  const titleOf = (id: string) => titles().get(id) ?? id;
+
+  const recentRow = (meeting: MeetingDto): MeetingRow => ({
+    id: meeting.id,
+    label: meeting.title,
+    detail: new Date(meeting.started_at_ms).toLocaleString(),
+  });
+
+  // The server search only covers transcripts and notes, so title matches come from the recent list.
   const meetings = createMemo<MeetingRow[]>(() => {
-    if (query().trim() === "") {
-      return recent().map((meeting) => ({
-        id: meeting.id,
-        label: meeting.title,
-        detail: new Date(meeting.started_at_ms).toLocaleString(),
-      }));
+    const needle = query().trim().toLowerCase();
+    if (needle === "") {
+      return recent().map(recentRow);
     }
     const seen = new Set<string>();
     const rows: MeetingRow[] = [];
+    for (const meeting of recent()) {
+      if (!meeting.title.toLowerCase().includes(needle)) continue;
+      seen.add(meeting.id);
+      rows.push(recentRow(meeting));
+    }
     for (const hit of hits()) {
       if (seen.has(hit.meeting_id)) continue;
       seen.add(hit.meeting_id);
-      rows.push({ id: hit.meeting_id, label: hit.meeting_id, detail: hit.snippet });
+      rows.push({ id: hit.meeting_id, label: titleOf(hit.meeting_id), detail: hit.snippet });
     }
     return rows;
   });
@@ -146,6 +157,7 @@ export function App() {
           {(id) => (
             <MeetingDetail
               meetingId={id}
+              title={titleOf(id)}
               cards={cards().filter((card) => card.meeting_id === id)}
               onCard={upsertCard}
               onDeleted={onDeleted}

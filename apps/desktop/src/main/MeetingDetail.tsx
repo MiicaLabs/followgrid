@@ -8,6 +8,7 @@ import { NoteEditor } from "./NoteEditor";
 
 interface MeetingDetailProps {
   meetingId: string;
+  title: string;
   cards: ActionCardDto[];
   onCard: (card: ActionCardDto) => void;
   onDeleted: (meetingId: string) => void;
@@ -34,7 +35,7 @@ export function MeetingDetail(props: MeetingDetailProps) {
   return (
     <article class="meeting-detail">
       <header class="meeting-head">
-        <h1>{props.meetingId}</h1>
+        <h1>{props.title}</h1>
         <Button data-variant="destructive" onClick={remove}>
           Delete meeting
         </Button>
