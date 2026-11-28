@@ -6,6 +6,10 @@ use thiserror::Error;
 
 pub mod convert;
 pub mod mock;
+#[cfg(any(target_os = "macos", target_os = "windows", test))]
+mod session;
+#[cfg(any(target_os = "windows", test))]
+mod wasapi_rules;
 
 #[cfg(target_os = "macos")]
 pub mod macos;
@@ -171,8 +175,9 @@ pub trait AudioCapture: Send {
 /// [`AudioCapture::kind`] on the result to tell them apart.
 ///
 /// On macOS this is the CoreAudio backend; where it cannot run (macOS before 14.2),
-/// `start` fails with [`CaptureError::Unsupported`]. The Windows backend is still a stub
-/// and fails with [`CaptureError::NotImplemented`].
+/// `start` fails with [`CaptureError::Unsupported`]. On Windows it is the WASAPI backend,
+/// which fails with [`CaptureError::NoDevice`] or [`CaptureError::PermissionDenied`] rather
+/// than falling back to the mock.
 #[must_use]
 pub fn default_capture(config: CaptureConfig, mode: CaptureMode) -> Box<dyn AudioCapture> {
     #[cfg(target_os = "macos")]

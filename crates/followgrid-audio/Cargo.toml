@@ -20,5 +20,9 @@ objc2-core-audio.workspace = true
 objc2-core-audio-types.workspace = true
 objc2-foundation.workspace = true
 
+# WASAPI is reached through the `windows` bindings; Windows only.
+[target.'cfg(target_os = "windows")'.dependencies]
+windows.workspace = true
+
 [lints]
 workspace = true

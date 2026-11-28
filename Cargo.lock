@@ -1358,6 +1358,7 @@ dependencies = [
  "objc2-foundation",
  "rtrb",
  "thiserror 2.0.21",
+ "windows",
 ]
 
 [[package]]

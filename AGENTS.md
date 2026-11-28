@@ -59,7 +59,7 @@ followgrid/
 - **Local Strict** : tout accès réseau passe par `GuardedTransport`. Un nouvel adaptateur qui contourne ce garde-fou est refusé en revue.
 - **Modèles locaux** : aucun modèle n'est chargé sans `VerifiedModel` (SHA-256 et signature Ed25519 d'une clé de confiance).
 - **Effacement** : supprimer une réunion supprime ses lignes, ses index et ses blobs audio orphelins ; tout nouveau stockage lié à une réunion doit être couvert par `delete_meeting`.
-- **`unsafe`** : interdit par les lints du workspace, sauf le chargement d'extension SQLite dans `followgrid-store` (module `vec`) et les appels CoreAudio de `followgrid-audio` (module `capture/macos.rs`, via `#![allow(unsafe_code)]` limité à ce fichier). Chaque bloc `unsafe` y porte un commentaire `// SAFETY:`, et le callback IOProc reste temps réel : aucune allocation, aucun verrou, aucun log, aucune E/S.
+- **`unsafe`** : interdit par les lints du workspace, sauf le chargement d'extension SQLite dans `followgrid-store` (module `vec`) et les appels CoreAudio et WASAPI de `followgrid-audio` (modules `capture/macos.rs` et `capture/windows.rs`, via `#![allow(unsafe_code)]` limité à chacun de ces fichiers). Chaque bloc `unsafe` y porte un commentaire `// SAFETY:`, le callback IOProc reste temps réel (aucune allocation, aucun verrou, aucun log, aucune E/S) et le thread de lecture WASAPI n'alloue pas à chaque itération.
 
 ---
 

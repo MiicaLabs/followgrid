@@ -2,8 +2,8 @@
 //! the Opus encoder port, recording encoder and level metering.
 //!
 //! macOS captures the microphone and system audio through CoreAudio (system audio needs
-//! macOS 14.2 or later). The Windows backend is still a stub, and the mock backend keeps the
-//! rest of the pipeline testable on every OS.
+//! macOS 14.2 or later), and Windows through WASAPI (shared-mode loopback for system audio).
+//! The mock backend keeps the rest of the pipeline testable on every OS.
 
 pub mod capture;
 pub mod encoder;

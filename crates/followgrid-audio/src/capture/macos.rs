@@ -15,8 +15,9 @@
 #![allow(unsafe_code)]
 
 use super::convert::FrameConverter;
-use super::{AudioCapture, AudioFrame, CaptureConfig, CaptureError, CaptureMode};
-use crate::ring::{RingConsumer, RingProducer, ring_buffer};
+use super::session::{DeviceStream, Os, SessionCapture, Stream, device_ring};
+use super::{CaptureConfig, CaptureError, CaptureMode};
+use crate::ring::RingProducer;
 use followgrid_domain::AudioSource;
 use objc2::rc::Retained;
 use objc2::runtime::{AnyClass, NSObject};
@@ -39,55 +40,18 @@ use objc2_core_audio_types::{
 };
 use objc2_foundation::{NSArray, NSDictionary, NSNumber, NSString, NSUUID};
 use std::ffi::{CStr, c_char, c_void};
-use std::fmt;
 use std::mem::{MaybeUninit, size_of};
 use std::ptr::{self, NonNull};
 
 const BACKEND: &str = "coreaudio-tap";
-/// How much interleaved device audio each ring holds before it starts dropping.
-const RING_SECONDS: usize = 2;
-/// Samples moved from a ring to its converter per step.
-const SCRATCH_SAMPLES: usize = 4096;
 /// CoreAudio's `kAudioHardwareUnsupportedOperationError` ('unop'), for a stream format
 /// this backend cannot read.
 const UNSUPPORTED_FORMAT: i32 = 0x756e_6f70;
 /// `kAudioDevicePropertyStreamFormat` ('sfmt'): the format a device delivers in a scope.
 const DEVICE_STREAM_FORMAT: u32 = 0x7366_6d74;
-/// The tap is started first, so a missing tap API fails before the microphone is touched.
-const START_ORDER: [AudioSource; 2] = [AudioSource::System, AudioSource::Mic];
 
-/// One running source: pulls ready frames and, when dropped, releases its OS objects.
-trait Stream: Send {
-    fn next_frame(&mut self) -> Option<AudioFrame>;
-}
-
-/// Opens one source. The seam between the capture logic and the OS calls.
-trait Os: Send {
-    fn open(
-        &self,
-        source: AudioSource,
-        config: CaptureConfig,
-    ) -> Result<Box<dyn Stream>, CaptureError>;
-}
-
-/// Capture session for one [`CaptureMode`].
-pub struct CoreAudioTapCapture {
-    config: CaptureConfig,
-    mode: CaptureMode,
-    os: Box<dyn Os>,
-    /// Running sources in start order; either complete for the mode or empty.
-    streams: Vec<(AudioSource, Box<dyn Stream>)>,
-}
-
-impl fmt::Debug for CoreAudioTapCapture {
-    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        f.debug_struct("CoreAudioTapCapture")
-            .field("config", &self.config)
-            .field("mode", &self.mode)
-            .field("running", &self.is_running())
-            .finish_non_exhaustive()
-    }
-}
+/// Capture session for one [`CaptureMode`]: the shared session driving the CoreAudio calls.
+pub type CoreAudioTapCapture = SessionCapture;
 
 impl CoreAudioTapCapture {
     #[must_use]
@@ -99,77 +63,6 @@ impl CoreAudioTapCapture {
                 tap_api: TapApi::resolve,
             }),
         )
-    }
-
-    fn with_os(config: CaptureConfig, mode: CaptureMode, os: Box<dyn Os>) -> Self {
-        Self {
-            config,
-            mode,
-            os,
-            streams: Vec::new(),
-        }
-    }
-
-    /// Releases every source, last started first.
-    fn release(&mut self) {
-        while let Some(stream) = self.streams.pop() {
-            drop(stream);
-        }
-    }
-}
-
-impl Drop for CoreAudioTapCapture {
-    fn drop(&mut self) {
-        self.release();
-    }
-}
-
-impl AudioCapture for CoreAudioTapCapture {
-    fn start(&mut self) -> Result<(), CaptureError> {
-        self.config.validate()?;
-        if !self.streams.is_empty() {
-            return Err(CaptureError::AlreadyRunning);
-        }
-        let sources = self.mode.sources();
-        for source in START_ORDER.into_iter().filter(|s| sources.contains(s)) {
-            match self.os.open(source, self.config) {
-                Ok(stream) => self.streams.push((source, stream)),
-                Err(err) => {
-                    // A half-started mode must not leave the first source running.
-                    self.release();
-                    return Err(err);
-                }
-            }
-        }
-        Ok(())
-    }
-
-    fn stop(&mut self) -> Result<(), CaptureError> {
-        if self.streams.is_empty() {
-            return Err(CaptureError::NotRunning);
-        }
-        self.release();
-        Ok(())
-    }
-
-    fn is_running(&self) -> bool {
-        !self.streams.is_empty() && self.streams.len() == self.mode.sources().len()
-    }
-
-    fn sources(&self) -> &[AudioSource] {
-        self.mode.sources()
-    }
-
-    fn next_frame(&mut self, source: AudioSource) -> Result<Option<AudioFrame>, CaptureError> {
-        if self.streams.is_empty() {
-            return Err(CaptureError::NotRunning);
-        }
-        let (_, stream) = self
-            .streams
-            .iter_mut()
-            .find(|(s, _)| *s == source)
-            .ok_or(CaptureError::SourceUnavailable(source))?;
-        Ok(stream.next_frame())
     }
 }
 
@@ -353,40 +246,6 @@ impl Drop for Session {
     }
 }
 
-/// A running device source: the OS session, its ring and its converter.
-struct DeviceStream {
-    // Declared first so IO stops before the ring is dropped.
-    _session: Session,
-    ring: RingConsumer,
-    converter: FrameConverter,
-    scratch: Vec<f32>,
-    dropped_seen: u64,
-}
-
-impl Stream for DeviceStream {
-    fn next_frame(&mut self) -> Option<AudioFrame> {
-        loop {
-            if let Some(frame) = self.converter.next_frame() {
-                return Some(frame);
-            }
-            let n = self.ring.available().min(self.scratch.len());
-            if n == 0 {
-                // Everything buffered has been consumed, so a reported overrun happened
-                // after it: record the gap now.
-                let dropped = self.ring.dropped_samples();
-                if dropped > self.dropped_seen {
-                    self.converter.note_dropped(dropped - self.dropped_seen);
-                    self.dropped_seen = dropped;
-                }
-                return None;
-            }
-            if self.ring.pop_exact(&mut self.scratch[..n]) {
-                self.converter.push(&self.scratch[..n]);
-            }
-        }
-    }
-}
-
 fn check(status: i32, call: &'static str) -> Result<(), CaptureError> {
     if status == 0 {
         Ok(())
@@ -468,7 +327,7 @@ fn run_stream(
 ) -> Result<Box<dyn Stream>, CaptureError> {
     let (rate, channels) = stream_params(format)?;
     let converter = FrameConverter::new(source, config, rate, channels)?;
-    let (producer, ring) = ring_buffer(rate as usize * channels * RING_SECONDS);
+    let (producer, ring) = device_ring(rate, channels);
     session.start_io(
         device,
         IoState {
@@ -476,13 +335,7 @@ fn run_stream(
             channels: channels as u32,
         },
     )?;
-    Ok(Box::new(DeviceStream {
-        _session: session,
-        ring,
-        converter,
-        scratch: vec![0.0; SCRATCH_SAMPLES],
-        dropped_seen: 0,
-    }))
+    Ok(Box::new(DeviceStream::new(session, ring, converter)))
 }
 
 fn key(name: &CStr) -> Retained<NSString> {
@@ -631,71 +484,7 @@ fn open_mic(config: CaptureConfig) -> Result<Box<dyn Stream>, CaptureError> {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use std::sync::{Arc, Mutex};
-
-    type Log = Arc<Mutex<Vec<String>>>;
-
-    struct FakeStream {
-        source: AudioSource,
-        log: Log,
-    }
-
-    impl Stream for FakeStream {
-        fn next_frame(&mut self) -> Option<AudioFrame> {
-            None
-        }
-    }
-
-    impl Drop for FakeStream {
-        fn drop(&mut self) {
-            self.log
-                .lock()
-                .unwrap()
-                .push(format!("close {:?}", self.source));
-        }
-    }
-
-    type Failure = Arc<Mutex<Option<(AudioSource, CaptureError)>>>;
-
-    /// Opens sources unless told to fail one, and records what happened.
-    struct FakeOs {
-        log: Log,
-        fail: Failure,
-    }
-
-    impl Os for FakeOs {
-        fn open(
-            &self,
-            source: AudioSource,
-            _: CaptureConfig,
-        ) -> Result<Box<dyn Stream>, CaptureError> {
-            self.log.lock().unwrap().push(format!("open {source:?}"));
-            let mut fail = self.fail.lock().unwrap();
-            if let Some((_, err)) = fail.take_if(|(s, _)| *s == source) {
-                return Err(err);
-            }
-            Ok(Box::new(FakeStream {
-                source,
-                log: self.log.clone(),
-            }))
-        }
-    }
-
-    fn fake(mode: CaptureMode) -> (CoreAudioTapCapture, Log, Failure) {
-        let log = Log::default();
-        let fail = Failure::default();
-        let os = FakeOs {
-            log: log.clone(),
-            fail: fail.clone(),
-        };
-        let capture = CoreAudioTapCapture::with_os(CaptureConfig::default(), mode, Box::new(os));
-        (capture, log, fail)
-    }
-
-    fn entries(log: &Log) -> Vec<String> {
-        std::mem::take(&mut *log.lock().unwrap())
-    }
-
+    use crate::capture::AudioCapture;
     #[test]
     fn sources_follow_the_mode() {
         for mode in [
@@ -753,69 +542,6 @@ mod tests {
     fn tap_api_lookup_does_not_crash_on_any_macos() {
         // `Some` on 14.2+, `None` before; both are valid, neither may crash.
         let _ = TapApi::resolve();
-    }
-
-    #[test]
-    fn dual_stream_starts_the_tap_first_and_stops_in_reverse() {
-        let (mut c, log, _) = fake(CaptureMode::DualStream);
-        c.start().unwrap();
-        assert!(c.is_running());
-        assert_eq!(entries(&log), ["open System", "open Mic"]);
-        assert_eq!(c.start(), Err(CaptureError::AlreadyRunning));
-        c.stop().unwrap();
-        assert!(!c.is_running());
-        assert_eq!(entries(&log), ["close Mic", "close System"]);
-        assert_eq!(c.stop(), Err(CaptureError::NotRunning));
-    }
-
-    #[test]
-    fn a_failed_second_start_tears_the_first_source_down() {
-        let (mut c, log, fail) = fake(CaptureMode::DualStream);
-        *fail.lock().unwrap() = Some((AudioSource::Mic, CaptureError::NoDevice(AudioSource::Mic)));
-        assert_eq!(c.start(), Err(CaptureError::NoDevice(AudioSource::Mic)));
-        assert!(!c.is_running());
-        assert_eq!(entries(&log), ["open System", "open Mic", "close System"]);
-        assert_eq!(c.stop(), Err(CaptureError::NotRunning));
-    }
-
-    #[test]
-    fn stop_leaves_the_capture_restartable() {
-        let (mut c, log, _) = fake(CaptureMode::DualStream);
-        c.start().unwrap();
-        c.stop().unwrap();
-        entries(&log);
-        c.start().unwrap();
-        assert!(c.is_running());
-        assert_eq!(entries(&log), ["open System", "open Mic"]);
-    }
-
-    #[test]
-    fn dropping_a_running_capture_releases_its_sources() {
-        let (mut c, log, _) = fake(CaptureMode::DualStream);
-        c.start().unwrap();
-        entries(&log);
-        drop(c);
-        assert_eq!(entries(&log), ["close Mic", "close System"]);
-    }
-
-    #[test]
-    fn single_source_modes_open_only_their_source() {
-        let (mut c, log, _) = fake(CaptureMode::Mic);
-        c.start().unwrap();
-        assert_eq!(entries(&log), ["open Mic"]);
-        assert_eq!(
-            c.next_frame(AudioSource::System),
-            Err(CaptureError::SourceUnavailable(AudioSource::System))
-        );
-        assert_eq!(c.next_frame(AudioSource::Mic), Ok(None));
-    }
-
-    #[test]
-    fn invalid_config_is_rejected_before_any_os_call() {
-        let (mut c, log, _) = fake(CaptureMode::System);
-        c.config.frame_samples = 0;
-        assert!(matches!(c.start(), Err(CaptureError::InvalidConfig(_))));
-        assert!(entries(&log).is_empty());
     }
 
     #[test]

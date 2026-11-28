@@ -50,6 +50,12 @@ impl RingProducer {
         }
     }
 
+    /// Counts `samples` the device never delivered (a stretch with no packets) in the same
+    /// counter as rejected writes, so the consumer reports them as one gap.
+    pub fn note_lost(&mut self, samples: u64) {
+        self.dropped_samples.fetch_add(samples, Ordering::Relaxed);
+    }
+
     /// Free space in samples.
     #[must_use]
     pub fn free(&self) -> usize {
@@ -147,6 +153,14 @@ mod tests {
         let mut out = [0.0; 4];
         assert!(rx.pop_exact(&mut out));
         assert_eq!(out, [1.0, 2.0, 3.0, 9.0]);
+    }
+
+    #[test]
+    fn lost_samples_join_the_overrun_count() {
+        let (mut tx, rx) = ring_buffer(4);
+        assert!(!tx.push_slice(&[1.0; 5]));
+        tx.note_lost(100);
+        assert_eq!(rx.dropped_samples(), 105);
     }
 
     #[test]

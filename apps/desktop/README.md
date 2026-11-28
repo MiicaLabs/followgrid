@@ -37,6 +37,24 @@ The hardware tests that need these permissions are ignored by default:
 cargo test -p followgrid-audio -- --ignored
 ```
 
+## Check audio capture by hand (Windows)
+
+Windows 10 or 11 records the microphone as `me` and the system output as `others`. No
+backend is involved beyond WASAPI, and system audio (loopback) needs no permission.
+
+1. Start the app (`pnpm --filter desktop tauri dev`) and start a meeting from the popover.
+2. Play some audio and talk. Both level meters in the popover should move. A stretch
+   where nothing plays on the output is normal: loopback delivers no audio then.
+3. If the microphone is turned off under Settings > Privacy > Microphone > "Let desktop
+   apps access your microphone", starting the meeting fails with the permission error.
+   A missing default input or output device fails the start with a "no audio device" error.
+
+The hardware tests are ignored by default; run them on Windows with audio playing:
+
+```sh
+cargo test -p followgrid-audio -- --ignored
+```
+
 ## Design system
 
 Colours, type, spacing, radii and shadows come from `@followgrid/design-tokens`,
