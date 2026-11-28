@@ -53,8 +53,12 @@ pub(crate) struct Warnings {
 }
 
 impl Warnings {
+    /// Stores each distinct warning once.
     pub(crate) fn push(&self, warning: DaemonWarning) {
-        lock(&self.items).push(warning);
+        let mut items = lock(&self.items);
+        if !items.contains(&warning) {
+            items.push(warning);
+        }
     }
 
     pub(crate) fn snapshot(&self) -> Vec<DaemonWarning> {

@@ -7,7 +7,7 @@ use crate::event_loop::{EventHub, Warnings};
 use crate::lifecycle::CaptureGate;
 use followgrid_audio::capture::mock::{MockCapture, Signal};
 use followgrid_audio::{
-    AudioCapture, CaptureConfig, CaptureError, CaptureMode, Level, level::LevelMeter,
+    AudioCapture, CaptureConfig, CaptureError, CaptureKind, CaptureMode, Level, level::LevelMeter,
 };
 use followgrid_domain::{
     ActionCardId, ApprovalSource, AudioSource, Clock, HybridNote, Meeting, MeetingId,
@@ -16,7 +16,7 @@ use followgrid_domain::{
 use followgrid_os::{NetworkEvent, PowerEvent};
 use followgrid_protocol::{
     ActionCardDto, AudioLevelEvent, Command, DeletionSummaryDto, Event, MeetingDto, SearchHitDto,
-    SyncEnvelope, SyncKind, TranscriptDeltaEvent,
+    SyncEnvelope, SyncKind, TranscriptDeltaEvent, Warning,
 };
 use followgrid_store::{
     ActionTransition, ErasureReport, Gc, HitSource, MAX_PAGE_LIMIT, NewOutboxEntry, OutboxKind,
@@ -415,7 +415,13 @@ impl Orchestrator {
         }
     }
 
-    /// Starts the platform backend; where it is a stub, records silence from the mock and
+    /// Records a degraded-mode warning and tells every subscriber, so each meeting's windows show it.
+    fn warn(&self, warning: DaemonWarning) {
+        self.hub.publish(&Event::Warning(Warning::from(&warning)));
+        self.warnings.push(warning);
+    }
+
+    /// Starts the platform backend; where none can run, records silence from the mock and
     /// reports the downgrade instead of failing the meeting.
     fn open_capture(
         &self,
@@ -424,9 +430,14 @@ impl Orchestrator {
         let config = CaptureConfig::default();
         let mut capture = self.factory.create(config, mode);
         match capture.start() {
-            Ok(()) => Ok((capture, config)),
+            Ok(()) => {
+                if capture.kind() == CaptureKind::Simulated {
+                    self.warn(DaemonWarning::CaptureSimulated);
+                }
+                Ok((capture, config))
+            }
             Err(err @ (CaptureError::NotImplemented { .. } | CaptureError::Unsupported { .. })) => {
-                self.warnings.push(DaemonWarning::CaptureFallback {
+                self.warn(DaemonWarning::CaptureFallback {
                     reason: err.to_string(),
                 });
                 let mut mock = MockCapture::new(config, mode, Signal::Silence, Signal::Silence);

@@ -556,6 +556,48 @@ fn stub_backend_falls_back_to_the_mock_with_a_warning() {
     h.handle.dispatch(Command::MeetingStop).unwrap();
 }
 
+fn warning_code(e: &Event) -> Option<String> {
+    match e {
+        Event::Warning(w) => Some(w.code.clone()),
+        _ => None,
+    }
+}
+
+#[test]
+fn fallback_is_published_as_a_warning_event() {
+    let h = harness(false, |a| a.capture = Arc::new(StubFactory));
+    let events = h.handle.subscribe();
+    start(&h, "fallback");
+    assert_eq!(wait_for(&events, warning_code), "capture_fallback");
+    h.handle.dispatch(Command::MeetingStop).unwrap();
+    start(&h, "again");
+    // Stored once, published again for the second meeting.
+    assert_eq!(wait_for(&events, warning_code), "capture_fallback");
+    let stored = h.handle.warnings();
+    assert_eq!(
+        stored
+            .iter()
+            .filter(|w| matches!(w, DaemonWarning::CaptureFallback { .. }))
+            .count(),
+        1
+    );
+    h.handle.dispatch(Command::MeetingStop).unwrap();
+}
+
+#[test]
+fn simulated_capture_is_published_as_a_warning_event() {
+    let h = tone_harness();
+    let events = h.handle.subscribe();
+    start(&h, "simulated");
+    assert_eq!(wait_for(&events, warning_code), "capture_simulated");
+    assert!(
+        h.handle
+            .warnings()
+            .contains(&DaemonWarning::CaptureSimulated)
+    );
+    h.handle.dispatch(Command::MeetingStop).unwrap();
+}
+
 #[test]
 fn permission_denied_is_a_typed_error_and_leaves_no_meeting() {
     let h = harness(false, |a| a.capture = Arc::new(DeniedFactory));
