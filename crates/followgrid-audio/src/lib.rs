@@ -1,8 +1,9 @@
 //! Audio pipeline building blocks: capture backends, a lock-free ring buffer,
 //! the Opus encoder port, recording encoder and level metering.
 //!
-//! Platform capture backends are stubs until native bindings land; the mock
-//! backend keeps the rest of the pipeline testable on every OS.
+//! macOS captures the microphone and system audio through CoreAudio (system audio needs
+//! macOS 14.2 or later). The Windows backend is still a stub, and the mock backend keeps the
+//! rest of the pipeline testable on every OS.
 
 pub mod capture;
 pub mod encoder;

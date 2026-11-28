@@ -13,5 +13,12 @@ followgrid-domain.workspace = true
 rtrb.workspace = true
 thiserror.workspace = true
 
+# The CoreAudio process tap is reached through Objective-C bindings; macOS only.
+[target.'cfg(target_os = "macos")'.dependencies]
+objc2.workspace = true
+objc2-core-audio.workspace = true
+objc2-core-audio-types.workspace = true
+objc2-foundation.workspace = true
+
 [lints]
 workspace = true
