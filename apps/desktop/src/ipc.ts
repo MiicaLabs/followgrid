@@ -8,6 +8,7 @@ import type {
   DeletionSummaryDto,
   Event,
   MeetingDto,
+  NoteDto,
 } from "@followgrid/protocol-ts";
 
 /** Event name the shell emits to the windows that need it; a plain string, not a URL. */
@@ -48,6 +49,11 @@ export async function listActionCards(meetingId: string): Promise<ActionCardDto[
     { type: "list_action_cards", meeting_id: meetingId },
     "action_cards",
   );
+  return reply.data;
+}
+
+export async function listNotes(meetingId: string): Promise<NoteDto[]> {
+  const reply = await dispatchExpecting({ type: "list_notes", meeting_id: meetingId }, "notes");
   return reply.data;
 }
 

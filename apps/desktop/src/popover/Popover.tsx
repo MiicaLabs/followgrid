@@ -45,6 +45,7 @@ export function Popover() {
         setMeetingId(null);
         setLevels({ mic: 0, system: 0 });
         setStatus("Meeting saved");
+        setWarning(null);
         break;
       case "warning":
         setWarning({ code: event.code, message: event.message });

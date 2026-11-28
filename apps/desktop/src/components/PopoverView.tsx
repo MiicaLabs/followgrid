@@ -63,7 +63,7 @@ export function PopoverView(props: PopoverViewProps) {
         value={props.note}
         onValueChange={props.onNote}
         onKeyDown={(event: KeyboardEvent) => {
-          if (event.key === "Enter") props.onSaveNote();
+          if (event.key === "Enter" && !event.isComposing) props.onSaveNote();
         }}
       />
 

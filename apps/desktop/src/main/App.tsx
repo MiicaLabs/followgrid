@@ -22,8 +22,10 @@ export function App() {
   const [warning, setWarning] = createSignal<Warning | null>(null);
   const [error, setError] = createSignal<string | null>(null);
 
+  // Titles seen in search results, for meetings older than the recent list.
+  const [found, setFound] = createSignal(new Map<string, string>());
   const titles = createMemo(() => new Map(recent().map((meeting) => [meeting.id, meeting.title])));
-  const titleOf = (id: string) => titles().get(id) ?? id;
+  const titleOf = (id: string) => titles().get(id) ?? found().get(id) ?? id;
 
   const recentRow = (meeting: MeetingDto): MeetingRow => ({
     id: meeting.id,
@@ -31,30 +33,24 @@ export function App() {
     detail: new Date(meeting.started_at_ms).toLocaleString(),
   });
 
-  // The server search only covers transcripts and notes, so title matches come from the recent list.
+  // The daemon matches titles as well as transcripts and notes, so hits cover every meeting.
   const meetings = createMemo<MeetingRow[]>(() => {
-    const needle = query().trim().toLowerCase();
-    if (needle === "") {
-      return recent().map(recentRow);
-    }
+    if (query().trim() === "") return recent().map(recentRow);
     const seen = new Set<string>();
     const rows: MeetingRow[] = [];
-    for (const meeting of recent()) {
-      if (!meeting.title.toLowerCase().includes(needle)) continue;
-      seen.add(meeting.id);
-      rows.push(recentRow(meeting));
-    }
     for (const hit of hits()) {
       if (seen.has(hit.meeting_id)) continue;
       seen.add(hit.meeting_id);
-      rows.push({ id: hit.meeting_id, label: titleOf(hit.meeting_id), detail: hit.snippet });
+      rows.push({ id: hit.meeting_id, label: hit.title, detail: hit.snippet });
     }
     return rows;
   });
 
   const refreshMeetings = async () => {
     try {
-      setRecent(await listMeetings(MEETINGS_LIMIT));
+      const list = await listMeetings(MEETINGS_LIMIT);
+      setRecent(list);
+      setLiveMeeting(list.find((meeting) => meeting.status === "recording")?.id ?? null);
       setError(null);
     } catch (failure) {
       setError(errorMessage(failure));
@@ -95,6 +91,7 @@ export function App() {
         "search_hits",
       );
       setHits(reply.data);
+      setFound((current) => new Map([...current, ...reply.data.map((hit): [string, string] => [hit.meeting_id, hit.title])]));
       setError(null);
     } catch (failure) {
       setError(errorMessage(failure));
@@ -127,6 +124,7 @@ export function App() {
     }
     if (event.type === "meeting_stopped") {
       setLiveMeeting(null);
+      setWarning(null);
       void runSearch(query());
     }
     if (event.type === "action_state_changed") {

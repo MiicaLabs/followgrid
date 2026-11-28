@@ -1,8 +1,10 @@
-import { createEditor, toMarkdown, type JSONContent } from "@followgrid/editor-core";
+import { createEditor, toMarkdown, type FollowgridEditor, type JSONContent } from "@followgrid/editor-core";
 import { createSignal, onSettled, Show } from "solid-js";
-import { dispatch, errorMessage } from "../ipc";
+import { dispatch, errorMessage, listNotes } from "../ipc";
 
 const SAVE_DEBOUNCE_MS = 600;
+/** The meeting's own note sits at the start of the recording; each save replaces it. */
+const MEETING_NOTE_MS = 0;
 
 interface NoteEditorProps {
   meetingId: string;
@@ -14,8 +16,11 @@ export function NoteEditor(props: NoteEditorProps) {
 
   onSettled(() => {
     if (!host) return;
+    const element = host;
     let pending: JSONContent | null = null;
     let timer: ReturnType<typeof setTimeout> | undefined;
+    let editor: FollowgridEditor | undefined;
+    let closed = false;
 
     const save = async () => {
       const doc = pending;
@@ -25,7 +30,7 @@ export function NoteEditor(props: NoteEditorProps) {
         await dispatch({
           type: "note_upsert",
           meeting_id: props.meetingId,
-          timestamp_ms: Date.now(),
+          timestamp_ms: MEETING_NOTE_MS,
           doc_json: JSON.stringify(doc),
           content_md: toMarkdown(doc),
         });
@@ -35,19 +40,28 @@ export function NoteEditor(props: NoteEditorProps) {
       }
     };
 
-    const editor = createEditor({
-      element: host,
-      onUpdate: (doc) => {
-        pending = doc;
-        clearTimeout(timer);
-        timer = setTimeout(() => void save(), SAVE_DEBOUNCE_MS);
-      },
-    });
+    // The editor opens on the saved note, so notes written earlier are shown and edited in place.
+    listNotes(props.meetingId)
+      .then((notes) => {
+        if (closed) return;
+        const saved = notes.find((note) => note.timestamp_ms === MEETING_NOTE_MS);
+        editor = createEditor({
+          element,
+          ...(saved ? { content: JSON.parse(saved.doc_json) as JSONContent } : {}),
+          onUpdate: (doc) => {
+            pending = doc;
+            clearTimeout(timer);
+            timer = setTimeout(() => void save(), SAVE_DEBOUNCE_MS);
+          },
+        });
+      })
+      .catch((failure) => setError(errorMessage(failure)));
 
     return () => {
+      closed = true;
       clearTimeout(timer);
       void save();
-      editor.destroy();
+      editor?.destroy();
     };
   });
 
