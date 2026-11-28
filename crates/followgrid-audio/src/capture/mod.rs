@@ -1,9 +1,10 @@
-//! Capture abstraction: one trait, per-source frames, platform stubs and a mock.
+//! Capture abstraction: one trait, per-source frames, platform backends and a mock.
 
 use followgrid_domain::AudioSource;
 use std::borrow::Cow;
 use thiserror::Error;
 
+pub mod convert;
 pub mod mock;
 
 #[cfg(target_os = "macos")]
@@ -28,6 +29,12 @@ pub enum CaptureError {
     SourceUnavailable(AudioSource),
     #[error("audio permission denied")]
     PermissionDenied,
+    /// An operating-system audio call failed; `status` is the platform's own code.
+    #[error("audio system call `{call}` failed with status {status}")]
+    Os { call: &'static str, status: i32 },
+    /// There is no device to record `0` from, for example no default input device.
+    #[error("no audio device available for source {0:?}")]
+    NoDevice(AudioSource),
 }
 
 /// Whether a capture delivers real audio or generated stand-in audio.
@@ -163,8 +170,9 @@ pub trait AudioCapture: Send {
 /// Platform backend for the current OS, or the mock where none exists; check
 /// [`AudioCapture::kind`] on the result to tell them apart.
 ///
-/// The platform backends currently fail on `start` with
-/// [`CaptureError::NotImplemented`].
+/// On macOS this is the CoreAudio backend; where it cannot run (macOS before 14.2),
+/// `start` fails with [`CaptureError::Unsupported`]. The Windows backend is still a stub
+/// and fails with [`CaptureError::NotImplemented`].
 #[must_use]
 pub fn default_capture(config: CaptureConfig, mode: CaptureMode) -> Box<dyn AudioCapture> {
     #[cfg(target_os = "macos")]
@@ -228,13 +236,9 @@ mod tests {
 
     #[cfg(target_os = "macos")]
     #[test]
-    fn default_backend_reports_not_implemented() {
-        let mut c = default_capture(CaptureConfig::default(), CaptureMode::DualStream);
-        assert!(matches!(
-            c.start(),
-            Err(CaptureError::NotImplemented { .. })
-        ));
-        assert!(!c.is_running());
+    fn default_backend_is_real_and_idle_until_started() {
+        let c = default_capture(CaptureConfig::default(), CaptureMode::DualStream);
         assert_eq!(c.kind(), CaptureKind::Real);
+        assert!(!c.is_running());
     }
 }
