@@ -26,9 +26,9 @@ use std::sync::{Arc, mpsc};
 use std::thread::{self, JoinHandle};
 use std::time::Duration;
 use windows::Win32::Media::Audio::{
-    AUDCLNT_BUFFERFLAGS_SILENT, AUDCLNT_SHAREMODE_SHARED, AUDCLNT_STREAMFLAGS_LOOPBACK,
-    IAudioCaptureClient, IAudioClient, IMMDeviceEnumerator, MMDeviceEnumerator, WAVEFORMATEX,
-    WAVEFORMATEXTENSIBLE, eCapture, eConsole, eRender,
+    AUDCLNT_BUFFERFLAGS_SILENT, AUDCLNT_BUFFERFLAGS_TIMESTAMP_ERROR, AUDCLNT_SHAREMODE_SHARED,
+    AUDCLNT_STREAMFLAGS_LOOPBACK, IAudioCaptureClient, IAudioClient, IMMDeviceEnumerator,
+    MMDeviceEnumerator, WAVEFORMATEX, WAVEFORMATEXTENSIBLE, eCapture, eConsole, eRender,
 };
 use windows::Win32::Media::KernelStreaming::WAVE_FORMAT_EXTENSIBLE;
 use windows::Win32::Media::Multimedia::{KSDATAFORMAT_SUBTYPE_IEEE_FLOAT, WAVE_FORMAT_IEEE_FLOAT};
@@ -258,8 +258,9 @@ fn mix_params(format: *mut WAVEFORMATEX) -> Result<(u32, usize), CaptureError> {
     )
 }
 
-/// Clock reading in 100 ns units, the clock WASAPI packet timestamps use.
-fn now_100ns() -> u64 {
+/// Clock reading in 100 ns units, the clock WASAPI packet timestamps use, or `None` when it
+/// cannot be read.
+fn now_100ns() -> Option<u64> {
     let (mut counter, mut frequency) = (0_i64, 0_i64);
     // SAFETY: both out pointers are valid. These calls cannot fail on Windows XP or later.
     let ok = unsafe {
@@ -267,16 +268,21 @@ fn now_100ns() -> u64 {
             && QueryPerformanceFrequency(&mut frequency).is_ok()
     };
     if !ok || frequency <= 0 {
-        return 0;
+        return None;
     }
     let units = i128::from(counter) * 10_000_000 / i128::from(frequency);
-    u64::try_from(units).unwrap_or(0)
+    u64::try_from(units).ok()
 }
 
 /// Copies packets into the ring, reporting any stretch with no packets as lost, until
 /// `stop` is set or the device fails (unplugged, format changed). A lost device ends the
 /// pump quietly: the source then delivers no more frames.
-fn copy_packets(endpoint: &Endpoint, mut producer: RingProducer, origin: u64, stop: &AtomicBool) {
+fn copy_packets(
+    endpoint: &Endpoint,
+    mut producer: RingProducer,
+    origin: Option<u64>,
+    stop: &AtomicBool,
+) {
     let channels = endpoint.channels;
     let mut gaps = GapTracker::new(endpoint.rate, channels, origin);
     // Grown on demand and reused, for packets WASAPI flags as silent.
@@ -305,7 +311,10 @@ fn copy_packets(endpoint: &Endpoint, mut producer: RingProducer, origin: u64, st
             if got.is_err() {
                 return;
             }
-            let lost = gaps.packet(timestamp, frames);
+            // The device says when its timestamp is not to be trusted; a gap measured from
+            // it could be of any size.
+            let reliable = flags & AUDCLNT_BUFFERFLAGS_TIMESTAMP_ERROR.0.cast_unsigned() == 0;
+            let lost = gaps.packet(reliable.then_some(timestamp), frames);
             if lost > 0 {
                 producer.note_lost(lost);
             }
@@ -370,6 +379,56 @@ mod tests {
         };
         let mut c = WasapiLoopbackCapture::new(config, CaptureMode::DualStream);
         assert!(matches!(c.start(), Err(CaptureError::InvalidConfig(_))));
+    }
+
+    fn base_format(tag: u32, bits: u16, cb_size: u16) -> WAVEFORMATEX {
+        WAVEFORMATEX {
+            wFormatTag: tag as u16,
+            nChannels: 2,
+            nSamplesPerSec: 48_000,
+            nAvgBytesPerSec: 48_000 * 2 * u32::from(bits / 8),
+            nBlockAlign: 2 * (bits / 8),
+            wBitsPerSample: bits,
+            cbSize: cb_size,
+        }
+    }
+
+    fn extensible(sub_format: windows::core::GUID) -> WAVEFORMATEXTENSIBLE {
+        WAVEFORMATEXTENSIBLE {
+            Format: base_format(WAVE_FORMAT_EXTENSIBLE, 32, 22),
+            SubFormat: sub_format,
+            ..WAVEFORMATEXTENSIBLE::default()
+        }
+    }
+
+    #[test]
+    fn a_plain_float_mix_format_is_usable() {
+        let mut format = base_format(WAVE_FORMAT_IEEE_FLOAT, 32, 0);
+        assert_eq!(mix_params(&mut format), Ok((48_000, 2)));
+    }
+
+    #[test]
+    fn an_extensible_float_mix_format_is_usable() {
+        let mut format = extensible(KSDATAFORMAT_SUBTYPE_IEEE_FLOAT);
+        assert_eq!(
+            mix_params(ptr::from_mut(&mut format).cast()),
+            Ok((48_000, 2))
+        );
+    }
+
+    #[test]
+    fn other_mix_formats_are_not_usable() {
+        // An extensible format carrying integer PCM.
+        let pcm = windows::core::GUID::from_u128(0x00000001_0000_0010_8000_00aa00389b71);
+        let mut format = extensible(pcm);
+        assert!(mix_params(ptr::from_mut(&mut format).cast()).is_err());
+        // Plain 16-bit PCM.
+        let mut format = base_format(1, 16, 0);
+        assert!(mix_params(&mut format).is_err());
+        // An extensible tag whose `cbSize` is too small for the extensible layout is not
+        // read past its own header.
+        let mut format = base_format(WAVE_FORMAT_EXTENSIBLE, 32, 0);
+        assert!(mix_params(&mut format).is_err());
     }
 
     /// Hardware smoke test: needs an output device with audio playing.

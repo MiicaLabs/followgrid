@@ -55,15 +55,17 @@ pub fn check_mix_format(
 pub struct GapTracker {
     rate_hz: u32,
     channels: usize,
-    /// Timestamp the next packet should carry if nothing was skipped.
-    expected: u64,
+    /// Timestamp the next packet should carry if nothing was skipped; unknown until the
+    /// first packet when the stream's start could not be read.
+    expected: Option<u64>,
 }
 
 impl GapTracker {
     /// `origin` is the clock reading (100 ns units, the clock packet timestamps use) when
-    /// the stream started, so silence before the first packet counts as a gap too.
+    /// the stream started, so silence before the first packet counts as a gap too. Pass
+    /// `None` when the clock could not be read; the first packet then starts the timeline.
     #[must_use]
-    pub fn new(rate_hz: u32, channels: usize, origin: u64) -> Self {
+    pub fn new(rate_hz: u32, channels: usize, origin: Option<u64>) -> Self {
         Self {
             rate_hz,
             channels,
@@ -72,10 +74,14 @@ impl GapTracker {
     }
 
     /// Interleaved samples missing before a packet of `frames` device frames that starts
-    /// at `timestamp`, or 0 when it follows the previous packet.
-    pub fn packet(&mut self, timestamp: u64, frames: u32) -> u64 {
-        let skipped = timestamp
-            .checked_sub(self.expected)
+    /// at `timestamp`, or 0 when it follows the previous packet. A packet whose timestamp
+    /// WASAPI flags as unreliable passes `None`: it is taken to follow the previous one.
+    pub fn packet(&mut self, timestamp: Option<u64>, frames: u32) -> u64 {
+        let expected = self.expected;
+        let start = timestamp.or(expected);
+        let skipped = start
+            .zip(expected)
+            .and_then(|(start, expected)| start.checked_sub(expected))
             .filter(|&gap| gap > GAP_TOLERANCE)
             .map_or(0, |gap| {
                 let frames =
@@ -84,7 +90,7 @@ impl GapTracker {
             });
         // Follow the device clock, so a small error never builds up.
         let duration = u64::from(frames) * UNITS_PER_SECOND / u64::from(self.rate_hz);
-        self.expected = timestamp + duration;
+        self.expected = start.map(|start| start + duration);
         skipped
     }
 }
@@ -154,43 +160,61 @@ mod tests {
 
     #[test]
     fn steady_packets_report_no_gap() {
-        let mut gaps = GapTracker::new(48_000, 2, 1_000);
-        assert_eq!(gaps.packet(1_000, 480), 0);
-        assert_eq!(gaps.packet(1_000 + PACKET, 480), 0);
-        assert_eq!(gaps.packet(1_000 + 2 * PACKET, 480), 0);
+        let mut gaps = GapTracker::new(48_000, 2, Some(1_000));
+        assert_eq!(gaps.packet(Some(1_000), 480), 0);
+        assert_eq!(gaps.packet(Some(1_000 + PACKET), 480), 0);
+        assert_eq!(gaps.packet(Some(1_000 + 2 * PACKET), 480), 0);
     }
 
     #[test]
     fn small_timestamp_jitter_is_not_a_gap() {
-        let mut gaps = GapTracker::new(48_000, 2, 0);
-        assert_eq!(gaps.packet(0, 480), 0);
+        let mut gaps = GapTracker::new(48_000, 2, Some(0));
+        assert_eq!(gaps.packet(Some(0), 480), 0);
         // 2 ms late.
-        assert_eq!(gaps.packet(PACKET + 20_000, 480), 0);
+        assert_eq!(gaps.packet(Some(PACKET + 20_000), 480), 0);
         // The jitter did not build up: the next packet is on time again.
-        assert_eq!(gaps.packet(2 * PACKET + 20_000, 480), 0);
+        assert_eq!(gaps.packet(Some(2 * PACKET + 20_000), 480), 0);
     }
 
     #[test]
     fn a_pause_reports_the_idle_time_as_interleaved_samples() {
-        let mut gaps = GapTracker::new(48_000, 2, 0);
-        assert_eq!(gaps.packet(0, 480), 0);
+        let mut gaps = GapTracker::new(48_000, 2, Some(0));
+        assert_eq!(gaps.packet(Some(0), 480), 0);
         // The next packet starts 2 s after the previous one ended.
         let resume = PACKET + 2 * UNITS_PER_SECOND;
-        assert_eq!(gaps.packet(resume, 480), 2 * 48_000 * 2);
-        assert_eq!(gaps.packet(resume + PACKET, 480), 0);
+        assert_eq!(gaps.packet(Some(resume), 480), 2 * 48_000 * 2);
+        assert_eq!(gaps.packet(Some(resume + PACKET), 480), 0);
     }
 
     #[test]
     fn silence_before_the_first_packet_is_a_gap() {
-        let mut gaps = GapTracker::new(48_000, 1, 5_000);
+        let mut gaps = GapTracker::new(48_000, 1, Some(5_000));
         // Nothing played for the first second.
-        assert_eq!(gaps.packet(5_000 + UNITS_PER_SECOND, 480), 48_000);
+        assert_eq!(gaps.packet(Some(5_000 + UNITS_PER_SECOND), 480), 48_000);
     }
 
     #[test]
     fn a_timestamp_that_goes_backwards_is_not_a_gap() {
-        let mut gaps = GapTracker::new(48_000, 2, 1_000_000);
-        assert_eq!(gaps.packet(500_000, 480), 0);
-        assert_eq!(gaps.packet(500_000 + PACKET, 480), 0);
+        let mut gaps = GapTracker::new(48_000, 2, Some(1_000_000));
+        assert_eq!(gaps.packet(Some(500_000), 480), 0);
+        assert_eq!(gaps.packet(Some(500_000 + PACKET), 480), 0);
+    }
+
+    #[test]
+    fn a_packet_with_an_unreliable_timestamp_is_not_a_gap() {
+        let mut gaps = GapTracker::new(48_000, 2, Some(0));
+        assert_eq!(gaps.packet(Some(0), 480), 0);
+        assert_eq!(gaps.packet(None, 480), 0);
+        // The unreliable packet still advanced the position by its own duration.
+        assert_eq!(gaps.packet(Some(2 * PACKET), 480), 0);
+    }
+
+    #[test]
+    fn without_an_origin_the_first_packet_starts_the_timeline() {
+        let mut gaps = GapTracker::new(48_000, 2, None);
+        assert_eq!(gaps.packet(Some(9 * UNITS_PER_SECOND), 480), 0);
+        assert_eq!(gaps.packet(Some(9 * UNITS_PER_SECOND + PACKET), 480), 0);
+        let mut untimed = GapTracker::new(48_000, 2, None);
+        assert_eq!(untimed.packet(None, 480), 0);
     }
 }

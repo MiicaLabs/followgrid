@@ -1,6 +1,8 @@
 //! Shared fixtures for unit tests.
 
+use crate::config::MockCaptureFactory;
 use crate::{Adapters, Daemon, DaemonConfig, DaemonHandle};
+use followgrid_audio::capture::mock::Signal;
 use followgrid_domain::Clock;
 use followgrid_os::AppPaths;
 use std::sync::Arc;
@@ -43,6 +45,11 @@ pub(crate) fn harness(local_strict: bool, tweak: impl FnOnce(&mut Adapters)) -> 
     let mut adapters = Adapters::production(&paths);
     adapters.clock = clock.clone();
     adapters.tick = Duration::from_millis(5);
+    // Never open real audio hardware from a test: it may be missing or need a permission.
+    adapters.capture = Arc::new(MockCaptureFactory {
+        mic: Signal::Silence,
+        system: Signal::Silence,
+    });
     tweak(&mut adapters);
     let mut config = DaemonConfig::new(paths);
     config.local_strict = local_strict;
