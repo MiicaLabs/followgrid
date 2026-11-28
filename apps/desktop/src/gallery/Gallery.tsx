@@ -587,6 +587,18 @@ export function Gallery() {
               onSaveNote={() => setNote("")}
             />
           </div>
+          <div class="frame frame-popover">
+            <PopoverView
+              capturing
+              levels={{ mic: 0, system: 0 }}
+              note=""
+              status="Recording"
+              warning={{ code: "capture_fallback", message: "" }}
+              onToggleCapture={() => undefined}
+              onNote={() => undefined}
+              onSaveNote={() => undefined}
+            />
+          </div>
         </div>
         <div class="frame frame-main">
           <div class="layout">
