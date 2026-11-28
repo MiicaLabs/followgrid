@@ -44,7 +44,7 @@ export function Popover() {
       case "meeting_stopped":
         setMeetingId(null);
         setLevels({ mic: 0, system: 0 });
-        setStatus("Processing the meeting");
+        setStatus("Meeting saved");
         break;
       case "warning":
         setWarning({ code: event.code, message: event.message });
