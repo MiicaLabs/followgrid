@@ -24,6 +24,11 @@ Older versions, and platforms without a backend, record silence and show the
    Recording". Allow both. macOS does not report a refusal as an error: the stream
    just delivers silence, so a refused permission looks like a recording of silence.
 3. Play some audio and talk. Both level meters in the popover should move.
+4. Device changes: while recording, switch the output device, then the input device, in
+   System Settings > Sound. Both meters should keep moving with no notice. Unplug a
+   headset that is the default input: a "microphone was lost" notice appears and the
+   system meter keeps moving. Plug it back in: within a second or two a "microphone is
+   recording again" notice replaces it.
 
 An unbundled dev build is attributed to the app that launched it (Terminal, iTerm, an
 IDE). That app is the one macOS asks, and it must declare `NSAudioCaptureUsageDescription`
@@ -48,6 +53,11 @@ backend is involved beyond WASAPI, and system audio (loopback) needs no permissi
 3. If the microphone is turned off under Settings > Privacy > Microphone > "Let desktop
    apps access your microphone", starting the meeting fails with the permission error.
    A missing default input or output device fails the start with a "no audio device" error.
+4. Device changes: with a meeting running, change the default output and input devices
+   (Settings > System > Sound), then unplug and replug a headset that is the default
+   device. Expect the same notices as on macOS: none for a switch, a "lost" notice when the
+   device disappears with nothing to fall back to, a "recording again" notice when one
+   returns. This path has been compiled for Windows but not run on a Windows machine.
 
 The hardware tests are ignored by default; run them on Windows with audio playing:
 

@@ -12,8 +12,8 @@ pub mod recording;
 pub mod ring;
 
 pub use capture::{
-    AudioCapture, AudioFrame, CaptureConfig, CaptureError, CaptureKind, CaptureMode, FrameData,
-    SampleFormat, default_capture,
+    AudioCapture, AudioFrame, CaptureConfig, CaptureError, CaptureKind, CaptureMode, DeviceEvent,
+    FrameData, SampleFormat, default_capture,
 };
 pub use encoder::{
     CODEC_OPUS, CODEC_PCM_S16LE, EncoderConfig, EncoderError, OpusApplication, OpusEncoder,

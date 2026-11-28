@@ -15,7 +15,7 @@
 #![allow(unsafe_code)]
 
 use super::convert::FrameConverter;
-use super::session::{DeviceStream, Os, SessionCapture, Stream, device_ring};
+use super::session::{Alive, DeviceStream, Os, SessionCapture, Stream, device_ring};
 use super::{CaptureConfig, CaptureError, CaptureMode};
 use crate::ring::RingProducer;
 use followgrid_domain::AudioSource;
@@ -28,7 +28,8 @@ use objc2_core_audio::{
     AudioObjectGetPropertyData, AudioObjectID, AudioObjectPropertyAddress, CATapDescription,
     CATapMuteBehavior, kAudioAggregateDeviceIsPrivateKey, kAudioAggregateDeviceNameKey,
     kAudioAggregateDeviceTapAutoStartKey, kAudioAggregateDeviceTapListKey,
-    kAudioAggregateDeviceUIDKey, kAudioHardwarePropertyDefaultInputDevice,
+    kAudioAggregateDeviceUIDKey, kAudioDevicePropertyDeviceIsAlive,
+    kAudioHardwarePropertyDefaultInputDevice, kAudioHardwarePropertyDefaultOutputDevice,
     kAudioHardwarePropertyTranslatePIDToProcessObject, kAudioObjectPropertyElementMain,
     kAudioObjectPropertyScopeGlobal, kAudioObjectPropertyScopeInput, kAudioObjectSystemObject,
     kAudioObjectUnknown, kAudioSubTapDriftCompensationKey, kAudioSubTapUIDKey,
@@ -85,6 +86,10 @@ impl Os for CoreAudio {
             }
             AudioSource::Mic => open_mic(config),
         }
+    }
+
+    fn default_device(&self, source: AudioSource) -> Result<String, CaptureError> {
+        default_device_name(source)
     }
 }
 
@@ -246,6 +251,56 @@ impl Drop for Session {
     }
 }
 
+impl Alive for Session {
+    fn is_alive(&self) -> bool {
+        // SAFETY: the property is a single `u32` flag, valid for every bit pattern.
+        let alive = unsafe {
+            get_property::<u32>(
+                self.device,
+                kAudioDevicePropertyDeviceIsAlive,
+                kAudioObjectPropertyScopeGlobal,
+                None,
+                "AudioObjectGetPropertyData(DeviceIsAlive)",
+            )
+        };
+        alive.is_ok_and(|alive| alive != 0)
+    }
+}
+
+/// Id of the default input (microphone) or output (system audio) device, as text.
+fn default_device_name(source: AudioSource) -> Result<String, CaptureError> {
+    match source {
+        // A Mac with no output device (a headless mini) still has a working tap, so
+        // "none" is a stable id rather than an error.
+        AudioSource::System => Ok(default_device_id(source)
+            .map(|id| id.to_string())
+            .unwrap_or_default()),
+        AudioSource::Mic => default_device_id(source).map(|id| id.to_string()),
+    }
+}
+
+/// The default input (microphone) or output (system audio) device.
+fn default_device_id(source: AudioSource) -> Result<AudioObjectID, CaptureError> {
+    let selector = match source {
+        AudioSource::Mic => kAudioHardwarePropertyDefaultInputDevice,
+        AudioSource::System => kAudioHardwarePropertyDefaultOutputDevice,
+    };
+    // SAFETY: the property is a single `AudioObjectID`, valid for every bit pattern.
+    let device = unsafe {
+        get_property::<AudioObjectID>(
+            kAudioObjectSystemObject as AudioObjectID,
+            selector,
+            kAudioObjectPropertyScopeGlobal,
+            None,
+            "AudioObjectGetPropertyData(DefaultDevice)",
+        )
+    }?;
+    if device == kAudioObjectUnknown {
+        return Err(CaptureError::NoDevice(source));
+    }
+    Ok(device)
+}
+
 fn check(status: i32, call: &'static str) -> Result<(), CaptureError> {
     if status == 0 {
         Ok(())
@@ -323,6 +378,7 @@ fn run_stream(
     source: AudioSource,
     config: CaptureConfig,
     device: AudioObjectID,
+    device_id: String,
     format: &AudioStreamBasicDescription,
 ) -> Result<Box<dyn Stream>, CaptureError> {
     let (rate, channels) = stream_params(format)?;
@@ -335,7 +391,9 @@ fn run_stream(
             channels: channels as u32,
         },
     )?;
-    Ok(Box::new(DeviceStream::new(session, ring, converter)))
+    Ok(Box::new(DeviceStream::new(
+        session, device_id, ring, converter,
+    )))
 }
 
 fn key(name: &CStr) -> Retained<NSString> {
@@ -393,6 +451,8 @@ fn aggregate_description(tap_uid: &NSString) -> Retained<NSDictionary<NSString, 
 
 /// System output through a process tap on a private aggregate device.
 fn open_system(api: TapApi, config: CaptureConfig) -> Result<Box<dyn Stream>, CaptureError> {
+    // Read first: a switch right after this is then seen by the next poll.
+    let device_id = default_device_name(AudioSource::System)?;
     let mut session = Session::new();
     session.tap_api = Some(api);
 
@@ -450,24 +510,19 @@ fn open_system(api: TapApi, config: CaptureConfig) -> Result<Box<dyn Stream>, Ca
             "AudioObjectGetPropertyData(TapFormat)",
         )
     }?;
-    run_stream(session, AudioSource::System, config, aggregate, &format)
+    run_stream(
+        session,
+        AudioSource::System,
+        config,
+        aggregate,
+        device_id,
+        &format,
+    )
 }
 
 /// The default input device.
 fn open_mic(config: CaptureConfig) -> Result<Box<dyn Stream>, CaptureError> {
-    // SAFETY: the property is a single `AudioObjectID`, valid for every bit pattern.
-    let device = unsafe {
-        get_property::<AudioObjectID>(
-            kAudioObjectSystemObject as AudioObjectID,
-            kAudioHardwarePropertyDefaultInputDevice,
-            kAudioObjectPropertyScopeGlobal,
-            None,
-            "AudioObjectGetPropertyData(DefaultInputDevice)",
-        )
-    }?;
-    if device == kAudioObjectUnknown {
-        return Err(CaptureError::NoDevice(AudioSource::Mic));
-    }
+    let device = default_device_id(AudioSource::Mic)?;
     // SAFETY: the stream format is an `AudioStreamBasicDescription`, valid for any bits.
     let format = unsafe {
         get_property::<AudioStreamBasicDescription>(
@@ -478,7 +533,14 @@ fn open_mic(config: CaptureConfig) -> Result<Box<dyn Stream>, CaptureError> {
             "AudioObjectGetPropertyData(StreamFormat)",
         )
     }?;
-    run_stream(Session::new(), AudioSource::Mic, config, device, &format)
+    run_stream(
+        Session::new(),
+        AudioSource::Mic,
+        config,
+        device,
+        device.to_string(),
+        &format,
+    )
 }
 
 #[cfg(test)]

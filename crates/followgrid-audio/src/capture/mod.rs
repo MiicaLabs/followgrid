@@ -2,6 +2,7 @@
 
 use followgrid_domain::AudioSource;
 use std::borrow::Cow;
+use std::time::Instant;
 use thiserror::Error;
 
 pub mod convert;
@@ -155,6 +156,15 @@ pub struct AudioFrame {
     pub data: FrameData,
 }
 
+/// A change to a running session's devices that the user should hear about.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum DeviceEvent {
+    /// The source has no usable device; the rest of the session keeps running.
+    Lost(AudioSource),
+    /// A source that was lost is recording again.
+    Restored(AudioSource),
+}
+
 /// A capture session. Backends fill per-source buffers from their realtime
 /// callback; consumers pull whole frames without blocking.
 pub trait AudioCapture: Send {
@@ -169,6 +179,12 @@ pub trait AudioCapture: Send {
     fn sources(&self) -> &[AudioSource];
     /// Next ready frame for `source`, or `None` when nothing is buffered.
     fn next_frame(&mut self, source: AudioSource) -> Result<Option<AudioFrame>, CaptureError>;
+    /// Follows default-device switches and unplugged devices. Call it regularly while
+    /// running; it does its work at most once a second. A source whose device went away
+    /// stays silent (`next_frame` returns `None`) until a device is back.
+    fn poll_devices(&mut self, _now: Instant) -> Vec<DeviceEvent> {
+        Vec::new()
+    }
 }
 
 /// Platform backend for the current OS, or the mock where none exists; check

@@ -14,7 +14,7 @@
 #![allow(unsafe_code)]
 
 use super::convert::FrameConverter;
-use super::session::{DeviceStream, Os, SessionCapture, Stream, device_ring};
+use super::session::{Alive, DeviceStream, Os, SessionCapture, Stream, device_ring};
 use super::wasapi_rules::{GapTracker, check_mix_format, map_hresult};
 use super::{CaptureConfig, CaptureError, CaptureMode};
 use crate::ring::{RingConsumer, RingProducer};
@@ -27,8 +27,9 @@ use std::thread::{self, JoinHandle};
 use std::time::Duration;
 use windows::Win32::Media::Audio::{
     AUDCLNT_BUFFERFLAGS_SILENT, AUDCLNT_BUFFERFLAGS_TIMESTAMP_ERROR, AUDCLNT_SHAREMODE_SHARED,
-    AUDCLNT_STREAMFLAGS_LOOPBACK, IAudioCaptureClient, IAudioClient, IMMDeviceEnumerator,
-    MMDeviceEnumerator, WAVEFORMATEX, WAVEFORMATEXTENSIBLE, eCapture, eConsole, eRender,
+    AUDCLNT_STREAMFLAGS_LOOPBACK, IAudioCaptureClient, IAudioClient, IMMDevice,
+    IMMDeviceEnumerator, MMDeviceEnumerator, WAVEFORMATEX, WAVEFORMATEXTENSIBLE, eCapture,
+    eConsole, eRender,
 };
 use windows::Win32::Media::KernelStreaming::WAVE_FORMAT_EXTENSIBLE;
 use windows::Win32::Media::Multimedia::{KSDATAFORMAT_SUBTYPE_IEEE_FLOAT, WAVE_FORMAT_IEEE_FLOAT};
@@ -84,12 +85,25 @@ impl Os for Wasapi {
             rate,
             channels,
             ring,
+            device,
         } = ready_rx.recv().map_err(|_| CaptureError::Os {
             call: "capture thread",
             status: NO_STATUS,
         })??;
         let converter = FrameConverter::new(source, config, rate, channels)?;
-        Ok(Box::new(DeviceStream::new(guard, ring, converter)))
+        Ok(Box::new(DeviceStream::new(guard, device, ring, converter)))
+    }
+
+    fn default_device(&self, source: AudioSource) -> Result<String, CaptureError> {
+        // The caller's thread has not necessarily initialized COM.
+        // SAFETY: balanced by the `CoUninitialize` below when this call succeeded.
+        let hr = unsafe { CoInitializeEx(None, COINIT_MULTITHREADED) };
+        let id = default_endpoint(source).and_then(|device| endpoint_id(&device, source));
+        if hr.is_ok() {
+            // SAFETY: matches the successful `CoInitializeEx` above, on this same thread.
+            unsafe { CoUninitialize() };
+        }
+        id
     }
 }
 
@@ -98,12 +112,20 @@ struct Ready {
     rate: u32,
     channels: usize,
     ring: RingConsumer,
+    device: String,
 }
 
 /// Stops a pump thread and waits for it, which also releases its WASAPI objects.
 struct PumpGuard {
     stop: Arc<AtomicBool>,
     handle: Option<JoinHandle<()>>,
+}
+
+impl Alive for PumpGuard {
+    /// The pump ends by itself when the device is unplugged or invalidated.
+    fn is_alive(&self) -> bool {
+        self.handle.as_ref().is_some_and(|h| !h.is_finished())
+    }
 }
 
 impl Drop for PumpGuard {
@@ -122,6 +144,7 @@ struct Endpoint {
     capture: IAudioCaptureClient,
     rate: u32,
     channels: usize,
+    device: String,
 }
 
 type ReadyTx = mpsc::SyncSender<Result<Ready, CaptureError>>;
@@ -164,6 +187,7 @@ fn run(source: AudioSource, stop: &AtomicBool, ready: &ReadyTx) {
         rate: endpoint.rate,
         channels: endpoint.channels,
         ring,
+        device: endpoint.device.clone(),
     };
     if ready.send(Ok(ready_ok)).is_err() {
         // SAFETY: the client is running.
@@ -181,19 +205,14 @@ fn open_endpoint(source: AudioSource) -> Result<Endpoint, CaptureError> {
         move |err: windows::core::Error| map_hresult(err.code().0, call, source)
     };
 
-    // SAFETY: plain COM activation; the class id and context are valid.
-    let enumerator: IMMDeviceEnumerator =
-        unsafe { CoCreateInstance(&MMDeviceEnumerator, None, CLSCTX_ALL) }
-            .map_err(fail("CoCreateInstance(MMDeviceEnumerator)"))?;
     // System audio is the render endpoint read back as loopback; the microphone is the
     // capture endpoint.
-    let (flow, stream_flags) = match source {
-        AudioSource::System => (eRender, AUDCLNT_STREAMFLAGS_LOOPBACK),
-        AudioSource::Mic => (eCapture, 0),
+    let stream_flags = match source {
+        AudioSource::System => AUDCLNT_STREAMFLAGS_LOOPBACK,
+        AudioSource::Mic => 0,
     };
-    // SAFETY: the enumerator is a live COM object.
-    let device = unsafe { enumerator.GetDefaultAudioEndpoint(flow, eConsole) }
-        .map_err(fail("GetDefaultAudioEndpoint"))?;
+    let device = default_endpoint(source)?;
+    let device_id = endpoint_id(&device, source)?;
     // SAFETY: the device is a live COM object and `IAudioClient` is a valid interface for it.
     let client: IAudioClient =
         unsafe { device.Activate(CLSCTX_ALL, None) }.map_err(fail("IMMDevice::Activate"))?;
@@ -229,6 +248,41 @@ fn open_endpoint(source: AudioSource) -> Result<Endpoint, CaptureError> {
         capture,
         rate,
         channels,
+        device: device_id,
+    })
+}
+
+/// The default endpoint for `source`: the render endpoint for system audio (read back as
+/// loopback), the capture endpoint for the microphone.
+fn default_endpoint(source: AudioSource) -> Result<IMMDevice, CaptureError> {
+    let fail = |call: &'static str| {
+        move |err: windows::core::Error| map_hresult(err.code().0, call, source)
+    };
+    // SAFETY: plain COM activation; the class id and context are valid.
+    let enumerator: IMMDeviceEnumerator =
+        unsafe { CoCreateInstance(&MMDeviceEnumerator, None, CLSCTX_ALL) }
+            .map_err(fail("CoCreateInstance(MMDeviceEnumerator)"))?;
+    let flow = match source {
+        AudioSource::System => eRender,
+        AudioSource::Mic => eCapture,
+    };
+    // SAFETY: the enumerator is a live COM object.
+    unsafe { enumerator.GetDefaultAudioEndpoint(flow, eConsole) }
+        .map_err(fail("GetDefaultAudioEndpoint"))
+}
+
+/// The endpoint's stable id string.
+fn endpoint_id(device: &IMMDevice, source: AudioSource) -> Result<String, CaptureError> {
+    // SAFETY: the device is a live COM object.
+    let id = unsafe { device.GetId() }
+        .map_err(|err| map_hresult(err.code().0, "IMMDevice::GetId", source))?;
+    // SAFETY: `GetId` returns a NUL-terminated string.
+    let text = unsafe { id.to_string() };
+    // SAFETY: the string came from the COM task allocator and is freed once, after the copy.
+    unsafe { CoTaskMemFree(Some(id.0.cast_const().cast())) };
+    text.map_err(|_| CaptureError::Os {
+        call: "IMMDevice::GetId",
+        status: NO_STATUS,
     })
 }
 
@@ -276,7 +330,7 @@ fn now_100ns() -> Option<u64> {
 
 /// Copies packets into the ring, reporting any stretch with no packets as lost, until
 /// `stop` is set or the device fails (unplugged, format changed). A lost device ends the
-/// pump quietly: the source then delivers no more frames.
+/// pump, which the session sees through [`PumpGuard`]'s `is_alive` and reopens.
 fn copy_packets(
     endpoint: &Endpoint,
     mut producer: RingProducer,
