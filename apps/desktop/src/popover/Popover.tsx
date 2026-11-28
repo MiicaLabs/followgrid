@@ -81,7 +81,7 @@ export function Popover() {
       await dispatch({
         type: "note_upsert",
         meeting_id: id,
-        timestamp_ms: Date.now(),
+        timestamp_ms: null,
         doc_json: noteDoc(text),
         content_md: text,
       });

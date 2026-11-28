@@ -177,7 +177,7 @@ fn notes_and_search() {
     h.handle
         .dispatch(Command::NoteUpsert {
             meeting_id: id.clone(),
-            timestamp_ms: 1_500,
+            timestamp_ms: Some(1_500),
             doc_json: "{\"type\":\"doc\"}".into(),
             content_md: "Discuss the quarterly budget".into(),
         })
@@ -217,7 +217,7 @@ fn note_requires_an_existing_meeting_and_valid_json() {
     let h = harness(false, |_| {});
     let note = |meeting_id: &str, doc: &str| Command::NoteUpsert {
         meeting_id: meeting_id.to_owned(),
-        timestamp_ms: 0,
+        timestamp_ms: Some(0),
         doc_json: doc.to_owned(),
         content_md: "x".into(),
     };
@@ -809,7 +809,7 @@ fn delete_meeting_erases_what_it_owns() {
     h.handle
         .dispatch(Command::NoteUpsert {
             meeting_id: id.clone(),
-            timestamp_ms: 12_000,
+            timestamp_ms: Some(12_000),
             doc_json: "{}".into(),
             content_md: "confidential figures".into(),
         })
@@ -1008,7 +1008,7 @@ fn notes_are_listed_and_search_hits_carry_the_meeting_title() {
         h.handle
             .dispatch(Command::NoteUpsert {
                 meeting_id: id.clone(),
-                timestamp_ms: 5_000,
+                timestamp_ms: Some(5_000),
                 doc_json: "{}".into(),
                 content_md: text.into(),
             })
@@ -1367,4 +1367,61 @@ fn days_retention_purges_without_a_restart() {
     fence(&h);
     fence(&h);
     assert!(audio_rows(&h, &id).is_empty());
+}
+
+fn live_note(meeting_id: &str, text: &str) -> Command {
+    Command::NoteUpsert {
+        meeting_id: meeting_id.to_owned(),
+        timestamp_ms: None,
+        doc_json: "{}".into(),
+        content_md: text.into(),
+    }
+}
+
+fn note_offsets(h: &Harness, id: &str) -> Vec<i64> {
+    let CommandReply::Notes(notes) = h
+        .handle
+        .dispatch(Command::ListNotes {
+            meeting_id: id.to_owned(),
+        })
+        .unwrap()
+    else {
+        panic!("expected notes");
+    };
+    notes.iter().map(|n| n.timestamp_ms).collect()
+}
+
+#[test]
+fn live_notes_get_distinct_offsets_from_the_recording_start() {
+    let h = harness(false, |_| {});
+    let id = start(&h, "m");
+    // The meeting note keeps offset 0; live notes must never replace it.
+    h.handle
+        .dispatch(Command::NoteUpsert {
+            meeting_id: id.clone(),
+            timestamp_ms: Some(0),
+            doc_json: "{}".into(),
+            content_md: "meeting note".into(),
+        })
+        .unwrap();
+    h.handle.dispatch(live_note(&id, "a")).unwrap();
+    h.handle.dispatch(live_note(&id, "b")).unwrap();
+
+    let offsets = note_offsets(&h, &id);
+    assert_eq!(offsets.len(), 3);
+    assert_eq!(offsets[0], 0);
+    assert!(offsets[1] >= 1 && offsets[2] > offsets[1]);
+    // An offset, not an epoch: far below any wall-clock value.
+    assert!(offsets[2] < 3_600_000);
+}
+
+#[test]
+fn live_note_needs_the_active_meeting() {
+    let h = harness(false, |_| {});
+    let id = start(&h, "m");
+    h.handle.dispatch(Command::MeetingStop).unwrap();
+    assert!(matches!(
+        h.handle.dispatch(live_note(&id, "late")),
+        Err(DaemonError::NoActiveMeeting)
+    ));
 }

@@ -14,8 +14,10 @@ pub enum Command {
     NoteUpsert {
         meeting_id: String,
         /// Décalage en ms depuis le début de l'enregistrement audio (pas un horodatage epoch).
-        #[ts(type = "number")]
-        timestamp_ms: i64,
+        /// Absent : position courante de la réunion en cours.
+        #[serde(default)]
+        #[ts(type = "number | null")]
+        timestamp_ms: Option<i64>,
         doc_json: String,
         content_md: String,
     },

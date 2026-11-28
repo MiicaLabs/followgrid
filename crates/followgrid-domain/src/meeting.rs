@@ -175,6 +175,12 @@ impl HybridNote {
         doc_json: impl Into<String>,
         content_md: impl Into<String>,
     ) -> Result<Self> {
+        if timestamp_ms < 0 {
+            return Err(DomainError::InvalidValue {
+                field: "timestamp_ms",
+                value: timestamp_ms.to_string(),
+            });
+        }
         let doc_json = doc_json.into();
         if !doc_json.trim_start().starts_with('{') {
             return Err(DomainError::InvalidValue {
@@ -217,6 +223,11 @@ mod tests {
     fn note_requires_json_object() {
         assert!(HybridNote::new(id(), 0, "oops", "x").is_err());
         assert!(HybridNote::new(id(), 0, "{\"type\":\"doc\"}", "x").is_ok());
+    }
+
+    #[test]
+    fn note_offset_cannot_be_negative() {
+        assert!(HybridNote::new(id(), -1, "{}", "x").is_err());
     }
 
     #[test]

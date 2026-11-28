@@ -320,12 +320,43 @@ pub(crate) struct Session {
     meters: Meters,
     stt: Option<SttPump>,
     recorder: Option<Recorder>,
+    position: Position,
+}
+
+/// How much audio the capture delivered, which is the recording timeline: time while the
+/// capture is paused does not count.
+struct Position {
+    rate_hz: u32,
+    samples: Vec<(AudioSource, u64)>,
+}
+
+impl Position {
+    fn new(rate_hz: u32) -> Self {
+        Self {
+            rate_hz,
+            samples: Vec::new(),
+        }
+    }
+
+    fn push(&mut self, source: AudioSource, len: usize) {
+        let len = len as u64;
+        match self.samples.iter_mut().find(|(s, _)| *s == source) {
+            Some((_, total)) => *total += len,
+            None => self.samples.push((source, len)),
+        }
+    }
+
+    fn ms(&self) -> i64 {
+        let longest = self.samples.iter().map(|(_, n)| *n).max().unwrap_or(0);
+        i64::try_from(longest * 1_000 / u64::from(self.rate_hz.max(1))).unwrap_or(i64::MAX)
+    }
 }
 
 impl Session {
     fn ingest(&mut self, sink: &Sink<'_>) {
         for (source, start_sample, samples) in drain(self.capture.as_mut()) {
             emit_level(sink.hub, source, self.meters.push(source, &samples));
+            self.position.push(source, samples.len());
             if let Some(stt) = &mut self.stt {
                 stt.push(source, start_sample, &samples, sink);
             }
@@ -549,6 +580,7 @@ impl Orchestrator {
         let retention = self.store.audio_settings()?.retention;
         let meeting = Meeting::start(id.clone(), title, now, retention);
         let (mut capture, config) = self.open_capture(CaptureMode::DualStream)?;
+        let rate_hz = config.sample_rate_hz;
         if let Err(err) = self.store.upsert_meeting(&meeting) {
             let _ = capture.stop();
             return Err(err.into());
@@ -577,6 +609,7 @@ impl Orchestrator {
             meters: Meters::default(),
             stt,
             recorder,
+            position: Position::new(rate_hz),
         });
         self.refresh_status();
         self.hub.publish(&Event::MeetingStarted {
@@ -637,7 +670,7 @@ impl Orchestrator {
     fn upsert_note(
         &self,
         meeting_id: &str,
-        timestamp_ms: i64,
+        timestamp_ms: Option<i64>,
         doc_json: String,
         content_md: String,
     ) -> Result<CommandReply, DaemonError> {
@@ -648,9 +681,28 @@ impl Orchestrator {
                 id: id.to_string(),
             });
         }
+        let timestamp_ms = match timestamp_ms {
+            Some(ms) => ms,
+            None => self.live_note_offset(&id)?,
+        };
         let note = HybridNote::new(id, timestamp_ms, doc_json, content_md)?;
         self.store.upsert_note(&note)?;
         Ok(CommandReply::Ack)
+    }
+
+    /// Offset of a note taken now. 0 belongs to the meeting note, and a note never replaces
+    /// another one taken at the same position.
+    fn live_note_offset(&self, id: &MeetingId) -> Result<i64, DaemonError> {
+        let session = self
+            .session
+            .as_ref()
+            .filter(|s| s.meeting.id == *id)
+            .ok_or(DaemonError::NoActiveMeeting)?;
+        let mut offset = session.position.ms().max(1);
+        while self.store.get_note(id, offset)?.is_some() {
+            offset += 1;
+        }
+        Ok(offset)
     }
 
     /// Only an approval from the desktop UI passes the domain check; every other origin
@@ -859,5 +911,21 @@ impl Orchestrator {
             let _ = self.stop_meeting();
         }
         self.refresh_status();
+    }
+}
+
+#[cfg(test)]
+mod position_tests {
+    use super::*;
+
+    #[test]
+    fn position_follows_delivered_audio_not_the_clock() {
+        let mut p = Position::new(48_000);
+        assert_eq!(p.ms(), 0);
+        p.push(AudioSource::Mic, 48_000);
+        // A second source delivering the same stretch does not double the time.
+        p.push(AudioSource::System, 48_000);
+        p.push(AudioSource::Mic, 24_000);
+        assert_eq!(p.ms(), 1_500);
     }
 }

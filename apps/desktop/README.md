@@ -39,6 +39,11 @@ Older versions, and platforms without a backend, record silence and show the
    `audio_blobs` query returns no rows and the `blobs/` files are gone. Set "For a number of
    days" to 1 and record another: its audio stays until a day after it ended, then is removed
    by the hourly pass (or at the next start).
+7. Note offsets: during a recording, pause for 20 s, resume, then save a note from the
+   popover about 30 s of recorded audio in. Run
+   `SELECT timestamp_ms FROM notes ORDER BY timestamp_ms;`. The note sits near 30000 (an
+   offset in ms from the recording start, the paused time not counted), not a 13-digit
+   epoch value.
 
 An unbundled dev build is attributed to the app that launched it (Terminal, iTerm, an
 IDE). That app is the one macOS asks, and it must declare `NSAudioCaptureUsageDescription`

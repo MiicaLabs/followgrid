@@ -151,7 +151,7 @@ fn all_commands() -> Vec<Command> {
         Command::MeetingStop,
         Command::NoteUpsert {
             meeting_id: "m1".into(),
-            timestamp_ms: 0,
+            timestamp_ms: Some(0),
             doc_json: "{}".into(),
             content_md: String::new(),
         },
