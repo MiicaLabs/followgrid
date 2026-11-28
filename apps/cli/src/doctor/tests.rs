@@ -58,7 +58,6 @@ fn fresh_root_passes_with_warnings_only() {
     assert_eq!(report.exit_code(), 0);
     assert_eq!(check(&report, "data_dir").status, Status::Ok);
     assert_eq!(check(&report, "database").status, Status::Warn);
-    assert_eq!(check(&report, "blobs_dir").status, Status::Ok);
     assert_eq!(check(&report, "local_models").status, Status::Warn);
     assert!(f.paths.root().is_dir());
     // The probe file is cleaned up.
@@ -256,7 +255,7 @@ fn network_mode_reflects_local_strict() {
 }
 
 #[test]
-fn installed_models_are_counted() {
+fn a_model_folder_the_daemon_cannot_verify_does_not_count() {
     let f = fixture();
     f.paths.ensure_dirs().unwrap();
     fs::create_dir(f.paths.models_dir().join("stt")).unwrap();
@@ -266,7 +265,7 @@ fn installed_models_are_counted() {
         &granted(),
         &InMemorySecretStore::new(),
     );
-    assert_eq!(check(&report, "local_models").status, Status::Ok);
+    assert_eq!(check(&report, "local_models").status, Status::Warn);
 }
 
 #[test]
@@ -295,6 +294,9 @@ fn low_disk_warns_and_unknown_is_not_a_failure() {
 fn parses_df_output() {
     let out = "Filesystem 1024-blocks Used Available Capacity Mounted on\n/dev/disk3s5 971350180 700000000 123456789 85% /System/Volumes/Data\n";
     assert_eq!(parse_df_available_kib(out), Some(123_456_789));
+    // A device name with a space shifts every column after it; counting from the left reads Used.
+    let spaced = "Filesystem 1024-blocks Used Available Capacity Mounted on\n//nas/Shared Docs 500 100 400 20% /Volumes/Shared\n";
+    assert_eq!(parse_df_available_kib(spaced), Some(400));
     assert_eq!(parse_df_available_kib(""), None);
     assert_eq!(parse_df_available_kib("header only\n"), None);
     assert_eq!(parse_df_available_kib("h\nfs 1 2 notanumber\n"), None);

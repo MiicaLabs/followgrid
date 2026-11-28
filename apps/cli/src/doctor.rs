@@ -149,7 +149,6 @@ pub fn run(paths: &AppPaths, options: Options, env: &Env<'_>) -> Report {
     let writable = data_dir.status != Status::Fail;
     checks.push(data_dir);
     checks.push(check_database(paths));
-    checks.push(check_blobs(paths));
     checks.push(check_disk(paths, env, writable));
     checks.push(check_permission(
         "microphone",
@@ -241,15 +240,6 @@ fn check_database(paths: &AppPaths) -> Check {
     }
 }
 
-fn check_blobs(paths: &AppPaths) -> Check {
-    let dir = paths.blobs_dir();
-    if dir.is_dir() {
-        Check::ok("blobs_dir", dir.display().to_string())
-    } else {
-        Check::fail("blobs_dir", format!("{} is missing", dir.display()))
-    }
-}
-
 fn check_disk(paths: &AppPaths, env: &Env<'_>, data_dir_ok: bool) -> Check {
     let free = data_dir_ok
         .then(|| (env.free_space_kib)(paths.root()))
@@ -273,16 +263,13 @@ fn human_kib(kib: u64) -> String {
     }
 }
 
-/// Available KiB from `df -kP`, whose 4th column is "Available".
+/// Available KiB from `df -kP`: the column before Capacity, which ends in `%`. Counting from
+/// the left would break on a device name with spaces.
 #[must_use]
 pub fn parse_df_available_kib(output: &str) -> Option<u64> {
-    output
-        .lines()
-        .nth(1)?
-        .split_whitespace()
-        .nth(3)?
-        .parse()
-        .ok()
+    let fields: Vec<&str> = output.lines().nth(1)?.split_whitespace().collect();
+    let capacity = fields.iter().position(|field| field.ends_with('%'))?;
+    fields.get(capacity.checked_sub(1)?)?.parse().ok()
 }
 
 fn df_free_space_kib(path: &Path) -> Option<u64> {
@@ -355,19 +342,19 @@ fn check_network_mode(local_strict: bool) -> Check {
 
 fn check_models(paths: &AppPaths) -> Check {
     let dir = paths.models_dir();
-    let entries = fs::read_dir(&dir).map_or(0, |rd| rd.filter_map(Result::ok).count());
-    if entries == 0 {
+    // Ask the daemon's own loader: a folder it cannot verify is no model at all.
+    if followgrid_daemon::Adapters::production(paths).stt.is_some() {
+        Check::ok(
+            "local_models",
+            format!("speech model ready in {}", dir.display()),
+        )
+    } else {
         Check::warn(
             "local_models",
             format!(
-                "none installed in {} (transcription is unavailable)",
+                "no usable speech model in {} (transcription is unavailable)",
                 dir.display()
             ),
-        )
-    } else {
-        Check::ok(
-            "local_models",
-            format!("{entries} item(s) in {}", dir.display()),
         )
     }
 }
