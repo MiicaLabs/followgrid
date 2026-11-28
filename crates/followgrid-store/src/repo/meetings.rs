@@ -76,6 +76,43 @@ fn upsert_meeting(conn: &Connection, m: &Meeting, now_ms: i64) -> Result<()> {
     Ok(())
 }
 
+/// Meetings whose title contains `query`, ignoring case, newest first.
+// shortcut: reads every meeting row and filters in Rust; fine for one person's history,
+// move to an index or FTS over titles if it grows to tens of thousands.
+fn search_titles(conn: &Connection, query: &str, limit: u32) -> Result<Vec<Meeting>> {
+    let needle = query.trim().to_lowercase();
+    let mut found = Vec::new();
+    if needle.is_empty() {
+        return Ok(found);
+    }
+    let sql = format!(
+        "SELECT {} FROM meetings ORDER BY started_at_ms DESC, id",
+        MeetingRow::COLUMNS
+    );
+    let mut stmt = conn.prepare_cached(&sql)?;
+    for row in stmt.query_map([], MeetingRow::read)? {
+        let meeting = MeetingRow::into_domain(row?)?;
+        if meeting.title.to_lowercase().contains(&needle) {
+            found.push(meeting);
+            if found.len() == clamp_limit(limit) as usize {
+                break;
+            }
+        }
+    }
+    Ok(found)
+}
+
+/// Closes meetings a crash left in `recording`.
+fn fail_open_meetings(conn: &Connection, now_ms: i64) -> Result<usize> {
+    Ok(conn
+        .prepare_cached(
+            "UPDATE meetings SET status = 'failed', ended_at_ms = ?1,
+                version = version + 1, updated_at_ms = ?1
+             WHERE status = 'recording'",
+        )?
+        .execute([now_ms])?)
+}
+
 fn get_meeting(conn: &Connection, id: &MeetingId) -> Result<Option<Meeting>> {
     let sql = format!("SELECT {} FROM meetings WHERE id = ?1", MeetingRow::COLUMNS);
     conn.prepare_cached(&sql)?
@@ -246,6 +283,19 @@ impl StoreHandle {
         self.write(move |c| upsert_meeting(c, &meeting, now))
     }
 
+    /// Meetings whose title contains `query`, ignoring case, newest first; `limit` is capped
+    /// at [`MAX_PAGE_LIMIT`]. The full-text index covers transcripts and notes only.
+    pub fn search_titles(&self, query: &str, limit: u32) -> Result<Vec<Meeting>> {
+        self.read(|c| search_titles(c, query, limit))
+    }
+
+    /// Marks every meeting still `recording` as failed and returns how many. Only for the
+    /// process that owns the data directory, at startup: a live recording would be cut off.
+    pub fn fail_open_meetings(&self) -> Result<usize> {
+        let now = self.now_ms();
+        self.write(move |c| fail_open_meetings(c, now))
+    }
+
     pub fn get_meeting(&self, id: &MeetingId) -> Result<Option<Meeting>> {
         self.read(|c| get_meeting(c, id))
     }
@@ -354,6 +404,48 @@ mod tests {
                 .unwrap()
                 .is_none()
         );
+    }
+
+    #[test]
+    fn titles_are_matched_ignoring_case_newest_first() {
+        let (_dir, store, _clock) = store();
+        for (id, at, title) in [
+            ("a", 10, "Weekly Sync"),
+            ("b", 30, "Budget"),
+            ("c", 20, "weekly review"),
+        ] {
+            let mut m = meeting(id, at, RetentionPolicy::Keep);
+            m.title = title.to_owned();
+            store.upsert_meeting(&m).unwrap();
+        }
+        let ids = |q: &str, limit| -> Vec<String> {
+            store
+                .search_titles(q, limit)
+                .unwrap()
+                .into_iter()
+                .map(|m| m.id.to_string())
+                .collect()
+        };
+        assert_eq!(ids("WEEKLY", 10), ["c", "a"]);
+        assert_eq!(ids("weekly", 1), ["c"]);
+        assert!(ids("  ", 10).is_empty());
+    }
+
+    #[test]
+    fn a_meeting_left_recording_is_marked_failed() {
+        let (_dir, store, _clock) = store();
+        let open = meeting("open", 1_000, RetentionPolicy::Keep);
+        store.upsert_meeting(&open).unwrap();
+        let mut done = meeting("done", 2_000, RetentionPolicy::Keep);
+        done.stop(3_000).unwrap();
+        store.upsert_meeting(&done).unwrap();
+
+        assert_eq!(store.fail_open_meetings().unwrap(), 1);
+        let loaded = store.get_meeting(&open.id).unwrap().unwrap();
+        assert_eq!(loaded.status, MeetingStatus::Failed);
+        assert!(loaded.ended_at_ms.is_some());
+        let untouched = store.get_meeting(&done.id).unwrap().unwrap();
+        assert_eq!(untouched.status, MeetingStatus::Processing);
     }
 
     #[test]

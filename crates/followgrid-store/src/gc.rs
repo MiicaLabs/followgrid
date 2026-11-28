@@ -85,6 +85,8 @@ impl Gc {
     /// [`sweep_orphans`](Self::sweep_orphans) removes what is left later.
     pub fn delete_meeting(&self, id: &MeetingId) -> Result<ErasureReport> {
         let erased = self.store.delete_meeting_rows(id)?;
+        // The erased text stays readable in older WAL frames until the WAL is truncated.
+        self.store.checkpoint()?;
         let files = self.delete_files(erased.orphans)?;
         Ok(ErasureReport {
             blobs_removed: files.blobs_removed,
@@ -393,6 +395,28 @@ mod tests {
         );
         assert!(f.blobs.exists(&open_hash));
         assert!(!f.blobs.exists(&done_hash));
+    }
+
+    #[test]
+    fn deleting_a_meeting_leaves_none_of_its_text_in_the_wal() {
+        let f = fixture();
+        let gone = f.meeting("gone", RetentionPolicy::Keep, Some(1));
+        f.store
+            .upsert_note(&HybridNote::new(gone.id.clone(), 4, "{}", "zebracrossing").unwrap())
+            .unwrap();
+        // Keeps the database open so SQLite does not remove the WAL by itself.
+        let _witness = rusqlite::Connection::open(f._dir.path().join("followgrid.db")).unwrap();
+        let wal = f._dir.path().join("followgrid.db-wal");
+        let holds_word = || {
+            std::fs::read(&wal)
+                .unwrap_or_default()
+                .windows(13)
+                .any(|bytes| bytes == b"zebracrossing")
+        };
+        assert!(holds_word());
+
+        f.gc.delete_meeting(&gone.id).unwrap();
+        assert!(!holds_word());
     }
 
     #[test]
