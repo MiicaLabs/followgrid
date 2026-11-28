@@ -29,6 +29,7 @@ fn main_may_send(command: &Command) -> bool {
         | Command::DeleteMeeting { .. }
         | Command::ListMeetings { .. }
         | Command::ListActionCards { .. }
+        | Command::ListNotes { .. }
         | Command::AudioTestStart { .. }
         | Command::AudioTestStop => true,
     }
@@ -48,6 +49,7 @@ fn popover_may_send(command: &Command) -> bool {
         | Command::DeleteMeeting { .. }
         | Command::ListMeetings { .. }
         | Command::ListActionCards { .. }
+        | Command::ListNotes { .. }
         | Command::AudioTestStart { .. }
         | Command::AudioTestStop => false,
     }

@@ -2,6 +2,8 @@
 
 use crate::lifecycle::LifecycleState;
 use followgrid_audio::CaptureError;
+use followgrid_audio::DeviceEvent;
+use followgrid_domain::AudioSource;
 use followgrid_domain::DomainError;
 use followgrid_os::{LockError, PathsError, Unsupported};
 use followgrid_protocol::Warning;
@@ -89,8 +91,26 @@ pub enum DaemonWarning {
     CaptureSimulated,
     #[error("no speech-to-text model is installed; meetings are recorded without a transcript")]
     NoSttProvider,
-    #[error("audio could not be saved: {0}")]
-    AudioPersistence(String),
+    #[error("the {} was lost; recording continues without it", source_label(*.0))]
+    CaptureSourceLost(AudioSource),
+    #[error("the {} is recording again", source_label(*.0))]
+    CaptureSourceRestored(AudioSource),
+}
+
+fn source_label(source: AudioSource) -> &'static str {
+    match source {
+        AudioSource::Mic => "microphone",
+        AudioSource::System => "system audio",
+    }
+}
+
+impl From<DeviceEvent> for DaemonWarning {
+    fn from(event: DeviceEvent) -> Self {
+        match event {
+            DeviceEvent::Lost(source) => Self::CaptureSourceLost(source),
+            DeviceEvent::Restored(source) => Self::CaptureSourceRestored(source),
+        }
+    }
 }
 
 impl DaemonWarning {
@@ -106,7 +126,8 @@ impl DaemonWarning {
             Self::Maintenance(_) => "maintenance_failed",
             Self::CaptureSimulated => "capture_simulated",
             Self::NoSttProvider => "no_stt_provider",
-            Self::AudioPersistence(_) => "audio_not_saved",
+            Self::CaptureSourceLost(_) => "capture_source_lost",
+            Self::CaptureSourceRestored(_) => "capture_source_restored",
         }
     }
 }
@@ -137,6 +158,18 @@ mod tests {
         let warning = Warning::from(&DaemonWarning::CaptureSimulated);
         assert_eq!(warning.code, "capture_simulated");
         assert!(warning.message.contains("simulated"));
+    }
+
+    #[test]
+    fn device_events_become_named_warnings() {
+        let lost = Warning::from(&DaemonWarning::from(DeviceEvent::Lost(AudioSource::Mic)));
+        assert_eq!(lost.code, "capture_source_lost");
+        assert!(lost.message.contains("microphone"));
+        let back = Warning::from(&DaemonWarning::from(DeviceEvent::Restored(
+            AudioSource::System,
+        )));
+        assert_eq!(back.code, "capture_source_restored");
+        assert!(back.message.contains("system audio"));
     }
 
     #[test]

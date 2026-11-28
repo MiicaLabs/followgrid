@@ -352,13 +352,20 @@ fn local_strict_withholds_transcripts_unless_the_user_opted_in() {
     // Without the transcript, the same meeting is still readable.
     let plain = call(&strict, "get_meeting", json!({"meeting_id":"m1"}));
     assert_eq!(plain["result"]["isError"], false, "{plain}");
-    // Search snippets taken from the transcript follow the same rule; notes do not.
-    let hits = call(&strict, "search_meetings", json!({"query":"friday"}));
-    let hit = &hits["result"]["structuredContent"]["hits"][0];
-    assert_eq!(hit["snippet_withheld"], true);
-    assert_eq!(hit["snippet"], "");
+    // Where a word occurs in the transcript is transcript content too: those hits are left out.
+    let sources = |server: &McpServer| -> Vec<String> {
+        let reply = call(server, "search_meetings", json!({"query":"friday"}));
+        reply["result"]["structuredContent"]["hits"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .map(|hit| hit["source_type"].as_str().unwrap().to_owned())
+            .collect()
+    };
+    assert!(!sources(&strict).iter().any(|s| s == "transcript"));
 
     let opted_in = read_only_server(&f, true, true);
+    assert!(sources(&opted_in).iter().any(|s| s == "transcript"));
     let allowed = call(&opted_in, "get_meeting", args.clone());
     assert_eq!(allowed["result"]["isError"], false, "{allowed}");
 

@@ -9,6 +9,7 @@ export type { DeletionSummaryDto } from "./DeletionSummaryDto";
 export type { Event } from "./Event";
 export type { MeetingDto } from "./MeetingDto";
 export type { MeetingStatusDto } from "./MeetingStatusDto";
+export type { NoteDto } from "./NoteDto";
 export type { SearchHitDto } from "./SearchHitDto";
 export type { SyncEnvelope } from "./SyncEnvelope";
 export type { SyncKind } from "./SyncKind";

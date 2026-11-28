@@ -45,7 +45,7 @@ impl McpServer {
     }
 
     /// For a process that does not own the data directory: reads only, and every proposal
-    /// is refused until [`with_proposals`](Self::with_proposals) provides a way to the app.
+    /// is refused, since only the desktop app can approve one.
     #[must_use]
     pub fn read_only(store: ReadOnlyStore, local_strict: bool, allow_transcripts: bool) -> Self {
         Self::new(
@@ -54,12 +54,6 @@ impl McpServer {
             Arc::new(StaticPolicy { local_strict }),
             allow_transcripts,
         )
-    }
-
-    #[must_use]
-    pub fn with_proposals(mut self, proposals: Arc<dyn ProposalSink>) -> Self {
-        self.proposals = proposals;
-        self
     }
 
     /// Transcript bodies must not leave: Local Strict is on and nobody opted in.

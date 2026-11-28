@@ -1,7 +1,9 @@
 use crate::testutil::{Harness, harness, wait_for};
 use crate::{CommandReply, Daemon, DaemonConfig, DaemonError, DaemonWarning, LifecycleState};
 use followgrid_audio::capture::mock::Signal;
-use followgrid_audio::{AudioCapture, AudioFrame, CaptureConfig, CaptureError, CaptureMode};
+use followgrid_audio::{
+    AudioCapture, AudioFrame, CaptureConfig, CaptureError, CaptureMode, DeviceEvent,
+};
 use followgrid_domain::{
     ActionState, ApprovalSource, AudioSource, DomainError, HttpResponse, MeetingId,
     NetworkTransport,
@@ -9,8 +11,9 @@ use followgrid_domain::{
 use followgrid_os::{AppPaths, NetworkEvent, PowerEvent};
 use followgrid_protocol::{AudioSourceDto, Command, Event, MeetingStatusDto};
 use serde_json::{Value, json};
-use std::sync::Arc;
 use std::sync::atomic::{AtomicUsize, Ordering};
+use std::sync::{Arc, Mutex};
+use std::time::Instant;
 
 use crate::config::{CaptureFactory, MockCaptureFactory};
 
@@ -549,10 +552,12 @@ fn stub_backend_falls_back_to_the_mock_with_a_warning() {
     let h = harness(false, |a| a.capture = Arc::new(StubFactory));
     start(&h, "fallback");
     assert!(h.handle.is_capturing());
-    assert!(matches!(
-        h.handle.warnings().as_slice(),
-        [.., DaemonWarning::CaptureFallback { .. }]
-    ));
+    assert!(
+        h.handle
+            .warnings()
+            .iter()
+            .any(|w| matches!(w, DaemonWarning::CaptureFallback { .. }))
+    );
     h.handle.dispatch(Command::MeetingStop).unwrap();
 }
 
@@ -563,16 +568,21 @@ fn warning_code(e: &Event) -> Option<String> {
     }
 }
 
+/// Waits for a warning with this code, skipping the others a meeting start may also raise.
+fn wait_for_warning(events: &std::sync::mpsc::Receiver<Event>, code: &str) {
+    wait_for(events, |e| warning_code(e).filter(|c| c == code));
+}
+
 #[test]
 fn fallback_is_published_as_a_warning_event() {
     let h = harness(false, |a| a.capture = Arc::new(StubFactory));
     let events = h.handle.subscribe();
     start(&h, "fallback");
-    assert_eq!(wait_for(&events, warning_code), "capture_fallback");
+    wait_for_warning(&events, "capture_fallback");
     h.handle.dispatch(Command::MeetingStop).unwrap();
     start(&h, "again");
     // Stored once, published again for the second meeting.
-    assert_eq!(wait_for(&events, warning_code), "capture_fallback");
+    wait_for_warning(&events, "capture_fallback");
     let stored = h.handle.warnings();
     assert_eq!(
         stored
@@ -879,4 +889,277 @@ fn a_caller_that_holds_the_lock_can_start_without_taking_it() {
         .expect("the caller already owns the directory")
         .shutdown()
         .unwrap();
+}
+
+#[test]
+fn a_meeting_left_recording_by_a_crash_is_failed_at_startup() {
+    let dir = tempfile::tempdir().unwrap();
+    let paths = AppPaths::with_root(dir.path().join("Followgrid"));
+    paths.ensure_dirs().unwrap();
+    let store = followgrid_store::StoreHandle::open(
+        paths.db_path(),
+        followgrid_store::StoreOptions::default(),
+    )
+    .unwrap();
+    let meeting = followgrid_domain::Meeting::start(
+        MeetingId::new("m-crashed").unwrap(),
+        "crashed",
+        1_000,
+        followgrid_domain::RetentionPolicy::Keep,
+    );
+    store.upsert_meeting(&meeting).unwrap();
+    store.shutdown().unwrap();
+
+    let daemon = Daemon::start_with(
+        DaemonConfig::new(paths.clone()),
+        crate::Adapters::production(&paths),
+    )
+    .unwrap();
+    let CommandReply::Meetings(meetings) = daemon
+        .handle()
+        .dispatch(Command::ListMeetings {
+            limit: 10,
+            offset: 0,
+        })
+        .unwrap()
+    else {
+        panic!("expected meetings");
+    };
+    assert_eq!(meetings[0].status, MeetingStatusDto::Failed);
+    daemon.shutdown().unwrap();
+}
+
+/// A capture that records nothing and reports the device events it is given.
+struct Scripted {
+    running: bool,
+    events: Arc<Mutex<Vec<DeviceEvent>>>,
+}
+
+impl AudioCapture for Scripted {
+    fn start(&mut self) -> Result<(), CaptureError> {
+        self.running = true;
+        Ok(())
+    }
+    fn stop(&mut self) -> Result<(), CaptureError> {
+        self.running = false;
+        Ok(())
+    }
+    fn is_running(&self) -> bool {
+        self.running
+    }
+    fn sources(&self) -> &[AudioSource] {
+        &[AudioSource::Mic, AudioSource::System]
+    }
+    fn next_frame(&mut self, _: AudioSource) -> Result<Option<AudioFrame>, CaptureError> {
+        Ok(None)
+    }
+    fn poll_devices(&mut self, _: Instant) -> Vec<DeviceEvent> {
+        std::mem::take(&mut *self.events.lock().unwrap())
+    }
+}
+
+struct ScriptedFactory(Arc<Mutex<Vec<DeviceEvent>>>);
+
+impl CaptureFactory for ScriptedFactory {
+    fn create(&self, _: CaptureConfig, _: CaptureMode) -> Box<dyn AudioCapture> {
+        Box::new(Scripted {
+            running: false,
+            events: self.0.clone(),
+        })
+    }
+}
+
+#[test]
+fn a_lost_and_a_restored_source_are_each_published_and_stored_once() {
+    let events = Arc::new(Mutex::new(Vec::new()));
+    let h = harness(false, |a| {
+        a.capture = Arc::new(ScriptedFactory(events.clone()))
+    });
+    let subscription = h.handle.subscribe();
+    start(&h, "device change");
+    // No speech model is installed in the test harness, and the meeting says so.
+    assert_eq!(wait_for(&subscription, warning_code), "no_stt_provider");
+
+    events
+        .lock()
+        .unwrap()
+        .push(DeviceEvent::Lost(AudioSource::Mic));
+    assert_eq!(wait_for(&subscription, warning_code), "capture_source_lost");
+    events
+        .lock()
+        .unwrap()
+        .push(DeviceEvent::Restored(AudioSource::Mic));
+    assert_eq!(
+        wait_for(&subscription, warning_code),
+        "capture_source_restored"
+    );
+
+    let stored = h.handle.warnings();
+    assert!(stored.contains(&DaemonWarning::CaptureSourceLost(AudioSource::Mic)));
+    assert!(stored.contains(&DaemonWarning::CaptureSourceRestored(AudioSource::Mic)));
+    h.handle.dispatch(Command::MeetingStop).unwrap();
+}
+
+#[test]
+fn notes_are_listed_and_search_hits_carry_the_meeting_title() {
+    let h = harness(false, |_| {});
+    let id = start(&h, "Quarterly planning");
+    for text in ["first draft", "second draft"] {
+        h.handle
+            .dispatch(Command::NoteUpsert {
+                meeting_id: id.clone(),
+                timestamp_ms: 5_000,
+                doc_json: "{}".into(),
+                content_md: text.into(),
+            })
+            .unwrap();
+    }
+    h.handle.dispatch(Command::MeetingStop).unwrap();
+
+    let CommandReply::Notes(notes) = h
+        .handle
+        .dispatch(Command::ListNotes {
+            meeting_id: id.clone(),
+        })
+        .unwrap()
+    else {
+        panic!("expected notes");
+    };
+    assert_eq!(notes.len(), 1);
+    assert_eq!(notes[0].content_md, "second draft");
+
+    let search = |query: &str| {
+        let CommandReply::SearchHits(hits) = h
+            .handle
+            .dispatch(Command::SearchMeetings {
+                query: query.into(),
+                limit: 10,
+            })
+            .unwrap()
+        else {
+            panic!("expected hits");
+        };
+        hits
+    };
+    // The index has no titles, so a title is matched separately, ignoring case.
+    let by_title = search("QUARTERLY");
+    assert_eq!(by_title[0].source_type, "title");
+    assert_eq!(by_title[0].title, "Quarterly planning");
+    assert_eq!(search("second")[0].title, "Quarterly planning");
+}
+
+/// A capture that starts once and refuses to start again, as a headset gone after sleep would.
+struct StartsOnce {
+    running: bool,
+    started: bool,
+}
+
+impl AudioCapture for StartsOnce {
+    fn start(&mut self) -> Result<(), CaptureError> {
+        if std::mem::replace(&mut self.started, true) {
+            return Err(CaptureError::NoDevice(AudioSource::Mic));
+        }
+        self.running = true;
+        Ok(())
+    }
+    fn stop(&mut self) -> Result<(), CaptureError> {
+        self.running = false;
+        Ok(())
+    }
+    fn is_running(&self) -> bool {
+        self.running
+    }
+    fn sources(&self) -> &[AudioSource] {
+        &[AudioSource::Mic, AudioSource::System]
+    }
+    fn next_frame(&mut self, _: AudioSource) -> Result<Option<AudioFrame>, CaptureError> {
+        Ok(None)
+    }
+}
+
+struct StartsOnceFactory;
+
+impl CaptureFactory for StartsOnceFactory {
+    fn create(&self, _: CaptureConfig, _: CaptureMode) -> Box<dyn AudioCapture> {
+        Box::new(StartsOnce {
+            running: false,
+            started: false,
+        })
+    }
+}
+
+#[test]
+fn a_capture_that_cannot_restart_after_wake_is_published_as_a_warning() {
+    let h = harness(false, |a| a.capture = Arc::new(StartsOnceFactory));
+    let events = h.handle.subscribe();
+    start(&h, "wake");
+    h.handle.power_hub().broadcast(PowerEvent::Sleep);
+    h.handle.power_hub().broadcast(PowerEvent::Wake);
+    wait_for_warning(&events, "capture_resume_failed");
+    h.handle.dispatch(Command::MeetingStop).unwrap();
+}
+
+/// A capture whose microphone hands out the queued frames, one source of audio with a hole in it.
+struct Framed {
+    running: bool,
+    frames: Vec<AudioFrame>,
+}
+
+impl AudioCapture for Framed {
+    fn start(&mut self) -> Result<(), CaptureError> {
+        self.running = true;
+        Ok(())
+    }
+    fn stop(&mut self) -> Result<(), CaptureError> {
+        self.running = false;
+        Ok(())
+    }
+    fn is_running(&self) -> bool {
+        self.running
+    }
+    fn sources(&self) -> &[AudioSource] {
+        &[AudioSource::Mic, AudioSource::System]
+    }
+    fn next_frame(&mut self, source: AudioSource) -> Result<Option<AudioFrame>, CaptureError> {
+        if source != AudioSource::Mic || self.frames.is_empty() {
+            return Ok(None);
+        }
+        Ok(Some(self.frames.remove(0)))
+    }
+}
+
+struct FramedFactory;
+
+impl CaptureFactory for FramedFactory {
+    fn create(&self, _: CaptureConfig, _: CaptureMode) -> Box<dyn AudioCapture> {
+        let frame = |start_sample| AudioFrame {
+            source: AudioSource::Mic,
+            seq: 0,
+            start_sample,
+            data: followgrid_audio::FrameData::F32(vec![0.1; 960]),
+        };
+        // One 20 ms frame, then 30 s of nothing, then another frame (48 kHz).
+        Box::new(Framed {
+            running: false,
+            frames: vec![frame(0), frame(960 + 30 * 48_000)],
+        })
+    }
+}
+
+#[test]
+fn a_gap_in_the_capture_moves_later_transcript_segments_forward() {
+    let h = harness(false, |a| {
+        a.capture = Arc::new(FramedFactory);
+        a.stt = Some(Arc::new(followgrid_ai::MockSttProvider::new("hello")));
+    });
+    let events = h.handle.subscribe();
+    start(&h, "gap");
+    let start_ms = |e: &Event| match e {
+        Event::TranscriptDelta(d) => Some(d.start_ms),
+        _ => None,
+    };
+    let before = wait_for(&events, start_ms);
+    h.handle.dispatch(Command::MeetingStop).unwrap();
+    let after = wait_for(&events, start_ms);
+    assert_eq!((before, after), (0, 30_020));
 }

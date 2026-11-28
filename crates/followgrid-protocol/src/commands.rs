@@ -42,6 +42,10 @@ pub enum Command {
     ListActionCards {
         meeting_id: String,
     },
+    /// Notes d'une réunion, par décalage croissant.
+    ListNotes {
+        meeting_id: String,
+    },
     AudioTestStart {
         source: AudioSourceDto,
     },

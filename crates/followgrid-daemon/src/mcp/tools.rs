@@ -127,9 +127,9 @@ fn search_meetings(server: &McpServer, args: &Map<String, Value>) -> ToolResult 
     let withheld = server.transcripts_withheld();
     let hits: Vec<Value> = hits
         .iter()
+        // Where a word occurs in a transcript is transcript content: it follows the same rule as `get_meeting`.
+        .filter(|hit| !(withheld && hit.source == HitSource::Transcript))
         .map(|hit| {
-            // A transcript snippet is transcript text: it follows the same rule as `get_meeting`.
-            let hide = withheld && hit.source == HitSource::Transcript;
             json!({
                 "meeting_id": hit.meeting_id.as_str(),
                 "source_type": match hit.source {
@@ -137,8 +137,7 @@ fn search_meetings(server: &McpServer, args: &Map<String, Value>) -> ToolResult 
                     HitSource::Note => "note",
                 },
                 "timestamp_ms": hit.timestamp_ms,
-                "snippet": if hide { "" } else { hit.snippet.as_str() },
-                "snippet_withheld": hide,
+                "snippet": hit.snippet.as_str(),
                 "deep_link": hit.meeting_id.play_link(seconds(hit.timestamp_ms)),
             })
         })

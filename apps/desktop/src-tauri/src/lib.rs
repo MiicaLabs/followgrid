@@ -10,7 +10,6 @@ mod windows;
 mod config_tests;
 
 use std::error::Error;
-use std::fs::DirBuilder;
 use std::path::Path;
 
 use followgrid_daemon::{Daemon, DaemonConfig};
@@ -58,14 +57,7 @@ pub fn run() {
 /// Takes the data directory's instance lock, creating the directory owner-only first
 /// since it will hold recordings and transcripts.
 fn acquire_instance(root: &Path) -> Result<InstanceLock, LockError> {
-    let mut builder = DirBuilder::new();
-    builder.recursive(true);
-    #[cfg(unix)]
-    {
-        use std::os::unix::fs::DirBuilderExt;
-        builder.mode(0o700);
-    }
-    builder.create(root)?;
+    followgrid_os::paths::create_private_dir(root)?;
     InstanceLock::acquire(root)
 }
 

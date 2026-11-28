@@ -1,4 +1,4 @@
-use followgrid_domain::{ActionCard, ActionState, AudioSource, Meeting, MeetingStatus};
+use followgrid_domain::{ActionCard, ActionState, AudioSource, HybridNote, Meeting, MeetingStatus};
 use serde::{Deserialize, Serialize};
 use ts_rs::TS;
 
@@ -121,9 +121,30 @@ impl From<&ActionCard> for ActionCardDto {
     }
 }
 
+/// Une note de réunion telle que stockée.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, TS)]
+pub struct NoteDto {
+    /// Décalage en ms depuis le début de l'enregistrement audio (pas un horodatage epoch).
+    #[ts(type = "number")]
+    pub timestamp_ms: i64,
+    pub doc_json: String,
+    pub content_md: String,
+}
+
+impl From<&HybridNote> for NoteDto {
+    fn from(n: &HybridNote) -> Self {
+        Self {
+            timestamp_ms: n.timestamp_ms,
+            doc_json: n.doc_json.clone(),
+            content_md: n.content_md.clone(),
+        }
+    }
+}
+
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize, TS)]
 pub struct SearchHitDto {
     pub meeting_id: String,
+    pub title: String,
     pub source_type: String,
     /// Décalage en ms depuis le début de l'enregistrement audio (pas un horodatage epoch).
     #[ts(type = "number")]

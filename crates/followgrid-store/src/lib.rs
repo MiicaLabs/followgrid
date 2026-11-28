@@ -23,7 +23,6 @@ pub use blob::{FsBlobStore, sha256_hex};
 pub use connection::PlainDbOpener;
 pub use error::{Result, StoreError};
 pub use gc::{Gc, GcReport};
-pub use private::create_private_dir_all;
 pub use read_only::ReadOnlyStore;
 pub use repo::actions::{ActionTransition, Approval};
 pub use repo::audio::{AudioBlob, AudioCodec};

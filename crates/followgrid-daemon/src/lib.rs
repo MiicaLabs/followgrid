@@ -24,7 +24,7 @@ use config::DaemonPolicy;
 use event_loop::{Bridge, LoopMsg, Warnings};
 use followgrid_ai::GuardedTransport;
 use followgrid_domain::{ApprovalSource, NetworkTransport, PolicyProvider};
-use followgrid_os::{InstanceLock, NetworkHub, PathsError, PowerHub};
+use followgrid_os::{InstanceLock, NetworkHub, PowerHub};
 use followgrid_protocol::{Command, Event, MeetingDto};
 use followgrid_store::{FsBlobStore, Gc, ReadOnlyStore, StoreHandle, StoreOptions};
 use mcp::StoreProposalSink;
@@ -187,12 +187,8 @@ impl Daemon {
 
     /// Like [`Daemon::start`] with explicit adapters (tests, alternative platforms).
     pub fn start_with(config: DaemonConfig, adapters: Adapters) -> Result<Self, DaemonError> {
-        // The data directory holds recordings and transcripts: owner-only from creation.
+        // The data directory holds recordings and transcripts: `ensure_dirs` makes it owner-only.
         let root = config.paths.root();
-        followgrid_store::create_private_dir_all(root).map_err(|source| PathsError::Io {
-            path: root.to_path_buf(),
-            source,
-        })?;
         config.paths.ensure_dirs()?;
         // Taken before the store opens: a second writer on this directory must not get that far.
         let lock = if config.instance_lock {
@@ -235,8 +231,11 @@ impl Daemon {
         let hub = EventHub::new();
         let warnings = Warnings::default();
         let status = Arc::new(Status::default());
-        // Only policy-driven purges run here: the CLI starts a daemon too, so nothing
-        // that assumes sole ownership of the data directory may run at startup.
+        // Only the desktop app starts a daemon, and it owns the data directory: a meeting still
+        // marked `recording` was cut short by a crash.
+        if let Err(err) = store.fail_open_meetings() {
+            warnings.push(DaemonWarning::Maintenance(err.to_string()));
+        }
         if let Err(err) = gc.purge_expired() {
             warnings.push(DaemonWarning::Maintenance(err.to_string()));
         }

@@ -15,8 +15,8 @@ use followgrid_domain::{
 };
 use followgrid_os::{NetworkEvent, PowerEvent};
 use followgrid_protocol::{
-    ActionCardDto, AudioLevelEvent, Command, DeletionSummaryDto, Event, MeetingDto, SearchHitDto,
-    SyncEnvelope, SyncKind, TranscriptDeltaEvent, Warning,
+    ActionCardDto, AudioLevelEvent, Command, DeletionSummaryDto, Event, MeetingDto, NoteDto,
+    SearchHitDto, SyncEnvelope, SyncKind, TranscriptDeltaEvent, Warning,
 };
 use followgrid_store::{
     ActionTransition, ErasureReport, Gc, HitSource, MAX_PAGE_LIMIT, NewOutboxEntry, OutboxKind,
@@ -24,6 +24,7 @@ use followgrid_store::{
 };
 use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, AtomicU8, AtomicU64, Ordering};
+use std::time::Instant;
 
 const MAX_TITLE_CHARS: usize = 200;
 const MAX_SEARCH_LIMIT: u32 = 200;
@@ -32,6 +33,8 @@ const MAX_FRAMES_PER_PUMP: usize = 8;
 const STT_RATE_HZ: u32 = 16_000;
 /// Audio gathered per recognition request.
 const STT_CHUNK_SAMPLES: usize = 3 * STT_RATE_HZ as usize;
+/// A hole in the capture shorter than this (one 20 ms frame) is not worth splitting a block for.
+const STT_GAP_SAMPLES: u64 = (STT_RATE_HZ / 50) as u64;
 const OUTBOX_MAX_ATTEMPTS: u32 = 5;
 
 /// Process-unique id; the pid keeps ids from separate processes (app and CLI) apart.
@@ -112,6 +115,14 @@ struct Sink<'a> {
     warnings: &'a Warnings,
 }
 
+impl Sink<'_> {
+    /// Tells every subscriber and keeps the warning for windows that open later.
+    fn warn(&self, warning: DaemonWarning) {
+        self.hub.publish(&Event::Warning(Warning::from(&warning)));
+        self.warnings.push(warning);
+    }
+}
+
 #[derive(Default)]
 struct Meters(Vec<(AudioSource, LevelMeter)>);
 
@@ -134,21 +145,30 @@ fn emit_level(hub: &EventHub, source: AudioSource, level: Level) {
     }));
 }
 
-/// Pulls whatever each source has ready, concatenated per source.
-fn drain(capture: &mut dyn AudioCapture) -> Vec<(AudioSource, Vec<f32>)> {
+/// Pulls whatever each source has ready as runs of contiguous samples with the capture
+/// index of their first sample; a gap in the capture (a lost device, a ring overrun) starts a
+/// new run.
+fn drain(capture: &mut dyn AudioCapture) -> Vec<(AudioSource, u64, Vec<f32>)> {
     let sources = capture.sources().to_vec();
     let mut out = Vec::new();
     for source in sources {
-        let mut samples = Vec::new();
+        let mut run: Option<(u64, Vec<f32>)> = None;
         for _ in 0..MAX_FRAMES_PER_PUMP {
-            match capture.next_frame(source) {
-                Ok(Some(frame)) => samples.extend_from_slice(&frame.data.to_f32()),
-                Ok(None) | Err(_) => break,
+            let Ok(Some(frame)) = capture.next_frame(source) else {
+                break;
+            };
+            let samples = frame.data.to_f32();
+            match &mut run {
+                Some((start, buf)) if *start + buf.len() as u64 == frame.start_sample => {
+                    buf.extend_from_slice(&samples);
+                }
+                _ => {
+                    out.extend(run.take().map(|(start, buf)| (source, start, buf)));
+                    run = Some((frame.start_sample, samples.into_owned()));
+                }
             }
         }
-        if !samples.is_empty() {
-            out.push((source, samples));
-        }
+        out.extend(run.map(|(start, buf)| (source, start, buf)));
     }
     out
 }
@@ -168,6 +188,8 @@ struct Lane {
     carry: Vec<f32>,
     block: Vec<f32>,
     emitted: u64,
+    /// Capture index the next run should start at if nothing was missed.
+    next_start: u64,
 }
 
 impl SttPump {
@@ -189,7 +211,7 @@ impl SttPump {
         })
     }
 
-    fn push(&mut self, source: AudioSource, samples: &[f32], sink: &Sink<'_>) {
+    fn push(&mut self, source: AudioSource, start_sample: u64, samples: &[f32], sink: &Sink<'_>) {
         if self.failed {
             return;
         }
@@ -200,10 +222,23 @@ impl SttPump {
                 carry: Vec::new(),
                 block: Vec::new(),
                 emitted: 0,
+                next_start: 0,
             });
             self.lanes.len() - 1
         });
         let decimation = self.decimation;
+        let lane = &mut self.lanes[index];
+        // A run that starts before the expected index is a restarted capture, not a gap.
+        let gap = start_sample.saturating_sub(lane.next_start) / decimation as u64;
+        lane.next_start = start_sample + samples.len() as u64;
+        if gap > STT_GAP_SAMPLES {
+            // Audio before the hole must not be transcribed together with audio after it.
+            lane.carry.clear();
+            if !lane.block.is_empty() {
+                self.transcribe(index, sink);
+            }
+            self.lanes[index].emitted += gap;
+        }
         let lane = &mut self.lanes[index];
         lane.carry.extend_from_slice(samples);
         let whole = lane.carry.len() / decimation * decimation;
@@ -242,8 +277,7 @@ impl SttPump {
             Ok(segments) if segments.is_empty() => {}
             Ok(segments) => {
                 if let Err(err) = sink.store.insert_segments(segments.clone()) {
-                    sink.warnings
-                        .push(DaemonWarning::Transcription(err.to_string()));
+                    sink.warn(DaemonWarning::Transcription(err.to_string()));
                     return;
                 }
                 for segment in segments {
@@ -261,8 +295,7 @@ impl SttPump {
             Err(err) => {
                 // One report is enough; retrying every block would only repeat it.
                 self.failed = true;
-                sink.warnings
-                    .push(DaemonWarning::Transcription(err.to_string()));
+                sink.warn(DaemonWarning::Transcription(err.to_string()));
             }
         }
     }
@@ -278,10 +311,10 @@ pub(crate) struct Session {
 
 impl Session {
     fn ingest(&mut self, sink: &Sink<'_>) {
-        for (source, samples) in drain(self.capture.as_mut()) {
+        for (source, start_sample, samples) in drain(self.capture.as_mut()) {
             emit_level(sink.hub, source, self.meters.push(source, &samples));
             if let Some(stt) = &mut self.stt {
-                stt.push(source, &samples, sink);
+                stt.push(source, start_sample, &samples, sink);
             }
         }
     }
@@ -407,6 +440,13 @@ impl Orchestrator {
                     cards.iter().map(ActionCardDto::from).collect(),
                 ))
             }
+            Command::ListNotes { meeting_id } => {
+                let id = MeetingId::new(meeting_id)?;
+                let notes = self.store.list_notes(&id)?;
+                Ok(CommandReply::Notes(
+                    notes.iter().map(NoteDto::from).collect(),
+                ))
+            }
             Command::AudioTestStart { source } => self.start_audio_test(source.into()),
             Command::AudioTestStop => {
                 self.stop_audio_test();
@@ -417,8 +457,7 @@ impl Orchestrator {
 
     /// Records a degraded-mode warning and tells every subscriber, so each meeting's windows show it.
     fn warn(&self, warning: DaemonWarning) {
-        self.hub.publish(&Event::Warning(Warning::from(&warning)));
-        self.warnings.push(warning);
+        self.sink().warn(warning);
     }
 
     /// Starts the platform backend; where none can run, records silence from the mock and
@@ -469,6 +508,9 @@ impl Orchestrator {
         if let Err(err) = self.store.upsert_meeting(&meeting) {
             let _ = capture.stop();
             return Err(err.into());
+        }
+        if self.stt.is_none() {
+            self.warn(DaemonWarning::NoSttProvider);
         }
         let stt = self
             .stt
@@ -526,8 +568,7 @@ impl Orchestrator {
         meeting.stop(self.clock.now_ms())?;
         self.store.upsert_meeting(&meeting)?;
         if let Err(err) = self.gc.complete_transcription(&meeting.id) {
-            self.warnings
-                .push(DaemonWarning::Maintenance(err.to_string()));
+            self.warn(DaemonWarning::Maintenance(err.to_string()));
         }
         meeting.status = followgrid_domain::MeetingStatus::Ready;
         self.store.upsert_meeting(&meeting)?;
@@ -602,11 +643,16 @@ impl Orchestrator {
     }
 
     fn search(&self, query: &str, limit: u32) -> Result<CommandReply, DaemonError> {
-        let hits = self.store.search(query, limit.min(MAX_SEARCH_LIMIT))?;
-        let hits = hits
-            .into_iter()
-            .map(|hit| SearchHitDto {
+        let limit = limit.min(MAX_SEARCH_LIMIT);
+        let mut hits = Vec::new();
+        for hit in self.store.search(query, limit)? {
+            let title = match self.store.get_meeting(&hit.meeting_id)? {
+                Some(meeting) => meeting.title,
+                None => hit.meeting_id.to_string(),
+            };
+            hits.push(SearchHitDto {
                 meeting_id: hit.meeting_id.to_string(),
+                title,
                 source_type: match hit.source {
                     HitSource::Transcript => "transcript",
                     HitSource::Note => "note",
@@ -614,8 +660,20 @@ impl Orchestrator {
                 .to_owned(),
                 timestamp_ms: hit.timestamp_ms,
                 snippet: hit.snippet,
-            })
-            .collect();
+            });
+        }
+        // The full-text index does not cover titles, so they are matched separately.
+        let titled = self.store.search_titles(query, limit)?;
+        hits.splice(
+            0..0,
+            titled.iter().map(|meeting| SearchHitDto {
+                meeting_id: meeting.id.to_string(),
+                title: meeting.title.clone(),
+                source_type: "title".to_owned(),
+                timestamp_ms: 0,
+                snippet: String::new(),
+            }),
+        );
         Ok(CommandReply::SearchHits(hits))
     }
 
@@ -649,13 +707,18 @@ impl Orchestrator {
             hub: &self.hub,
             warnings: &self.warnings,
         };
+        let mut device_events = Vec::new();
         if let Some(session) = self.session.as_mut().filter(|s| s.capture.is_running()) {
             session.ingest(&sink);
+            device_events = session.capture.poll_devices(Instant::now());
         }
         if let Some(test) = &mut self.test {
-            for (source, samples) in drain(test.capture.as_mut()) {
+            for (source, _, samples) in drain(test.capture.as_mut()) {
                 emit_level(sink.hub, source, test.meters.push(source, &samples));
             }
+        }
+        for event in device_events {
+            self.warn(event.into());
         }
     }
 
@@ -672,8 +735,7 @@ impl Orchestrator {
         if let Some(session) = self.session.as_mut() {
             session.gate.set_asleep(asleep);
             if let Err(err) = session.sync_capture(&sink) {
-                self.warnings
-                    .push(DaemonWarning::CaptureResume(err.to_string()));
+                sink.warn(DaemonWarning::CaptureResume(err.to_string()));
             }
         }
         self.refresh_status();
