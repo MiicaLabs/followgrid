@@ -134,6 +134,9 @@ pub struct NoteDto {
     /// Décalage en ms depuis le début de l'enregistrement audio (pas un horodatage epoch).
     #[ts(type = "number")]
     pub timestamp_ms: i64,
+    /// `None` pour une note ordinaire, `"marker"` pour un marqueur rapide.
+    #[ts(type = "string | null")]
+    pub tag: Option<String>,
     pub doc_json: String,
     pub content_md: String,
 }
@@ -142,6 +145,7 @@ impl From<&HybridNote> for NoteDto {
     fn from(n: &HybridNote) -> Self {
         Self {
             timestamp_ms: n.timestamp_ms,
+            tag: n.tag.clone(),
             doc_json: n.doc_json.clone(),
             content_md: n.content_md.clone(),
         }

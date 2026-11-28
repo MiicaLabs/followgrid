@@ -9,4 +9,8 @@ export type Command = { "type": "meeting_start", title: string, } | { "type": "m
  * Décalage en ms depuis le début de l'enregistrement audio (pas un horodatage epoch).
  * Absent : position courante de la réunion en cours.
  */
-timestamp_ms: number | null, doc_json: string, content_md: string, } | { "type": "action_approve", action_id: string, } | { "type": "action_reject", action_id: string, } | { "type": "search_meetings", query: string, limit: number, } | { "type": "delete_meeting", meeting_id: string, } | { "type": "list_meetings", limit: number, offset: number, } | { "type": "list_action_cards", meeting_id: string, } | { "type": "list_notes", meeting_id: string, } | { "type": "audio_test_start", source: AudioSourceDto, } | { "type": "audio_test_stop" } | { "type": "audio_settings_get" } | { "type": "audio_settings_set", retention: string, budget_gb: number | null, };
+timestamp_ms: number | null, 
+/**
+ * `"marker"` pour un marqueur rapide (exige `timestamp_ms` absent) ; absent : note ordinaire.
+ */
+tag: string | null, doc_json: string, content_md: string, } | { "type": "action_approve", action_id: string, } | { "type": "action_reject", action_id: string, } | { "type": "search_meetings", query: string, limit: number, } | { "type": "delete_meeting", meeting_id: string, } | { "type": "list_meetings", limit: number, offset: number, } | { "type": "list_action_cards", meeting_id: string, } | { "type": "list_notes", meeting_id: string, } | { "type": "audio_test_start", source: AudioSourceDto, } | { "type": "audio_test_stop" } | { "type": "audio_settings_get" } | { "type": "audio_settings_set", retention: string, budget_gb: number | null, };

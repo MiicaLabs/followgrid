@@ -11,7 +11,7 @@ use followgrid_audio::{
     AudioCapture, CaptureConfig, CaptureError, CaptureKind, CaptureMode, Level, level::LevelMeter,
 };
 use followgrid_domain::{
-    ActionCardId, ApprovalSource, AudioSource, Clock, HybridNote, Meeting, MeetingId,
+    ActionCardId, ApprovalSource, AudioSource, Clock, DomainError, HybridNote, Meeting, MeetingId,
     RetentionPolicy, SttProvider, SttRequest,
 };
 use followgrid_os::{NetworkEvent, PowerEvent};
@@ -486,9 +486,10 @@ impl Orchestrator {
             Command::NoteUpsert {
                 meeting_id,
                 timestamp_ms,
+                tag,
                 doc_json,
                 content_md,
-            } => self.upsert_note(&meeting_id, timestamp_ms, doc_json, content_md),
+            } => self.upsert_note(&meeting_id, timestamp_ms, tag, doc_json, content_md),
             Command::ActionApprove { action_id } => self.approve_action(&action_id, origin),
             Command::ActionReject { action_id } => self.reject_action(&action_id),
             Command::SearchMeetings { query, limit } => self.search(&query, limit),
@@ -671,10 +672,19 @@ impl Orchestrator {
         &self,
         meeting_id: &str,
         timestamp_ms: Option<i64>,
+        tag: Option<String>,
         doc_json: String,
         content_md: String,
     ) -> Result<CommandReply, DaemonError> {
         let id = MeetingId::new(meeting_id)?;
+        // A tagged note is always live, so it can never replace the meeting note or another note.
+        if let (Some(_), Some(ms)) = (&tag, timestamp_ms) {
+            return Err(DomainError::InvalidValue {
+                field: "timestamp_ms",
+                value: ms.to_string(),
+            }
+            .into());
+        }
         if self.store.get_meeting(&id)?.is_none() {
             return Err(DaemonError::NotFound {
                 entity: "meeting",
@@ -685,7 +695,10 @@ impl Orchestrator {
             Some(ms) => ms,
             None => self.live_note_offset(&id)?,
         };
-        let note = HybridNote::new(id, timestamp_ms, doc_json, content_md)?;
+        let mut note = HybridNote::new(id, timestamp_ms, doc_json, content_md)?;
+        if let Some(tag) = tag {
+            note = note.with_tag(&tag)?;
+        }
         self.store.upsert_note(&note)?;
         Ok(CommandReply::Ack)
     }

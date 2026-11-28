@@ -178,6 +178,7 @@ fn notes_and_search() {
         .dispatch(Command::NoteUpsert {
             meeting_id: id.clone(),
             timestamp_ms: Some(1_500),
+            tag: None,
             doc_json: "{\"type\":\"doc\"}".into(),
             content_md: "Discuss the quarterly budget".into(),
         })
@@ -218,6 +219,7 @@ fn note_requires_an_existing_meeting_and_valid_json() {
     let note = |meeting_id: &str, doc: &str| Command::NoteUpsert {
         meeting_id: meeting_id.to_owned(),
         timestamp_ms: Some(0),
+        tag: None,
         doc_json: doc.to_owned(),
         content_md: "x".into(),
     };
@@ -810,6 +812,7 @@ fn delete_meeting_erases_what_it_owns() {
         .dispatch(Command::NoteUpsert {
             meeting_id: id.clone(),
             timestamp_ms: Some(12_000),
+            tag: None,
             doc_json: "{}".into(),
             content_md: "confidential figures".into(),
         })
@@ -1009,6 +1012,7 @@ fn notes_are_listed_and_search_hits_carry_the_meeting_title() {
             .dispatch(Command::NoteUpsert {
                 meeting_id: id.clone(),
                 timestamp_ms: Some(5_000),
+                tag: None,
                 doc_json: "{}".into(),
                 content_md: text.into(),
             })
@@ -1373,6 +1377,7 @@ fn live_note(meeting_id: &str, text: &str) -> Command {
     Command::NoteUpsert {
         meeting_id: meeting_id.to_owned(),
         timestamp_ms: None,
+        tag: None,
         doc_json: "{}".into(),
         content_md: text.into(),
     }
@@ -1400,6 +1405,7 @@ fn live_notes_get_distinct_offsets_from_the_recording_start() {
         .dispatch(Command::NoteUpsert {
             meeting_id: id.clone(),
             timestamp_ms: Some(0),
+            tag: None,
             doc_json: "{}".into(),
             content_md: "meeting note".into(),
         })
@@ -1424,4 +1430,83 @@ fn live_note_needs_the_active_meeting() {
         h.handle.dispatch(live_note(&id, "late")),
         Err(DaemonError::NoActiveMeeting)
     ));
+}
+
+fn marker(meeting_id: &str, timestamp_ms: Option<i64>) -> Command {
+    Command::NoteUpsert {
+        meeting_id: meeting_id.to_owned(),
+        timestamp_ms,
+        tag: Some("marker".into()),
+        doc_json: "{}".into(),
+        content_md: "Marker".into(),
+    }
+}
+
+fn listed_notes(h: &Harness, id: &str) -> Vec<followgrid_protocol::NoteDto> {
+    let CommandReply::Notes(notes) = h
+        .handle
+        .dispatch(Command::ListNotes {
+            meeting_id: id.to_owned(),
+        })
+        .unwrap()
+    else {
+        panic!("expected notes");
+    };
+    notes
+}
+
+#[test]
+fn markers_are_tagged_live_notes_at_distinct_offsets() {
+    let h = harness(false, |_| {});
+    let id = start(&h, "m");
+    h.handle.dispatch(live_note(&id, "typed")).unwrap();
+    h.handle.dispatch(marker(&id, None)).unwrap();
+    h.handle.dispatch(marker(&id, None)).unwrap();
+
+    let notes = listed_notes(&h, &id);
+    assert_eq!(notes.len(), 3);
+    assert_eq!(notes[0].tag, None);
+    assert!(
+        notes[1..]
+            .iter()
+            .all(|n| n.tag.as_deref() == Some("marker"))
+    );
+    assert!(notes[1].timestamp_ms >= 1 && notes[2].timestamp_ms > notes[1].timestamp_ms);
+}
+
+#[test]
+fn marker_needs_the_active_meeting() {
+    let h = harness(false, |_| {});
+    let id = start(&h, "m");
+    h.handle.dispatch(Command::MeetingStop).unwrap();
+    assert!(matches!(
+        h.handle.dispatch(marker(&id, None)),
+        Err(DaemonError::NoActiveMeeting)
+    ));
+}
+
+#[test]
+fn marker_with_an_explicit_timestamp_is_rejected_and_writes_nothing() {
+    let h = harness(false, |_| {});
+    let id = start(&h, "m");
+    assert!(matches!(
+        h.handle.dispatch(marker(&id, Some(0))),
+        Err(DaemonError::Domain(_))
+    ));
+    assert!(listed_notes(&h, &id).is_empty());
+}
+
+#[test]
+fn unknown_tag_is_rejected() {
+    let h = harness(false, |_| {});
+    let id = start(&h, "m");
+    let mut command = marker(&id, None);
+    if let Command::NoteUpsert { tag, .. } = &mut command {
+        *tag = Some("bookmark".into());
+    }
+    assert!(matches!(
+        h.handle.dispatch(command),
+        Err(DaemonError::Domain(_))
+    ));
+    assert!(listed_notes(&h, &id).is_empty());
 }

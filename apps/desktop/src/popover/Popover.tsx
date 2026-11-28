@@ -28,8 +28,18 @@ export function Popover() {
     const hideOnEscape = (event: KeyboardEvent) => {
       if (event.key === "Escape") void getCurrentWindow().hide();
     };
+    const markOnShortcut = (event: KeyboardEvent) => {
+      if ((event.metaKey || event.ctrlKey) && event.shiftKey && event.code === "KeyM") {
+        event.preventDefault();
+        void addMarker();
+      }
+    };
     window.addEventListener("keydown", hideOnEscape);
-    return () => window.removeEventListener("keydown", hideOnEscape);
+    window.addEventListener("keydown", markOnShortcut);
+    return () => {
+      window.removeEventListener("keydown", hideOnEscape);
+      window.removeEventListener("keydown", markOnShortcut);
+    };
   });
 
   const onEvent = (event: Event) => {
@@ -73,6 +83,28 @@ export function Popover() {
     }
   };
 
+  let markerInFlight = false;
+  const addMarker = async () => {
+    const id = meetingId();
+    if (id === null || markerInFlight) return;
+    markerInFlight = true;
+    try {
+      await dispatch({
+        type: "note_upsert",
+        meeting_id: id,
+        timestamp_ms: null,
+        tag: "marker",
+        doc_json: noteDoc("Marker"),
+        content_md: "Marker",
+      });
+      setStatus("Marker added");
+    } catch (error) {
+      setStatus(errorMessage(error));
+    } finally {
+      markerInFlight = false;
+    }
+  };
+
   const saveNote = async () => {
     const id = meetingId();
     const text = note().trim();
@@ -82,6 +114,7 @@ export function Popover() {
         type: "note_upsert",
         meeting_id: id,
         timestamp_ms: null,
+        tag: null,
         doc_json: noteDoc(text),
         content_md: text,
       });
@@ -100,6 +133,7 @@ export function Popover() {
       status={status()}
       warning={warning()}
       onToggleCapture={toggleCapture}
+      onAddMarker={addMarker}
       onNote={setNote}
       onSaveNote={saveNote}
     />

@@ -12,6 +12,7 @@ interface PopoverViewProps {
   status: string;
   warning: Warning | null;
   onToggleCapture: () => void;
+  onAddMarker: () => void;
   onNote: (value: string) => void;
   onSaveNote: () => void;
 }
@@ -39,6 +40,13 @@ export function PopoverView(props: PopoverViewProps) {
         onClick={props.onToggleCapture}
       >
         {props.capturing ? "Stop capture" : "Start capture"}
+      </Button>
+      <Button
+        disabled={!props.capturing}
+        aria-keyshortcuts="Control+Shift+M Meta+Shift+M"
+        onClick={props.onAddMarker}
+      >
+        Add marker
       </Button>
 
       <section class="levels" aria-label="Audio levels">

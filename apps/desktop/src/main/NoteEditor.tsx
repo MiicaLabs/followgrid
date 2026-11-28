@@ -31,6 +31,7 @@ export function NoteEditor(props: NoteEditorProps) {
           type: "note_upsert",
           meeting_id: props.meetingId,
           timestamp_ms: MEETING_NOTE_MS,
+          tag: null,
           doc_json: JSON.stringify(doc),
           content_md: toMarkdown(doc),
         });

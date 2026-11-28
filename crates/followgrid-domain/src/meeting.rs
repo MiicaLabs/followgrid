@@ -166,6 +166,8 @@ pub struct HybridNote {
     /// Document ProseMirror sérialisé en JSON.
     pub doc_json: String,
     pub content_md: String,
+    /// `None` pour une note ordinaire ; `Some("marker")` pour un marqueur rapide.
+    pub tag: Option<String>,
 }
 
 impl HybridNote {
@@ -193,7 +195,20 @@ impl HybridNote {
             timestamp_ms,
             doc_json,
             content_md: content_md.into(),
+            tag: None,
         })
+    }
+
+    /// Marque la note ; seul `"marker"` est connu pour l'instant.
+    pub fn with_tag(mut self, tag: &str) -> Result<Self> {
+        if tag != "marker" {
+            return Err(DomainError::InvalidValue {
+                field: "tag",
+                value: tag.to_owned(),
+            });
+        }
+        self.tag = Some(tag.to_owned());
+        Ok(self)
     }
 }
 
@@ -228,6 +243,18 @@ mod tests {
     #[test]
     fn note_offset_cannot_be_negative() {
         assert!(HybridNote::new(id(), -1, "{}", "x").is_err());
+    }
+
+    #[test]
+    fn note_tag_accepts_only_marker() {
+        let note = || HybridNote::new(id(), 1, "{}", "x").unwrap();
+        assert_eq!(note().tag, None);
+        assert_eq!(
+            note().with_tag("marker").unwrap().tag.as_deref(),
+            Some("marker")
+        );
+        assert!(note().with_tag("").is_err());
+        assert!(note().with_tag("Marker ").is_err());
     }
 
     #[test]

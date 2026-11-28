@@ -573,7 +573,7 @@ export function Gallery() {
       <Section id="ecrans" title="Écrans" note="Les vraies vues de l'app avec des données d'exemple : le popover de la barre de menus (340×340) et la fenêtre principale.">
         <div class="g-frames">
           <div class="frame frame-popover">
-            <PopoverView capturing={false} levels={{ mic: 0, system: 0 }} note="" status="Ready" warning={null} onToggleCapture={() => undefined} onNote={() => undefined} onSaveNote={() => undefined} />
+            <PopoverView capturing={false} levels={{ mic: 0, system: 0 }} note="" status="Ready" warning={null} onToggleCapture={() => undefined} onAddMarker={() => undefined} onNote={() => undefined} onSaveNote={() => undefined} />
           </div>
           <div class="frame frame-popover">
             <PopoverView
@@ -583,6 +583,7 @@ export function Gallery() {
               status="Recording"
               warning={{ code: "capture_simulated", message: "" }}
               onToggleCapture={() => undefined}
+              onAddMarker={() => undefined}
               onNote={setNote}
               onSaveNote={() => setNote("")}
             />
@@ -595,6 +596,7 @@ export function Gallery() {
               status="Recording"
               warning={{ code: "capture_fallback", message: "" }}
               onToggleCapture={() => undefined}
+              onAddMarker={() => undefined}
               onNote={() => undefined}
               onSaveNote={() => undefined}
             />

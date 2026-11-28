@@ -44,6 +44,12 @@ Older versions, and platforms without a backend, record silence and show the
    `SELECT timestamp_ms FROM notes ORDER BY timestamp_ms;`. The note sits near 30000 (an
    offset in ms from the recording start, the paused time not counted), not a 13-digit
    epoch value.
+8. Markers: during a recording, click "Add marker" in the popover about 30 s in, and press
+   Cmd+Shift+M (Ctrl+Shift+M on Windows) with the popover focused. The status line reads
+   "Marker added" each time, and the button is disabled when no meeting is recording. Run
+   `SELECT timestamp_ms, tag, content_md FROM notes ORDER BY timestamp_ms;`. The markers
+   have tag `marker`, content `Marker` and offsets near 30000 (not epoch values). Check that
+   the shortcut does not clash with the system or with typing in the note field.
 
 An unbundled dev build is attributed to the app that launched it (Terminal, iTerm, an
 IDE). That app is the one macOS asks, and it must declare `NSAudioCaptureUsageDescription`

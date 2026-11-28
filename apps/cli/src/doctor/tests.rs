@@ -83,7 +83,7 @@ fn healthy_database_reports_its_schema_version() {
     );
     let db = check(&report, "database");
     assert_eq!(db.status, Status::Ok, "{}", db.detail);
-    assert!(db.detail.contains("schema v3"), "{}", db.detail);
+    assert!(db.detail.contains("schema v4"), "{}", db.detail);
 }
 
 #[test]

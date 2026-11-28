@@ -187,11 +187,12 @@ fn list_segments(conn: &Connection, id: &MeetingId) -> Result<Vec<TranscriptSegm
 
 fn upsert_note(conn: &Connection, n: &HybridNote, now_ms: i64) -> Result<()> {
     conn.prepare_cached(
-        "INSERT INTO notes (meeting_id, timestamp_ms, doc_json, content_md, updated_at_ms)
-         VALUES (?1, ?2, ?3, ?4, ?5)
+        "INSERT INTO notes (meeting_id, timestamp_ms, doc_json, content_md, tag, updated_at_ms)
+         VALUES (?1, ?2, ?3, ?4, ?5, ?6)
          ON CONFLICT (meeting_id, timestamp_ms) DO UPDATE SET
             doc_json = excluded.doc_json,
             content_md = excluded.content_md,
+            tag = excluded.tag,
             version = version + 1,
             updated_at_ms = excluded.updated_at_ms",
     )?
@@ -200,6 +201,7 @@ fn upsert_note(conn: &Connection, n: &HybridNote, now_ms: i64) -> Result<()> {
         n.timestamp_ms,
         n.doc_json,
         n.content_md,
+        n.tag,
         now_ms
     ])?;
     Ok(())
@@ -207,23 +209,22 @@ fn upsert_note(conn: &Connection, n: &HybridNote, now_ms: i64) -> Result<()> {
 
 fn note_from_parts(
     meeting_id: &MeetingId,
-    (timestamp_ms, doc_json, content_md): (i64, String, String),
+    (timestamp_ms, doc_json, content_md, tag): (i64, String, String, Option<String>),
 ) -> Result<HybridNote> {
-    Ok(HybridNote::new(
-        meeting_id.clone(),
-        timestamp_ms,
-        doc_json,
-        content_md,
-    )?)
+    let note = HybridNote::new(meeting_id.clone(), timestamp_ms, doc_json, content_md)?;
+    Ok(match tag {
+        Some(tag) => note.with_tag(&tag)?,
+        None => note,
+    })
 }
 
 fn get_note(conn: &Connection, id: &MeetingId, timestamp_ms: i64) -> Result<Option<HybridNote>> {
     conn.prepare_cached(
-        "SELECT timestamp_ms, doc_json, content_md FROM notes
+        "SELECT timestamp_ms, doc_json, content_md, tag FROM notes
          WHERE meeting_id = ?1 AND timestamp_ms = ?2",
     )?
     .query_row(params![id.as_str(), timestamp_ms], |r| {
-        Ok((r.get(0)?, r.get(1)?, r.get(2)?))
+        Ok((r.get(0)?, r.get(1)?, r.get(2)?, r.get(3)?))
     })
     .optional()?
     .map(|parts| note_from_parts(id, parts))
@@ -233,10 +234,12 @@ fn get_note(conn: &Connection, id: &MeetingId, timestamp_ms: i64) -> Result<Opti
 fn list_notes(conn: &Connection, id: &MeetingId) -> Result<Vec<HybridNote>> {
     let rows = conn
         .prepare_cached(
-            "SELECT timestamp_ms, doc_json, content_md FROM notes
+            "SELECT timestamp_ms, doc_json, content_md, tag FROM notes
              WHERE meeting_id = ?1 ORDER BY timestamp_ms",
         )?
-        .query_map([id.as_str()], |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?)))?
+        .query_map([id.as_str()], |r| {
+            Ok((r.get(0)?, r.get(1)?, r.get(2)?, r.get(3)?))
+        })?
         .collect::<rusqlite::Result<Vec<_>>>()?;
     rows.into_iter()
         .map(|parts| note_from_parts(id, parts))
@@ -549,6 +552,19 @@ mod tests {
         assert_eq!(store.get_note(&m.id, 42).unwrap(), Some(note("v2")));
         assert_eq!(store.list_notes(&m.id).unwrap().len(), 1);
         assert!(store.get_note(&m.id, 43).unwrap().is_none());
+    }
+
+    #[test]
+    fn tagged_note_round_trips_and_untagging_replaces_the_tag() {
+        let (_dir, store, _clock) = store();
+        let m = meeting("m1", 1_000, RetentionPolicy::Keep);
+        store.upsert_meeting(&m).unwrap();
+        let plain = HybridNote::new(m.id.clone(), 7, "{}", "Marker").unwrap();
+        let marker = plain.clone().with_tag("marker").unwrap();
+        store.upsert_note(&marker).unwrap();
+        assert_eq!(store.list_notes(&m.id).unwrap(), vec![marker]);
+        store.upsert_note(&plain).unwrap();
+        assert_eq!(store.get_note(&m.id, 7).unwrap(), Some(plain));
     }
 
     #[test]

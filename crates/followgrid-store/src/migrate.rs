@@ -22,10 +22,14 @@ const MIGRATIONS: &[Migration] = &[
         version: 3,
         sql: include_str!("migrations/0003_settings.sql"),
     },
+    Migration {
+        version: 4,
+        sql: include_str!("migrations/0004_note_tag.sql"),
+    },
 ];
 
 /// Highest schema version this build understands.
-pub const LATEST_VERSION: u32 = 3;
+pub const LATEST_VERSION: u32 = 4;
 
 /// Reads the database's current schema version.
 pub fn schema_version(conn: &Connection) -> Result<u32> {
@@ -244,6 +248,24 @@ mod tests {
             conn.execute("UPDATE audio_blobs SET codec = NULL", [])
                 .is_err()
         );
+    }
+
+    #[test]
+    fn upgrade_from_v3_leaves_existing_notes_untagged() {
+        let mut conn = Connection::open_in_memory().unwrap();
+        apply(&mut conn, &MIGRATIONS[..3]).unwrap();
+        conn.execute_batch(
+            "INSERT INTO meetings (id, title, status, started_at_ms, created_at_ms, updated_at_ms)
+             VALUES ('m1', 't', 'ready', 0, 0, 0);
+             INSERT INTO notes (meeting_id, timestamp_ms, doc_json, content_md, updated_at_ms)
+             VALUES ('m1', 0, '{}', 'old', 0);",
+        )
+        .unwrap();
+        assert_eq!(migrate(&mut conn).unwrap(), LATEST_VERSION);
+        let tag: Option<String> = conn
+            .query_row("SELECT tag FROM notes", [], |r| r.get(0))
+            .unwrap();
+        assert_eq!(tag, None);
     }
 
     #[test]

@@ -7,4 +7,8 @@ export type NoteDto = {
 /**
  * Décalage en ms depuis le début de l'enregistrement audio (pas un horodatage epoch).
  */
-timestamp_ms: number, doc_json: string, content_md: string, };
+timestamp_ms: number, 
+/**
+ * `None` pour une note ordinaire, `"marker"` pour un marqueur rapide.
+ */
+tag: string | null, doc_json: string, content_md: string, };
