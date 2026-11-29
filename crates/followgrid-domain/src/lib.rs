@@ -1,6 +1,7 @@
 //! Cœur métier pur de Followgrid : aucune dépendance OS, UI, base de données ou réseau.
 
 pub mod action;
+pub mod ai;
 pub mod error;
 pub mod ids;
 pub mod meeting;
@@ -8,6 +9,7 @@ pub mod ports;
 pub mod retention;
 
 pub use action::{ActionCard, ActionKind, ActionOrigin, ActionState, ApprovalSource};
+pub use ai::{AiProfile, validate_base_url, validate_model};
 pub use error::{DomainError, Result};
 pub use ids::{ActionCardId, MeetingId};
 pub use meeting::{AudioSource, HybridNote, Meeting, MeetingStatus, TranscriptSegment};

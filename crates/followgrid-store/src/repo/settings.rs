@@ -2,11 +2,14 @@
 
 use crate::actor::StoreHandle;
 use crate::error::Result;
-use followgrid_domain::RetentionPolicy;
+use followgrid_domain::{AiProfile, RetentionPolicy};
 use rusqlite::{Connection, OptionalExtension, params};
 
 const RETENTION_KEY: &str = "audio_retention";
 const BUDGET_KEY: &str = "audio_budget_gb";
+const AI_PROFILE_KEY: &str = "ai_profile";
+const BYOK_URL_KEY: &str = "byok_base_url";
+const BYOK_MODEL_KEY: &str = "byok_model";
 
 /// Audio retention default and optional disk budget (whole GB; `None` means no eviction).
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -44,9 +47,57 @@ fn read(conn: &Connection) -> Result<AudioSettings> {
     })
 }
 
+/// AI profile and BYOK endpoint. The API key is never here: it lives in the OS keychain.
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub struct AiSettings {
+    pub profile: AiProfile,
+    pub base_url: Option<String>,
+    pub model: Option<String>,
+}
+
+fn put(conn: &Connection, key: &str, value: &str) -> Result<()> {
+    conn.execute(
+        "INSERT INTO settings (key, value) VALUES (?1, ?2)
+         ON CONFLICT(key) DO UPDATE SET value = excluded.value",
+        params![key, value],
+    )?;
+    Ok(())
+}
+
+fn read_ai(conn: &Connection) -> Result<AiSettings> {
+    // An unknown profile falls back to local, the choice that sends nothing out.
+    let profile = get(conn, AI_PROFILE_KEY)?
+        .and_then(|raw| AiProfile::from_db_string(&raw).ok())
+        .unwrap_or_default();
+    Ok(AiSettings {
+        profile,
+        base_url: get(conn, BYOK_URL_KEY)?,
+        model: get(conn, BYOK_MODEL_KEY)?,
+    })
+}
+
 impl StoreHandle {
     pub fn audio_settings(&self) -> Result<AudioSettings> {
         self.read(read)
+    }
+
+    pub fn ai_settings(&self) -> Result<AiSettings> {
+        self.read(read_ai)
+    }
+
+    /// Writes the profile and, when present, the endpoint in one transaction. A `None`
+    /// endpoint field keeps the stored value, so switching back to local does not lose it.
+    pub fn set_ai_settings(&self, settings: AiSettings) -> Result<()> {
+        self.write(move |c| {
+            put(c, AI_PROFILE_KEY, settings.profile.to_db_string())?;
+            if let Some(url) = &settings.base_url {
+                put(c, BYOK_URL_KEY, url)?;
+            }
+            if let Some(model) = &settings.model {
+                put(c, BYOK_MODEL_KEY, model)?;
+            }
+            Ok(())
+        })
     }
 
     /// Replaces both audio settings in one transaction.
@@ -109,5 +160,47 @@ mod tests {
             })
             .unwrap();
         assert_eq!(store.audio_settings().unwrap(), AudioSettings::default());
+    }
+
+    #[test]
+    fn ai_defaults_to_local_then_round_trips() {
+        let (_dir, store) = store_with_clock(FakeClock::new(0));
+        assert_eq!(store.ai_settings().unwrap(), AiSettings::default());
+        assert_eq!(store.ai_settings().unwrap().profile, AiProfile::Local);
+
+        let byok = AiSettings {
+            profile: AiProfile::Byok,
+            base_url: Some("https://api.example.com/v1".to_owned()),
+            model: Some("gpt-x".to_owned()),
+        };
+        store.set_ai_settings(byok.clone()).unwrap();
+        assert_eq!(store.ai_settings().unwrap(), byok);
+
+        // Back to local with no endpoint: the stored endpoint is kept.
+        store
+            .set_ai_settings(AiSettings {
+                profile: AiProfile::Local,
+                ..AiSettings::default()
+            })
+            .unwrap();
+        let kept = store.ai_settings().unwrap();
+        assert_eq!(kept.profile, AiProfile::Local);
+        assert_eq!(kept.base_url, byok.base_url);
+        assert_eq!(kept.model, byok.model);
+    }
+
+    #[test]
+    fn unknown_ai_profile_falls_back_to_local() {
+        let (_dir, store) = store_with_clock(FakeClock::new(0));
+        store
+            .write(|c| {
+                c.execute(
+                    "INSERT INTO settings (key, value) VALUES ('ai_profile', 'cloud')",
+                    [],
+                )?;
+                Ok(())
+            })
+            .unwrap();
+        assert_eq!(store.ai_settings().unwrap().profile, AiProfile::Local);
     }
 }
