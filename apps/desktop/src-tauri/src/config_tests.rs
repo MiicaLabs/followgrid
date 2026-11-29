@@ -1,6 +1,6 @@
 use std::collections::BTreeSet;
 
-use followgrid_protocol::{AudioSourceDto, Command};
+use followgrid_protocol::{AudioSourceDto, Command, PermissionKindDto};
 use serde_json::Value;
 
 use crate::commands::is_allowed;
@@ -180,13 +180,17 @@ fn all_commands() -> Vec<Command> {
             meeting_id: "m1".into(),
         },
         Command::AudioTestStart {
-            source: AudioSourceDto::Mic,
+            source: Some(AudioSourceDto::Mic),
         },
         Command::AudioTestStop,
         Command::AudioSettingsGet,
         Command::AudioSettingsSet {
             retention: "keep".into(),
             budget_gb: None,
+        },
+        Command::PermissionsGet,
+        Command::PermissionSettingsOpen {
+            kind: PermissionKindDto::Microphone,
         },
     ]
 }
@@ -209,7 +213,9 @@ fn expected(command: &Command) -> (bool, bool) {
         | Command::AudioTestStart { .. }
         | Command::AudioTestStop
         | Command::AudioSettingsGet
-        | Command::AudioSettingsSet { .. } => (true, false),
+        | Command::AudioSettingsSet { .. }
+        | Command::PermissionsGet
+        | Command::PermissionSettingsOpen { .. } => (true, false),
     }
 }
 
@@ -269,6 +275,15 @@ fn popover_cannot_read_or_delete_meetings() {
         assert!(is_allowed("main", command));
         assert!(!is_allowed("popover", command));
     }
+}
+
+#[test]
+fn only_main_may_open_system_settings() {
+    let open = Command::PermissionSettingsOpen {
+        kind: PermissionKindDto::SystemAudio,
+    };
+    assert!(is_allowed("main", &open));
+    assert!(!is_allowed("popover", &open));
 }
 
 #[test]

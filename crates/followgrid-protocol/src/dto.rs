@@ -27,6 +27,32 @@ impl From<AudioSourceDto> for AudioSource {
     }
 }
 
+/// Permission système dont l'app a besoin pour capter l'audio.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[serde(rename_all = "snake_case")]
+pub enum PermissionKindDto {
+    Microphone,
+    SystemAudio,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[serde(rename_all = "snake_case")]
+pub enum PermissionStatusDto {
+    Granted,
+    Denied,
+    NotDetermined,
+    /// Permission inexistante ou impossible à lire sur cette plateforme.
+    Unsupported,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
+pub struct PermissionDto {
+    pub kind: PermissionKindDto,
+    pub status: PermissionStatusDto,
+    /// Lien vers le volet des réglages système, absent quand la plateforme n'en a pas.
+    pub settings_url: Option<String>,
+}
+
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
 pub struct AudioSettingsDto {
     /// `keep`, `days:<n>` ou `zero_audio`.

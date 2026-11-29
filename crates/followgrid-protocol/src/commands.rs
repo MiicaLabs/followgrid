@@ -1,4 +1,4 @@
-use crate::dto::AudioSourceDto;
+use crate::dto::{AudioSourceDto, PermissionKindDto};
 use serde::{Deserialize, Serialize};
 use ts_rs::TS;
 
@@ -52,10 +52,18 @@ pub enum Command {
     ListNotes {
         meeting_id: String,
     },
+    /// Lance le test audio ; `source` absent : micro et son système en même temps.
     AudioTestStart {
-        source: AudioSourceDto,
+        #[serde(default)]
+        source: Option<AudioSourceDto>,
     },
     AudioTestStop,
+    /// État des permissions micro et audio système.
+    PermissionsGet,
+    /// Ouvre le volet des réglages système de cette permission.
+    PermissionSettingsOpen {
+        kind: PermissionKindDto,
+    },
     AudioSettingsGet,
     /// Rétention audio par défaut des prochaines réunions (`keep`, `days:<n>` ou `zero_audio`)
     /// et budget disque optionnel en Go.

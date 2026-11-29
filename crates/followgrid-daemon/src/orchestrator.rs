@@ -1,7 +1,7 @@
 //! Command handling and audio wiring. Owned by the event-loop thread, so it needs no locks.
 
 use crate::CommandReply;
-use crate::config::CaptureFactory;
+use crate::config::{CaptureFactory, OpenUrl};
 use crate::error::{DaemonError, DaemonWarning};
 use crate::event_loop::{EventHub, Warnings};
 use crate::lifecycle::CaptureGate;
@@ -14,10 +14,14 @@ use followgrid_domain::{
     ActionCardId, ApprovalSource, AudioSource, Clock, DomainError, HybridNote, Meeting, MeetingId,
     RetentionPolicy, SttProvider, SttRequest,
 };
-use followgrid_os::{NetworkEvent, PowerEvent};
+use followgrid_os::{
+    NetworkEvent, PermissionChecker, PermissionKind, PermissionStatus, Platform, PowerEvent,
+    settings_url,
+};
 use followgrid_protocol::{
     ActionCardDto, AudioLevelEvent, AudioSettingsDto, Command, DeletionSummaryDto, Event,
-    MeetingDto, NoteDto, SearchHitDto, SyncEnvelope, SyncKind, TranscriptDeltaEvent, Warning,
+    MeetingDto, NoteDto, PermissionDto, PermissionKindDto, PermissionStatusDto, SearchHitDto,
+    SyncEnvelope, SyncKind, TranscriptDeltaEvent, Warning,
 };
 use followgrid_store::{
     ActionTransition, AudioSettings, ErasureReport, FsBlobStore, Gc, HitSource, MAX_PAGE_LIMIT,
@@ -146,6 +150,13 @@ impl Meters {
             self.0.len() - 1
         });
         self.0[index].1.push(samples)
+    }
+}
+
+fn permission_kind(kind: PermissionKindDto) -> PermissionKind {
+    match kind {
+        PermissionKindDto::Microphone => PermissionKind::Microphone,
+        PermissionKindDto::SystemAudio => PermissionKind::SystemAudio,
     }
 }
 
@@ -413,6 +424,8 @@ pub(crate) struct Orchestrator {
     clock: Arc<dyn Clock>,
     factory: Arc<dyn CaptureFactory>,
     stt: Option<Arc<dyn SttProvider>>,
+    permissions: Arc<dyn PermissionChecker>,
+    open_url: OpenUrl,
     hub: EventHub,
     warnings: Warnings,
     status: Arc<Status>,
@@ -430,6 +443,8 @@ impl Orchestrator {
         clock: Arc<dyn Clock>,
         factory: Arc<dyn CaptureFactory>,
         stt: Option<Arc<dyn SttProvider>>,
+        permissions: Arc<dyn PermissionChecker>,
+        open_url: OpenUrl,
         hub: EventHub,
         warnings: Warnings,
         status: Arc<Status>,
@@ -440,6 +455,8 @@ impl Orchestrator {
             blobs,
             factory,
             stt,
+            permissions,
+            open_url,
             hub,
             warnings,
             status,
@@ -522,7 +539,9 @@ impl Orchestrator {
                 retention,
                 budget_gb,
             } => self.set_audio_settings(&retention, budget_gb),
-            Command::AudioTestStart { source } => self.start_audio_test(source.into()),
+            Command::AudioTestStart { source } => self.start_audio_test(source.map(Into::into)),
+            Command::PermissionsGet => Ok(CommandReply::Permissions(self.permission_states())),
+            Command::PermissionSettingsOpen { kind } => self.open_permission_settings(kind),
             Command::AudioTestStop => {
                 self.stop_audio_test();
                 Ok(CommandReply::Ack)
@@ -845,14 +864,51 @@ impl Orchestrator {
         }
     }
 
-    fn start_audio_test(&mut self, source: AudioSource) -> Result<CommandReply, DaemonError> {
+    fn permission_states(&self) -> Vec<PermissionDto> {
+        [
+            PermissionKindDto::Microphone,
+            PermissionKindDto::SystemAudio,
+        ]
+        .into_iter()
+        .map(|kind| {
+            let os_kind = permission_kind(kind);
+            PermissionDto {
+                kind,
+                status: match self.permissions.status(os_kind) {
+                    PermissionStatus::Granted => PermissionStatusDto::Granted,
+                    PermissionStatus::Denied => PermissionStatusDto::Denied,
+                    PermissionStatus::NotDetermined => PermissionStatusDto::NotDetermined,
+                    PermissionStatus::Unsupported => PermissionStatusDto::Unsupported,
+                },
+                settings_url: settings_url(Platform::current(), os_kind).map(String::from),
+            }
+        })
+        .collect()
+    }
+
+    fn open_permission_settings(
+        &self,
+        kind: PermissionKindDto,
+    ) -> Result<CommandReply, DaemonError> {
+        let url = settings_url(Platform::current(), permission_kind(kind))
+            .ok_or(DaemonError::NoSettingsPane)?;
+        (self.open_url)(url).map_err(DaemonError::SettingsOpen)?;
+        Ok(CommandReply::Ack)
+    }
+
+    /// `None` tests the microphone and the system audio together, as a meeting records them.
+    fn start_audio_test(
+        &mut self,
+        source: Option<AudioSource>,
+    ) -> Result<CommandReply, DaemonError> {
         if self.session.is_some() {
             return Err(DaemonError::CaptureBusy);
         }
         self.stop_audio_test();
         let mode = match source {
-            AudioSource::Mic => CaptureMode::Mic,
-            AudioSource::System => CaptureMode::System,
+            Some(AudioSource::Mic) => CaptureMode::Mic,
+            Some(AudioSource::System) => CaptureMode::System,
+            None => CaptureMode::DualStream,
         };
         let (capture, _) = self.open_capture(mode)?;
         self.test = Some(AudioTest {

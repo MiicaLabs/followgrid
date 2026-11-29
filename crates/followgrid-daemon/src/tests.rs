@@ -8,8 +8,13 @@ use followgrid_domain::{
     ActionState, ApprovalSource, AudioSource, DomainError, HttpResponse, MeetingId,
     NetworkTransport,
 };
-use followgrid_os::{AppPaths, NetworkEvent, PowerEvent};
-use followgrid_protocol::{AudioSourceDto, Command, Event, MeetingStatusDto};
+use followgrid_os::{
+    AppPaths, FixedPermissionChecker, NetworkEvent, PermissionKind, PermissionStatus, Platform,
+    PowerEvent, settings_url,
+};
+use followgrid_protocol::{
+    AudioSourceDto, Command, Event, MeetingStatusDto, PermissionKindDto, PermissionStatusDto,
+};
 use serde_json::{Value, json};
 use std::sync::atomic::{AtomicUsize, Ordering};
 use std::sync::{Arc, Mutex};
@@ -384,7 +389,7 @@ fn audio_test_emits_levels() {
     let events = h.handle.subscribe();
     h.handle
         .dispatch(Command::AudioTestStart {
-            source: AudioSourceDto::Mic,
+            source: Some(AudioSourceDto::Mic),
         })
         .unwrap();
     let level = wait_for(&events, |e| match e {
@@ -399,12 +404,82 @@ fn audio_test_emits_levels() {
 }
 
 #[test]
+fn audio_test_without_a_source_meters_both_streams() {
+    let h = tone_harness();
+    let events = h.handle.subscribe();
+    h.handle
+        .dispatch(Command::AudioTestStart { source: None })
+        .unwrap();
+    let mut seen = Vec::new();
+    while seen.len() < 2 {
+        let source = wait_for(&events, |e| match e {
+            Event::AudioLevel(l) if l.rms > 0.3 => Some(l.source),
+            _ => None,
+        });
+        if !seen.contains(&source) {
+            seen.push(source);
+        }
+    }
+    assert!(seen.contains(&AudioSourceDto::Mic) && seen.contains(&AudioSourceDto::System));
+    h.handle.dispatch(Command::AudioTestStop).unwrap();
+}
+
+#[test]
+fn permissions_get_returns_the_injected_statuses() {
+    let h = harness(false, |a| {
+        a.permissions = Arc::new(
+            FixedPermissionChecker::default()
+                .with(PermissionKind::Microphone, PermissionStatus::Denied)
+                .with(PermissionKind::SystemAudio, PermissionStatus::Granted),
+        );
+    });
+    let CommandReply::Permissions(list) = h.handle.dispatch(Command::PermissionsGet).unwrap()
+    else {
+        panic!("expected permissions");
+    };
+    assert_eq!(list.len(), 2);
+    assert_eq!(list[0].kind, PermissionKindDto::Microphone);
+    assert_eq!(list[0].status, PermissionStatusDto::Denied);
+    assert_eq!(list[1].kind, PermissionKindDto::SystemAudio);
+    assert_eq!(list[1].status, PermissionStatusDto::Granted);
+    assert_eq!(
+        list[0].settings_url.as_deref(),
+        settings_url(Platform::current(), PermissionKind::Microphone)
+    );
+}
+
+#[test]
+fn permission_settings_open_hands_the_fixed_url_to_the_opener() {
+    let opened = Arc::new(Mutex::new(Vec::<String>::new()));
+    let sink = Arc::clone(&opened);
+    let h = harness(false, |a| {
+        a.open_url = Arc::new(move |url| {
+            sink.lock().unwrap().push(url.to_owned());
+            Ok(())
+        });
+    });
+    let result = h.handle.dispatch(Command::PermissionSettingsOpen {
+        kind: PermissionKindDto::Microphone,
+    });
+    match settings_url(Platform::current(), PermissionKind::Microphone) {
+        Some(url) => {
+            assert!(matches!(result, Ok(CommandReply::Ack)));
+            assert_eq!(*opened.lock().unwrap(), vec![url.to_owned()]);
+        }
+        None => {
+            assert!(matches!(result, Err(DaemonError::NoSettingsPane)));
+            assert!(opened.lock().unwrap().is_empty());
+        }
+    }
+}
+
+#[test]
 fn audio_test_and_meeting_exclude_each_other() {
     let h = tone_harness();
     start(&h, "busy");
     assert!(matches!(
         h.handle.dispatch(Command::AudioTestStart {
-            source: AudioSourceDto::System
+            source: Some(AudioSourceDto::System)
         }),
         Err(DaemonError::CaptureBusy)
     ));
@@ -412,7 +487,7 @@ fn audio_test_and_meeting_exclude_each_other() {
 
     h.handle
         .dispatch(Command::AudioTestStart {
-            source: AudioSourceDto::System,
+            source: Some(AudioSourceDto::System),
         })
         .unwrap();
     // Starting a meeting takes over the input.

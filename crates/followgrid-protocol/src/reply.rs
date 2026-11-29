@@ -1,5 +1,6 @@
 use crate::dto::{
-    ActionCardDto, AudioSettingsDto, DeletionSummaryDto, MeetingDto, NoteDto, SearchHitDto,
+    ActionCardDto, AudioSettingsDto, DeletionSummaryDto, MeetingDto, NoteDto, PermissionDto,
+    SearchHitDto,
 };
 use serde::{Deserialize, Serialize};
 use ts_rs::TS;
@@ -18,4 +19,5 @@ pub enum CommandReply {
     SearchHits(Vec<SearchHitDto>),
     MeetingDeleted(DeletionSummaryDto),
     AudioSettings(AudioSettingsDto),
+    Permissions(Vec<PermissionDto>),
 }

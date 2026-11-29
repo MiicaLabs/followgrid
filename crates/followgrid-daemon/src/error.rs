@@ -28,6 +28,10 @@ pub enum DaemonError {
     NoActiveMeeting,
     #[error("meeting {0} is already being recorded")]
     MeetingInProgress(String),
+    #[error("this platform has no settings pane for that permission")]
+    NoSettingsPane,
+    #[error("could not open the system settings: {0}")]
+    SettingsOpen(std::io::Error),
     #[error("the audio input is in use by a meeting")]
     CaptureBusy,
     #[error("{entity} not found: {id}")]

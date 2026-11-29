@@ -8,8 +8,8 @@ use followgrid_domain::{
     SttProvider, SystemClock,
 };
 use followgrid_os::{
-    AppPaths, NetworkWatcher, PlatformNetworkWatcher, PlatformPowerWatcher, PowerWatcher,
-    SystemTlsTransport,
+    AppPaths, NetworkWatcher, PermissionChecker, PlatformNetworkWatcher, PlatformPermissionChecker,
+    PlatformPowerWatcher, PowerWatcher, SystemTlsTransport, open_settings_url,
 };
 use followgrid_store::StoreHandle;
 use std::sync::atomic::{AtomicBool, Ordering};
@@ -143,6 +143,8 @@ impl NetworkTransport for LazyTlsTransport {
     }
 }
 
+pub type OpenUrl = Arc<dyn Fn(&str) -> std::io::Result<()> + Send + Sync>;
+
 /// Everything the daemon talks to the outside world through.
 #[derive(Clone)]
 pub struct Adapters {
@@ -153,6 +155,9 @@ pub struct Adapters {
     pub stt: Option<Arc<dyn SttProvider>>,
     pub power_watcher: Arc<dyn PowerWatcher>,
     pub network_watcher: Arc<dyn NetworkWatcher>,
+    pub permissions: Arc<dyn PermissionChecker>,
+    /// Opens a system settings deep link; replaced in tests so none spawns a process.
+    pub open_url: OpenUrl,
     /// Pump interval while audio is being captured.
     pub tick: Duration,
 }
@@ -185,6 +190,8 @@ impl Adapters {
             stt,
             power_watcher: Arc::new(PlatformPowerWatcher),
             network_watcher: Arc::new(PlatformNetworkWatcher),
+            permissions: Arc::new(PlatformPermissionChecker),
+            open_url: Arc::new(open_settings_url),
             tick: Duration::from_millis(50),
         }
     }

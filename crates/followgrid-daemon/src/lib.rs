@@ -249,6 +249,8 @@ impl Daemon {
             Arc::clone(&adapters.clock),
             adapters.capture,
             adapters.stt,
+            adapters.permissions,
+            adapters.open_url,
             hub.clone(),
             warnings.clone(),
             Arc::clone(&status),

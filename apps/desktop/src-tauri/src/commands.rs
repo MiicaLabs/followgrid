@@ -33,7 +33,9 @@ fn main_may_send(command: &Command) -> bool {
         | Command::AudioTestStart { .. }
         | Command::AudioTestStop
         | Command::AudioSettingsGet
-        | Command::AudioSettingsSet { .. } => true,
+        | Command::AudioSettingsSet { .. }
+        | Command::PermissionsGet
+        | Command::PermissionSettingsOpen { .. } => true,
     }
 }
 
@@ -55,7 +57,9 @@ fn popover_may_send(command: &Command) -> bool {
         | Command::AudioTestStart { .. }
         | Command::AudioTestStop
         | Command::AudioSettingsGet
-        | Command::AudioSettingsSet { .. } => false,
+        | Command::AudioSettingsSet { .. }
+        | Command::PermissionsGet
+        | Command::PermissionSettingsOpen { .. } => false,
     }
 }
 

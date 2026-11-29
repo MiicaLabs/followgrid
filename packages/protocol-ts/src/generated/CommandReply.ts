@@ -4,10 +4,11 @@ import type { AudioSettingsDto } from "./AudioSettingsDto";
 import type { DeletionSummaryDto } from "./DeletionSummaryDto";
 import type { MeetingDto } from "./MeetingDto";
 import type { NoteDto } from "./NoteDto";
+import type { PermissionDto } from "./PermissionDto";
 import type { SearchHitDto } from "./SearchHitDto";
 
 /**
  * Réponse du daemon à une commande, sérialisée en `{ kind, data }`
  * (sans `data` pour un simple accusé de réception).
  */
-export type CommandReply = { "kind": "ack" } | { "kind": "meeting", "data": MeetingDto } | { "kind": "meetings", "data": Array<MeetingDto> } | { "kind": "action_card", "data": ActionCardDto } | { "kind": "action_cards", "data": Array<ActionCardDto> } | { "kind": "notes", "data": Array<NoteDto> } | { "kind": "search_hits", "data": Array<SearchHitDto> } | { "kind": "meeting_deleted", "data": DeletionSummaryDto } | { "kind": "audio_settings", "data": AudioSettingsDto };
+export type CommandReply = { "kind": "ack" } | { "kind": "meeting", "data": MeetingDto } | { "kind": "meetings", "data": Array<MeetingDto> } | { "kind": "action_card", "data": ActionCardDto } | { "kind": "action_cards", "data": Array<ActionCardDto> } | { "kind": "notes", "data": Array<NoteDto> } | { "kind": "search_hits", "data": Array<SearchHitDto> } | { "kind": "meeting_deleted", "data": DeletionSummaryDto } | { "kind": "audio_settings", "data": AudioSettingsDto } | { "kind": "permissions", "data": Array<PermissionDto> };
