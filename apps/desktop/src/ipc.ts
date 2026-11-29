@@ -3,6 +3,7 @@ import { listen } from "@tauri-apps/api/event";
 import { getCurrentWindow } from "@tauri-apps/api/window";
 import type {
   ActionCardDto,
+  AiSettingsDto,
   AudioSettingsDto,
   Command,
   CommandReply,
@@ -81,6 +82,34 @@ export async function setAudioSettings(
     { type: "audio_settings_set", retention, budget_gb: budgetGb },
     "audio_settings",
   );
+  return reply.data;
+}
+
+export async function getAiSettings(): Promise<AiSettingsDto> {
+  const reply = await dispatchExpecting({ type: "ai_settings_get" }, "ai_settings");
+  return reply.data;
+}
+
+export async function setAiSettings(
+  profile: string,
+  baseUrl: string | null,
+  model: string | null,
+): Promise<AiSettingsDto> {
+  const reply = await dispatchExpecting(
+    { type: "ai_settings_set", profile, base_url: baseUrl, model },
+    "ai_settings",
+  );
+  return reply.data;
+}
+
+/** The key goes to the keychain and is never sent back: the reply only says whether one is stored. */
+export async function setAiKey(apiKey: string): Promise<AiSettingsDto> {
+  const reply = await dispatchExpecting({ type: "ai_key_set", api_key: apiKey }, "ai_settings");
+  return reply.data;
+}
+
+export async function clearAiKey(): Promise<AiSettingsDto> {
+  const reply = await dispatchExpecting({ type: "ai_key_clear" }, "ai_settings");
   return reply.data;
 }
 

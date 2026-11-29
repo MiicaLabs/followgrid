@@ -142,25 +142,30 @@
   list-style: none;
 }
 
-.retention {
+.retention,
+.ai-settings,
+.ai-settings form {
   display: flex;
   flex-direction: column;
   gap: var(--spacing-12);
   max-width: 30rem;
 }
 
-.retention h2 {
+.retention h2,
+.ai-settings h2 {
   font-size: var(--text-body);
   font-weight: var(--font-weight-medium);
 }
 
-.retention label {
+.retention label,
+.ai-settings label {
   display: flex;
   flex-direction: column;
   gap: var(--spacing-4);
 }
 
-.retention .hint {
+.retention .hint,
+.ai-settings .hint {
   color: var(--color-smoke-strong);
   font-size: 12px;
 }

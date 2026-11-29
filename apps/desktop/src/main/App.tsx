@@ -5,6 +5,7 @@ import type { ActionCardDto, Event, MeetingDto, SearchHitDto, Warning } from "@f
 import { useDaemonEvents } from "../events";
 import { dispatchExpecting, errorMessage, listActionCards, listMeetings } from "../ipc";
 import { Sidebar, type MeetingRow } from "../components/Sidebar";
+import { AiSettings } from "./AiSettings";
 import { MeetingDetail } from "./MeetingDetail";
 import { PermissionOnboarding } from "./PermissionOnboarding";
 import { RetentionSettings } from "./RetentionSettings";
@@ -158,6 +159,7 @@ export function App() {
               <p class="empty">Select a meeting</p>
               <PermissionOnboarding meetingLive={liveMeeting() !== null} />
               <RetentionSettings />
+              <AiSettings />
             </>
           }>
           {(id) => (
