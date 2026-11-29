@@ -1,6 +1,7 @@
 // Fichier généré par `cargo test -p followgrid-protocol export_bindings`. Ne pas éditer.
 export type { ActionCardDto } from "./ActionCardDto";
 export type { ActionStateDto } from "./ActionStateDto";
+export type { AiSettingsDto } from "./AiSettingsDto";
 export type { AudioLevelEvent } from "./AudioLevelEvent";
 export type { AudioSettingsDto } from "./AudioSettingsDto";
 export type { AudioSourceDto } from "./AudioSourceDto";

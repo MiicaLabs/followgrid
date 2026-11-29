@@ -1,6 +1,6 @@
 use std::collections::BTreeSet;
 
-use followgrid_protocol::{AudioSourceDto, Command, PermissionKindDto};
+use followgrid_protocol::{ApiKey, AudioSourceDto, Command, PermissionKindDto};
 use serde_json::Value;
 
 use crate::commands::is_allowed;
@@ -188,6 +188,16 @@ fn all_commands() -> Vec<Command> {
             retention: "keep".into(),
             budget_gb: None,
         },
+        Command::AiSettingsGet,
+        Command::AiSettingsSet {
+            profile: "local".into(),
+            base_url: None,
+            model: None,
+        },
+        Command::AiKeySet {
+            api_key: ApiKey::new("sk-test"),
+        },
+        Command::AiKeyClear,
         Command::PermissionsGet,
         Command::PermissionSettingsOpen {
             kind: PermissionKindDto::Microphone,
@@ -214,6 +224,10 @@ fn expected(command: &Command) -> (bool, bool) {
         | Command::AudioTestStop
         | Command::AudioSettingsGet
         | Command::AudioSettingsSet { .. }
+        | Command::AiSettingsGet
+        | Command::AiSettingsSet { .. }
+        | Command::AiKeySet { .. }
+        | Command::AiKeyClear
         | Command::PermissionsGet
         | Command::PermissionSettingsOpen { .. } => (true, false),
     }
@@ -284,6 +298,34 @@ fn only_main_may_open_system_settings() {
     };
     assert!(is_allowed("main", &open));
     assert!(!is_allowed("popover", &open));
+}
+
+#[test]
+fn only_main_may_manage_the_ai_profile_and_key() {
+    let commands = [
+        Command::AiSettingsGet,
+        Command::AiSettingsSet {
+            profile: "byok".into(),
+            base_url: Some("https://api.example.com/v1".into()),
+            model: Some("gpt-x".into()),
+        },
+        Command::AiKeySet {
+            api_key: ApiKey::new("sk-test"),
+        },
+        Command::AiKeyClear,
+    ];
+    for command in &commands {
+        assert!(is_allowed("main", command), "main: {command:?}");
+        assert!(!is_allowed("popover", command), "popover: {command:?}");
+    }
+}
+
+#[test]
+fn command_debug_never_prints_the_api_key() {
+    let command = Command::AiKeySet {
+        api_key: ApiKey::new("sk-hunter2"),
+    };
+    assert!(!format!("{command:?}").contains("hunter2"));
 }
 
 #[test]

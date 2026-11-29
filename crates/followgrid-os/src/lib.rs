@@ -34,3 +34,6 @@ pub use secrets::{InMemorySecretStore, KeyringSecretStore, Secret, SecretError, 
 
 /// Keychain service name and bundle identifier. Changing it orphans stored secrets.
 pub const KEYCHAIN_SERVICE: &str = "sh.followgrid.desktop";
+
+/// Keychain account of the BYOK language-model API key. Changing it orphans the stored key.
+pub const BYOK_LLM_KEY_ACCOUNT: &str = "byok.llm_api_key";

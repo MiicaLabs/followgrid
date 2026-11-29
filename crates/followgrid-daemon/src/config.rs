@@ -8,8 +8,9 @@ use followgrid_domain::{
     SttProvider, SystemClock,
 };
 use followgrid_os::{
-    AppPaths, NetworkWatcher, PermissionChecker, PlatformNetworkWatcher, PlatformPermissionChecker,
-    PlatformPowerWatcher, PowerWatcher, SystemTlsTransport, open_settings_url,
+    AppPaths, KeyringSecretStore, NetworkWatcher, PermissionChecker, PlatformNetworkWatcher,
+    PlatformPermissionChecker, PlatformPowerWatcher, PowerWatcher, SecretStore, SystemTlsTransport,
+    open_settings_url,
 };
 use followgrid_store::StoreHandle;
 use std::sync::atomic::{AtomicBool, Ordering};
@@ -156,6 +157,8 @@ pub struct Adapters {
     pub power_watcher: Arc<dyn PowerWatcher>,
     pub network_watcher: Arc<dyn NetworkWatcher>,
     pub permissions: Arc<dyn PermissionChecker>,
+    /// Holds the BYOK API key; nothing else in the daemon stores a secret.
+    pub secrets: Arc<dyn SecretStore>,
     /// Opens a system settings deep link; replaced in tests so none spawns a process.
     pub open_url: OpenUrl,
     /// Pump interval while audio is being captured.
@@ -191,6 +194,7 @@ impl Adapters {
             power_watcher: Arc::new(PlatformPowerWatcher),
             network_watcher: Arc::new(PlatformNetworkWatcher),
             permissions: Arc::new(PlatformPermissionChecker),
+            secrets: Arc::new(KeyringSecretStore::new()),
             open_url: Arc::new(open_settings_url),
             tick: Duration::from_millis(50),
         }

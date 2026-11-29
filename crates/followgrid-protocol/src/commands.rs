@@ -1,4 +1,4 @@
-use crate::dto::{AudioSourceDto, PermissionKindDto};
+use crate::dto::{ApiKey, AudioSourceDto, PermissionKindDto};
 use serde::{Deserialize, Serialize};
 use ts_rs::TS;
 
@@ -71,4 +71,18 @@ pub enum Command {
         retention: String,
         budget_gb: Option<u32>,
     },
+    AiSettingsGet,
+    /// Profil IA (`local` ou `byok`). `base_url` et `model` sont requis pour `byok` ;
+    /// pour `local` ils sont ignorés et les valeurs enregistrées sont conservées.
+    AiSettingsSet {
+        profile: String,
+        base_url: Option<String>,
+        model: Option<String>,
+    },
+    /// Range la clé BYOK dans le trousseau du système. Elle n'est jamais renvoyée.
+    AiKeySet {
+        #[ts(type = "string")]
+        api_key: ApiKey,
+    },
+    AiKeyClear,
 }

@@ -250,6 +250,7 @@ impl Daemon {
             adapters.capture,
             adapters.stt,
             adapters.permissions,
+            adapters.secrets,
             adapters.open_url,
             hub.clone(),
             warnings.clone(),
@@ -330,6 +331,8 @@ impl Drop for Daemon {
     }
 }
 
+#[cfg(test)]
+mod ai_tests;
 #[cfg(test)]
 mod tests;
 #[cfg(test)]

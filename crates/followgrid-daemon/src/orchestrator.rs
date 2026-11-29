@@ -11,21 +11,21 @@ use followgrid_audio::{
     AudioCapture, CaptureConfig, CaptureError, CaptureKind, CaptureMode, Level, level::LevelMeter,
 };
 use followgrid_domain::{
-    ActionCardId, ApprovalSource, AudioSource, Clock, DomainError, HybridNote, Meeting, MeetingId,
-    RetentionPolicy, SttProvider, SttRequest,
+    ActionCardId, AiProfile, ApprovalSource, AudioSource, Clock, DomainError, HybridNote, Meeting,
+    MeetingId, RetentionPolicy, SttProvider, SttRequest, validate_base_url, validate_model,
 };
 use followgrid_os::{
-    NetworkEvent, PermissionChecker, PermissionKind, PermissionStatus, Platform, PowerEvent,
-    settings_url,
+    BYOK_LLM_KEY_ACCOUNT, NetworkEvent, PermissionChecker, PermissionKind, PermissionStatus,
+    Platform, PowerEvent, SecretStore, settings_url,
 };
 use followgrid_protocol::{
-    ActionCardDto, AudioLevelEvent, AudioSettingsDto, Command, DeletionSummaryDto, Event,
-    MeetingDto, NoteDto, PermissionDto, PermissionKindDto, PermissionStatusDto, SearchHitDto,
-    SyncEnvelope, SyncKind, TranscriptDeltaEvent, Warning,
+    ActionCardDto, AiSettingsDto, ApiKey, AudioLevelEvent, AudioSettingsDto, Command,
+    DeletionSummaryDto, Event, MeetingDto, NoteDto, PermissionDto, PermissionKindDto,
+    PermissionStatusDto, SearchHitDto, SyncEnvelope, SyncKind, TranscriptDeltaEvent, Warning,
 };
 use followgrid_store::{
-    ActionTransition, AudioSettings, ErasureReport, FsBlobStore, Gc, HitSource, MAX_PAGE_LIMIT,
-    NewOutboxEntry, OutboxKind, StoreError, StoreHandle,
+    ActionTransition, AiSettings, AudioSettings, ErasureReport, FsBlobStore, Gc, HitSource,
+    MAX_PAGE_LIMIT, NewOutboxEntry, OutboxKind, StoreError, StoreHandle,
 };
 use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, AtomicU8, AtomicU64, Ordering};
@@ -34,6 +34,7 @@ use std::time::Instant;
 const MAX_TITLE_CHARS: usize = 200;
 const MAX_RETENTION_DAYS: u32 = 3650;
 const MAX_BUDGET_GB: u32 = 10_000;
+const MAX_API_KEY_BYTES: usize = 4096;
 const BYTES_PER_GB: u64 = 1_000_000_000;
 const MAINTENANCE_EVERY_MS: i64 = 3_600_000;
 
@@ -425,6 +426,7 @@ pub(crate) struct Orchestrator {
     factory: Arc<dyn CaptureFactory>,
     stt: Option<Arc<dyn SttProvider>>,
     permissions: Arc<dyn PermissionChecker>,
+    secrets: Arc<dyn SecretStore>,
     open_url: OpenUrl,
     hub: EventHub,
     warnings: Warnings,
@@ -444,6 +446,7 @@ impl Orchestrator {
         factory: Arc<dyn CaptureFactory>,
         stt: Option<Arc<dyn SttProvider>>,
         permissions: Arc<dyn PermissionChecker>,
+        secrets: Arc<dyn SecretStore>,
         open_url: OpenUrl,
         hub: EventHub,
         warnings: Warnings,
@@ -456,6 +459,7 @@ impl Orchestrator {
             factory,
             stt,
             permissions,
+            secrets,
             open_url,
             hub,
             warnings,
@@ -539,6 +543,14 @@ impl Orchestrator {
                 retention,
                 budget_gb,
             } => self.set_audio_settings(&retention, budget_gb),
+            Command::AiSettingsGet => self.ai_settings_reply(),
+            Command::AiSettingsSet {
+                profile,
+                base_url,
+                model,
+            } => self.set_ai_settings(&profile, base_url, model),
+            Command::AiKeySet { api_key } => self.set_ai_key(&api_key),
+            Command::AiKeyClear => self.clear_ai_key(),
             Command::AudioTestStart { source } => self.start_audio_test(source.map(Into::into)),
             Command::PermissionsGet => Ok(CommandReply::Permissions(self.permission_states())),
             Command::PermissionSettingsOpen { kind } => self.open_permission_settings(kind),
@@ -843,6 +855,87 @@ impl Orchestrator {
         self.store.set_audio_settings(settings)?;
         self.maintain();
         Ok(CommandReply::AudioSettings(settings_dto(settings)))
+    }
+
+    /// A keychain failure is an error, never `key_stored: false`: the panel must not offer to
+    /// "add" a key it could not look for.
+    fn ai_settings_reply(&self) -> Result<CommandReply, DaemonError> {
+        let settings = self.store.ai_settings()?;
+        let key_stored = self
+            .secrets
+            .get(BYOK_LLM_KEY_ACCOUNT)
+            .map_err(DomainError::from)?
+            .is_some();
+        Ok(CommandReply::AiSettings(AiSettingsDto {
+            profile: settings.profile.to_db_string().to_owned(),
+            base_url: settings.base_url,
+            model: settings.model,
+            key_stored,
+        }))
+    }
+
+    /// `local` keeps the stored endpoint; `byok` needs a valid one. Validation errors never
+    /// echo the input, which may carry credentials.
+    fn set_ai_settings(
+        &self,
+        profile: &str,
+        base_url: Option<String>,
+        model: Option<String>,
+    ) -> Result<CommandReply, DaemonError> {
+        let invalid = |field, reason: &str| DaemonError::InvalidArgument {
+            field,
+            reason: reason.to_owned(),
+        };
+        let profile = AiProfile::from_db_string(profile)
+            .map_err(|_| invalid("profile", "must be local or byok"))?;
+        let (base_url, model) = match profile {
+            AiProfile::Local => (None, None),
+            AiProfile::Byok => {
+                let url = base_url
+                    .as_deref()
+                    .ok_or_else(|| invalid("base_url", "required for byok"))?;
+                let model = model
+                    .as_deref()
+                    .ok_or_else(|| invalid("model", "required for byok"))?;
+                let url = validate_base_url(url).map_err(|_| {
+                    invalid(
+                        "base_url",
+                        "must be an https URL (http only for localhost) without credentials, query or fragment",
+                    )
+                })?;
+                let model = validate_model(model)
+                    .map_err(|_| invalid("model", "must be 1 to 200 characters"))?;
+                (Some(url), Some(model))
+            }
+        };
+        self.store.set_ai_settings(AiSettings {
+            profile,
+            base_url,
+            model,
+        })?;
+        self.ai_settings_reply()
+    }
+
+    fn set_ai_key(&self, key: &ApiKey) -> Result<CommandReply, DaemonError> {
+        // A pasted key often carries a trailing newline.
+        let key = key.expose().trim();
+        if key.is_empty() || key.len() > MAX_API_KEY_BYTES {
+            return Err(DaemonError::InvalidArgument {
+                field: "api_key",
+                reason: format!("must be 1 to {MAX_API_KEY_BYTES} bytes"),
+            });
+        }
+        self.secrets
+            .set(BYOK_LLM_KEY_ACCOUNT, key)
+            .map_err(DomainError::from)?;
+        self.ai_settings_reply()
+    }
+
+    fn clear_ai_key(&self) -> Result<CommandReply, DaemonError> {
+        self.secrets
+            .delete(BYOK_LLM_KEY_ACCOUNT)
+            .map_err(DomainError::from)?;
+        self.ai_settings_reply()
     }
 
     /// Applies retention and the optional disk budget; a failure is reported, never fatal.

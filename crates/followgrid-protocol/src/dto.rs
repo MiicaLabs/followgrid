@@ -60,6 +60,39 @@ pub struct AudioSettingsDto {
     pub budget_gb: Option<u32>,
 }
 
+/// Profil IA et point d'accès BYOK. La clé n'y figure jamais : seule sa présence est indiquée.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
+pub struct AiSettingsDto {
+    /// `local` ou `byok`.
+    pub profile: String,
+    pub base_url: Option<String>,
+    pub model: Option<String>,
+    pub key_stored: bool,
+}
+
+/// Clé d'API envoyée par l'interface. `Command` dérive `Debug` : le masquage ici empêche
+/// la clé d'atteindre un journal par un `{:?}`.
+#[derive(Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(transparent)]
+pub struct ApiKey(String);
+
+impl ApiKey {
+    pub fn new(value: impl Into<String>) -> Self {
+        Self(value.into())
+    }
+
+    /// Accès explicite, pour que chaque usage du texte en clair reste repérable.
+    pub fn expose(&self) -> &str {
+        &self.0
+    }
+}
+
+impl std::fmt::Debug for ApiKey {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.write_str("ApiKey(<redacted>)")
+    }
+}
+
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, TS)]
 #[serde(rename_all = "snake_case")]
 pub enum MeetingStatusDto {
