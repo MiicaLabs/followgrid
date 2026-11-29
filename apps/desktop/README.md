@@ -50,6 +50,13 @@ Older versions, and platforms without a backend, record silence and show the
    `SELECT timestamp_ms, tag, content_md FROM notes ORDER BY timestamp_ms;`. The markers
    have tag `marker`, content `Marker` and offsets near 30000 (not epoch values). Check that
    the shortcut does not clash with the system or with typing in the note field.
+9. Permission panel: with no meeting selected, open "Permissions and audio test" in the main
+   window. The microphone row reads Granted, Denied or Not asked yet to match System Settings >
+   Privacy & Security > Microphone; the system audio row reads "Confirmed by the test below"
+   (macOS has no public query for it). Click "Start test" while audio plays and you talk: both
+   meters move and each gains "Working". Turn the microphone off in System Settings, come back
+   to the app: the row reads Denied without a restart and "Open settings" opens the pane. The
+   test button is disabled while a meeting records.
 
 An unbundled dev build is attributed to the app that launched it (Terminal, iTerm, an
 IDE). That app is the one macOS asks, and it must declare `NSAudioCaptureUsageDescription`
@@ -80,6 +87,12 @@ backend is involved beyond WASAPI, and system audio (loopback) needs no permissi
    device disappears with nothing to fall back to, a "recording again" notice when one
    returns. This path has been compiled for Windows but not run on a Windows machine.
 5. Saved audio: same check as step 5 on macOS, with the data in `%LOCALAPPDATA%\Followgrid`.
+6. Permission panel: with no meeting selected, open "Permissions and audio test" in the main
+   window. The microphone row follows Settings > Privacy > Microphone (the global switch
+   only) and the system audio row reads Granted. Click "Start test" while audio plays and you
+   talk: both meters move. Turn the global microphone switch off, return to the app: the row
+   reads Denied and "Open settings" opens that pane. This path has been written for Windows
+   but not run on a Windows machine.
 
 The hardware tests are ignored by default; run them on Windows with audio playing:
 

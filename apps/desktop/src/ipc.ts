@@ -10,6 +10,8 @@ import type {
   Event,
   MeetingDto,
   NoteDto,
+  PermissionDto,
+  PermissionKindDto,
 } from "@followgrid/protocol-ts";
 
 /** Event name the shell emits to the windows that need it; a plain string, not a URL. */
@@ -80,6 +82,24 @@ export async function setAudioSettings(
     "audio_settings",
   );
   return reply.data;
+}
+
+export async function getPermissions(): Promise<PermissionDto[]> {
+  const reply = await dispatchExpecting({ type: "permissions_get" }, "permissions");
+  return reply.data;
+}
+
+export async function openPermissionSettings(kind: PermissionKindDto): Promise<void> {
+  await dispatchExpecting({ type: "permission_settings_open", kind }, "ack");
+}
+
+/** Meters the microphone and the system audio together. */
+export async function startAudioTest(): Promise<void> {
+  await dispatchExpecting({ type: "audio_test_start", source: null }, "ack");
+}
+
+export async function stopAudioTest(): Promise<void> {
+  await dispatchExpecting({ type: "audio_test_stop" }, "ack");
 }
 
 /**

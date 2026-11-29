@@ -6,6 +6,7 @@ import { useDaemonEvents } from "../events";
 import { dispatchExpecting, errorMessage, listActionCards, listMeetings } from "../ipc";
 import { Sidebar, type MeetingRow } from "../components/Sidebar";
 import { MeetingDetail } from "./MeetingDetail";
+import { PermissionOnboarding } from "./PermissionOnboarding";
 import { RetentionSettings } from "./RetentionSettings";
 import "./main.css";
 
@@ -155,6 +156,7 @@ export function App() {
         <Show when={selected()} keyed fallback={
             <>
               <p class="empty">Select a meeting</p>
+              <PermissionOnboarding meetingLive={liveMeeting() !== null} />
               <RetentionSettings />
             </>
           }>
