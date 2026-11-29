@@ -2,11 +2,13 @@
 //! platform certificate store, power and network event fan-out, permission helpers,
 //! data directory resolution and a single-instance lock.
 //!
-//! Native hooks that need FFI are not implemented yet; the corresponding watchers
+//! Native hooks that need FFI are not all implemented yet; the corresponding watchers
 //! and checkers are typed stubs that report [`Unsupported`] instead of guessing.
 
 mod error;
 mod hub;
+#[cfg(any(target_os = "macos", target_os = "windows"))]
+mod native_permissions;
 
 pub mod http;
 pub mod lock;
@@ -25,7 +27,7 @@ pub use network::{
 pub use paths::{AppPaths, PathsError, Platform};
 pub use permissions::{
     FixedPermissionChecker, PermissionChecker, PermissionKind, PermissionStatus,
-    PlatformPermissionChecker, settings_url,
+    PlatformPermissionChecker, open_settings_url, settings_url,
 };
 pub use power::{PlatformPowerWatcher, PowerEvent, PowerHub, PowerObserver, PowerWatcher};
 pub use secrets::{InMemorySecretStore, KeyringSecretStore, Secret, SecretError, SecretStore};
