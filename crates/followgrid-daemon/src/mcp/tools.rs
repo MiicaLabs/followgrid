@@ -139,6 +139,7 @@ fn search_meetings(server: &McpServer, args: &Map<String, Value>) -> ToolResult 
                 "source_type": match hit.source {
                     HitSource::Transcript => "transcript",
                     HitSource::Note => "note",
+                    HitSource::Title => "title",
                 },
                 "timestamp_ms": hit.timestamp_ms,
                 "snippet": hit.snippet.as_str(),

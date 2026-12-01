@@ -364,6 +364,19 @@ fn local_strict_withholds_transcripts_unless_the_user_opted_in() {
             .collect()
     };
     assert!(!sources(&strict).iter().any(|s| s == "transcript"));
+    // A title is not transcript content: it is searched only together with the transcript here,
+    // like the rest of the fused list, so withheld transcripts leave only note hits.
+    let title_search = |server: &McpServer| -> Vec<String> {
+        let reply = call(server, "search_meetings", json!({"query":"roadmap"}));
+        reply["result"]["structuredContent"]["hits"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .map(|hit| hit["source_type"].as_str().unwrap().to_owned())
+            .collect()
+    };
+    assert!(title_search(&strict).is_empty());
+    assert_eq!(title_search(&read_only_server(&f, true, true)), ["title"]);
 
     let opted_in = read_only_server(&f, true, true);
     assert!(sources(&opted_in).iter().any(|s| s == "transcript"));

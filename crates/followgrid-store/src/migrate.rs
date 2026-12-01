@@ -30,10 +30,14 @@ const MIGRATIONS: &[Migration] = &[
         version: 5,
         sql: include_str!("migrations/0005_summaries.sql"),
     },
+    Migration {
+        version: 6,
+        sql: include_str!("migrations/0006_title_search.sql"),
+    },
 ];
 
 /// Highest schema version this build understands.
-pub const LATEST_VERSION: u32 = 5;
+pub const LATEST_VERSION: u32 = 6;
 
 /// Reads the database's current schema version.
 pub fn schema_version(conn: &Connection) -> Result<u32> {
@@ -201,6 +205,28 @@ mod tests {
             )
             .unwrap();
         assert_eq!(hits, 0);
+    }
+
+    #[test]
+    fn upgrading_from_schema_5_indexes_the_titles_already_stored() {
+        let mut conn = Connection::open_in_memory().unwrap();
+        apply(&mut conn, &MIGRATIONS[..5]).unwrap();
+        assert_eq!(schema_version(&conn).unwrap(), 5);
+        conn.execute(
+            "INSERT INTO meetings (id, title, status, started_at_ms, created_at_ms, updated_at_ms)
+             VALUES ('m1', 'Réunion budget', 'ready', 0, 0, 0)",
+            [],
+        )
+        .unwrap();
+        migrate(&mut conn).unwrap();
+        let found: String = conn
+            .query_row(
+                "SELECT meeting_id FROM meetings_fts WHERE meetings_fts MATCH 'reunion'",
+                [],
+                |r| r.get(0),
+            )
+            .unwrap();
+        assert_eq!(found, "m1");
     }
 
     #[test]

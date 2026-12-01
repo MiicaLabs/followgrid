@@ -1,6 +1,6 @@
-//! Full-text search over transcript segments and notes (FTS5, BM25 ranking).
+//! Full-text search over transcript segments, notes and meeting titles (FTS5, BM25 ranking).
 //!
-//! The two sources live in separate FTS indexes, so their raw BM25 scores come from
+//! The three sources live in separate FTS indexes, so their raw BM25 scores come from
 //! different corpora (different document counts and term frequencies) and cannot be
 //! compared. Each source is ranked on its own and the lists are merged with
 //! reciprocal rank fusion, which uses positions only.
@@ -15,6 +15,8 @@ use rusqlite::{Connection, params};
 pub enum HitSource {
     Transcript,
     Note,
+    /// The meeting's title; its `timestamp_ms` is 0, the start of the meeting.
+    Title,
 }
 
 /// One search result, ready to deep-link at `timestamp_ms`.
@@ -55,6 +57,10 @@ const NOTES_SQL: &str = "SELECT n.meeting_id, snippet(notes_fts, 0, '[', ']', '�
      FROM notes_fts JOIN notes n ON n.id = notes_fts.rowid
      WHERE notes_fts MATCH ?1 ORDER BY score, n.meeting_id, n.timestamp_ms LIMIT ?2";
 
+const TITLES_SQL: &str = "SELECT meeting_id, snippet(meetings_fts, 1, '[', ']', '…', 12),
+            0, bm25(meetings_fts) AS score
+     FROM meetings_fts WHERE meetings_fts MATCH ?1 ORDER BY score, meeting_id LIMIT ?2";
+
 /// The best `limit` hits of one source, best first.
 fn search_source(
     conn: &Connection,
@@ -88,8 +94,14 @@ fn search_source(
 }
 
 /// Reciprocal rank fusion: a hit scores `1 / (K + position)` in its source list, so the
-/// best hit of each source competes on equal terms; ties go to transcripts.
-fn fuse(transcript: Vec<SearchHit>, notes: Vec<SearchHit>, limit: usize) -> Vec<SearchHit> {
+/// best hit of each source competes on equal terms; ties go to transcripts, then notes, then
+/// titles.
+fn fuse(
+    transcript: Vec<SearchHit>,
+    notes: Vec<SearchHit>,
+    titles: Vec<SearchHit>,
+    limit: usize,
+) -> Vec<SearchHit> {
     let scored = |hits: Vec<SearchHit>| {
         hits.into_iter()
             .enumerate()
@@ -98,7 +110,8 @@ fn fuse(transcript: Vec<SearchHit>, notes: Vec<SearchHit>, limit: usize) -> Vec<
     };
     let mut all = scored(transcript);
     all.extend(scored(notes));
-    // Stable sort: equal scores keep the transcript-then-notes order.
+    all.extend(scored(titles));
+    // Stable sort: equal scores keep the transcript, notes, titles order.
     all.sort_by(|a, b| b.0.total_cmp(&a.0));
     all.into_iter().map(|(_, hit)| hit).take(limit).collect()
 }
@@ -109,10 +122,11 @@ fn search(conn: &Connection, query: &str, limit: u32) -> Result<Vec<SearchHit>> 
     };
     let transcript = search_source(conn, TRANSCRIPT_SQL, HitSource::Transcript, &expr, limit)?;
     let notes = search_source(conn, NOTES_SQL, HitSource::Note, &expr, limit)?;
-    Ok(fuse(transcript, notes, limit as usize))
+    let titles = search_source(conn, TITLES_SQL, HitSource::Title, &expr, limit)?;
+    Ok(fuse(transcript, notes, titles, limit as usize))
 }
 
-/// The best `limit` note hits only, for callers that must not see transcript positions.
+/// The best `limit` note hits only, for callers that must not see transcript positions or titles.
 fn search_notes(conn: &Connection, query: &str, limit: u32) -> Result<Vec<SearchHit>> {
     let Some(expr) = to_match_expression(query) else {
         return Ok(Vec::new());
@@ -121,8 +135,8 @@ fn search_notes(conn: &Connection, query: &str, limit: u32) -> Result<Vec<Search
 }
 
 impl StoreHandle {
-    /// Searches transcripts and notes; all words must match. Best hits first, with the
-    /// two sources merged by rank (see the module docs).
+    /// Searches transcripts, notes and titles; all words must match. Best hits first, with the
+    /// sources merged by rank (see the module docs).
     pub fn search(&self, query: &str, limit: u32) -> Result<Vec<SearchHit>> {
         self.read(|c| search(c, query, limit))
     }
@@ -284,5 +298,125 @@ mod tests {
             ])
             .unwrap();
         assert_eq!(store.search("reunion", 5).unwrap().len(), 1);
+    }
+
+    fn titled(store: &StoreHandle, id: &str, title: &str) {
+        let mut m = meeting(id, 0, RetentionPolicy::Keep);
+        m.title = title.to_owned();
+        store.upsert_meeting(&m).unwrap();
+    }
+
+    fn ids(hits: &[SearchHit]) -> Vec<(&str, HitSource)> {
+        hits.iter()
+            .map(|h| (h.meeting_id.as_str(), h.source))
+            .collect()
+    }
+
+    #[test]
+    fn titles_match_whole_words_ignoring_case_and_accents() {
+        let (_dir, store, _clock) = store();
+        titled(&store, "a", "Réunion Budget Q3");
+        titled(&store, "b", "Weekly sync");
+        let hit = &store.search("REUNION budget", 10).unwrap()[0];
+        assert_eq!(
+            (hit.meeting_id.as_str(), hit.source, hit.timestamp_ms),
+            ("a", HitSource::Title, 0)
+        );
+        assert_eq!(hit.snippet, "[Réunion] [Budget] Q3");
+        // Every word must match, and a part of a word does not.
+        assert!(store.search("budget sync", 10).unwrap().is_empty());
+        assert!(store.search("budg", 10).unwrap().is_empty());
+        assert!(store.search("\"unbalanced OR (", 10).unwrap().is_empty());
+    }
+
+    #[test]
+    fn a_renamed_meeting_is_found_by_its_new_title_only() {
+        let (_dir, store, _clock) = store();
+        titled(&store, "a", "Kickoff");
+        assert_eq!(
+            ids(&store.search("kickoff", 5).unwrap()),
+            [("a", HitSource::Title)]
+        );
+        titled(&store, "a", "Retrospective");
+        assert!(store.search("kickoff", 5).unwrap().is_empty());
+        assert_eq!(
+            ids(&store.search("retrospective", 5).unwrap()),
+            [("a", HitSource::Title)]
+        );
+    }
+
+    #[test]
+    fn titles_are_fused_with_transcripts_and_notes_and_ties_go_to_the_sources_first() {
+        let (_dir, store, _clock) = store();
+        titled(&store, "t", "Budget");
+        let m = meeting("m", 0, RetentionPolicy::Keep);
+        store.upsert_meeting(&m).unwrap();
+        store
+            .insert_segments(vec![
+                TranscriptSegment::new(m.id.clone(), AudioSource::Mic, 1, 2, "budget talk", None)
+                    .unwrap(),
+            ])
+            .unwrap();
+        store
+            .upsert_note(&HybridNote::new(m.id.clone(), 5, "{}", "budget note").unwrap())
+            .unwrap();
+        // Each source has one hit at position 1: equal scores, so transcript, note, title.
+        assert_eq!(
+            ids(&store.search("budget", 10).unwrap()),
+            [
+                ("m", HitSource::Transcript),
+                ("m", HitSource::Note),
+                ("t", HitSource::Title)
+            ]
+        );
+        // The limit applies to the fused list, and a title can win a place.
+        assert_eq!(store.search("budget", 2).unwrap().len(), 2);
+    }
+
+    #[test]
+    fn a_second_title_hit_ranks_below_the_first_of_every_source() {
+        let (_dir, store, _clock) = store();
+        titled(&store, "t1", "Budget");
+        titled(&store, "t2", "Budget budget budget review");
+        let m = meeting("m", 0, RetentionPolicy::Keep);
+        store.upsert_meeting(&m).unwrap();
+        store
+            .upsert_note(&HybridNote::new(m.id.clone(), 5, "{}", "budget note").unwrap())
+            .unwrap();
+        let hits = store.search("budget", 10).unwrap();
+        // Note (position 1) and the best title (position 1) come before the second title.
+        assert_eq!(hits.len(), 3);
+        assert_eq!(hits[2].source, HitSource::Title);
+        assert_eq!(hits[0].source, HitSource::Note);
+    }
+
+    #[test]
+    fn a_read_only_store_finds_titles_but_the_notes_only_search_never_does() {
+        let (dir, store, _clock) = store();
+        titled(&store, "a", "Budget");
+        let ro = ReadOnlyStore::open_default(dir.path().join("followgrid.db")).unwrap();
+        assert_eq!(
+            ids(&ro.search("budget", 5).unwrap()),
+            [("a", HitSource::Title)]
+        );
+        assert!(ro.search_notes("budget", 5).unwrap().is_empty());
+    }
+
+    #[test]
+    fn deleting_a_meeting_removes_its_title_from_the_index() {
+        let (_dir, store, _clock) = store();
+        titled(&store, "a", "Budget");
+        titled(&store, "b", "Budget");
+        store
+            .delete_meeting_rows(&MeetingId::new("a").unwrap())
+            .unwrap();
+        assert_eq!(
+            ids(&store.search("budget", 5).unwrap()),
+            [("b", HitSource::Title)]
+        );
+        let left: i64 = store
+            .read(|c| Ok(c.query_row("SELECT count(*) FROM meetings_fts", [], |r| r.get(0))?))
+            .unwrap();
+        assert_eq!(left, 1);
     }
 }

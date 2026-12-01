@@ -960,24 +960,13 @@ impl Orchestrator {
                 source_type: match hit.source {
                     HitSource::Transcript => "transcript",
                     HitSource::Note => "note",
+                    HitSource::Title => "title",
                 }
                 .to_owned(),
                 timestamp_ms: hit.timestamp_ms,
                 snippet: hit.snippet,
             });
         }
-        // The full-text index does not cover titles, so they are matched separately.
-        let titled = self.store.search_titles(query, limit)?;
-        hits.splice(
-            0..0,
-            titled.iter().map(|meeting| SearchHitDto {
-                meeting_id: meeting.id.to_string(),
-                title: meeting.title.clone(),
-                source_type: "title".to_owned(),
-                timestamp_ms: 0,
-                snippet: String::new(),
-            }),
-        );
         Ok(CommandReply::SearchHits(hits))
     }
 

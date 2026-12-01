@@ -873,6 +873,19 @@ fn delete_meeting_erases_what_it_owns() {
             meeting_id: id.to_owned(),
         })
     };
+    let search = |query: &str| {
+        let CommandReply::SearchHits(hits) = h
+            .handle
+            .dispatch(Command::SearchMeetings {
+                query: query.into(),
+                limit: 5,
+            })
+            .unwrap()
+        else {
+            panic!("expected hits");
+        };
+        hits
+    };
     // A meeting being recorded cannot be erased.
     assert!(matches!(
         delete(&id),
@@ -897,6 +910,10 @@ fn delete_meeting_erases_what_it_owns() {
         .dispatch(Command::ActionApprove { action_id: card })
         .unwrap();
 
+    // The title and the note are both searchable until the meeting goes.
+    assert_eq!(search("erase")[0].source_type, "title");
+    assert_eq!(search("confidential")[0].source_type, "note");
+
     let CommandReply::MeetingDeleted(summary) = delete(&id).unwrap() else {
         panic!("expected a deletion summary");
     };
@@ -905,17 +922,8 @@ fn delete_meeting_erases_what_it_owns() {
         (1, 1, 1)
     );
     assert!(list_ids(&h, 10, 0).is_empty());
-    let CommandReply::SearchHits(hits) = h
-        .handle
-        .dispatch(Command::SearchMeetings {
-            query: "confidential".into(),
-            limit: 5,
-        })
-        .unwrap()
-    else {
-        panic!("expected hits");
-    };
-    assert!(hits.is_empty());
+    assert!(search("confidential").is_empty());
+    assert!(search("erase").is_empty());
     assert!(matches!(
         delete(&id),
         Err(DaemonError::NotFound {
@@ -1158,10 +1166,11 @@ fn notes_are_listed_and_search_hits_carry_the_meeting_title() {
         };
         hits
     };
-    // The index has no titles, so a title is matched separately, ignoring case.
+    // A title is found like any other text: by whole word, ignoring case, once.
     let by_title = search("QUARTERLY");
     assert_eq!(by_title[0].source_type, "title");
     assert_eq!(by_title[0].title, "Quarterly planning");
+    assert_eq!(by_title.len(), 1);
     assert_eq!(search("second")[0].title, "Quarterly planning");
 }
 
