@@ -8,6 +8,7 @@ pub mod config;
 pub mod error;
 pub mod event_loop;
 pub mod lifecycle;
+mod llm;
 pub mod mcp;
 
 mod orchestrator;
@@ -24,10 +25,11 @@ pub use mcp::McpServer;
 use config::DaemonPolicy;
 use event_loop::{Bridge, LoopMsg, Warnings};
 use followgrid_ai::GuardedTransport;
-use followgrid_domain::{ApprovalSource, NetworkTransport, PolicyProvider};
+use followgrid_domain::{ApprovalSource, LlmProvider, NetworkTransport, PolicyProvider};
 use followgrid_os::{InstanceLock, NetworkHub, PowerHub};
 use followgrid_protocol::{Command, Event};
 use followgrid_store::{FsBlobStore, Gc, ReadOnlyStore, StoreHandle, StoreOptions};
+use llm::ProfileLlm;
 use mcp::StoreProposalSink;
 use orchestrator::{Orchestrator, Status};
 use std::sync::Arc;
@@ -44,6 +46,7 @@ struct Shared {
     warnings: Warnings,
     policy: Arc<DaemonPolicy>,
     transport: Arc<dyn NetworkTransport>,
+    llm: Arc<dyn LlmProvider>,
     store: StoreHandle,
     read_store: ReadOnlyStore,
     mcp_allow_transcripts: bool,
@@ -127,6 +130,13 @@ impl DaemonHandle {
     #[must_use]
     pub fn transport(&self) -> Arc<dyn NetworkTransport> {
         Arc::clone(&self.shared.transport)
+    }
+
+    /// The language model of the saved AI profile; it fails with no network I/O while the
+    /// profile is `local`, incomplete or without a key, and under Local Strict.
+    #[must_use]
+    pub fn llm(&self) -> Arc<dyn LlmProvider> {
+        Arc::clone(&self.shared.llm)
     }
 
     #[must_use]
@@ -217,9 +227,14 @@ impl Daemon {
         let policy = Arc::new(DaemonPolicy::new(config.local_strict, store.clone()));
         // The store has just migrated the database, so the schema check cannot fail on version.
         let read_store = ReadOnlyStore::open_default(config.paths.db_path())?;
-        let guarded: Arc<dyn NetworkTransport> = Arc::new(GuardedTransport::new(
+        let guarded = Arc::new(GuardedTransport::new(
             Arc::clone(&policy) as Arc<dyn PolicyProvider>,
             adapters.transport,
+        ));
+        let llm: Arc<dyn LlmProvider> = Arc::new(ProfileLlm::new(
+            store.clone(),
+            Arc::clone(&adapters.secrets),
+            Arc::clone(&guarded),
         ));
         let blobs = Arc::new(FsBlobStore::new(config.paths.root()));
         let gc = Gc::new(
@@ -283,6 +298,7 @@ impl Daemon {
             warnings,
             policy,
             transport: guarded,
+            llm,
             store: store.clone(),
             read_store,
             mcp_allow_transcripts: config.mcp_allow_transcripts,

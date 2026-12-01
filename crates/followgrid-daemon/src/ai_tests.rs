@@ -171,3 +171,154 @@ fn replies_and_errors_never_carry_the_key() {
     let err = settings(&h, set_key(&"k".repeat(4097))).unwrap_err();
     assert!(!err.to_string().contains("kkkk"));
 }
+
+mod llm {
+    use super::*;
+    use followgrid_domain::{AiProfile, DomainError, HttpResponse, NetworkTransport, Result};
+    use followgrid_store::AiSettings;
+    use std::sync::Mutex;
+
+    const REPLY: &str = r#"{"choices":[{"message":{"content":"summary"}}]}"#;
+
+    /// URL, headers and body of one request.
+    type Request = (String, Vec<(String, String)>, String);
+
+    #[derive(Default)]
+    struct Recorder(Mutex<Vec<Request>>);
+
+    impl Recorder {
+        fn urls(&self) -> Vec<String> {
+            self.0.lock().unwrap().iter().map(|r| r.0.clone()).collect()
+        }
+    }
+
+    impl NetworkTransport for Recorder {
+        fn post_json(
+            &self,
+            url: &str,
+            headers: &[(String, String)],
+            body: &str,
+        ) -> Result<HttpResponse> {
+            self.0
+                .lock()
+                .unwrap()
+                .push((url.into(), headers.to_vec(), body.into()));
+            Ok(HttpResponse {
+                status: 200,
+                body: REPLY.into(),
+            })
+        }
+    }
+
+    fn llm_harness(strict: bool) -> (Harness, Arc<Recorder>) {
+        let recorder = Arc::new(Recorder::default());
+        let (transport, secrets) = (Arc::clone(&recorder), Arc::new(InMemorySecretStore::new()));
+        let h = harness(strict, move |a| {
+            a.transport = transport;
+            a.secrets = secrets;
+        });
+        (h, recorder)
+    }
+
+    fn configured(strict: bool) -> (Harness, Arc<Recorder>) {
+        let (h, recorder) = llm_harness(strict);
+        settings(&h, byok("https://api.example.test/v1", "model-a")).unwrap();
+        settings(&h, set_key(KEY)).unwrap();
+        (h, recorder)
+    }
+
+    #[test]
+    fn a_byok_profile_sends_the_prompt_with_the_saved_model_and_key() {
+        let (h, recorder) = configured(false);
+        assert_eq!(h.handle.llm().complete("hello").unwrap(), "summary");
+
+        let seen = recorder.0.lock().unwrap();
+        assert_eq!(seen.len(), 1);
+        let (url, headers, body) = &seen[0];
+        assert_eq!(url, "https://api.example.test/v1/chat/completions");
+        assert!(headers.iter().any(|(_, v)| v == &format!("Bearer {KEY}")));
+        assert!(body.contains("\"model-a\"") && body.contains("hello"));
+    }
+
+    #[test]
+    fn a_profile_change_applies_to_the_next_request() {
+        let (h, recorder) = configured(false);
+        h.handle.llm().complete("one").unwrap();
+        settings(&h, byok("https://other.example.test/v1", "model-b")).unwrap();
+        h.handle.llm().complete("two").unwrap();
+        assert_eq!(
+            recorder.urls(),
+            [
+                "https://api.example.test/v1/chat/completions",
+                "https://other.example.test/v1/chat/completions"
+            ]
+        );
+    }
+
+    #[test]
+    fn the_local_profile_and_an_incomplete_byok_row_make_no_request() {
+        let (h, recorder) = llm_harness(false);
+        settings(&h, set_key(KEY)).unwrap();
+        assert!(matches!(
+            h.handle.llm().complete("hello"),
+            Err(DomainError::Provider(m)) if m.contains("no provider")
+        ));
+
+        let row = |base_url: Option<&str>, model: Option<&str>| AiSettings {
+            profile: AiProfile::Byok,
+            base_url: base_url.map(Into::into),
+            model: model.map(Into::into),
+        };
+        let store = &h.handle.shared.store;
+        // Rows written by something other than the settings command are checked before use.
+        // A `None` field keeps the stored value, so the missing model comes first.
+        for stored in [
+            row(Some("https://api.example.test/v1"), None),
+            row(Some("ftp://api.example.test"), Some("model-a")),
+            row(Some("https://api.example.test/v1"), Some("")),
+        ] {
+            store.set_ai_settings(stored).unwrap();
+            assert!(h.handle.llm().complete("hello").is_err());
+        }
+        assert!(recorder.urls().is_empty());
+    }
+
+    #[test]
+    fn a_missing_or_unreachable_key_makes_no_request() {
+        let (h, recorder) = llm_harness(false);
+        settings(&h, byok("https://api.example.test/v1", "model-a")).unwrap();
+        assert!(h.handle.llm().complete("hello").is_err());
+
+        let recorder2 = Arc::new(Recorder::default());
+        let transport = Arc::clone(&recorder2);
+        let h2 = harness(false, move |a| {
+            a.transport = transport;
+            a.secrets = Arc::new(UnavailableStore);
+        });
+        h2.handle
+            .shared
+            .store
+            .set_ai_settings(AiSettings {
+                profile: AiProfile::Byok,
+                base_url: Some("https://api.example.test/v1".into()),
+                model: Some("model-a".into()),
+            })
+            .unwrap();
+        let err = h2.handle.llm().complete("hello").unwrap_err();
+        assert!(err.to_string().contains("locked"));
+        assert!(recorder.urls().is_empty() && recorder2.urls().is_empty());
+    }
+
+    #[test]
+    fn local_strict_blocks_the_request_and_lifting_it_lets_it_through() {
+        let (h, recorder) = configured(true);
+        assert_eq!(
+            h.handle.llm().complete("hello").unwrap_err(),
+            DomainError::LocalStrictViolation
+        );
+        assert!(recorder.urls().is_empty());
+        h.handle.set_local_strict(false);
+        h.handle.llm().complete("hello").unwrap();
+        assert_eq!(recorder.urls().len(), 1);
+    }
+}
