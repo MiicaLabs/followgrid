@@ -48,6 +48,11 @@ impl TimelineMixer {
         let at = l.pos;
         l.pos += samples.len() as u64;
 
+        // The whole run is already released time: it cannot move the newest lane, so nothing new
+        // is released either.
+        if at + samples.len() as u64 <= self.base {
+            return Vec::new();
+        }
         // Drop whatever falls before the released part.
         let skip = usize::try_from(self.base.saturating_sub(at))
             .unwrap_or(usize::MAX)
@@ -178,6 +183,15 @@ mod tests {
         // Lane 1 arrives for time 0..8, already released.
         assert!(m.push(1, 0, &[0.5; 8]).is_empty());
         assert!(m.flush().is_empty());
+    }
+
+    #[test]
+    fn a_run_ending_before_released_time_is_dropped() {
+        let mut m = mixer(0);
+        assert_eq!(m.push(0, 0, &[0.5; 8]).len(), 8);
+        // Lane 1's run covers 0..4, entirely before the released base at 8.
+        assert!(m.push(1, 0, &[0.5; 4]).is_empty());
+        assert_eq!(m.push(0, 8, &[0.25; 4]), vec![0.25; 4]);
     }
 
     #[test]
