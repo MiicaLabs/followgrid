@@ -66,7 +66,10 @@ export function Popover() {
   };
   useDaemonEvents(onEvent);
 
+  let captureInFlight = false;
   const toggleCapture = async () => {
+    if (captureInFlight) return;
+    captureInFlight = true;
     try {
       if (capturing()) {
         await dispatch({ type: "meeting_stop" });
@@ -80,6 +83,8 @@ export function Popover() {
       setStatus("Recording");
     } catch (error) {
       setStatus(errorMessage(error));
+    } finally {
+      captureInFlight = false;
     }
   };
 
