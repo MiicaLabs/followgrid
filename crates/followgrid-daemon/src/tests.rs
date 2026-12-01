@@ -1077,7 +1077,7 @@ impl CaptureFactory for ScriptedFactory {
 }
 
 #[test]
-fn a_lost_and_a_restored_source_are_each_published_and_stored_once() {
+fn the_latest_lost_or_restored_state_of_a_source_replaces_the_stored_one() {
     let events = Arc::new(Mutex::new(Vec::new()));
     let h = harness(false, |a| {
         a.capture = Arc::new(ScriptedFactory(events.clone()))
@@ -1102,8 +1102,17 @@ fn a_lost_and_a_restored_source_are_each_published_and_stored_once() {
     );
 
     let stored = h.handle.warnings();
-    assert!(stored.contains(&DaemonWarning::CaptureSourceLost(AudioSource::Mic)));
+    assert!(!stored.contains(&DaemonWarning::CaptureSourceLost(AudioSource::Mic)));
     assert!(stored.contains(&DaemonWarning::CaptureSourceRestored(AudioSource::Mic)));
+
+    events
+        .lock()
+        .unwrap()
+        .push(DeviceEvent::Lost(AudioSource::Mic));
+    assert_eq!(wait_for(&subscription, warning_code), "capture_source_lost");
+    let stored = h.handle.warnings();
+    assert!(stored.contains(&DaemonWarning::CaptureSourceLost(AudioSource::Mic)));
+    assert!(!stored.contains(&DaemonWarning::CaptureSourceRestored(AudioSource::Mic)));
     h.handle.dispatch(Command::MeetingStop).unwrap();
 }
 

@@ -53,9 +53,22 @@ pub(crate) struct Warnings {
 }
 
 impl Warnings {
-    /// Stores each distinct warning once.
+    /// Stores each distinct warning once; a source's lost or restored notice replaces
+    /// the opposite one for that source.
     pub(crate) fn push(&self, warning: DaemonWarning) {
         let mut items = lock(&self.items);
+        let opposite = match &warning {
+            DaemonWarning::CaptureSourceLost(source) => {
+                Some(DaemonWarning::CaptureSourceRestored(*source))
+            }
+            DaemonWarning::CaptureSourceRestored(source) => {
+                Some(DaemonWarning::CaptureSourceLost(*source))
+            }
+            _ => None,
+        };
+        if let Some(opposite) = opposite {
+            items.retain(|item| *item != opposite);
+        }
         if !items.contains(&warning) {
             items.push(warning);
         }
