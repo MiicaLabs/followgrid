@@ -6,7 +6,7 @@ use crate::event_loop::EventHub;
 use crate::orchestrator::new_id;
 use followgrid_domain::{ActionCard, ActionCardId, ActionKind, ActionOrigin, Clock, MeetingId};
 use followgrid_protocol::Event;
-use followgrid_store::{ActionTransition, StoreError, StoreHandle};
+use followgrid_store::{StoreError, StoreHandle};
 use std::sync::Arc;
 use thiserror::Error;
 
@@ -84,10 +84,9 @@ impl ProposalSink for StoreProposalSink {
         );
         card.source_quote = proposal.source_quote;
         card.source_ts_ms = proposal.source_ts_ms;
+        // Submitted before the single insert, so a failure never leaves a stray draft.
+        card.submit_for_review().map_err(DaemonError::from)?;
         self.store.insert_action_card(&card)?;
-        let card = self
-            .store
-            .update_action_state(&id, ActionTransition::SubmitForReview)?;
         self.events.publish(&Event::ActionStateChanged {
             action_id: id.to_string(),
         });

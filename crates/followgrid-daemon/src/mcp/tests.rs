@@ -292,6 +292,7 @@ fn proposals_stop_at_pending_review_and_cannot_be_approved() {
     let stored = f.store.get_action_card(&id).unwrap().unwrap();
     assert_eq!(stored.origin, ActionOrigin::Mcp);
     assert_eq!(stored.state, ActionState::PendingReview);
+    assert_eq!(stored.version, 2);
     assert_eq!(stored.source_ts_ms, Some(61_000));
     assert!(matches!(
         events.try_recv().unwrap(),
