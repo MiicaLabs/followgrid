@@ -961,6 +961,7 @@ impl Orchestrator {
                     HitSource::Transcript => "transcript",
                     HitSource::Note => "note",
                     HitSource::Title => "title",
+                    HitSource::Semantic => "semantic",
                 }
                 .to_owned(),
                 timestamp_ms: hit.timestamp_ms,

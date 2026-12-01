@@ -7,6 +7,7 @@ pub mod hex;
 pub mod ids;
 pub mod markdown;
 pub mod meeting;
+pub mod passages;
 pub mod ports;
 pub mod retention;
 pub mod summary;
@@ -18,6 +19,7 @@ pub use hex::hex_lower;
 pub use ids::{ActionCardId, MeetingId};
 pub use markdown::{export_file_name, render_markdown};
 pub use meeting::{AudioSource, HybridNote, Meeting, MeetingStatus, TranscriptSegment};
+pub use passages::{MAX_GAP_MS, MAX_PASSAGE_CHARS, Passage, passages};
 pub use ports::{
     BlobCipher, BlobStore, Clock, DbOpener, EmbeddingProvider, HttpResponse, LlmProvider,
     NetworkTransport, NoopBlobCipher, PolicyProvider, SttProvider, SttRequest, SyncTransport,

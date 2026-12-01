@@ -1,6 +1,7 @@
-//! Full-text search over transcript segments, notes and meeting titles (FTS5, BM25 ranking).
+//! Full-text search over transcript segments, notes and meeting titles (FTS5, BM25 ranking),
+//! optionally merged with semantic hits from the passage vectors.
 //!
-//! The three sources live in separate FTS indexes, so their raw BM25 scores come from
+//! The text sources live in separate FTS indexes, so their raw BM25 scores come from
 //! different corpora (different document counts and term frequencies) and cannot be
 //! compared. Each source is ranked on its own and the lists are merged with
 //! reciprocal rank fusion, which uses positions only.
@@ -8,6 +9,7 @@
 use crate::actor::StoreHandle;
 use crate::error::Result;
 use crate::read_only::ReadOnlyStore;
+use crate::repo::passages;
 use followgrid_domain::MeetingId;
 use rusqlite::{Connection, params};
 
@@ -17,6 +19,9 @@ pub enum HitSource {
     Note,
     /// The meeting's title; its `timestamp_ms` is 0, the start of the meeting.
     Title,
+    /// A transcript passage close in meaning to the query; its `timestamp_ms` is the passage's
+    /// start and its `rank` is `1 - cosine similarity`.
+    Semantic,
 }
 
 /// One search result, ready to deep-link at `timestamp_ms`.
@@ -93,13 +98,50 @@ fn search_source(
         .collect()
 }
 
+/// The query vector of a hybrid search and what counts as close.
+struct Semantic<'a> {
+    vector: &'a [f32],
+    model: &'a str,
+    min_similarity: f32,
+}
+
+/// Longest snippet of a semantic hit, in characters.
+const SEMANTIC_SNIPPET_CHARS: usize = 160;
+
+fn semantic_hits(conn: &Connection, semantic: &Semantic<'_>, limit: u32) -> Result<Vec<SearchHit>> {
+    let hits = passages::search(
+        conn,
+        semantic.vector,
+        semantic.model,
+        semantic.min_similarity,
+        limit as usize,
+    )?;
+    Ok(hits
+        .into_iter()
+        .map(|hit| {
+            let mut snippet: String = hit.text.chars().take(SEMANTIC_SNIPPET_CHARS).collect();
+            if hit.text.chars().count() > SEMANTIC_SNIPPET_CHARS {
+                snippet.push('…');
+            }
+            SearchHit {
+                meeting_id: hit.meeting_id,
+                source: HitSource::Semantic,
+                snippet,
+                timestamp_ms: hit.start_ms,
+                rank: 1.0 - f64::from(hit.similarity),
+            }
+        })
+        .collect())
+}
+
 /// Reciprocal rank fusion: a hit scores `1 / (K + position)` in its source list, so the
 /// best hit of each source competes on equal terms; ties go to transcripts, then notes, then
-/// titles.
+/// titles, then semantic hits.
 fn fuse(
     transcript: Vec<SearchHit>,
     notes: Vec<SearchHit>,
     titles: Vec<SearchHit>,
+    semantic: Vec<SearchHit>,
     limit: usize,
 ) -> Vec<SearchHit> {
     let scored = |hits: Vec<SearchHit>| {
@@ -111,19 +153,29 @@ fn fuse(
     let mut all = scored(transcript);
     all.extend(scored(notes));
     all.extend(scored(titles));
-    // Stable sort: equal scores keep the transcript, notes, titles order.
+    all.extend(scored(semantic));
+    // Stable sort: equal scores keep the transcript, notes, titles, semantic order.
     all.sort_by(|a, b| b.0.total_cmp(&a.0));
     all.into_iter().map(|(_, hit)| hit).take(limit).collect()
 }
 
-fn search(conn: &Connection, query: &str, limit: u32) -> Result<Vec<SearchHit>> {
-    let Some(expr) = to_match_expression(query) else {
-        return Ok(Vec::new());
+fn search(
+    conn: &Connection,
+    query: &str,
+    semantic: Option<&Semantic<'_>>,
+    limit: u32,
+) -> Result<Vec<SearchHit>> {
+    let (mut transcript, mut notes, mut titles) = (Vec::new(), Vec::new(), Vec::new());
+    if let Some(expr) = to_match_expression(query) {
+        transcript = search_source(conn, TRANSCRIPT_SQL, HitSource::Transcript, &expr, limit)?;
+        notes = search_source(conn, NOTES_SQL, HitSource::Note, &expr, limit)?;
+        titles = search_source(conn, TITLES_SQL, HitSource::Title, &expr, limit)?;
+    }
+    let semantic = match semantic {
+        Some(semantic) => semantic_hits(conn, semantic, limit)?,
+        None => Vec::new(),
     };
-    let transcript = search_source(conn, TRANSCRIPT_SQL, HitSource::Transcript, &expr, limit)?;
-    let notes = search_source(conn, NOTES_SQL, HitSource::Note, &expr, limit)?;
-    let titles = search_source(conn, TITLES_SQL, HitSource::Title, &expr, limit)?;
-    Ok(fuse(transcript, notes, titles, limit as usize))
+    Ok(fuse(transcript, notes, titles, semantic, limit as usize))
 }
 
 /// The best `limit` note hits only, for callers that must not see transcript positions or titles.
@@ -138,14 +190,33 @@ impl StoreHandle {
     /// Searches transcripts, notes and titles; all words must match. Best hits first, with the
     /// sources merged by rank (see the module docs).
     pub fn search(&self, query: &str, limit: u32) -> Result<Vec<SearchHit>> {
-        self.read(|c| search(c, query, limit))
+        self.read(|c| search(c, query, None, limit))
+    }
+
+    /// [`StoreHandle::search`] plus the passages of `model` nearest to `vector`, the embedding
+    /// of the same query, with a cosine similarity of at least `min_similarity`; all lists are
+    /// merged by rank. A query with no searchable word still returns the semantic hits.
+    pub fn search_hybrid(
+        &self,
+        query: &str,
+        vector: &[f32],
+        model: &str,
+        min_similarity: f32,
+        limit: u32,
+    ) -> Result<Vec<SearchHit>> {
+        let semantic = Semantic {
+            vector,
+            model,
+            min_similarity,
+        };
+        self.read(|c| search(c, query, Some(&semantic), limit))
     }
 }
 
 impl ReadOnlyStore {
     /// Same as [`StoreHandle::search`].
     pub fn search(&self, query: &str, limit: u32) -> Result<Vec<SearchHit>> {
-        self.read(|c| search(c, query, limit))
+        self.read(|c| search(c, query, None, limit))
     }
 
     /// Searches notes only; the full `limit` of note hits, never transcript hits.
@@ -418,5 +489,103 @@ mod tests {
             .read(|c| Ok(c.query_row("SELECT count(*) FROM meetings_fts", [], |r| r.get(0))?))
             .unwrap();
         assert_eq!(left, 1);
+    }
+
+    fn passage(
+        meeting: &str,
+        start_ms: i64,
+        text: &str,
+        v: &[f32],
+    ) -> (MeetingId, crate::NewPassage) {
+        (
+            MeetingId::new(meeting).unwrap(),
+            crate::NewPassage {
+                start_ms,
+                end_ms: start_ms + 1,
+                text: text.to_owned(),
+                embedding: v.to_vec(),
+            },
+        )
+    }
+
+    #[test]
+    fn semantic_hits_join_the_rank_fusion_after_the_text_sources_on_ties() {
+        let (_dir, store, _clock) = store();
+        titled(&store, "t", "Budget");
+        let m = meeting("m", 0, RetentionPolicy::Keep);
+        store.upsert_meeting(&m).unwrap();
+        store
+            .insert_segments(vec![
+                TranscriptSegment::new(m.id.clone(), AudioSource::Mic, 1, 2, "budget talk", None)
+                    .unwrap(),
+            ])
+            .unwrap();
+        store
+            .upsert_note(&HybridNote::new(m.id.clone(), 5, "{}", "budget note").unwrap())
+            .unwrap();
+        let (id, near) = passage("m", 42_000, "money and forecasts", &[1.0, 0.0]);
+        store.replace_passages(&id, "e5", vec![near]).unwrap();
+
+        // Four lists, one hit each at position 1: equal scores, so the fixed source order.
+        let hits = store
+            .search_hybrid("budget", &[1.0, 0.0], "e5", 0.5, 10)
+            .unwrap();
+        assert_eq!(
+            ids(&hits),
+            [
+                ("m", HitSource::Transcript),
+                ("m", HitSource::Note),
+                ("t", HitSource::Title),
+                ("m", HitSource::Semantic)
+            ]
+        );
+        let semantic = &hits[3];
+        assert_eq!(
+            (semantic.timestamp_ms, semantic.snippet.as_str()),
+            (42_000, "money and forecasts")
+        );
+        assert!(semantic.rank.abs() < 1e-6);
+        // The plain search is what it was.
+        assert_eq!(store.search("budget", 10).unwrap().len(), 3);
+        // The limit applies to the merged list.
+        assert_eq!(
+            store
+                .search_hybrid("budget", &[1.0, 0.0], "e5", 0.5, 2)
+                .unwrap()
+                .len(),
+            2
+        );
+    }
+
+    #[test]
+    fn a_semantic_match_needs_no_matching_word_and_respects_the_model_and_the_threshold() {
+        let (_dir, store, _clock) = store();
+        let m = meeting("m", 0, RetentionPolicy::Keep);
+        store.upsert_meeting(&m).unwrap();
+        let (id, p) = passage("m", 7_000, &"long ".repeat(100), &[0.0, 1.0]);
+        store.replace_passages(&id, "e5", vec![p]).unwrap();
+        let found = store
+            .search_hybrid("???", &[0.0, 2.0], "e5", 0.9, 5)
+            .unwrap();
+        assert_eq!(ids(&found), [("m", HitSource::Semantic)]);
+        assert!(found[0].snippet.ends_with('…'));
+        assert_eq!(found[0].snippet.chars().count(), SEMANTIC_SNIPPET_CHARS + 1);
+        assert!(
+            store
+                .search_hybrid("???", &[1.0, 0.0], "e5", 0.9, 5)
+                .unwrap()
+                .is_empty()
+        );
+        assert!(
+            store
+                .search_hybrid("???", &[0.0, 2.0], "other", 0.0, 5)
+                .unwrap()
+                .is_empty()
+        );
+        assert!(
+            store
+                .search_hybrid("???", &[0.0, 0.0], "e5", 0.0, 5)
+                .is_err()
+        );
     }
 }

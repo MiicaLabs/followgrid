@@ -5,6 +5,7 @@ pub mod audio;
 pub mod erase;
 pub mod meetings;
 pub mod outbox;
+pub mod passages;
 pub mod search;
 pub mod settings;
 pub mod summaries;

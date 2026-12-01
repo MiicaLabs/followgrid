@@ -140,6 +140,7 @@ fn search_meetings(server: &McpServer, args: &Map<String, Value>) -> ToolResult 
                     HitSource::Transcript => "transcript",
                     HitSource::Note => "note",
                     HitSource::Title => "title",
+                    HitSource::Semantic => "semantic",
                 },
                 "timestamp_ms": hit.timestamp_ms,
                 "snippet": hit.snippet.as_str(),

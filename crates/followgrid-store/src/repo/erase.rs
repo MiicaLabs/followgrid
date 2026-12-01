@@ -18,7 +18,7 @@ pub struct ErasureReport {
     /// References to audio blobs (the meeting's rows, not the files).
     pub audio_refs: usize,
     pub outbox_entries: usize,
-    /// Embedding rows, when the optional vector table exists.
+    /// Passages with their embedding vectors.
     pub vectors: usize,
     /// Files deleted from the blob store because nothing references them anymore.
     pub blobs_removed: usize,
@@ -34,29 +34,6 @@ pub(crate) struct Erased {
 fn count(conn: &Connection, sql: &str, id: &MeetingId) -> Result<usize> {
     let n: i64 = conn.query_row(sql, [id.as_str()], |r| r.get(0))?;
     usize::try_from(n).map_err(|_| StoreError::InvalidData(format!("bad row count {n}")))
-}
-
-/// Chunk ids of the vector table start with `<meeting id>:`.
-fn delete_vectors(conn: &Connection, id: &MeetingId) -> Result<usize> {
-    let present: bool = conn.query_row(
-        "SELECT EXISTS (SELECT 1 FROM sqlite_master WHERE name = 'search_vec')",
-        [],
-        |r| r.get(0),
-    )?;
-    if !present {
-        return Ok(0);
-    }
-    let chunks = conn
-        .prepare(
-            "SELECT chunk_id FROM search_vec
-             WHERE substr(chunk_id, 1, length(?1) + 1) = ?1 || ':'",
-        )?
-        .query_map([id.as_str()], |r| r.get::<_, String>(0))?
-        .collect::<rusqlite::Result<Vec<_>>>()?;
-    for chunk in &chunks {
-        conn.execute("DELETE FROM search_vec WHERE chunk_id = ?1", [chunk])?;
-    }
-    Ok(chunks.len())
 }
 
 fn erase(conn: &Connection, id: &MeetingId) -> Result<Erased> {
@@ -81,7 +58,7 @@ fn erase(conn: &Connection, id: &MeetingId) -> Result<Erased> {
             OR instr(payload_json, '\"' || ?1 || '\"') > 0",
         [id.as_str()],
     )?;
-    let vectors = delete_vectors(conn, id)?;
+    let vectors = conn.execute("DELETE FROM passages WHERE meeting_id = ?1", [id.as_str()])?;
     let audio_refs = count(
         conn,
         "SELECT count(*) FROM audio_blobs WHERE meeting_id = ?1",
@@ -265,24 +242,28 @@ mod tests {
     }
 
     #[test]
-    fn vector_rows_of_the_meeting_are_removed() {
+    fn passages_of_the_meeting_are_removed_and_counted() {
+        use crate::NewPassage;
         let (_dir, store, _clock) = store();
         populate(&store, "gone", "secret");
         populate(&store, "stay", "public");
-        // Stands in for the extension-backed table: only the chunk id column matters here.
-        store
-            .write(|c| {
-                c.execute_batch(
-                    "CREATE TABLE search_vec (chunk_id TEXT PRIMARY KEY, embedding BLOB);
-                     INSERT INTO search_vec (chunk_id) VALUES ('gone:0'), ('gone:1'), ('stay:0'), ('gone2:0');",
-                )?;
-                Ok(())
-            })
-            .unwrap();
+        for (id, n) in [("gone", 2), ("stay", 1)] {
+            let passages = (0..n)
+                .map(|i| NewPassage {
+                    start_ms: i,
+                    end_ms: i + 1,
+                    text: id.to_owned(),
+                    embedding: vec![1.0, 0.0],
+                })
+                .collect();
+            store
+                .replace_passages(&MeetingId::new(id).unwrap(), "m", passages)
+                .unwrap();
+        }
         let erased = store
             .delete_meeting_rows(&MeetingId::new("gone").unwrap())
             .unwrap();
         assert_eq!(erased.report.vectors, 2);
-        assert_eq!(rows(&store, "search_vec"), 2);
+        assert_eq!(rows(&store, "passages"), 1);
     }
 }

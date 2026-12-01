@@ -4,7 +4,6 @@
 use crate::connection::{self, PlainDbOpener};
 use crate::error::{Result, StoreError};
 use crate::private;
-use crate::vec;
 use followgrid_domain::{Clock, DbOpener, SystemClock};
 use rusqlite::{Connection, TransactionBehavior};
 use std::any::Any;
@@ -116,8 +115,6 @@ impl StoreHandle {
         private::ensure_private_file(&path)?;
         // Open and migrate on the caller's thread so failures are reported synchronously.
         let conn = connection::open_writer(&path, options.opener.as_ref())?;
-        // Creates the vector table when the extension is loaded; nothing reads it yet.
-        let _ = vec::try_enable(&conn);
 
         let (tx, rx) = mpsc::sync_channel(QUEUE_CAPACITY);
         let join = thread::Builder::new()

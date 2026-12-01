@@ -31,7 +31,7 @@ followgrid/
 ├── crates/
 │   ├── followgrid-domain/     # Entités métier pures, règles, erreurs & traits d'extension (aucune dépendance OS/UI/DB)
 │   ├── followgrid-protocol/   # Contrats IPC, événements & enveloppes de sync annotés #[derive(TS)] (ts-rs)
-│   ├── followgrid-store/      # Persistance rusqlite (acteur single-writer WAL), FTS5, CAS audio, sync_outbox (sqlite-vec chargé à l'exécution si disponible)
+│   ├── followgrid-store/      # Persistance rusqlite (acteur single-writer WAL), FTS5, CAS audio, sync_outbox, passages vectorisés (cosinus en Rust)
 │   ├── followgrid-audio/      # Capture Dual-Stream (CoreAudio Tap / WASAPI loopback) & encodage (Opus non lié à ce stade, repli PCM étiqueté)
 │   ├── followgrid-ai/         # Traits SttProvider/LlmProvider, vérification des modèles, adaptateurs BYOK (sherpa-onnx lié pour le STT local ; runtime ONNX des embeddings non lié à ce stade)
 │   ├── followgrid-os/         # System Tray, raccourcis, Keychain (keyring), Sleep/Wake, réseau TLS entreprise

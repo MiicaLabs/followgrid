@@ -34,10 +34,14 @@ const MIGRATIONS: &[Migration] = &[
         version: 6,
         sql: include_str!("migrations/0006_title_search.sql"),
     },
+    Migration {
+        version: 7,
+        sql: include_str!("migrations/0007_passages.sql"),
+    },
 ];
 
 /// Highest schema version this build understands.
-pub const LATEST_VERSION: u32 = 6;
+pub const LATEST_VERSION: u32 = 7;
 
 /// Reads the database's current schema version.
 pub fn schema_version(conn: &Connection) -> Result<u32> {
@@ -227,6 +231,32 @@ mod tests {
             )
             .unwrap();
         assert_eq!(found, "m1");
+    }
+
+    #[test]
+    fn upgrading_from_schema_6_adds_passages_that_go_with_their_meeting() {
+        let mut conn = Connection::open_in_memory().unwrap();
+        conn.execute_batch("PRAGMA foreign_keys = ON;").unwrap();
+        apply(&mut conn, &MIGRATIONS[..6]).unwrap();
+        conn.execute(
+            "INSERT INTO meetings (id, title, status, started_at_ms, created_at_ms, updated_at_ms)
+             VALUES ('m1', 't', 'ready', 0, 0, 0)",
+            [],
+        )
+        .unwrap();
+        migrate(&mut conn).unwrap();
+        conn.execute(
+            "INSERT INTO passages (meeting_id, start_ms, end_ms, text, model, embedding)
+             VALUES ('m1', 0, 1, 'x', 'm', x'00000000')",
+            [],
+        )
+        .unwrap();
+        conn.execute("DELETE FROM meetings WHERE id = 'm1'", [])
+            .unwrap();
+        let left: i64 = conn
+            .query_row("SELECT count(*) FROM passages", [], |r| r.get(0))
+            .unwrap();
+        assert_eq!(left, 0);
     }
 
     #[test]

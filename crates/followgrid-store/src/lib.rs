@@ -13,7 +13,6 @@ pub mod migrate;
 mod private;
 pub mod read_only;
 pub mod repo;
-pub mod vec;
 
 #[cfg(test)]
 mod testutil;
@@ -31,6 +30,7 @@ pub use repo::meetings::MAX_PAGE_LIMIT;
 pub use repo::outbox::{
     EnqueueOutcome, NewOutboxEntry, OutboxEntry, OutboxId, OutboxKind, OutboxState,
 };
+pub use repo::passages::{NewPassage, SemanticHit};
 pub use repo::search::{HitSource, SearchHit};
 pub use repo::settings::{AiSettings, AudioSettings};
 pub use repo::summaries::StoredSummary;
