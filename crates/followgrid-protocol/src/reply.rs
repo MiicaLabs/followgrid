@@ -17,6 +17,7 @@ pub enum CommandReply {
     ActionCards(Vec<ActionCardDto>),
     Notes(Vec<NoteDto>),
     Segments(Vec<SegmentDto>),
+    Markdown(String),
     /// `None` when the meeting has no summary yet.
     MeetingSummary(Option<MeetingSummaryDto>),
     SearchHits(Vec<SearchHitDto>),

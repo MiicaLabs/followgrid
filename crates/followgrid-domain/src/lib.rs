@@ -5,6 +5,7 @@ pub mod ai;
 pub mod error;
 pub mod hex;
 pub mod ids;
+pub mod markdown;
 pub mod meeting;
 pub mod ports;
 pub mod retention;
@@ -15,6 +16,7 @@ pub use ai::{AiProfile, validate_base_url, validate_model};
 pub use error::{DomainError, Result};
 pub use hex::hex_lower;
 pub use ids::{ActionCardId, MeetingId};
+pub use markdown::render_markdown;
 pub use meeting::{AudioSource, HybridNote, Meeting, MeetingStatus, TranscriptSegment};
 pub use ports::{
     BlobCipher, BlobStore, Clock, DbOpener, EmbeddingProvider, HttpResponse, LlmProvider,

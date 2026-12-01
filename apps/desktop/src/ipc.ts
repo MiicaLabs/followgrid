@@ -71,6 +71,15 @@ export async function listSegments(meetingId: string): Promise<SegmentDto[]> {
   return reply.data;
 }
 
+/** The meeting as Markdown, ready to paste into a notes app. */
+export async function exportMarkdown(meetingId: string): Promise<string> {
+  const reply = await dispatchExpecting(
+    { type: "export_markdown", meeting_id: meetingId },
+    "markdown",
+  );
+  return reply.data;
+}
+
 /** `null` until the summary job has stored one. */
 export async function getMeetingSummary(meetingId: string): Promise<MeetingSummaryDto | null> {
   const reply = await dispatchExpecting(

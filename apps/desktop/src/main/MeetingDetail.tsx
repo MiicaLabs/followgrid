@@ -1,11 +1,12 @@
 import { Button } from "@ui-sdk/solid/button";
 import { confirm } from "@ui-sdk/solid/alert-dialog";
-import { createEffect, createMemo, createSignal, onSettled, Show } from "solid-js";
+import { createEffect, createMemo, createSignal, onCleanup, onSettled, Show } from "solid-js";
 import type { ActionCardDto, MeetingSummaryDto, NoteDto, SegmentDto } from "@followgrid/protocol-ts";
 import {
   audioUrl,
   deleteMeeting,
   errorMessage,
+  exportMarkdown,
   getMeetingSummary,
   listNotes,
   listSegments,
@@ -95,6 +96,22 @@ export function MeetingDetail(props: MeetingDetailProps) {
     seek(ms);
   };
 
+  const [copied, setCopied] = createSignal(false);
+  let copiedTimer: ReturnType<typeof setTimeout> | undefined;
+  onCleanup(() => clearTimeout(copiedTimer));
+
+  const copyMarkdown = async () => {
+    try {
+      await navigator.clipboard.writeText(await exportMarkdown(props.meetingId));
+      setError(null);
+      setCopied(true);
+      clearTimeout(copiedTimer);
+      copiedTimer = setTimeout(() => setCopied(false), 2000);
+    } catch (failure) {
+      setError(errorMessage(failure));
+    }
+  };
+
   const remove = async () => {
     const yes = await confirm({
       title: "Delete this meeting?",
@@ -116,6 +133,7 @@ export function MeetingDetail(props: MeetingDetailProps) {
         <h1>{props.title}</h1>
         <span class="head-actions">
           <Button onClick={() => void load()}>Reload</Button>
+          <Button onClick={() => void copyMarkdown()}>{copied() ? "Copied" : "Copy as Markdown"}</Button>
           <Button data-variant="destructive" onClick={remove}>
             Delete meeting
           </Button>

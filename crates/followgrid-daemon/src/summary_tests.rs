@@ -339,3 +339,80 @@ fn segments_come_back_in_order_with_their_channel() {
     assert_eq!(seen, [(1_000, "first"), (2_000, "second")]);
     assert_eq!(found[0].source, followgrid_protocol::AudioSourceDto::Mic);
 }
+
+#[test]
+fn a_meeting_exports_as_markdown_and_a_corrupt_summary_only_costs_the_summary() {
+    use followgrid_domain::{AudioSource, HybridNote, TranscriptSegment};
+    let models = Models::replying(GOOD);
+    let h = daemon(&models, false);
+    let CommandReply::Meeting(m) = h
+        .handle
+        .dispatch(Command::MeetingStart {
+            title: "Weekly".into(),
+        })
+        .unwrap()
+    else {
+        panic!("expected a meeting");
+    };
+    h.handle.dispatch(Command::MeetingStop).unwrap();
+    let id = MeetingId::new(m.id).unwrap();
+    let store = &h.handle.shared.store;
+    store
+        .insert_segments(vec![
+            TranscriptSegment::new(
+                id.clone(),
+                AudioSource::Mic,
+                12_000,
+                12_500,
+                "we ship friday",
+                None,
+            )
+            .unwrap(),
+        ])
+        .unwrap();
+    store
+        .upsert_note(&HybridNote {
+            meeting_id: id.clone(),
+            timestamp_ms: 65_000,
+            doc_json: "{}".into(),
+            content_md: "Pricing".into(),
+            tag: None,
+        })
+        .unwrap();
+    let export = || {
+        let CommandReply::Markdown(text) = h
+            .handle
+            .dispatch(Command::ExportMarkdown {
+                meeting_id: id.to_string(),
+            })
+            .unwrap()
+        else {
+            panic!("expected markdown");
+        };
+        text
+    };
+    let plain = export();
+    assert!(plain.starts_with("# Weekly\n"));
+    assert!(!plain.contains("## Summary"));
+    assert!(plain.contains(&format!("- [1:05](followgrid://play/{id}?t=65) Pricing")));
+    assert!(plain.contains(&format!(
+        "[0:12](followgrid://play/{id}?t=12) **You:** we ship friday"
+    )));
+
+    let body = r#"{"overview":"Ship Friday.","decisions":[{"text":"Ship","citations":[{"kind":"segment","at_ms":12000}]}],"action_items":[],"open_questions":[]}"#;
+    store.insert_summary(&id, "model", false, body).unwrap();
+    let with = export();
+    assert!(with.contains("## Summary\n\nShip Friday."));
+    assert!(with.contains(&format!("- Ship [0:12](followgrid://play/{id}?t=12)")));
+
+    // A newer version this build cannot read leaves the rest of the export intact.
+    store
+        .insert_summary(&id, "model", false, "not json")
+        .unwrap();
+    assert_eq!(export(), plain);
+
+    let unknown = h.handle.dispatch(Command::ExportMarkdown {
+        meeting_id: "m_nobody".into(),
+    });
+    assert!(unknown.is_err());
+}

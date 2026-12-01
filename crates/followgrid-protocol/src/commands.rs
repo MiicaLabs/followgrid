@@ -56,6 +56,10 @@ pub enum Command {
     ListSegments {
         meeting_id: String,
     },
+    /// La réunion en Markdown (titre, résumé, notes, transcript), liens `followgrid://play` inclus.
+    ExportMarkdown {
+        meeting_id: String,
+    },
     /// Dernière version du résumé d'une réunion, ou rien s'il n'y en a pas.
     MeetingSummaryGet {
         meeting_id: String,

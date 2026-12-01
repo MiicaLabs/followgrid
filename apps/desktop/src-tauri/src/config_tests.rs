@@ -195,6 +195,9 @@ fn all_commands() -> Vec<Command> {
         Command::ListSegments {
             meeting_id: "m1".into(),
         },
+        Command::ExportMarkdown {
+            meeting_id: "m1".into(),
+        },
         Command::MeetingSummaryGet {
             meeting_id: "m1".into(),
         },
@@ -241,6 +244,7 @@ fn expected(command: &Command) -> (bool, bool) {
         | Command::ListActionCards { .. }
         | Command::ListNotes { .. }
         | Command::ListSegments { .. }
+        | Command::ExportMarkdown { .. }
         | Command::MeetingSummaryGet { .. }
         | Command::AudioTestStart { .. }
         | Command::AudioTestStop

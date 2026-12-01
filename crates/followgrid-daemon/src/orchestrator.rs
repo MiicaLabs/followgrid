@@ -17,7 +17,7 @@ use followgrid_audio::{
 use followgrid_domain::{
     ActionCardId, AiProfile, ApprovalSource, AudioSource, Citation, CitationKind, Clock,
     DomainError, HybridNote, LlmProvider, Meeting, MeetingId, MeetingSummary, RetentionPolicy,
-    SttProvider, SttRequest, SummaryItem, validate_base_url, validate_model,
+    SttProvider, SttRequest, SummaryItem, render_markdown, validate_base_url, validate_model,
 };
 use followgrid_os::{
     BYOK_LLM_KEY_ACCOUNT, NetworkEvent, PermissionChecker, PermissionKind, PermissionStatus,
@@ -587,6 +587,28 @@ impl Orchestrator {
                 Ok(CommandReply::Notes(
                     notes.iter().map(NoteDto::from).collect(),
                 ))
+            }
+            Command::ExportMarkdown { meeting_id } => {
+                let id = MeetingId::new(meeting_id)?;
+                let meeting =
+                    self.store
+                        .get_meeting(&id)?
+                        .ok_or_else(|| DaemonError::NotFound {
+                            entity: "meeting",
+                            id: id.to_string(),
+                        })?;
+                // A stored body this build cannot read costs the export its summary, not the rest.
+                let summary = self.store.latest_summary(&id)?.and_then(|stored| {
+                    serde_json::from_str::<MeetingSummary>(&stored.content_json).ok()
+                });
+                let notes = self.store.list_notes(&id)?;
+                let segments = self.store.list_segments(&id)?;
+                Ok(CommandReply::Markdown(render_markdown(
+                    &meeting,
+                    summary.as_ref(),
+                    &notes,
+                    &segments,
+                )))
             }
             Command::ListSegments { meeting_id } => {
                 let id = MeetingId::new(meeting_id)?;
