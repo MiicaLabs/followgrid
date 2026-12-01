@@ -102,13 +102,13 @@ fn search_titles(conn: &Connection, query: &str, limit: u32) -> Result<Vec<Meeti
     Ok(found)
 }
 
-/// Closes meetings a crash left in `recording`.
+/// Closes meetings a crash left in `recording` or `processing`.
 fn fail_open_meetings(conn: &Connection, now_ms: i64) -> Result<usize> {
     Ok(conn
         .prepare_cached(
-            "UPDATE meetings SET status = 'failed', ended_at_ms = ?1,
+            "UPDATE meetings SET status = 'failed', ended_at_ms = COALESCE(ended_at_ms, ?1),
                 version = version + 1, updated_at_ms = ?1
-             WHERE status = 'recording'",
+             WHERE status IN ('recording', 'processing')",
         )?
         .execute([now_ms])?)
 }
@@ -435,20 +435,27 @@ mod tests {
     }
 
     #[test]
-    fn a_meeting_left_recording_is_marked_failed() {
+    fn a_meeting_left_recording_or_processing_is_marked_failed() {
         let (_dir, store, _clock) = store();
         let open = meeting("open", 1_000, RetentionPolicy::Keep);
         store.upsert_meeting(&open).unwrap();
-        let mut done = meeting("done", 2_000, RetentionPolicy::Keep);
-        done.stop(3_000).unwrap();
+        let mut stuck = meeting("stuck", 2_000, RetentionPolicy::Keep);
+        stuck.stop(3_000).unwrap();
+        store.upsert_meeting(&stuck).unwrap();
+        let mut done = meeting("done", 4_000, RetentionPolicy::Keep);
+        done.stop(5_000).unwrap();
+        done.status = MeetingStatus::Ready;
         store.upsert_meeting(&done).unwrap();
 
-        assert_eq!(store.fail_open_meetings().unwrap(), 1);
+        assert_eq!(store.fail_open_meetings().unwrap(), 2);
         let loaded = store.get_meeting(&open.id).unwrap().unwrap();
         assert_eq!(loaded.status, MeetingStatus::Failed);
         assert!(loaded.ended_at_ms.is_some());
+        let stuck = store.get_meeting(&stuck.id).unwrap().unwrap();
+        assert_eq!(stuck.status, MeetingStatus::Failed);
+        assert_eq!(stuck.ended_at_ms, Some(3_000));
         let untouched = store.get_meeting(&done.id).unwrap().unwrap();
-        assert_eq!(untouched.status, MeetingStatus::Processing);
+        assert_eq!(untouched.status, MeetingStatus::Ready);
     }
 
     #[test]
