@@ -133,9 +133,11 @@ impl Gc {
 
     /// Applies every meeting's retention policy to its audio (`ZeroAudio` once the
     /// transcript is complete, `Days(n)` once `n` days passed since the meeting ended).
+    /// A failing meeting does not block the others; the first error is returned afterwards.
     pub fn purge_expired(&self) -> Result<GcReport> {
         let now = self.clock.now_ms();
         let mut total = GcReport::default();
+        let mut first_error = None;
         for owner in self.store.audio_owners()? {
             // A meeting that has not ended is still producing audio.
             let Some(ended_at) = owner.ended_at_ms else {
@@ -147,10 +149,18 @@ impl Gc {
                 .should_purge_audio(age_ms, owner.transcript_complete)
             {
                 let zero_audio = owner.retention == RetentionPolicy::ZeroAudio;
-                total.absorb(self.purge_meeting(&owner.meeting_id, zero_audio)?);
+                match self.purge_meeting(&owner.meeting_id, zero_audio) {
+                    Ok(report) => total.absorb(report),
+                    Err(err) => {
+                        first_error.get_or_insert(err);
+                    }
+                }
             }
         }
-        Ok(total)
+        match first_error {
+            Some(err) => Err(err),
+            None => Ok(total),
+        }
     }
 
     /// Evicts least-recently-used blobs until stored audio fits in `budget_bytes`.
@@ -371,6 +381,24 @@ mod tests {
         assert!(!f.blobs.exists(&h));
         // Meetings that never ended are not aged out.
         assert!(f.blobs.exists(&live_hash));
+    }
+
+    #[test]
+    fn purge_expired_continues_past_a_file_that_cannot_be_deleted() {
+        let f = fixture();
+        let a = f.meeting("a", RetentionPolicy::Days(1), Some(0));
+        let b = f.meeting("b", RetentionPolicy::Days(1), Some(0));
+        let stuck = f.audio(&a.id, &[1; 32], 1);
+        let fine = f.audio(&b.id, &[2; 32], 1);
+        // A non-empty directory where the file should be makes its removal fail.
+        let path = f.blobs.blob_path(&stuck).unwrap();
+        std::fs::remove_file(&path).unwrap();
+        std::fs::create_dir(&path).unwrap();
+        std::fs::write(path.join("x"), b"x").unwrap();
+
+        assert!(f.gc.purge_expired().is_err());
+        assert!(!f.blobs.exists(&fine));
+        assert!(f.store.list_audio_blobs(&b.id).unwrap().is_empty());
     }
 
     #[test]
