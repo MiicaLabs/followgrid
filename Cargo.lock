@@ -1465,6 +1465,7 @@ version = "0.1.0"
 dependencies = [
  "clap",
  "followgrid-daemon",
+ "followgrid-domain",
  "followgrid-os",
  "followgrid-store",
  "rusqlite",

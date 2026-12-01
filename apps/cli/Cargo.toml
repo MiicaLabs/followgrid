@@ -1,6 +1,6 @@
 [package]
 name = "followgrid-cli"
-description = "Followgrid command line: local diagnostics, the MCP server and the Chrome native messaging host"
+description = "Followgrid command line: local diagnostics, meeting export, the MCP server and the Chrome native messaging host"
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true
@@ -23,6 +23,7 @@ path = "src/bin/followgrid-nmh.rs"
 [dependencies]
 clap.workspace = true
 followgrid-daemon.workspace = true
+followgrid-domain.workspace = true
 followgrid-os.workspace = true
 followgrid-store.workspace = true
 serde.workspace = true

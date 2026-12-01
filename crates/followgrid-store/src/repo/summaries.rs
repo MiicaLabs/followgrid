@@ -2,6 +2,7 @@
 
 use crate::actor::StoreHandle;
 use crate::error::{Result, StoreError};
+use crate::read_only::ReadOnlyStore;
 use followgrid_domain::MeetingId;
 use rusqlite::{Connection, OptionalExtension, params};
 
@@ -91,6 +92,13 @@ impl StoreHandle {
     }
 }
 
+impl ReadOnlyStore {
+    /// The highest version of the meeting's summary, if any.
+    pub fn latest_summary(&self, meeting_id: &MeetingId) -> Result<Option<StoredSummary>> {
+        self.read(|c| latest(c, meeting_id))
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -134,6 +142,23 @@ mod tests {
                 content_json: "{\"v\":2}".into(),
             }
         );
+    }
+
+    #[test]
+    fn a_read_only_store_reads_the_latest_summary() {
+        let (dir, store, _clock) = store();
+        store
+            .upsert_meeting(&meeting("m1", 0, RetentionPolicy::Keep))
+            .unwrap();
+        store
+            .insert_summary(&id("m1"), "model-a", false, "{\"v\":1}")
+            .unwrap();
+        let ro = ReadOnlyStore::open_default(dir.path().join("followgrid.db")).unwrap();
+        assert_eq!(
+            ro.latest_summary(&id("m1")).unwrap(),
+            store.latest_summary(&id("m1")).unwrap()
+        );
+        assert_eq!(ro.latest_summary(&id("nope")).unwrap(), None);
     }
 
     #[test]
