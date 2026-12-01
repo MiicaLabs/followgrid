@@ -79,6 +79,7 @@ const card = (state: ActionStateDto, extra: Partial<ActionCardDto> = {}): Action
   kind: "Gmail · brouillon préparé",
   state,
   title: "Envoyer le récapitulatif au client",
+  payload_json: '{"to":"client@example.com","subject":"Récapitulatif"}',
   source_quote: "On s'engage à livrer la maquette vendredi.",
   last_error: null,
   ...extra,

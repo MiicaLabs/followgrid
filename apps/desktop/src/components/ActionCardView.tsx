@@ -27,6 +27,7 @@ export function ActionCardView(props: ActionCardViewProps) {
         <StatePill state={props.card.state} />
       </div>
       <Show when={props.card.source_quote}>{(quote) => <blockquote class="action-card-quote">{quote()}</blockquote>}</Show>
+      <pre class="action-card-payload">{props.card.payload_json}</pre>
       <Show when={props.card.last_error}>
         {(message) => (
           <p class="notice" role="alert">

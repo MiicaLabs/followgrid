@@ -169,6 +169,7 @@ pub struct ActionCardDto {
     pub kind: String,
     pub state: ActionStateDto,
     pub title: String,
+    pub payload_json: String,
     pub source_quote: Option<String>,
     pub last_error: Option<String>,
 }
@@ -181,6 +182,7 @@ impl From<&ActionCard> for ActionCardDto {
             kind: c.kind.as_str().to_owned(),
             state: c.state.into(),
             title: c.title.clone(),
+            payload_json: c.payload_json.clone(),
             source_quote: c.source_quote.clone(),
             last_error: c.last_error.clone(),
         }
@@ -242,4 +244,26 @@ pub struct DeletionSummaryDto {
 pub struct Warning {
     pub code: String,
     pub message: String,
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use followgrid_domain::{ActionCardId, ActionKind, ActionOrigin, MeetingId};
+
+    #[test]
+    fn an_action_card_dto_carries_the_payload() {
+        let card = ActionCard::new_draft(
+            ActionCardId::new("a1").unwrap(),
+            MeetingId::new("m1").unwrap(),
+            ActionKind::Webhook,
+            ActionOrigin::Mcp,
+            "Ping",
+            r#"{"url":"https://example.com"}"#,
+        );
+        assert_eq!(
+            ActionCardDto::from(&card).payload_json,
+            r#"{"url":"https://example.com"}"#
+        );
+    }
 }
