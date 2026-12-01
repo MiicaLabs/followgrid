@@ -69,7 +69,11 @@ fn release_csp_is_strict_and_local() {
             let remote = source.starts_with("https:")
                 || source.starts_with("wss:")
                 || source.starts_with("ws:")
-                || (source.starts_with("http://") && *source != "http://ipc.localhost")
+                || (source.starts_with("http://")
+                    && !matches!(
+                        *source,
+                        "http://ipc.localhost" | "http://followgrid-audio.localhost"
+                    ))
                 || *source == "*";
             assert!(!remote, "{name} allows remote source {source}");
         }
@@ -87,6 +91,15 @@ fn release_csp_is_strict_and_local() {
         lookup("connect-src"),
         Some(vec!["ipc:", "http://ipc.localhost"])
     );
+    // Audio comes from the app's own scheme and nowhere else.
+    assert_eq!(
+        lookup("media-src"),
+        Some(vec![
+            "followgrid-audio:",
+            "http://followgrid-audio.localhost"
+        ])
+    );
+    assert_eq!(lookup("default-src"), Some(vec!["'self'"]));
 }
 
 #[test]
@@ -179,6 +192,9 @@ fn all_commands() -> Vec<Command> {
         Command::ListNotes {
             meeting_id: "m1".into(),
         },
+        Command::ListSegments {
+            meeting_id: "m1".into(),
+        },
         Command::MeetingSummaryGet {
             meeting_id: "m1".into(),
         },
@@ -224,6 +240,7 @@ fn expected(command: &Command) -> (bool, bool) {
         | Command::ListMeetings { .. }
         | Command::ListActionCards { .. }
         | Command::ListNotes { .. }
+        | Command::ListSegments { .. }
         | Command::MeetingSummaryGet { .. }
         | Command::AudioTestStart { .. }
         | Command::AudioTestStop

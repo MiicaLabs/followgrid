@@ -1,4 +1,4 @@
-import { invoke } from "@tauri-apps/api/core";
+import { convertFileSrc, invoke } from "@tauri-apps/api/core";
 import { listen } from "@tauri-apps/api/event";
 import { getCurrentWindow } from "@tauri-apps/api/window";
 import type {
@@ -10,9 +10,11 @@ import type {
   DeletionSummaryDto,
   Event,
   MeetingDto,
+  MeetingSummaryDto,
   NoteDto,
   PermissionDto,
   PermissionKindDto,
+  SegmentDto,
 } from "@followgrid/protocol-ts";
 
 /** Event name the shell emits to the windows that need it; a plain string, not a URL. */
@@ -59,6 +61,28 @@ export async function listActionCards(meetingId: string): Promise<ActionCardDto[
 export async function listNotes(meetingId: string): Promise<NoteDto[]> {
   const reply = await dispatchExpecting({ type: "list_notes", meeting_id: meetingId }, "notes");
   return reply.data;
+}
+
+export async function listSegments(meetingId: string): Promise<SegmentDto[]> {
+  const reply = await dispatchExpecting(
+    { type: "list_segments", meeting_id: meetingId },
+    "segments",
+  );
+  return reply.data;
+}
+
+/** `null` until the summary job has stored one. */
+export async function getMeetingSummary(meetingId: string): Promise<MeetingSummaryDto | null> {
+  const reply = await dispatchExpecting(
+    { type: "meeting_summary_get", meeting_id: meetingId },
+    "meeting_summary",
+  );
+  return reply.data;
+}
+
+/** Where the player reads a meeting's audio: the shell's own scheme, served to this window only. */
+export function audioUrl(meetingId: string): string {
+  return convertFileSrc(meetingId, "followgrid-audio");
 }
 
 export async function deleteMeeting(meetingId: string): Promise<DeletionSummaryDto> {

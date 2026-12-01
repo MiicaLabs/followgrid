@@ -52,6 +52,10 @@ pub enum Command {
     ListNotes {
         meeting_id: String,
     },
+    /// Segments du transcript d'une réunion, par début croissant.
+    ListSegments {
+        meeting_id: String,
+    },
     /// Dernière version du résumé d'une réunion, ou rien s'il n'y en a pas.
     MeetingSummaryGet {
         meeting_id: String,

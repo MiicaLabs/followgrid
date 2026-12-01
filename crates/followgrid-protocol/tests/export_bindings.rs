@@ -2,9 +2,10 @@
 
 use followgrid_protocol::{
     ActionCardDto, ActionStateDto, AiSettingsDto, AudioLevelEvent, AudioSettingsDto,
-    AudioSourceDto, Command, CommandReply, DeletionSummaryDto, Event, MeetingDto, MeetingStatusDto,
-    NoteDto, PermissionDto, PermissionKindDto, PermissionStatusDto, SearchHitDto, SyncEnvelope,
-    SyncKind, TranscriptDeltaEvent, Warning,
+    AudioSourceDto, CitationDto, Command, CommandReply, DeletionSummaryDto, Event, MeetingDto,
+    MeetingStatusDto, MeetingSummaryDto, NoteDto, PermissionDto, PermissionKindDto,
+    PermissionStatusDto, SearchHitDto, SegmentDto, SummaryItemDto, SyncEnvelope, SyncKind,
+    TranscriptDeltaEvent, Warning,
 };
 use std::fmt::Write as _;
 use std::path::PathBuf;
@@ -39,17 +40,21 @@ fn export_bindings() {
         AudioLevelEvent,
         AudioSettingsDto,
         AudioSourceDto,
+        CitationDto,
         Command,
         CommandReply,
         DeletionSummaryDto,
         Event,
         MeetingDto,
         MeetingStatusDto,
+        MeetingSummaryDto,
         NoteDto,
         PermissionDto,
         PermissionKindDto,
         PermissionStatusDto,
         SearchHitDto,
+        SegmentDto,
+        SummaryItemDto,
         SyncEnvelope,
         SyncKind,
         TranscriptDeltaEvent,

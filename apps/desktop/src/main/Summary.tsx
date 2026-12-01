@@ -1,0 +1,57 @@
+import { For, Show } from "solid-js";
+import type { MeetingSummaryDto, SummaryItemDto } from "@followgrid/protocol-ts";
+import { Citation } from "./Citation";
+
+interface SummaryProps {
+  /** `null` while no summary has been stored. */
+  summary: MeetingSummaryDto | null;
+  onSeek: (ms: number) => void;
+}
+
+function Section(props: { title: string; items: SummaryItemDto[]; onSeek: (ms: number) => void }) {
+  return (
+    <Show when={props.items.length > 0}>
+      <section class="summary-section">
+        <h3>{props.title}</h3>
+        <ul>
+          <For each={props.items}>
+            {(item) => (
+              <li>
+                <span>{item.text}</span>
+                <span class="citations">
+                  <For each={item.citations}>
+                    {(citation) => (
+                      <Citation atMs={citation.at_ms} kind={citation.kind} onSeek={props.onSeek} />
+                    )}
+                  </For>
+                </span>
+              </li>
+            )}
+          </For>
+        </ul>
+      </section>
+    </Show>
+  );
+}
+
+/** Every string here comes from a model and is shown as text, never as markup. */
+export function Summary(props: SummaryProps) {
+  return (
+    <section class="summary" aria-label="Summary">
+      <h2>Summary</h2>
+      <Show when={props.summary} fallback={<p class="empty">No summary yet</p>}>
+        {(summary) => (
+          <>
+            <p class="overview">{summary().overview}</p>
+            <Section title="Decisions" items={summary().decisions} onSeek={props.onSeek} />
+            <Section title="Action items" items={summary().action_items} onSeek={props.onSeek} />
+            <Section title="Open questions" items={summary().open_questions} onSeek={props.onSeek} />
+            <Show when={summary().truncated}>
+              <p class="hint">The transcript was too long for one request; its middle was left out.</p>
+            </Show>
+          </>
+        )}
+      </Show>
+    </section>
+  );
+}

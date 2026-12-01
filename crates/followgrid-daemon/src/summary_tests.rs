@@ -297,3 +297,45 @@ fn the_command_returns_the_latest_version_and_nothing_for_an_unknown_meeting() {
             .is_err()
     );
 }
+
+#[test]
+fn segments_come_back_in_order_with_their_channel() {
+    use followgrid_domain::{AudioSource, TranscriptSegment};
+    let models = Models::replying(GOOD);
+    let h = daemon(&models, false);
+    let CommandReply::Meeting(m) = h
+        .handle
+        .dispatch(Command::MeetingStart { title: "x".into() })
+        .unwrap()
+    else {
+        panic!("expected a meeting");
+    };
+    h.handle.dispatch(Command::MeetingStop).unwrap();
+    let id = MeetingId::new(m.id).unwrap();
+    let line = |source, start, text: &str| {
+        TranscriptSegment::new(id.clone(), source, start, start + 500, text, None).unwrap()
+    };
+    h.handle
+        .shared
+        .store
+        .insert_segments(vec![
+            line(AudioSource::System, 2_000, "second"),
+            line(AudioSource::Mic, 1_000, "first"),
+        ])
+        .unwrap();
+    let CommandReply::Segments(found) = h
+        .handle
+        .dispatch(Command::ListSegments {
+            meeting_id: id.to_string(),
+        })
+        .unwrap()
+    else {
+        panic!("expected segments");
+    };
+    let seen: Vec<_> = found
+        .iter()
+        .map(|s| (s.start_ms, s.text.as_str()))
+        .collect();
+    assert_eq!(seen, [(1_000, "first"), (2_000, "second")]);
+    assert_eq!(found[0].source, followgrid_protocol::AudioSourceDto::Mic);
+}

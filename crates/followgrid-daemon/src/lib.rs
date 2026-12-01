@@ -10,6 +10,7 @@ pub mod event_loop;
 pub mod lifecycle;
 mod llm;
 pub mod mcp;
+mod playback;
 mod postcall;
 
 mod orchestrator;
@@ -28,13 +29,14 @@ pub use mcp::McpServer;
 use config::DaemonPolicy;
 use event_loop::{Bridge, LoopMsg, Warnings};
 use followgrid_ai::GuardedTransport;
-use followgrid_domain::{ApprovalSource, LlmProvider, NetworkTransport, PolicyProvider};
+use followgrid_domain::{ApprovalSource, LlmProvider, MeetingId, NetworkTransport, PolicyProvider};
 use followgrid_os::{InstanceLock, NetworkHub, PowerHub};
 use followgrid_protocol::{Command, Event};
 use followgrid_store::{FsBlobStore, Gc, ReadOnlyStore, StoreHandle, StoreOptions};
 use llm::{ProfileLlm, ProfileStt};
 use mcp::StoreProposalSink;
 use orchestrator::{Orchestrator, Status};
+pub use playback::{MeetingAudio, WAV_MIME};
 use spool::Spool;
 use std::sync::Arc;
 use std::sync::mpsc::{self, Receiver, Sender};
@@ -52,6 +54,7 @@ struct Shared {
     transport: Arc<dyn NetworkTransport>,
     llm: Arc<dyn LlmProvider>,
     store: StoreHandle,
+    blobs: Arc<FsBlobStore>,
     read_store: ReadOnlyStore,
     mcp_allow_transcripts: bool,
     clock: Arc<dyn followgrid_domain::Clock>,
@@ -141,6 +144,12 @@ impl DaemonHandle {
     #[must_use]
     pub fn llm(&self) -> Arc<dyn LlmProvider> {
         Arc::clone(&self.shared.llm)
+    }
+
+    /// The meeting's audio as a WAV for the player; `None` when none can be played.
+    pub fn meeting_audio(&self, id: &str) -> Result<Option<MeetingAudio>, DaemonError> {
+        let id = MeetingId::new(id)?;
+        MeetingAudio::open(&self.shared.store, Arc::clone(&self.shared.blobs), &id)
     }
 
     #[must_use]
@@ -276,7 +285,7 @@ impl Daemon {
         let mut orchestrator = Orchestrator::new(
             store.clone(),
             gc,
-            blobs,
+            Arc::clone(&blobs),
             Arc::clone(&adapters.clock),
             adapters.capture,
             adapters.stt,
@@ -317,6 +326,7 @@ impl Daemon {
             transport: guarded,
             llm,
             store: store.clone(),
+            blobs,
             read_store,
             mcp_allow_transcripts: config.mcp_allow_transcripts,
             clock: adapters.clock,

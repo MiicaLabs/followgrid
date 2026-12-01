@@ -1,4 +1,6 @@
-use followgrid_domain::{ActionCard, ActionState, AudioSource, HybridNote, Meeting, MeetingStatus};
+use followgrid_domain::{
+    ActionCard, ActionState, AudioSource, HybridNote, Meeting, MeetingStatus, TranscriptSegment,
+};
 use serde::{Deserialize, Serialize};
 use ts_rs::TS;
 
@@ -299,4 +301,27 @@ pub struct MeetingSummaryDto {
     pub decisions: Vec<SummaryItemDto>,
     pub action_items: Vec<SummaryItemDto>,
     pub open_questions: Vec<SummaryItemDto>,
+}
+
+/// A transcript line.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
+pub struct SegmentDto {
+    pub source: AudioSourceDto,
+    /// Offsets in ms from the start of the audio recording, like notes and citations.
+    #[ts(type = "number")]
+    pub start_ms: i64,
+    #[ts(type = "number")]
+    pub end_ms: i64,
+    pub text: String,
+}
+
+impl From<&TranscriptSegment> for SegmentDto {
+    fn from(s: &TranscriptSegment) -> Self {
+        Self {
+            source: s.source.into(),
+            start_ms: s.start_ms,
+            end_ms: s.end_ms,
+            text: s.text.clone(),
+        }
+    }
 }

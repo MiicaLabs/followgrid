@@ -1,5 +1,6 @@
 //! Thin Tauri shell: windows, tray and forwarding to the resident daemon.
 
+mod audio_scheme;
 mod commands;
 mod events;
 mod state;
@@ -41,6 +42,7 @@ pub fn run() {
         }
     };
     let app = tauri::Builder::default()
+        .register_asynchronous_uri_scheme_protocol(audio_scheme::SCHEME, serve_audio)
         .invoke_handler(tauri::generate_handler![commands::dispatch])
         .on_window_event(windows::on_window_event)
         .setup(move |app| setup(app, paths, lock))
@@ -59,6 +61,37 @@ pub fn run() {
 fn acquire_instance(root: &Path) -> Result<InstanceLock, LockError> {
     followgrid_os::paths::create_private_dir(root)?;
     InstanceLock::acquire(root)
+}
+
+/// Serves the player's range requests on a thread of its own: reading a chunk must not block
+/// the window thread.
+fn serve_audio(
+    context: tauri::UriSchemeContext<'_, tauri::Wry>,
+    request: tauri::http::Request<Vec<u8>>,
+    responder: tauri::UriSchemeResponder,
+) {
+    let window = context.webview_label().to_owned();
+    let Some(handle) = context
+        .app_handle()
+        .try_state::<AppState>()
+        .map(|state| state.handle())
+    else {
+        return responder.respond(
+            tauri::http::Response::builder()
+                .status(503)
+                .body(Vec::new())
+                .unwrap_or_default(),
+        );
+    };
+    std::thread::spawn(move || {
+        let response =
+            audio_scheme::respond(&window, &request, |id| match handle.meeting_audio(id) {
+                Ok(found) => Ok(found.map(|a| Box::new(a) as Box<dyn audio_scheme::Track>)),
+                Err(followgrid_daemon::DaemonError::Domain(_)) => Err(audio_scheme::Lookup::BadId),
+                Err(_) => Err(audio_scheme::Lookup::Failed),
+            });
+        responder.respond(response);
+    });
 }
 
 fn setup(app: &mut tauri::App, paths: AppPaths, lock: InstanceLock) -> Result<(), Box<dyn Error>> {

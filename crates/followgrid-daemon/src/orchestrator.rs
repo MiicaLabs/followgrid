@@ -26,8 +26,8 @@ use followgrid_os::{
 use followgrid_protocol::{
     ActionCardDto, AiSettingsDto, ApiKey, AudioLevelEvent, AudioSettingsDto, CitationDto, Command,
     DeletionSummaryDto, Event, MeetingDto, MeetingSummaryDto, NoteDto, PermissionDto,
-    PermissionKindDto, PermissionStatusDto, SearchHitDto, SummaryItemDto, SyncEnvelope, SyncKind,
-    TranscriptDeltaEvent, Warning,
+    PermissionKindDto, PermissionStatusDto, SearchHitDto, SegmentDto, SummaryItemDto, SyncEnvelope,
+    SyncKind, TranscriptDeltaEvent, Warning,
 };
 use followgrid_store::{
     ActionTransition, AiSettings, AudioSettings, ErasureReport, FsBlobStore, Gc, HitSource,
@@ -586,6 +586,13 @@ impl Orchestrator {
                 let notes = self.store.list_notes(&id)?;
                 Ok(CommandReply::Notes(
                     notes.iter().map(NoteDto::from).collect(),
+                ))
+            }
+            Command::ListSegments { meeting_id } => {
+                let id = MeetingId::new(meeting_id)?;
+                let segments = self.store.list_segments(&id)?;
+                Ok(CommandReply::Segments(
+                    segments.iter().map(SegmentDto::from).collect(),
                 ))
             }
             Command::MeetingSummaryGet { meeting_id } => {

@@ -88,7 +88,140 @@
   display: flex;
   flex-direction: column;
   gap: var(--spacing-24);
-  max-width: 52rem;
+  max-width: 80rem;
+}
+
+.head-actions {
+  display: flex;
+  gap: var(--spacing-8);
+}
+
+.meeting-columns {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--spacing-24);
+}
+
+@media (min-width: 1000px) {
+  .meeting-columns {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    align-items: start;
+  }
+}
+
+.column {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-24);
+  min-width: 0;
+}
+
+.summary h2,
+.moments h2,
+.transcript h2 {
+  font-size: var(--text-body);
+  font-weight: var(--font-weight-medium);
+}
+
+.summary,
+.moments,
+.transcript {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-12);
+}
+
+.summary .overview {
+  margin: 0;
+}
+
+.summary-section {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-8);
+}
+
+.summary-section h3 {
+  color: var(--color-graphite);
+  font-size: 12px;
+  font-weight: var(--font-weight-medium);
+}
+
+.summary ul,
+.moments ul,
+.transcript ol {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-8);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.summary li,
+.moments li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: var(--spacing-8);
+}
+
+.citations {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: var(--spacing-4);
+}
+
+.summary .hint {
+  color: var(--color-smoke-strong);
+  font-size: 12px;
+}
+
+.citation {
+  display: inline-flex;
+  align-items: center;
+  height: 22px;
+  padding: 0 var(--spacing-8);
+  border: 0;
+  border-radius: 11px;
+  background: var(--color-eggshell);
+  box-shadow: var(--shadow-subtle-4);
+  color: var(--color-graphite);
+  font-family: var(--font-geist-mono);
+  font-size: 11px;
+  cursor: pointer;
+}
+
+.citation:hover {
+  background: var(--color-stone);
+}
+
+.citation:focus-visible {
+  outline: 2px solid var(--color-ink);
+  outline-offset: 1px;
+}
+
+.player audio {
+  width: 100%;
+}
+
+.transcript .line {
+  display: flex;
+  align-items: baseline;
+  gap: var(--spacing-8);
+  padding: var(--spacing-4) var(--spacing-8);
+  border-radius: var(--radius-small-elements);
+}
+
+.transcript .line[data-active] {
+  background: var(--color-eggshell);
+  box-shadow: var(--shadow-subtle);
+}
+
+.transcript .speaker {
+  flex: none;
+  color: var(--color-smoke-strong);
+  font-size: 12px;
 }
 
 .meeting-head {

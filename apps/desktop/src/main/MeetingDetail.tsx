@@ -1,10 +1,20 @@
 import { Button } from "@ui-sdk/solid/button";
 import { confirm } from "@ui-sdk/solid/alert-dialog";
-import { createSignal, Show } from "solid-js";
-import type { ActionCardDto } from "@followgrid/protocol-ts";
-import { deleteMeeting, errorMessage } from "../ipc";
+import { createMemo, createSignal, onSettled, Show } from "solid-js";
+import type { ActionCardDto, MeetingSummaryDto, NoteDto, SegmentDto } from "@followgrid/protocol-ts";
+import {
+  audioUrl,
+  deleteMeeting,
+  errorMessage,
+  getMeetingSummary,
+  listNotes,
+  listSegments,
+} from "../ipc";
 import { ActionCards } from "./ActionCards";
+import { Moments } from "./Moments";
 import { NoteEditor } from "./NoteEditor";
+import { Summary } from "./Summary";
+import { Transcript } from "./Transcript";
 
 interface MeetingDetailProps {
   meetingId: string;
@@ -14,8 +24,52 @@ interface MeetingDetailProps {
   onDeleted: (meetingId: string) => void;
 }
 
+/** The line being played: the last one that started, while it has not ended. */
+function activeLine(segments: SegmentDto[], ms: number): number {
+  let found = -1;
+  for (let i = 0; i < segments.length; i++) {
+    const segment = segments[i];
+    if (segment && segment.start_ms <= ms) found = i;
+    else break;
+  }
+  const segment = segments[found];
+  return segment && ms <= segment.end_ms ? found : -1;
+}
+
 export function MeetingDetail(props: MeetingDetailProps) {
   const [error, setError] = createSignal<string | null>(null);
+  const [summary, setSummary] = createSignal<MeetingSummaryDto | null>(null);
+  const [segments, setSegments] = createSignal<SegmentDto[]>([]);
+  const [notes, setNotes] = createSignal<NoteDto[]>([]);
+  const [playedMs, setPlayedMs] = createSignal(0);
+  const [playable, setPlayable] = createSignal(true);
+  const active = createMemo(() => activeLine(segments(), playedMs()));
+  let player: HTMLAudioElement | undefined;
+
+  /** Each part loads on its own, so a failure in one leaves the others on screen. */
+  const load = async () => {
+    setPlayable(true);
+    const [summaryResult, segmentsResult, notesResult] = await Promise.allSettled([
+      getMeetingSummary(props.meetingId),
+      listSegments(props.meetingId),
+      listNotes(props.meetingId),
+    ]);
+    if (summaryResult.status === "fulfilled") setSummary(summaryResult.value);
+    if (segmentsResult.status === "fulfilled") setSegments(segmentsResult.value);
+    if (notesResult.status === "fulfilled") setNotes(notesResult.value);
+    const failed = [summaryResult, segmentsResult, notesResult].find((r) => r.status === "rejected");
+    setError(failed?.status === "rejected" ? errorMessage(failed.reason) : null);
+  };
+
+  onSettled(() => {
+    void load();
+  });
+
+  const seek = (ms: number) => {
+    if (!player) return;
+    player.currentTime = ms / 1000;
+    void player.play().catch(() => undefined);
+  };
 
   const remove = async () => {
     const yes = await confirm({
@@ -36,9 +90,12 @@ export function MeetingDetail(props: MeetingDetailProps) {
     <article class="meeting-detail">
       <header class="meeting-head">
         <h1>{props.title}</h1>
-        <Button data-variant="destructive" onClick={remove}>
-          Delete meeting
-        </Button>
+        <span class="head-actions">
+          <Button onClick={() => void load()}>Reload</Button>
+          <Button data-variant="destructive" onClick={remove}>
+            Delete meeting
+          </Button>
+        </span>
       </header>
       <Show when={error()}>
         {(message) => (
@@ -47,8 +104,29 @@ export function MeetingDetail(props: MeetingDetailProps) {
           </p>
         )}
       </Show>
-      <NoteEditor meetingId={props.meetingId} />
-      <ActionCards cards={props.cards} onCard={props.onCard} />
+      <div class="meeting-columns">
+        <div class="column">
+          <Summary summary={summary()} onSeek={seek} />
+          <Moments notes={notes()} onSeek={seek} />
+          <NoteEditor meetingId={props.meetingId} />
+          <ActionCards cards={props.cards} onCard={props.onCard} />
+        </div>
+        <div class="column">
+          <section class="player" aria-label="Audio">
+            <Show when={playable()} fallback={<p class="empty">No audio to play for this meeting</p>}>
+              <audio
+                ref={(element) => (player = element)}
+                controls
+                preload="metadata"
+                src={audioUrl(props.meetingId)}
+                onTimeUpdate={(event) => setPlayedMs(event.currentTarget.currentTime * 1000)}
+                onError={() => setPlayable(false)}
+              />
+            </Show>
+          </section>
+          <Transcript segments={segments()} active={active()} onSeek={seek} />
+        </div>
+      </div>
     </article>
   );
 }
