@@ -37,6 +37,9 @@ jobs:
       - run: cargo test --workspace
       - run: pnpm -r typecheck
       - run: pnpm -r --if-present test
+      - name: Desktop frontend builds
+        if: runner.os == 'Linux'
+        run: pnpm --filter desktop build
       - name: Generated bindings are up to date
         if: runner.os == 'Linux'
         run: |
