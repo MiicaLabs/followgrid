@@ -154,6 +154,23 @@ fn popover_lacks_main_only_permissions() {
     assert!(!main.contains(&"core:window:allow-hide"));
 }
 
+#[test]
+fn only_main_may_export_to_a_folder_and_no_window_gets_the_plugins_commands() {
+    let popover = parse(POPOVER_CAP);
+    let main = parse(MAIN_CAP);
+    let popover = strings(&popover["permissions"]);
+    let main = strings(&main["permissions"]);
+    assert!(main.contains(&"allow-export-markdown-file"));
+    assert!(!popover.contains(&"allow-export-markdown-file"));
+    // The folder picker is opened by the shell, so no window may call the plugin directly.
+    for permission in main.iter().chain(&popover) {
+        assert!(
+            !permission.starts_with("dialog:") && !permission.starts_with("fs:"),
+            "{permission}"
+        );
+    }
+}
+
 /// One value of every `Command` variant.
 fn all_commands() -> Vec<Command> {
     vec![

@@ -1,5 +1,6 @@
 use followgrid_protocol::Command;
-use tauri::{State, WebviewWindow};
+use tauri::{AppHandle, State, WebviewWindow};
+use tauri_plugin_dialog::DialogExt;
 
 use crate::pending::Pending;
 use crate::play_link::PlayLink;
@@ -79,13 +80,51 @@ fn popover_may_send(command: &Command) -> bool {
     }
 }
 
-/// The play link waiting for the main window, if any; no other window may ask.
-fn take_for(window_label: &str, pending: &Pending) -> Result<Option<PlayLink>, String> {
+fn main_only(window_label: &str) -> Result<(), String> {
     if window_label == MAIN {
-        Ok(pending.take())
+        Ok(())
     } else {
         Err("not allowed from this window".to_owned())
     }
+}
+
+/// The play link waiting for the main window, if any; no other window may ask.
+fn take_for(window_label: &str, pending: &Pending) -> Result<Option<PlayLink>, String> {
+    main_only(window_label)?;
+    Ok(pending.take())
+}
+
+/// Saves a meeting as a Markdown file in a folder the user picks, and returns the file's name;
+/// `None` when they cancel. The folder is chosen here and never crosses the webview boundary.
+#[tauri::command]
+pub async fn export_markdown_file(
+    window: WebviewWindow,
+    app: AppHandle,
+    state: State<'_, AppState>,
+    meeting_id: String,
+) -> Result<Option<String>, String> {
+    main_only(window.label())?;
+    let handle = state.handle();
+    // The picker and the write both block; keep them off the thread that drives the webviews.
+    tauri::async_runtime::spawn_blocking(move || {
+        let picked = app
+            .dialog()
+            .file()
+            .set_parent(&window)
+            .blocking_pick_folder();
+        let Some(folder) = picked else {
+            return Ok(None);
+        };
+        let folder = folder.into_path().map_err(|error| error.to_string())?;
+        let path = handle
+            .export_markdown_to(&meeting_id, &folder)
+            .map_err(|error| error.to_string())?;
+        Ok(path
+            .file_name()
+            .map(|name| name.to_string_lossy().into_owned()))
+    })
+    .await
+    .map_err(|error| error.to_string())?
 }
 
 #[tauri::command]
@@ -135,5 +174,12 @@ mod tests {
         let taken = take_for(MAIN, &pending).unwrap().unwrap();
         assert_eq!((taken.meeting_id.as_str(), taken.seconds), ("m1", 5));
         assert_eq!(take_for(MAIN, &pending).unwrap(), None);
+    }
+
+    #[test]
+    fn only_the_main_window_passes_the_main_only_check() {
+        assert!(main_only(MAIN).is_ok());
+        assert!(main_only(POPOVER).is_err());
+        assert!(main_only("other").is_err());
     }
 }

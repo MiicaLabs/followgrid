@@ -72,6 +72,33 @@ fn utc(ms: i64) -> String {
     )
 }
 
+/// `YYYY-MM-DD <title>.md`, safe to create in any directory: the title cannot name another path
+/// or a hidden file, and the date in front rules out reserved device names.
+#[must_use]
+pub fn export_file_name(meeting: &Meeting) -> String {
+    let spaced: String = meeting
+        .title
+        .chars()
+        .map(|c| {
+            if c.is_control() || "\\/:*?\"<>|".contains(c) {
+                ' '
+            } else {
+                c
+            }
+        })
+        .collect();
+    let words = spaced.split_whitespace().collect::<Vec<_>>().join(" ");
+    let cut: String = words.trim_matches(['.', ' ']).chars().take(80).collect();
+    // The cut can leave a trailing space or dot, which some file systems drop.
+    let title = match cut.trim_end_matches(['.', ' ']) {
+        "" => "Meeting",
+        title => title,
+    };
+    let stamp = utc(meeting.started_at_ms);
+    let date = stamp.split(' ').next().unwrap_or_default();
+    format!("{date} {title}.md")
+}
+
 fn citations(meeting: &Meeting, list: &[Citation]) -> String {
     list.iter().fold(String::new(), |mut out, c| {
         let _ = write!(out, " {}", link(meeting, c.at_ms));
@@ -321,5 +348,37 @@ My own **note**
         assert_eq!(utc(951_782_400_000), "2000-02-29 00:00");
         assert_eq!(utc(1_709_251_199_000), "2024-02-29 23:59");
         assert_eq!(utc(1_709_251_200_000), "2024-03-01 00:00");
+    }
+
+    #[test]
+    fn the_file_name_is_the_date_and_a_title_that_cannot_leave_the_directory() {
+        let name = |title: &str| export_file_name(&meeting(title));
+        assert_eq!(name("Weekly sync"), "2023-11-14 Weekly sync.md");
+        assert_eq!(
+            name("Réunion équipe 日本語"),
+            "2023-11-14 Réunion équipe 日本語.md"
+        );
+        assert_eq!(
+            name("a/b\\c:d*e?f\"g<h>i|j"),
+            "2023-11-14 a b c d e f g h i j.md"
+        );
+        assert_eq!(name("../../etc/passwd"), "2023-11-14 etc passwd.md");
+        assert_eq!(name("..\\..\\x"), "2023-11-14 x.md");
+        assert_eq!(
+            name("one\ntwo\0three\t four"),
+            "2023-11-14 one two three four.md"
+        );
+        assert_eq!(name(".hidden"), "2023-11-14 hidden.md");
+        for empty in ["", "   ", "...", " . ", "/", "\n"] {
+            assert_eq!(name(empty), "2023-11-14 Meeting.md", "{empty:?}");
+        }
+    }
+
+    #[test]
+    fn a_long_title_is_cut_on_a_character_and_never_ends_in_a_space_or_a_dot() {
+        let name = export_file_name(&meeting(&"é".repeat(200)));
+        assert_eq!(name, format!("2023-11-14 {}.md", "é".repeat(80)));
+        let spaced = export_file_name(&meeting(&format!("{} tail", "a".repeat(79))));
+        assert_eq!(spaced, format!("2023-11-14 {}.md", "a".repeat(79)));
     }
 }

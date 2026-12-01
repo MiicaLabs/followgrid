@@ -80,6 +80,11 @@ export async function exportMarkdown(meetingId: string): Promise<string> {
   return reply.data;
 }
 
+/** Asks for a folder and saves the meeting there as a Markdown file: its name, or null if cancelled. */
+export function exportToFolder(meetingId: string): Promise<string | null> {
+  return invoke<string | null>("export_markdown_file", { meetingId });
+}
+
 /** `null` until the summary job has stored one. */
 export async function getMeetingSummary(meetingId: string): Promise<MeetingSummaryDto | null> {
   const reply = await dispatchExpecting(

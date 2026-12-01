@@ -7,6 +7,7 @@ import {
   deleteMeeting,
   errorMessage,
   exportMarkdown,
+  exportToFolder,
   getMeetingSummary,
   listNotes,
   listSegments,
@@ -96,17 +97,30 @@ export function MeetingDetail(props: MeetingDetailProps) {
     seek(ms);
   };
 
-  const [copied, setCopied] = createSignal(false);
-  let copiedTimer: ReturnType<typeof setTimeout> | undefined;
-  onCleanup(() => clearTimeout(copiedTimer));
+  const [done, setDone] = createSignal<"copied" | "saved" | null>(null);
+  let doneTimer: ReturnType<typeof setTimeout> | undefined;
+  onCleanup(() => clearTimeout(doneTimer));
+
+  const confirmed = (what: "copied" | "saved") => {
+    setError(null);
+    setDone(what);
+    clearTimeout(doneTimer);
+    doneTimer = setTimeout(() => setDone(null), 2000);
+  };
 
   const copyMarkdown = async () => {
     try {
       await navigator.clipboard.writeText(await exportMarkdown(props.meetingId));
-      setError(null);
-      setCopied(true);
-      clearTimeout(copiedTimer);
-      copiedTimer = setTimeout(() => setCopied(false), 2000);
+      confirmed("copied");
+    } catch (failure) {
+      setError(errorMessage(failure));
+    }
+  };
+
+  /** The shell asks for the folder; nothing is saved, and nothing is shown, when it is cancelled. */
+  const saveMarkdown = async () => {
+    try {
+      if ((await exportToFolder(props.meetingId)) !== null) confirmed("saved");
     } catch (failure) {
       setError(errorMessage(failure));
     }
@@ -133,7 +147,8 @@ export function MeetingDetail(props: MeetingDetailProps) {
         <h1>{props.title}</h1>
         <span class="head-actions">
           <Button onClick={() => void load()}>Reload</Button>
-          <Button onClick={() => void copyMarkdown()}>{copied() ? "Copied" : "Copy as Markdown"}</Button>
+          <Button onClick={() => void copyMarkdown()}>{done() === "copied" ? "Copied" : "Copy as Markdown"}</Button>
+          <Button onClick={() => void saveMarkdown()}>{done() === "saved" ? "Saved" : "Export to folder"}</Button>
           <Button data-variant="destructive" onClick={remove}>
             Delete meeting
           </Button>

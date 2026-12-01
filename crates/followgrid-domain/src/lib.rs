@@ -16,7 +16,7 @@ pub use ai::{AiProfile, validate_base_url, validate_model};
 pub use error::{DomainError, Result};
 pub use hex::hex_lower;
 pub use ids::{ActionCardId, MeetingId};
-pub use markdown::render_markdown;
+pub use markdown::{export_file_name, render_markdown};
 pub use meeting::{AudioSource, HybridNote, Meeting, MeetingStatus, TranscriptSegment};
 pub use ports::{
     BlobCipher, BlobStore, Clock, DbOpener, EmbeddingProvider, HttpResponse, LlmProvider,

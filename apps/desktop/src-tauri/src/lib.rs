@@ -46,10 +46,12 @@ pub fn run() {
     };
     let app = tauri::Builder::default()
         .plugin(tauri_plugin_deep_link::init())
+        .plugin(tauri_plugin_dialog::init())
         .register_asynchronous_uri_scheme_protocol(audio_scheme::SCHEME, serve_audio)
         .invoke_handler(tauri::generate_handler![
             commands::dispatch,
-            commands::take_play_link
+            commands::take_play_link,
+            commands::export_markdown_file
         ])
         .on_window_event(windows::on_window_event)
         .setup(move |app| setup(app, paths, lock))

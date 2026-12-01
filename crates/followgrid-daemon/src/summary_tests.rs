@@ -416,3 +416,61 @@ fn a_meeting_exports_as_markdown_and_a_corrupt_summary_only_costs_the_summary() 
     });
     assert!(unknown.is_err());
 }
+
+#[test]
+fn a_meeting_is_saved_into_a_folder_under_a_name_that_stays_inside_it() {
+    let models = Models::replying(GOOD);
+    let h = daemon(&models, false);
+    let CommandReply::Meeting(m) = h
+        .handle
+        .dispatch(Command::MeetingStart {
+            title: "../../evil/name".into(),
+        })
+        .unwrap()
+    else {
+        panic!("expected a meeting");
+    };
+    h.handle.dispatch(Command::MeetingStop).unwrap();
+    let outer = tempfile::tempdir().unwrap();
+    let vault = outer.path().join("vault");
+    std::fs::create_dir(&vault).unwrap();
+
+    let first = h.handle.export_markdown_to(&m.id, &vault).unwrap();
+    let second = h.handle.export_markdown_to(&m.id, &vault).unwrap();
+    assert_eq!(first.parent(), Some(vault.as_path()));
+    assert!(
+        first
+            .file_name()
+            .unwrap()
+            .to_string_lossy()
+            .ends_with(" evil name.md")
+    );
+    assert!(
+        second
+            .file_name()
+            .unwrap()
+            .to_string_lossy()
+            .ends_with(" evil name (2).md")
+    );
+    let CommandReply::Markdown(expected) = h
+        .handle
+        .dispatch(Command::ExportMarkdown {
+            meeting_id: m.id.clone(),
+        })
+        .unwrap()
+    else {
+        panic!("expected markdown");
+    };
+    assert_eq!(std::fs::read_to_string(&first).unwrap(), expected);
+    // Nothing landed beside the folder.
+    assert_eq!(std::fs::read_dir(outer.path()).unwrap().count(), 1);
+
+    assert!(h.handle.export_markdown_to("m_nobody", &vault).is_err());
+    assert!(h.handle.export_markdown_to("bad id", &vault).is_err());
+    assert!(
+        h.handle
+            .export_markdown_to(&m.id, &outer.path().join("gone"))
+            .is_err()
+    );
+    assert_eq!(std::fs::read_dir(&vault).unwrap().count(), 2);
+}

@@ -1,0 +1,117 @@
+//! A meeting's Markdown, and writing it as a new file in a folder the user picked.
+
+use crate::error::DaemonError;
+use followgrid_domain::{Meeting, MeetingId, MeetingSummary, render_markdown};
+use followgrid_store::StoreHandle;
+use std::fs::{self, OpenOptions};
+use std::io::{ErrorKind, Write};
+use std::path::{Path, PathBuf};
+
+/// Names tried before giving up: the file, then ` (2)` to ` (99)`.
+const MAX_NAMES: u32 = 99;
+
+/// The meeting and its Markdown; `NotFound` for an unknown meeting.
+pub(crate) fn markdown(
+    store: &StoreHandle,
+    id: &MeetingId,
+) -> Result<(Meeting, String), DaemonError> {
+    let meeting = store
+        .get_meeting(id)?
+        .ok_or_else(|| DaemonError::NotFound {
+            entity: "meeting",
+            id: id.to_string(),
+        })?;
+    // A stored body this build cannot read costs the export its summary, not the rest.
+    let summary = store
+        .latest_summary(id)?
+        .and_then(|stored| serde_json::from_str::<MeetingSummary>(&stored.content_json).ok());
+    let notes = store.list_notes(id)?;
+    let segments = store.list_segments(id)?;
+    let text = render_markdown(&meeting, summary.as_ref(), &notes, &segments);
+    Ok((meeting, text))
+}
+
+/// Writes `text` to `dir/file_name`, or to `dir/<name> (2).md` and so on when the name is taken.
+/// An existing file is never opened for writing, and `dir` must already exist.
+pub(crate) fn write_new(dir: &Path, file_name: &str, text: &str) -> Result<PathBuf, DaemonError> {
+    let stem = file_name.strip_suffix(".md").unwrap_or(file_name);
+    for n in 1..=MAX_NAMES {
+        let path = if n == 1 {
+            dir.join(file_name)
+        } else {
+            dir.join(format!("{stem} ({n}).md"))
+        };
+        match OpenOptions::new().write(true).create_new(true).open(&path) {
+            Ok(mut file) => {
+                if let Err(error) = file.write_all(text.as_bytes()) {
+                    drop(file);
+                    // Do not leave half a file behind under the name just claimed.
+                    let _ = fs::remove_file(&path);
+                    return Err(error.into());
+                }
+                return Ok(path);
+            }
+            Err(error) if error.kind() == ErrorKind::AlreadyExists => {}
+            Err(error) => return Err(error.into()),
+        }
+    }
+    Err(DaemonError::InvalidArgument {
+        field: "folder",
+        reason: format!("{MAX_NAMES} files already have this name"),
+    })
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_taken_name_gets_a_number_and_the_first_file_is_left_alone() {
+        let dir = tempfile::tempdir().unwrap();
+        let first = write_new(dir.path(), "2023-11-14 Weekly.md", "one").unwrap();
+        let second = write_new(dir.path(), "2023-11-14 Weekly.md", "two").unwrap();
+        let third = write_new(dir.path(), "2023-11-14 Weekly.md", "three").unwrap();
+        assert_eq!(first, dir.path().join("2023-11-14 Weekly.md"));
+        assert_eq!(second, dir.path().join("2023-11-14 Weekly (2).md"));
+        assert_eq!(third, dir.path().join("2023-11-14 Weekly (3).md"));
+        assert_eq!(fs::read_to_string(first).unwrap(), "one");
+        assert_eq!(fs::read_to_string(second).unwrap(), "two");
+    }
+
+    #[test]
+    fn a_missing_folder_is_an_error_and_nothing_is_created() {
+        let dir = tempfile::tempdir().unwrap();
+        let gone = dir.path().join("gone");
+        assert!(matches!(
+            write_new(&gone, "x.md", "text"),
+            Err(DaemonError::Io(_))
+        ));
+        assert!(!gone.exists());
+    }
+
+    #[test]
+    fn running_out_of_names_is_an_error_not_an_overwrite() {
+        let dir = tempfile::tempdir().unwrap();
+        for _ in 0..MAX_NAMES {
+            write_new(dir.path(), "x.md", "old").unwrap();
+        }
+        assert!(write_new(dir.path(), "x.md", "new").is_err());
+        assert!(
+            fs::read_dir(dir.path())
+                .unwrap()
+                .all(|e| fs::read_to_string(e.unwrap().path()).unwrap() == "old")
+        );
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn a_symlink_in_the_way_is_not_followed() {
+        let dir = tempfile::tempdir().unwrap();
+        let target = dir.path().join("target.txt");
+        fs::write(&target, "keep").unwrap();
+        std::os::unix::fs::symlink(&target, dir.path().join("x.md")).unwrap();
+        let written = write_new(dir.path(), "x.md", "new").unwrap();
+        assert_eq!(written, dir.path().join("x (2).md"));
+        assert_eq!(fs::read_to_string(target).unwrap(), "keep");
+    }
+}
