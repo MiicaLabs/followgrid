@@ -238,9 +238,19 @@ fn in_transaction<T>(conn: &mut Connection, f: impl FnOnce(&Connection) -> Resul
     Ok(value)
 }
 
+/// Truncates the WAL. `busy` in the pragma's result means a reader blocked it, so retry once and
+/// then report it: the WAL still holds data that may have just been erased.
 fn checkpoint(conn: &Connection) -> Result<()> {
-    conn.query_row("PRAGMA wal_checkpoint(TRUNCATE)", [], |_| Ok(()))?;
-    Ok(())
+    for _ in 0..2 {
+        let busy: i64 = conn.query_row("PRAGMA wal_checkpoint(TRUNCATE)", [], |row| row.get(0))?;
+        if busy == 0 {
+            return Ok(());
+        }
+    }
+    Err(StoreError::Sqlite(rusqlite::Error::SqliteFailure(
+        rusqlite::ffi::Error::new(rusqlite::ffi::SQLITE_BUSY),
+        Some("wal checkpoint blocked by a reader".to_owned()),
+    )))
 }
 
 fn run_actor(mut conn: Connection, rx: &Receiver<Msg>) {
@@ -373,6 +383,33 @@ mod tests {
         assert_eq!(fs::metadata(&wal).map_or(0, |md| md.len()), 0);
         store.shutdown().unwrap();
         assert!(matches!(store.checkpoint(), Err(StoreError::Closed)));
+    }
+
+    #[test]
+    fn a_checkpoint_blocked_by_a_reader_is_an_error() {
+        let dir = tempfile::tempdir().unwrap();
+        let db = dir.path().join("t.db");
+        let writer = Connection::open(&db).unwrap();
+        writer.busy_timeout(std::time::Duration::ZERO).unwrap();
+        writer
+            .execute_batch("PRAGMA journal_mode=WAL; CREATE TABLE t(x); INSERT INTO t VALUES (1);")
+            .unwrap();
+
+        // A reader holds an old snapshot, so frames written after it cannot be truncated away.
+        let reader = Connection::open(&db).unwrap();
+        reader.execute_batch("BEGIN").unwrap();
+        reader
+            .query_row("SELECT count(*) FROM t", [], |r| r.get::<_, i64>(0))
+            .unwrap();
+        writer.execute("INSERT INTO t VALUES (2)", []).unwrap();
+        assert!(matches!(
+            checkpoint(&writer),
+            Err(StoreError::Sqlite(rusqlite::Error::SqliteFailure(e, _)))
+                if e.code == rusqlite::ErrorCode::DatabaseBusy
+        ));
+
+        reader.execute_batch("COMMIT").unwrap();
+        checkpoint(&writer).unwrap();
     }
 
     #[test]
