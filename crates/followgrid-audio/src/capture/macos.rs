@@ -160,10 +160,12 @@ unsafe extern "C-unwind" fn io_proc(
     }
     let buffer = &list.mBuffers[0];
     let data = buffer.mData.cast::<f32>();
+    let len = buffer.mDataByteSize as usize / size_of::<f32>();
     if data.is_null() || !data.is_aligned() || buffer.mNumberChannels != state.channels {
+        // A buffer we cannot read is audio the device delivered: report it as a gap.
+        state.producer.note_lost(len as u64);
         return 0;
     }
-    let len = buffer.mDataByteSize as usize / size_of::<f32>();
     // SAFETY: CoreAudio guarantees `mData` holds `mDataByteSize` readable bytes.
     let samples = unsafe { std::slice::from_raw_parts(data, len) };
     // A full ring drops the whole write and counts it; the consumer reports the gap.
@@ -547,6 +549,7 @@ fn open_mic(config: CaptureConfig) -> Result<Box<dyn Stream>, CaptureError> {
 mod tests {
     use super::*;
     use crate::capture::AudioCapture;
+    use objc2_core_audio_types::AudioBuffer;
     #[test]
     fn sources_follow_the_mode() {
         for mode in [
@@ -557,6 +560,55 @@ mod tests {
             let c = CoreAudioTapCapture::new(CaptureConfig::default(), mode);
             assert_eq!(c.sources(), mode.sources());
         }
+    }
+
+    /// Runs `io_proc` once on a single-buffer list and returns (lost samples, buffered samples).
+    fn run_io_proc(channels: u32, data: *mut c_void, bytes: u32) -> (u64, usize) {
+        let (producer, mut consumer) = crate::ring::ring_buffer(64);
+        let mut state = IoState {
+            producer,
+            channels: 1,
+        };
+        let mut list = AudioBufferList {
+            mNumberBuffers: 1,
+            mBuffers: [AudioBuffer {
+                mNumberChannels: channels,
+                mDataByteSize: bytes,
+                mData: data,
+            }],
+        };
+        // SAFETY: an all-zero timestamp is a valid value and the callback ignores it.
+        let mut stamp: AudioTimeStamp = unsafe { std::mem::zeroed() };
+        // SAFETY: every pointer is valid for the call, and `state` outlives it.
+        unsafe {
+            io_proc(
+                0,
+                NonNull::from(&mut stamp),
+                NonNull::from(&mut list),
+                NonNull::from(&mut stamp),
+                NonNull::from(&mut list),
+                NonNull::from(&mut stamp),
+                ptr::from_mut(&mut state).cast(),
+            );
+        }
+        let lost = consumer.dropped_samples();
+        let mut sink = [0.0_f32; 64];
+        let buffered = consumer.available();
+        assert!(consumer.pop_exact(&mut sink[..buffered]));
+        (lost, buffered)
+    }
+
+    #[test]
+    fn an_unreadable_buffer_is_counted_as_lost() {
+        let mut samples = [0.5_f32; 8];
+        let good = samples.as_mut_ptr().cast::<c_void>();
+        assert_eq!(run_io_proc(1, good, 16), (0, 4));
+        // A channel count the stream was not set up for.
+        assert_eq!(run_io_proc(2, good, 16), (4, 0));
+        assert_eq!(run_io_proc(1, ptr::null_mut(), 16), (4, 0));
+        // One byte off a 4-byte boundary.
+        let misaligned = good.cast::<u8>().wrapping_add(1).cast::<c_void>();
+        assert_eq!(run_io_proc(1, misaligned, 16), (4, 0));
     }
 
     #[test]
