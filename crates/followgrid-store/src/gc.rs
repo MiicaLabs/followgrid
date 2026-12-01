@@ -286,6 +286,21 @@ mod tests {
     }
 
     #[test]
+    fn lru_evicts_nothing_when_the_live_recording_alone_is_over_budget() {
+        let f = fixture();
+        let live = f.meeting("live", RetentionPolicy::Keep, None);
+        let done = f.meeting("done", RetentionPolicy::Keep, Some(1));
+        let live_hash = f.audio(&live.id, &[9; 300], 1);
+        let old = f.audio(&done.id, &[1; 100], 2);
+
+        // 400 bytes stored, budget 250: the 300 live bytes can never go, so removing the
+        // 100 old bytes would not reach the budget either.
+        assert_eq!(f.gc.evict_lru(250).unwrap(), GcReport::default());
+        assert!(f.blobs.exists(&live_hash));
+        assert!(f.blobs.exists(&old));
+    }
+
+    #[test]
     fn zero_audio_purges_when_transcription_completes() {
         let f = fixture();
         let m = f.meeting("m1", RetentionPolicy::ZeroAudio, Some(1));

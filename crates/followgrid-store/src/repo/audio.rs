@@ -216,6 +216,14 @@ fn evict_lru(conn: &Connection, budget_bytes: u64) -> Result<Vec<Orphan>> {
         )?
         .query_map([], |r| Ok((r.get::<_, String>(0)?, r.get::<_, i64>(1)?)))?
         .collect::<rusqlite::Result<Vec<_>>>()?;
+    // Protected blobs (still recording) cannot go. If they alone are over budget, evicting
+    // everything else would not fit it either and only destroys history.
+    let evictable = candidates
+        .iter()
+        .try_fold(0_u64, |sum, (_, size)| to_u64(*size).map(|s| sum + s))?;
+    if total.saturating_sub(evictable) > budget_bytes {
+        return Ok(Vec::new());
+    }
     let mut evicted = Vec::new();
     for (sha256, size) in candidates {
         if total <= budget_bytes {
