@@ -176,7 +176,10 @@ fn check_system() -> Check {
 
 fn check_data_dir(paths: &AppPaths) -> Check {
     let root = paths.root();
-    if let Err(err) = paths.ensure_dirs() {
+    // Diagnosing must not change an existing directory (`ensure_dirs` resets its mode).
+    if !root.is_dir()
+        && let Err(err) = paths.ensure_dirs()
+    {
         return Check::fail("data_dir", err.to_string());
     }
     let probe = root.join(format!(".doctor-probe-{}", std::process::id()));

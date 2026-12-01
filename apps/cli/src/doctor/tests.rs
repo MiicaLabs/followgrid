@@ -69,6 +69,25 @@ fn fresh_root_passes_with_warnings_only() {
     assert_eq!(leftovers, 0);
 }
 
+#[cfg(unix)]
+#[test]
+fn an_existing_data_dir_is_probed_but_left_as_it_is() {
+    use std::os::unix::fs::PermissionsExt;
+    let f = fixture();
+    fs::create_dir(f.paths.root()).unwrap();
+    fs::set_permissions(f.paths.root(), fs::Permissions::from_mode(0o755)).unwrap();
+    let report = run_with(
+        &f,
+        Options::default(),
+        &granted(),
+        &InMemorySecretStore::new(),
+    );
+    assert_eq!(check(&report, "data_dir").status, Status::Ok);
+    let mode = fs::metadata(f.paths.root()).unwrap().permissions().mode();
+    assert_eq!(mode & 0o777, 0o755);
+    assert_eq!(fs::read_dir(f.paths.root()).unwrap().count(), 0);
+}
+
 #[test]
 fn healthy_database_reports_its_schema_version() {
     let f = fixture();
