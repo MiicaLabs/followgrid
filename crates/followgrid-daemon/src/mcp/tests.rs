@@ -374,6 +374,56 @@ fn local_strict_withholds_transcripts_unless_the_user_opted_in() {
 }
 
 #[test]
+fn a_strict_search_returns_the_full_limit_of_note_hits() {
+    let f = fixture();
+    for (i, id) in ["m2", "m3"].into_iter().enumerate() {
+        let id = MeetingId::new(id).unwrap();
+        f.store
+            .upsert_meeting(&Meeting::start(
+                id.clone(),
+                id.as_str(),
+                1_000,
+                RetentionPolicy::Keep,
+            ))
+            .unwrap();
+        f.store
+            .insert_segments(vec![
+                TranscriptSegment::new(
+                    id.clone(),
+                    AudioSource::Mic,
+                    1_000,
+                    2_000,
+                    "the launch moves",
+                    None,
+                )
+                .unwrap(),
+            ])
+            .unwrap();
+        f.store
+            .upsert_note(&HybridNote::new(id, 3_000 + i as i64, "{}", "launch note").unwrap())
+            .unwrap();
+    }
+    let sources = |server: &McpServer| -> Vec<String> {
+        let reply = call(
+            server,
+            "search_meetings",
+            json!({"query":"launch","limit":2}),
+        );
+        reply["result"]["structuredContent"]["hits"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .map(|hit| hit["source_type"].as_str().unwrap().to_owned())
+            .collect()
+    };
+    assert_eq!(
+        sources(&read_only_server(&f, true, false)),
+        ["note", "note"]
+    );
+    assert!(sources(&read_only_server(&f, true, true)).contains(&"transcript".to_owned()));
+}
+
+#[test]
 fn a_read_only_server_refuses_proposals_without_the_desktop() {
     let f = fixture();
     let server = read_only_server(&f, false, false);

@@ -112,6 +112,14 @@ fn search(conn: &Connection, query: &str, limit: u32) -> Result<Vec<SearchHit>> 
     Ok(fuse(transcript, notes, limit as usize))
 }
 
+/// The best `limit` note hits only, for callers that must not see transcript positions.
+fn search_notes(conn: &Connection, query: &str, limit: u32) -> Result<Vec<SearchHit>> {
+    let Some(expr) = to_match_expression(query) else {
+        return Ok(Vec::new());
+    };
+    search_source(conn, NOTES_SQL, HitSource::Note, &expr, limit)
+}
+
 impl StoreHandle {
     /// Searches transcripts and notes; all words must match. Best hits first, with the
     /// two sources merged by rank (see the module docs).
@@ -124,6 +132,11 @@ impl ReadOnlyStore {
     /// Same as [`StoreHandle::search`].
     pub fn search(&self, query: &str, limit: u32) -> Result<Vec<SearchHit>> {
         self.read(|c| search(c, query, limit))
+    }
+
+    /// Searches notes only; the full `limit` of note hits, never transcript hits.
+    pub fn search_notes(&self, query: &str, limit: u32) -> Result<Vec<SearchHit>> {
+        self.read(|c| search_notes(c, query, limit))
     }
 }
 

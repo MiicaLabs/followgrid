@@ -123,12 +123,16 @@ fn store_failure(err: impl Into<DaemonError>) -> String {
 fn search_meetings(server: &McpServer, args: &Map<String, Value>) -> ToolResult {
     let query = required_str(args, "query")?;
     let limit = bounded_u32(args, "limit", 10, 50);
-    let hits = server.store.search(query, limit).map_err(store_failure)?;
-    let withheld = server.transcripts_withheld();
+    // Where a word occurs in a transcript is transcript content: it follows the same rule as
+    // `get_meeting`, so withheld transcripts are not searched at all.
+    let hits = if server.transcripts_withheld() {
+        server.store.search_notes(query, limit)
+    } else {
+        server.store.search(query, limit)
+    }
+    .map_err(store_failure)?;
     let hits: Vec<Value> = hits
         .iter()
-        // Where a word occurs in a transcript is transcript content: it follows the same rule as `get_meeting`.
-        .filter(|hit| !(withheld && hit.source == HitSource::Transcript))
         .map(|hit| {
             json!({
                 "meeting_id": hit.meeting_id.as_str(),
