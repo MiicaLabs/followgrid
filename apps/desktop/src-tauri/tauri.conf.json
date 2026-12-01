@@ -41,6 +41,13 @@
       "devCsp": "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; connect-src ipc: http://ipc.localhost http://localhost:1420 ws://localhost:1420; media-src followgrid-audio: http://followgrid-audio.localhost; img-src 'self' data:; object-src 'none'; frame-src 'none'"
     }
   },
+  "plugins": {
+    "deep-link": {
+      "desktop": {
+        "schemes": ["followgrid"]
+      }
+    }
+  },
   "bundle": {
     "active": true,
     "targets": "all",

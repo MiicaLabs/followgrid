@@ -1,6 +1,6 @@
 import { Button } from "@ui-sdk/solid/button";
 import { confirm } from "@ui-sdk/solid/alert-dialog";
-import { createMemo, createSignal, onSettled, Show } from "solid-js";
+import { createEffect, createMemo, createSignal, onSettled, Show } from "solid-js";
 import type { ActionCardDto, MeetingSummaryDto, NoteDto, SegmentDto } from "@followgrid/protocol-ts";
 import {
   audioUrl,
@@ -16,10 +16,17 @@ import { NoteEditor } from "./NoteEditor";
 import { Summary } from "./Summary";
 import { Transcript } from "./Transcript";
 
+/** Where a play link asks the player to begin, for one meeting. */
+export interface PlayStart {
+  id: string;
+  ms: number;
+}
+
 interface MeetingDetailProps {
   meetingId: string;
   title: string;
   cards: ActionCardDto[];
+  start: PlayStart | null;
   onCard: (card: ActionCardDto) => void;
   onDeleted: (meetingId: string) => void;
 }
@@ -71,6 +78,23 @@ export function MeetingDetail(props: MeetingDetailProps) {
     void player.play().catch(() => undefined);
   };
 
+  // A link's start waits for the audio metadata: a position cannot be set before it is known.
+  let waiting: number | null = null;
+  createEffect(
+    () => props.start,
+    (start) => {
+      if (start === null || start.id !== props.meetingId) return;
+      if (player && player.readyState >= HTMLMediaElement.HAVE_METADATA) seek(start.ms);
+      else waiting = start.ms;
+    },
+  );
+  const onMetadata = () => {
+    if (waiting === null) return;
+    const ms = waiting;
+    waiting = null;
+    seek(ms);
+  };
+
   const remove = async () => {
     const yes = await confirm({
       title: "Delete this meeting?",
@@ -120,6 +144,7 @@ export function MeetingDetail(props: MeetingDetailProps) {
                 preload="metadata"
                 src={audioUrl(props.meetingId)}
                 onTimeUpdate={(event) => setPlayedMs(event.currentTarget.currentTime * 1000)}
+                onLoadedMetadata={onMetadata}
                 onError={() => setPlayable(false)}
               />
             </Show>

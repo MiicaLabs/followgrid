@@ -1,6 +1,8 @@
 use followgrid_protocol::Command;
 use tauri::{State, WebviewWindow};
 
+use crate::pending::Pending;
+use crate::play_link::PlayLink;
 use crate::state::AppState;
 use crate::windows::{MAIN, POPOVER};
 
@@ -75,6 +77,23 @@ fn popover_may_send(command: &Command) -> bool {
     }
 }
 
+/// The play link waiting for the main window, if any; no other window may ask.
+fn take_for(window_label: &str, pending: &Pending) -> Result<Option<PlayLink>, String> {
+    if window_label == MAIN {
+        Ok(pending.take())
+    } else {
+        Err("not allowed from this window".to_owned())
+    }
+}
+
+#[tauri::command]
+pub fn take_play_link(
+    window: WebviewWindow,
+    state: State<'_, AppState>,
+) -> Result<Option<PlayLink>, String> {
+    take_for(window.label(), &state.pending)
+}
+
 #[tauri::command]
 pub async fn dispatch(
     window: WebviewWindow,
@@ -95,4 +114,24 @@ pub async fn dispatch(
         .map_err(|error| error.to_string())?
         .map_err(|error| error.to_string())?;
     serde_json::to_value(reply).map_err(|error| error.to_string())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_play_link_is_handed_to_the_main_window_once_and_to_no_other() {
+        let pending = Pending::default();
+        pending.set(PlayLink {
+            meeting_id: "m1".into(),
+            seconds: 5,
+        });
+        assert!(take_for(POPOVER, &pending).is_err());
+        assert!(take_for("other", &pending).is_err());
+        // The refusals did not consume it.
+        let taken = take_for(MAIN, &pending).unwrap().unwrap();
+        assert_eq!((taken.meeting_id.as_str(), taken.seconds), ("m1", 5));
+        assert_eq!(take_for(MAIN, &pending).unwrap(), None);
+    }
 }

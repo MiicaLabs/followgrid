@@ -3,10 +3,17 @@ import { OverlayHost } from "@ui-sdk/solid/overlays";
 import { createMemo, createSignal, onSettled, Show } from "solid-js";
 import type { ActionCardDto, Event, MeetingDto, SearchHitDto, Warning } from "@followgrid/protocol-ts";
 import { useDaemonEvents } from "../events";
-import { dispatchExpecting, errorMessage, listActionCards, listMeetings } from "../ipc";
+import {
+  dispatchExpecting,
+  errorMessage,
+  listActionCards,
+  listMeetings,
+  subscribePlay,
+  takePlayLink,
+} from "../ipc";
 import { Sidebar, type MeetingRow } from "../components/Sidebar";
 import { AiSettings } from "./AiSettings";
-import { MeetingDetail } from "./MeetingDetail";
+import { MeetingDetail, type PlayStart } from "./MeetingDetail";
 import { PermissionOnboarding } from "./PermissionOnboarding";
 import { RetentionSettings } from "./RetentionSettings";
 import "./main.css";
@@ -24,6 +31,8 @@ export function App() {
   const [cards, setCards] = createSignal<ActionCardDto[]>([]);
   const [warning, setWarning] = createSignal<Warning | null>(null);
   const [error, setError] = createSignal<string | null>(null);
+  // Set by a play link and cleared when the user picks a meeting by hand.
+  const [start, setStart] = createSignal<PlayStart | null>(null);
 
   // Titles seen in search results, for meetings older than the recent list.
   const [found, setFound] = createSignal(new Map<string, string>());
@@ -70,9 +79,25 @@ export function App() {
     }
   };
 
-  const select = (id: string) => {
+  const open = (id: string) => {
     setSelected(id);
     void loadCards(id);
+  };
+
+  const select = (id: string) => {
+    setStart(null);
+    open(id);
+  };
+
+  const openPlayLink = async () => {
+    try {
+      const link = await takePlayLink();
+      if (link === null) return;
+      setStart({ id: link.meeting_id, ms: link.seconds * 1000 });
+      open(link.meeting_id);
+    } catch (failure) {
+      setError(errorMessage(failure));
+    }
   };
 
   const onDeleted = (id: string) => {
@@ -114,7 +139,17 @@ export function App() {
       if ((event.metaKey || event.ctrlKey) && event.key === "w") void getCurrentWindow().close();
     };
     window.addEventListener("keydown", closeOnShortcut);
+    // A link that opened this window is waiting; one that arrives later is announced.
+    void openPlayLink();
+    let stopPlay: (() => void) | undefined;
+    let closed = false;
+    void subscribePlay(() => void openPlayLink()).then((unlisten) => {
+      if (closed) unlisten();
+      else stopPlay = unlisten;
+    });
     return () => {
+      closed = true;
+      stopPlay?.();
       clearTimeout(timer);
       window.removeEventListener("keydown", closeOnShortcut);
     };
@@ -167,6 +202,7 @@ export function App() {
               meetingId={id}
               title={titleOf(id)}
               cards={cards().filter((card) => card.meeting_id === id)}
+              start={start()}
               onCard={upsertCard}
               onDeleted={onDeleted}
             />

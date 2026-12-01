@@ -165,3 +165,21 @@ export function subscribe(handler: (event: Event) => void): Promise<() => void> 
     target: getCurrentWindow().label,
   });
 }
+
+/** A `followgrid://play` link the shell accepted and kept for this window. */
+export interface PlayLink {
+  meeting_id: string;
+  seconds: number;
+}
+
+/** Event the shell sends the main window when a play link is waiting. */
+export const PLAY_EVENT = "followgrid-play";
+
+/** Hands over the waiting link, if any, and clears it. */
+export function takePlayLink(): Promise<PlayLink | null> {
+  return invoke<PlayLink | null>("take_play_link");
+}
+
+export function subscribePlay(handler: () => void): Promise<() => void> {
+  return listen(PLAY_EVENT, () => handler(), { target: getCurrentWindow().label });
+}

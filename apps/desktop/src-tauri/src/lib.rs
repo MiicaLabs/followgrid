@@ -3,6 +3,8 @@
 mod audio_scheme;
 mod commands;
 mod events;
+mod pending;
+mod play_link;
 mod state;
 mod tray;
 mod windows;
@@ -15,7 +17,8 @@ use std::path::Path;
 
 use followgrid_daemon::{Daemon, DaemonConfig};
 use followgrid_os::{AppPaths, InstanceLock, LockError};
-use tauri::{AppHandle, Manager, RunEvent};
+use tauri::{AppHandle, Emitter, Manager, RunEvent};
+use tauri_plugin_deep_link::DeepLinkExt;
 
 use crate::state::AppState;
 
@@ -42,8 +45,12 @@ pub fn run() {
         }
     };
     let app = tauri::Builder::default()
+        .plugin(tauri_plugin_deep_link::init())
         .register_asynchronous_uri_scheme_protocol(audio_scheme::SCHEME, serve_audio)
-        .invoke_handler(tauri::generate_handler![commands::dispatch])
+        .invoke_handler(tauri::generate_handler![
+            commands::dispatch,
+            commands::take_play_link
+        ])
         .on_window_event(windows::on_window_event)
         .setup(move |app| setup(app, paths, lock))
         .build(tauri::generate_context!());
@@ -102,7 +109,43 @@ fn setup(app: &mut tauri::App, paths: AppPaths, lock: InstanceLock) -> Result<()
     events::forward(app.handle().clone(), daemon.handle().subscribe())?;
     app.manage(AppState::new(daemon, lock));
     tray::create(app.handle())?;
+    let handle = app.handle().clone();
+    app.deep_link().on_open_url(move |event| {
+        let urls = event.urls();
+        receive_links(&handle, urls.iter().map(|url| url.as_str()));
+    });
+    // A link that launched the app arrives before the listener above exists.
+    if let Ok(Some(urls)) = app.deep_link().get_current() {
+        receive_links(app.handle(), urls.iter().map(|url| url.as_str()));
+    }
     Ok(())
+}
+
+/// Event telling the main window that a play link is waiting to be taken.
+pub const PLAY_EVENT: &str = "followgrid-play";
+
+/// Keeps the last valid play link among `urls`, opens the main window and tells it. Links that
+/// are not exactly a play link are dropped without a trace of their content.
+fn receive_links<'a>(app: &AppHandle, urls: impl Iterator<Item = &'a str>) {
+    let Some(link) = urls.filter_map(play_link::parse).last() else {
+        return;
+    };
+    if let Some(state) = app.try_state::<AppState>() {
+        state.pending.set(link);
+    }
+    let handle = app.clone();
+    // Windows are created on the main thread.
+    let shown = app.run_on_main_thread(move || {
+        if let Err(error) = windows::show_main(&handle) {
+            eprintln!("cannot open the main window: {error}");
+        }
+        if let Err(error) = handle.emit_to(windows::MAIN, PLAY_EVENT, ()) {
+            eprintln!("cannot tell the main window about a link: {error}");
+        }
+    });
+    if let Err(error) = shown {
+        eprintln!("cannot open a play link: {error}");
+    }
 }
 
 fn on_run_event(app: &AppHandle, event: RunEvent) {

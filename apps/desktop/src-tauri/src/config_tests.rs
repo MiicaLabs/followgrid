@@ -386,3 +386,24 @@ fn only_main_may_search_or_review_actions() {
     assert!(is_allowed("popover", &Command::MeetingStop));
     assert!(!is_allowed("other", &start));
 }
+
+#[test]
+fn only_the_main_window_may_take_a_play_link() {
+    let (main, popover) = (parse(MAIN_CAP), parse(POPOVER_CAP));
+    assert!(strings(&main["permissions"]).contains(&"allow-take-play-link"));
+    assert!(!strings(&popover["permissions"]).contains(&"allow-take-play-link"));
+}
+
+#[test]
+fn the_play_link_scheme_is_registered_and_no_plugin_script_permission_is_granted() {
+    let conf = parse(CONF);
+    assert_eq!(
+        strings(&conf["plugins"]["deep-link"]["desktop"]["schemes"]),
+        ["followgrid"]
+    );
+    for raw in [POPOVER_CAP, MAIN_CAP] {
+        let capability = parse(raw);
+        let permissions = strings(&capability["permissions"]);
+        assert!(permissions.iter().all(|p| !p.starts_with("deep-link:")));
+    }
+}
