@@ -49,23 +49,6 @@ pub enum ModelError {
     Io(#[from] std::io::Error),
 }
 
-/// Lowercase hexadecimal encoding.
-#[must_use]
-pub fn hex_encode(bytes: &[u8]) -> String {
-    const DIGITS: &[u8; 16] = b"0123456789abcdef";
-    let mut out = String::with_capacity(bytes.len() * 2);
-    for &b in bytes {
-        out.push(char::from(DIGITS[usize::from(b >> 4)]));
-        out.push(char::from(DIGITS[usize::from(b & 0x0f)]));
-    }
-    out
-}
-
-#[must_use]
-pub fn sha256_hex(bytes: &[u8]) -> String {
-    hex_encode(&Sha256::digest(bytes))
-}
-
 /// Hash a reader in fixed-size chunks so large model files are never held in memory.
 pub fn sha256_hex_reader<R: Read>(mut reader: R) -> Result<String, ModelError> {
     let mut hasher = Sha256::new();
@@ -77,7 +60,7 @@ pub fn sha256_hex_reader<R: Read>(mut reader: R) -> Result<String, ModelError> {
         }
         hasher.update(&buf[..n]);
     }
-    Ok(hex_encode(&hasher.finalize()))
+    Ok(followgrid_domain::hex_lower(&hasher.finalize()))
 }
 
 /// Compares without short-circuiting on the first differing byte.
@@ -353,7 +336,7 @@ pub(crate) mod test_support {
                 .map(|(name, data)| ModelFile {
                     name: (*name).into(),
                     size: data.len() as u64,
-                    sha256: sha256_hex(data),
+                    sha256: followgrid_domain::hex_lower(&Sha256::digest(data)),
                 })
                 .collect(),
         }
@@ -387,9 +370,7 @@ mod tests {
 
     #[test]
     fn hashes_match_known_vector() {
-        assert_eq!(sha256_hex(b"abc"), ABC);
         assert_eq!(sha256_hex_reader(Cursor::new(b"abc")).unwrap(), ABC);
-        assert_eq!(hex_encode(&[0x00, 0xab, 0xff]), "00abff");
     }
 
     #[test]
@@ -397,7 +378,7 @@ mod tests {
         let data = vec![0x5a_u8; 200_000];
         assert_eq!(
             sha256_hex_reader(Cursor::new(&data)).unwrap(),
-            sha256_hex(&data)
+            followgrid_domain::hex_lower(&Sha256::digest(&data))
         );
     }
 

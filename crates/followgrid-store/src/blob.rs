@@ -47,14 +47,7 @@ fn tmp_file_name(name: &str) -> String {
 /// Lowercase hex SHA-256 of `data`.
 #[must_use]
 pub fn sha256_hex(data: &[u8]) -> String {
-    const HEX: &[u8; 16] = b"0123456789abcdef";
-    let digest = Sha256::digest(data);
-    let mut out = String::with_capacity(64);
-    for byte in digest.iter() {
-        out.push(char::from(HEX[usize::from(byte >> 4)]));
-        out.push(char::from(HEX[usize::from(byte & 0x0f)]));
-    }
-    out
+    followgrid_domain::hex_lower(&Sha256::digest(data))
 }
 
 fn is_valid_hash(hash: &str) -> bool {
