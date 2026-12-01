@@ -291,15 +291,15 @@ impl<G: Alive + Send> Stream for DeviceStream<G> {
             if let Some(frame) = self.converter.next_frame() {
                 return Some(frame);
             }
+            // Report a gap before reading the ring: a stretch the device never delivered is
+            // counted before the audio that follows it, which is still buffered here.
+            let dropped = self.ring.dropped_samples();
+            if dropped > self.dropped_seen {
+                self.converter.note_dropped(dropped - self.dropped_seen);
+                self.dropped_seen = dropped;
+            }
             let n = self.ring.available().min(self.scratch.len());
             if n == 0 {
-                // Everything buffered has been consumed, so a reported overrun happened
-                // after it: record the gap now.
-                let dropped = self.ring.dropped_samples();
-                if dropped > self.dropped_seen {
-                    self.converter.note_dropped(dropped - self.dropped_seen);
-                    self.dropped_seen = dropped;
-                }
                 return None;
             }
             if self.ring.pop_exact(&mut self.scratch[..n]) {
@@ -551,6 +551,20 @@ mod tests {
         );
         assert_eq!(first.data.len(), config.frame_samples);
         assert!(stream.next_frame().is_none());
+    }
+
+    #[test]
+    fn a_lost_stretch_counted_before_the_next_audio_comes_first() {
+        let config = CaptureConfig::default();
+        let (mut producer, ring) = device_ring(config.sample_rate_hz, 1);
+        let converter =
+            FrameConverter::new(AudioSource::Mic, config, config.sample_rate_hz, 1).unwrap();
+        let mut stream = DeviceStream::new((), "dev".into(), ring, converter);
+
+        producer.note_lost(480);
+        assert!(producer.push_slice(&vec![0.1; config.frame_samples]));
+        let frame = stream.next_frame().unwrap();
+        assert_eq!((frame.seq, frame.start_sample), (0, 480));
     }
 
     #[test]
