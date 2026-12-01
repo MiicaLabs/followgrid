@@ -38,6 +38,13 @@ pub(crate) struct Harness {
     pub clock: Arc<FakeClock>,
 }
 
+impl Harness {
+    /// Most recent meetings first.
+    pub(crate) fn meetings(&self) -> Vec<followgrid_domain::Meeting> {
+        self.handle.shared.store.list_meetings(10).unwrap()
+    }
+}
+
 pub(crate) fn harness(local_strict: bool, tweak: impl FnOnce(&mut Adapters)) -> Harness {
     let dir = tempfile::tempdir().unwrap();
     let paths = AppPaths::with_root(dir.path().join("Followgrid"));

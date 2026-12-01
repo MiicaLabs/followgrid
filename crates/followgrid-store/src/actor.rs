@@ -78,7 +78,6 @@ struct Shared {
     readers: ReaderPool,
     clock: Arc<dyn Clock>,
     closed: AtomicBool,
-    vector_search: bool,
 }
 
 impl Drop for Shared {
@@ -117,7 +116,8 @@ impl StoreHandle {
         private::ensure_private_file(&path)?;
         // Open and migrate on the caller's thread so failures are reported synchronously.
         let conn = connection::open_writer(&path, options.opener.as_ref())?;
-        let vector_search = vec::try_enable(&conn);
+        // Creates the vector table when the extension is loaded; nothing reads it yet.
+        let _ = vec::try_enable(&conn);
 
         let (tx, rx) = mpsc::sync_channel(QUEUE_CAPACITY);
         let join = thread::Builder::new()
@@ -133,7 +133,6 @@ impl StoreHandle {
             },
             clock: options.clock,
             closed: AtomicBool::new(false),
-            vector_search,
         };
         Ok(Self {
             tx,
@@ -179,12 +178,6 @@ impl StoreHandle {
 
     pub(crate) fn now_ms(&self) -> i64 {
         self.shared.clock.now_ms()
-    }
-
-    /// `true` when the optional vector index extension was detected at open time.
-    #[must_use]
-    pub fn vector_search_available(&self) -> bool {
-        self.shared.vector_search
     }
 
     /// Flushes the WAL into the main file and truncates it, as shutdown does. Run after an
@@ -484,7 +477,6 @@ mod tests {
         {
             let store = StoreHandle::open_default(&path).unwrap();
             assert_eq!(store.get_meeting(&m.id).unwrap(), Some(m));
-            assert!(!store.vector_search_available());
             store.shutdown().unwrap();
         }
         let raw = Connection::open(&path).unwrap();

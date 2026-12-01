@@ -99,12 +99,7 @@ fn check_digest(actual_hex: &str, expected_hex: &str) -> Result<(), ModelError> 
     }
 }
 
-/// Check `bytes` against a hex SHA-256 (case-insensitive).
-pub fn verify_sha256(bytes: &[u8], expected_hex: &str) -> Result<(), ModelError> {
-    check_digest(&sha256_hex(bytes), expected_hex)
-}
-
-/// Streaming variant of [`verify_sha256`].
+/// Check a stream against a hex SHA-256 (case-insensitive).
 pub fn verify_sha256_reader<R: Read>(reader: R, expected_hex: &str) -> Result<(), ModelError> {
     check_digest(&sha256_hex_reader(reader)?, expected_hex)
 }
@@ -408,19 +403,15 @@ mod tests {
 
     #[test]
     fn digest_verification() {
-        assert!(verify_sha256(b"abc", ABC).is_ok());
-        assert!(verify_sha256(b"abc", &ABC.to_ascii_uppercase()).is_ok());
-        assert!(matches!(
-            verify_sha256(b"abd", ABC),
-            Err(ModelError::DigestMismatch)
-        ));
-        assert!(matches!(
-            verify_sha256(b"abc", "abc"),
-            Err(ModelError::InvalidDigest)
-        ));
+        assert!(verify_sha256_reader(Cursor::new(b"abc"), ABC).is_ok());
+        assert!(verify_sha256_reader(Cursor::new(b"abc"), &ABC.to_ascii_uppercase()).is_ok());
         assert!(matches!(
             verify_sha256_reader(Cursor::new(b"abd"), ABC),
             Err(ModelError::DigestMismatch)
+        ));
+        assert!(matches!(
+            verify_sha256_reader(Cursor::new(b"abc"), "abc"),
+            Err(ModelError::InvalidDigest)
         ));
     }
 

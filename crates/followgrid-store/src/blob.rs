@@ -146,7 +146,7 @@ impl FsBlobStore {
         Self::with_cipher(root, Arc::new(NoopBlobCipher))
     }
 
-    pub fn with_cipher(root: impl Into<PathBuf>, cipher: Arc<dyn BlobCipher>) -> Self {
+    fn with_cipher(root: impl Into<PathBuf>, cipher: Arc<dyn BlobCipher>) -> Self {
         Self {
             root: root.into(),
             cipher,

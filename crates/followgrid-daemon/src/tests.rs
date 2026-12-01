@@ -149,7 +149,7 @@ fn meeting_lifecycle_commands() {
         matches!(e, Event::MeetingStopped { .. }).then_some(())
     });
 
-    let meetings = h.handle.list_meetings(10).unwrap();
+    let meetings = h.meetings();
     assert_eq!(meetings.len(), 1);
     assert_eq!(meetings[0].title, "Weekly sync");
     assert!(matches!(
@@ -328,10 +328,10 @@ fn only_the_desktop_ui_can_approve() {
 impl Harness {
     /// State of a card as an MCP client sees it.
     fn mcp_card(&self, id: &str) -> ActionState {
-        let meetings = self.handle.list_meetings(10).unwrap();
+        let meetings = self.meetings();
         let request = json!({
             "jsonrpc": "2.0", "id": 9, "method": "tools/call",
-            "params": { "name": "get_meeting", "arguments": { "meeting_id": meetings[0].id } }
+            "params": { "name": "get_meeting", "arguments": { "meeting_id": meetings[0].id.as_str() } }
         });
         let response = self
             .handle
@@ -696,7 +696,7 @@ fn permission_denied_is_a_typed_error_and_leaves_no_meeting() {
         err,
         DaemonError::Capture(CaptureError::PermissionDenied)
     ));
-    assert!(h.handle.list_meetings(10).unwrap().is_empty());
+    assert!(h.meetings().is_empty());
     assert!(!h.handle.is_capturing());
 }
 

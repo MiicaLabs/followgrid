@@ -26,7 +26,7 @@ use event_loop::{Bridge, LoopMsg, Warnings};
 use followgrid_ai::GuardedTransport;
 use followgrid_domain::{ApprovalSource, NetworkTransport, PolicyProvider};
 use followgrid_os::{InstanceLock, NetworkHub, PowerHub};
-use followgrid_protocol::{Command, Event, MeetingDto};
+use followgrid_protocol::{Command, Event};
 use followgrid_store::{FsBlobStore, Gc, ReadOnlyStore, StoreHandle, StoreOptions};
 use mcp::StoreProposalSink;
 use orchestrator::{Orchestrator, Status};
@@ -104,12 +104,6 @@ impl DaemonHandle {
     #[must_use]
     pub fn state(&self) -> LifecycleState {
         self.shared.lifecycle.state()
-    }
-
-    /// Most recent meetings first.
-    pub fn list_meetings(&self, limit: u32) -> Result<Vec<MeetingDto>, DaemonError> {
-        let meetings = self.shared.store.list_meetings(limit)?;
-        Ok(meetings.iter().map(MeetingDto::from).collect())
     }
 
     /// MCP server of the process that owns the data directory: it reads through a

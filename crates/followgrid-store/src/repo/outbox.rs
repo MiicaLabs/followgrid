@@ -327,18 +327,6 @@ impl StoreHandle {
         self.write(move |c| fail(c, id, &error, now.saturating_add(retry_delay_ms), now))
     }
 
-    /// Returns entries left `in_flight` by a crashed process to `pending`; call at startup.
-    pub fn recover_outbox(&self) -> Result<usize> {
-        let now = self.now_ms();
-        self.write(move |c| {
-            Ok(c.execute(
-                "UPDATE sync_outbox SET state = 'pending', claimed_until = NULL, updated_at_ms = ?1
-                 WHERE state = 'in_flight'",
-                [now],
-            )?)
-        })
-    }
-
     pub fn list_outbox(&self, state: OutboxState, limit: u32) -> Result<Vec<OutboxEntry>> {
         self.read(|c| list(c, state, limit))
     }
@@ -432,15 +420,6 @@ mod tests {
                 .len(),
             1
         );
-    }
-
-    #[test]
-    fn recover_requeues_in_flight() {
-        let (_dir, store, _clock) = store();
-        store.enqueue_outbox(entry("k1")).unwrap();
-        store.claim_outbox(1, LEASE).unwrap();
-        assert_eq!(store.recover_outbox().unwrap(), 1);
-        assert_eq!(store.claim_outbox(1, LEASE).unwrap().len(), 1);
     }
 
     #[test]

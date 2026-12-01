@@ -96,21 +96,12 @@ pub trait OpusEncoder: Send {
 #[derive(Debug)]
 pub struct PcmEncoder {
     config: EncoderConfig,
-    frames_encoded: u64,
 }
 
 impl PcmEncoder {
     pub fn new(config: EncoderConfig) -> Result<Self, EncoderError> {
         config.validate()?;
-        Ok(Self {
-            config,
-            frames_encoded: 0,
-        })
-    }
-
-    #[must_use]
-    pub fn frames_encoded(&self) -> u64 {
-        self.frames_encoded
+        Ok(Self { config })
     }
 }
 
@@ -131,7 +122,6 @@ impl OpusEncoder for PcmEncoder {
             let v = (s.clamp(-1.0, 1.0) * 32_767.0).round() as i16;
             out.extend_from_slice(&v.to_le_bytes());
         }
-        self.frames_encoded += 1;
         Ok(out)
     }
 
@@ -188,7 +178,6 @@ mod tests {
         let out = enc.encode(&pcm).unwrap();
         assert_eq!(out.len(), 320);
         assert_eq!(&out[..4], &[0xFF, 0x7F, 0x01, 0x80]);
-        assert_eq!(enc.frames_encoded(), 1);
         assert!(enc.flush().unwrap().is_empty());
     }
 

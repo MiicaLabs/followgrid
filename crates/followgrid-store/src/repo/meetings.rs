@@ -265,19 +265,6 @@ fn set_transcript_complete(
     Ok(())
 }
 
-fn is_transcript_complete(conn: &Connection, id: &MeetingId) -> Result<bool> {
-    conn.query_row(
-        "SELECT transcript_complete FROM meetings WHERE id = ?1",
-        [id.as_str()],
-        |r| r.get(0),
-    )
-    .optional()?
-    .ok_or_else(|| StoreError::NotFound {
-        entity: "meeting",
-        id: id.to_string(),
-    })
-}
-
 impl StoreHandle {
     /// Inserts a meeting or updates its mutable fields (the transcript-complete flag is kept).
     pub fn upsert_meeting(&self, meeting: &Meeting) -> Result<()> {
@@ -348,10 +335,6 @@ impl StoreHandle {
         let id = meeting_id.clone();
         let now = self.now_ms();
         self.write(move |c| set_transcript_complete(c, &id, complete, now))
-    }
-
-    pub fn is_transcript_complete(&self, meeting_id: &MeetingId) -> Result<bool> {
-        self.read(|c| is_transcript_complete(c, meeting_id))
     }
 }
 
@@ -579,10 +562,21 @@ mod tests {
         let (_dir, store, _clock) = store();
         let m = meeting("m1", 0, RetentionPolicy::ZeroAudio);
         store.upsert_meeting(&m).unwrap();
-        assert!(!store.is_transcript_complete(&m.id).unwrap());
+        let complete = || {
+            store
+                .read(|c| {
+                    Ok(c.query_row(
+                        "SELECT transcript_complete FROM meetings WHERE id = ?1",
+                        [m.id.as_str()],
+                        |r| r.get::<_, bool>(0),
+                    )?)
+                })
+                .unwrap()
+        };
+        assert!(!complete());
         store.set_transcript_complete(&m.id, true).unwrap();
         store.upsert_meeting(&m).unwrap();
-        assert!(store.is_transcript_complete(&m.id).unwrap());
+        assert!(complete());
         let ghost = MeetingId::new("ghost").unwrap();
         assert!(store.set_transcript_complete(&ghost, true).is_err());
     }

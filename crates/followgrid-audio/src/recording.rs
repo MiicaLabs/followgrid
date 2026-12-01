@@ -1,10 +1,9 @@
-//! Recording persistence building block: pulls PCM frames from the ring buffer,
+//! Recording persistence building block: takes PCM frames,
 //! runs them through an [`OpusEncoder`] and hands out encoded chunks that carry
 //! their codec label and duration, so a store can persist them without guessing
 //! what the bytes are.
 
 use crate::encoder::{EncoderConfig, EncoderError, OpusEncoder, PcmEncoder};
-use crate::ring::RingConsumer;
 
 /// A run of consecutive encoded frames.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -25,7 +24,7 @@ pub struct RecordingInfo {
 }
 
 /// Mono recording encoder. A trailing partial frame (fewer than
-/// `frame_samples` samples left in the ring) is not recorded.
+/// `frame_samples` samples) is not recorded.
 pub struct RecordingEncoder {
     encoder: Box<dyn OpusEncoder>,
     config: EncoderConfig,
@@ -35,7 +34,6 @@ pub struct RecordingEncoder {
     /// Samples covered by chunks already handed out / by all frames so far.
     emitted_samples: u64,
     total_samples: u64,
-    scratch: Vec<f32>,
 }
 
 impl RecordingEncoder {
@@ -59,7 +57,6 @@ impl RecordingEncoder {
             buf_frames: 0,
             emitted_samples: 0,
             total_samples: 0,
-            scratch: vec![0.0; config.frame_samples],
         })
     }
 
@@ -89,23 +86,6 @@ impl RecordingEncoder {
         self.buf_frames += 1;
         self.total_samples += self.config.frame_samples as u64;
         Ok((self.buf_frames >= self.frames_per_chunk).then(|| self.take_chunk()))
-    }
-
-    /// Encode every whole frame currently buffered in `ring`.
-    pub fn drain(&mut self, ring: &mut RingConsumer) -> Result<Vec<EncodedChunk>, EncoderError> {
-        let mut chunks = Vec::new();
-        let mut frame = std::mem::take(&mut self.scratch);
-        while ring.pop_exact(&mut frame) {
-            match self.push_frame(&frame) {
-                Ok(chunk) => chunks.extend(chunk),
-                Err(err) => {
-                    self.scratch = frame;
-                    return Err(err);
-                }
-            }
-        }
-        self.scratch = frame;
-        Ok(chunks)
     }
 
     /// Flush the encoder and return the last chunk, if any, with the totals.
@@ -138,6 +118,7 @@ mod tests {
     use crate::capture::mock::{MockCapture, Signal};
     use crate::capture::{AudioCapture, CaptureConfig, CaptureMode};
     use crate::encoder::CODEC_PCM_S16LE;
+    use crate::ring::RingConsumer;
     use crate::ring::ring_buffer;
     use followgrid_domain::AudioSource;
 
@@ -148,6 +129,19 @@ mod tests {
             frame_samples: 320,
             ..EncoderConfig::default()
         }
+    }
+
+    /// Encodes every whole frame currently buffered in `ring`.
+    fn drain(
+        rec: &mut RecordingEncoder,
+        ring: &mut RingConsumer,
+    ) -> Result<Vec<EncodedChunk>, EncoderError> {
+        let mut chunks = Vec::new();
+        let mut frame = vec![0.0; rec.config.frame_samples];
+        while ring.pop_exact(&mut frame) {
+            chunks.extend(rec.push_frame(&frame)?);
+        }
+        Ok(chunks)
     }
 
     /// Mock capture -> ring buffer, the same path the daemon uses.
@@ -180,7 +174,7 @@ mod tests {
     fn pcm_round_trip_keeps_frames_and_duration() {
         let mut rx = fill_ring(10, 0);
         let mut rec = RecordingEncoder::pcm(cfg(), 4).unwrap();
-        let mut chunks = rec.drain(&mut rx).unwrap();
+        let mut chunks = drain(&mut rec, &mut rx).unwrap();
         let (tail, info) = rec.finish().unwrap();
         chunks.extend(tail);
 
@@ -195,7 +189,7 @@ mod tests {
     fn frames_are_grouped_into_chunks_with_a_tail() {
         let mut rx = fill_ring(10, 0);
         let mut rec = RecordingEncoder::pcm(cfg(), 4).unwrap();
-        let chunks = rec.drain(&mut rx).unwrap();
+        let chunks = drain(&mut rec, &mut rx).unwrap();
         assert_eq!(chunks.len(), 2);
         assert!(
             chunks
@@ -229,7 +223,7 @@ mod tests {
     fn partial_trailing_frame_is_left_in_the_ring() {
         let mut rx = fill_ring(2, 100);
         let mut rec = RecordingEncoder::pcm(cfg(), 1).unwrap();
-        assert_eq!(rec.drain(&mut rx).unwrap().len(), 2);
+        assert_eq!(drain(&mut rec, &mut rx).unwrap().len(), 2);
         assert_eq!(rx.available(), 100);
         assert_eq!(rec.duration_ms(), 40);
     }
@@ -239,7 +233,7 @@ mod tests {
         let mut rx = fill_ring(2, 0);
         let mut rec = RecordingEncoder::pcm(cfg(), 1).unwrap();
         assert_eq!(rec.codec(), CODEC_PCM_S16LE);
-        let chunks = rec.drain(&mut rx).unwrap();
+        let chunks = drain(&mut rec, &mut rx).unwrap();
         assert!(chunks.iter().all(|c| c.codec == "pcm_s16le"));
         assert_eq!(rec.finish().unwrap().1.codec, "pcm_s16le");
     }

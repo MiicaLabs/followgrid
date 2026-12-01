@@ -268,20 +268,6 @@ mod tests {
     }
 
     #[test]
-    fn touching_a_blob_protects_it() {
-        let f = fixture();
-        let m = f.meeting("m1", RetentionPolicy::Keep, Some(1));
-        let old = f.audio(&m.id, &[1; 100], 10);
-        let newer = f.audio(&m.id, &[2; 100], 20);
-        f.clock.set(200 * DAY_MS);
-        f.store.touch_audio_blob(&old).unwrap();
-
-        f.gc.evict_lru(100).unwrap();
-        assert!(f.blobs.exists(&old));
-        assert!(!f.blobs.exists(&newer));
-    }
-
-    #[test]
     fn lru_spares_recording_meetings_and_shared_blobs_count_once() {
         let f = fixture();
         let live = f.meeting("live", RetentionPolicy::Keep, None);

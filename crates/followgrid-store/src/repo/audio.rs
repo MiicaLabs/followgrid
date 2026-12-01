@@ -278,19 +278,6 @@ impl StoreHandle {
         self.read(|c| list(c, meeting_id))
     }
 
-    /// Marks every reference to `sha256` as used now, protecting it from LRU eviction.
-    pub fn touch_audio_blob(&self, sha256: &str) -> Result<()> {
-        let sha256 = sha256.to_owned();
-        let now = self.now_ms();
-        self.write(move |c| {
-            c.execute(
-                "UPDATE audio_blobs SET last_accessed_ms = ?2 WHERE sha256 = ?1",
-                params![sha256, now],
-            )?;
-            Ok(())
-        })
-    }
-
     /// Whether any meeting still references the blob with this hash.
     pub(crate) fn is_blob_referenced(&self, sha256: &str) -> Result<bool> {
         self.read(|c| is_referenced(c, sha256))
@@ -320,8 +307,8 @@ mod tests {
     use followgrid_domain::RetentionPolicy;
 
     #[test]
-    fn register_list_touch() {
-        let (_dir, store, clock) = store();
+    fn register_and_list() {
+        let (_dir, store, _clock) = store();
         store
             .upsert_meeting(&meeting("m1", 0, RetentionPolicy::Keep))
             .unwrap();
@@ -331,13 +318,6 @@ mod tests {
         assert_eq!(
             store.list_audio_blobs(&b.meeting_id).unwrap(),
             vec![b.clone()]
-        );
-
-        clock.set(9_999);
-        store.touch_audio_blob(&b.sha256).unwrap();
-        assert_eq!(
-            store.list_audio_blobs(&b.meeting_id).unwrap()[0].last_accessed_ms,
-            9_999
         );
     }
 
