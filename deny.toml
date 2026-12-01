@@ -19,6 +19,9 @@ allow = [
     "MPL-2.0",
     "OpenSSL",
     "BSL-1.0",
+    # Build-time archive tooling pulled in by sherpa-onnx-sys (libbz2-rs-sys, webpki-roots).
+    "bzip2-1.0.6",
+    "CDLA-Permissive-2.0",
 ]
 confidence-threshold = 0.8
 

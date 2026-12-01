@@ -13,6 +13,7 @@ ed25519-dalek.workspace = true
 followgrid-domain.workspace = true
 serde.workspace = true
 serde_json.workspace = true
+sherpa-onnx.workspace = true
 sha2.workspace = true
 thiserror.workspace = true
 

@@ -2,8 +2,8 @@
 //! and embedding skeletons, an OpenAI-compatible BYOK client and model
 //! artifact verification.
 //!
-//! Native inference runtimes are not linked here; their adapters return
-//! [`AiError::BackendNotLinked`] until a build wires them in.
+//! The sherpa-onnx speech runtime is linked; the ONNX embedding runtime is not, and its
+//! adapter returns [`AiError::BackendNotLinked`] until a build wires it in.
 
 pub mod byok;
 pub mod embeddings;

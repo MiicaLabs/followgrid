@@ -10,6 +10,12 @@ pub enum AiError {
     BackendNotLinked { backend: &'static str },
     #[error("invalid configuration: {0}")]
     InvalidConfig(&'static str),
+    /// A file the adapter needs is not in the verified model manifest.
+    #[error("the model does not list the required file `{0}`")]
+    MissingModelFile(&'static str),
+    /// The native runtime refused to load or run the model.
+    #[error("the speech runtime failed: {0}")]
+    Runtime(&'static str),
     #[error("no API key available: {0}")]
     MissingSecret(String),
     #[error("provider rejected the credentials (HTTP {status})")]
