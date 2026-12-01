@@ -103,19 +103,13 @@ impl StoreHandle {
     /// Replaces both audio settings in one transaction.
     pub fn set_audio_settings(&self, settings: AudioSettings) -> Result<()> {
         self.write(move |c| {
-            c.execute(
-                "INSERT INTO settings (key, value) VALUES (?1, ?2)
-                 ON CONFLICT(key) DO UPDATE SET value = excluded.value",
-                params![RETENTION_KEY, settings.retention.to_db_string()],
-            )?;
+            put(c, RETENTION_KEY, &settings.retention.to_db_string())?;
             match settings.budget_gb {
-                Some(gb) => c.execute(
-                    "INSERT INTO settings (key, value) VALUES (?1, ?2)
-                     ON CONFLICT(key) DO UPDATE SET value = excluded.value",
-                    params![BUDGET_KEY, gb.to_string()],
-                )?,
-                None => c.execute("DELETE FROM settings WHERE key = ?1", [BUDGET_KEY])?,
-            };
+                Some(gb) => put(c, BUDGET_KEY, &gb.to_string())?,
+                None => {
+                    c.execute("DELETE FROM settings WHERE key = ?1", [BUDGET_KEY])?;
+                }
+            }
             Ok(())
         })
     }
