@@ -85,9 +85,12 @@ impl Gc {
     /// [`sweep_orphans`](Self::sweep_orphans) removes what is left later.
     pub fn delete_meeting(&self, id: &MeetingId) -> Result<ErasureReport> {
         let erased = self.store.delete_meeting_rows(id)?;
-        // The erased text stays readable in older WAL frames until the WAL is truncated.
-        self.store.checkpoint()?;
-        let files = self.delete_files(erased.orphans)?;
+        // Files first, so a failed checkpoint cannot leave them behind; then the erased text,
+        // which stays readable in older WAL frames until the WAL is truncated.
+        let files = self.delete_files(erased.orphans);
+        let checkpoint = self.store.checkpoint();
+        let files = files?;
+        checkpoint?;
         Ok(ErasureReport {
             blobs_removed: files.blobs_removed,
             bytes_freed: files.bytes_freed,

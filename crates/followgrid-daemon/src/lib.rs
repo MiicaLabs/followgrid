@@ -241,6 +241,14 @@ impl Daemon {
         if let Err(err) = store.fail_open_meetings() {
             warnings.push(DaemonWarning::Maintenance(err.to_string()));
         }
+        // Leftovers of a crash or a failed erasure. `sweep_tmp` cannot tell a stale file from one
+        // being written, so both run before the orchestrator (and its recorder) exists.
+        if let Err(err) = blobs.sweep_tmp() {
+            warnings.push(DaemonWarning::Maintenance(err.to_string()));
+        }
+        if let Err(err) = gc.sweep_orphans() {
+            warnings.push(DaemonWarning::Maintenance(err.to_string()));
+        }
 
         let mut orchestrator = Orchestrator::new(
             store.clone(),

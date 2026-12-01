@@ -1007,6 +1007,35 @@ fn a_meeting_left_recording_by_a_crash_is_failed_at_startup() {
     daemon.shutdown().unwrap();
 }
 
+#[test]
+fn startup_removes_stale_tmp_files_and_old_orphan_blobs() {
+    let dir = tempfile::tempdir().unwrap();
+    let paths = AppPaths::with_root(dir.path().join("Followgrid"));
+    paths.ensure_dirs().unwrap();
+    let blobs = followgrid_store::FsBlobStore::new(paths.root());
+    let hash = blobs.put_blob(b"orphaned audio").unwrap();
+    let orphan = blobs.blob_path(&hash).unwrap();
+    let tmp = orphan.with_extension("tmp");
+    std::fs::write(&tmp, b"half written").unwrap();
+    // Older than the sweep's grace period, which spares files that may not be registered yet.
+    let old = std::time::SystemTime::now() - std::time::Duration::from_secs(3600);
+    std::fs::File::options()
+        .write(true)
+        .open(&orphan)
+        .unwrap()
+        .set_modified(old)
+        .unwrap();
+
+    let daemon = Daemon::start_with(
+        DaemonConfig::new(paths.clone()),
+        crate::Adapters::production(&paths),
+    )
+    .unwrap();
+    assert!(!orphan.exists());
+    assert!(!tmp.exists());
+    daemon.shutdown().unwrap();
+}
+
 /// A capture that records nothing and reports the device events it is given.
 struct Scripted {
     running: bool,
