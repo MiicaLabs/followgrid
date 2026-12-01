@@ -4,6 +4,7 @@ use crate::CommandReply;
 use crate::config::{CaptureFactory, OpenUrl};
 use crate::error::{DaemonError, DaemonWarning};
 use crate::event_loop::{EventHub, Warnings};
+use crate::index_job::IndexJob;
 use crate::lifecycle::CaptureGate;
 use crate::llm::ProfileStt;
 use crate::postcall::PostCall;
@@ -16,8 +17,8 @@ use followgrid_audio::{
 };
 use followgrid_domain::{
     ActionCardId, AiProfile, ApprovalSource, AudioSource, Citation, CitationKind, Clock,
-    DomainError, HybridNote, LlmProvider, Meeting, MeetingId, MeetingSummary, RetentionPolicy,
-    SttProvider, SttRequest, SummaryItem, validate_base_url, validate_model,
+    DomainError, EmbeddingProvider, HybridNote, LlmProvider, Meeting, MeetingId, MeetingSummary,
+    RetentionPolicy, SttProvider, SttRequest, SummaryItem, validate_base_url, validate_model,
 };
 use followgrid_os::{
     BYOK_LLM_KEY_ACCOUNT, NetworkEvent, PermissionChecker, PermissionKind, PermissionStatus,
@@ -31,7 +32,7 @@ use followgrid_protocol::{
 };
 use followgrid_store::{
     ActionTransition, AiSettings, AudioSettings, ErasureReport, FsBlobStore, Gc, HitSource,
-    MAX_PAGE_LIMIT, NewOutboxEntry, OutboxKind, StoreError, StoreHandle, StoredSummary,
+    MAX_PAGE_LIMIT, NewOutboxEntry, OutboxKind, SearchHit, StoreError, StoreHandle, StoredSummary,
 };
 use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, AtomicU8, AtomicU64, Ordering};
@@ -469,6 +470,7 @@ pub(crate) struct Orchestrator {
     clock: Arc<dyn Clock>,
     factory: Arc<dyn CaptureFactory>,
     stt: Option<Arc<dyn SttProvider>>,
+    embedder: Option<Arc<dyn EmbeddingProvider>>,
     byok_stt: Arc<ProfileStt>,
     llm: Arc<dyn LlmProvider>,
     spool: Arc<Spool>,
@@ -492,6 +494,7 @@ impl Orchestrator {
         clock: Arc<dyn Clock>,
         factory: Arc<dyn CaptureFactory>,
         stt: Option<Arc<dyn SttProvider>>,
+        embedder: Option<Arc<dyn EmbeddingProvider>>,
         byok_stt: Arc<ProfileStt>,
         llm: Arc<dyn LlmProvider>,
         spool: Arc<Spool>,
@@ -508,6 +511,7 @@ impl Orchestrator {
             blobs,
             factory,
             stt,
+            embedder,
             byok_stt,
             llm,
             spool,
@@ -793,6 +797,9 @@ impl Orchestrator {
         meeting.status = followgrid_domain::MeetingStatus::Ready;
         self.store.upsert_meeting(&meeting)?;
         if transcribed {
+            if let Some(index) = self.index_job() {
+                index.spawn(meeting.id.clone());
+            }
             self.summary_job().spawn(meeting.id.clone());
         }
         self.maintain();
@@ -800,6 +807,15 @@ impl Orchestrator {
             meeting_id: meeting.id.to_string(),
         });
         Ok(CommandReply::Meeting(MeetingDto::from(&meeting)))
+    }
+
+    fn index_job(&self) -> Option<IndexJob> {
+        self.embedder.as_ref().map(|embedder| IndexJob {
+            store: self.store.clone(),
+            embedder: Arc::clone(embedder),
+            hub: self.hub.clone(),
+            warnings: self.warnings.clone(),
+        })
     }
 
     fn summary_job(&self) -> SummaryJob {
@@ -826,6 +842,7 @@ impl Orchestrator {
             hub: self.hub.clone(),
             warnings: self.warnings.clone(),
             summary: self.summary_job(),
+            index: self.index_job(),
         };
         let meeting = meeting.clone();
         let spawned = std::thread::Builder::new()
@@ -946,10 +963,29 @@ impl Orchestrator {
         Ok(CommandReply::MeetingDeleted(erasure_summary(&report)))
     }
 
+    /// Full-text hits, merged with the passages nearest in meaning when an embedder is present.
+    /// A query that cannot be embedded or searched that way still gets the full-text hits.
+    fn search_hits(&self, query: &str, limit: u32) -> Result<Vec<SearchHit>, StoreError> {
+        if let Some(embedder) = &self.embedder
+            && !query.trim().is_empty()
+            && let Ok(vector) = embedder.embed_query(query)
+            && let Ok(hits) = self.store.search_hybrid(
+                query,
+                &vector,
+                embedder.model(),
+                embedder.min_similarity(),
+                limit,
+            )
+        {
+            return Ok(hits);
+        }
+        self.store.search(query, limit)
+    }
+
     fn search(&self, query: &str, limit: u32) -> Result<CommandReply, DaemonError> {
         let limit = limit.min(MAX_SEARCH_LIMIT);
         let mut hits = Vec::new();
-        for hit in self.store.search(query, limit)? {
+        for hit in self.search_hits(query, limit)? {
             let title = match self.store.get_meeting(&hit.meeting_id)? {
                 Some(meeting) => meeting.title,
                 None => hit.meeting_id.to_string(),

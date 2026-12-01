@@ -8,6 +8,7 @@ pub mod config;
 pub mod error;
 pub mod event_loop;
 mod export;
+mod index_job;
 pub mod lifecycle;
 mod llm;
 pub mod mcp;
@@ -302,6 +303,7 @@ impl Daemon {
             Arc::clone(&adapters.clock),
             adapters.capture,
             adapters.stt,
+            adapters.embedder,
             byok_stt,
             Arc::clone(&llm),
             spool,

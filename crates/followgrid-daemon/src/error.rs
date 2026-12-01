@@ -97,6 +97,8 @@ pub enum DaemonWarning {
     NoSttProvider,
     #[error("the summary could not be written: {0}")]
     Summary(String),
+    #[error("the meeting could not be indexed for search: {0}")]
+    Indexing(String),
     #[error("the audio could not be saved: {0}; the meeting continues without a recording")]
     AudioNotSaved(String),
     #[error("the {} was lost; recording continues without it", source_label(*.0))]
@@ -135,6 +137,7 @@ impl DaemonWarning {
             Self::CaptureSimulated => "capture_simulated",
             Self::NoSttProvider => "no_stt_provider",
             Self::Summary(_) => "summary_failed",
+            Self::Indexing(_) => "indexing_failed",
             Self::AudioNotSaved(_) => "audio_not_saved",
             Self::CaptureSourceLost(_) => "capture_source_lost",
             Self::CaptureSourceRestored(_) => "capture_source_restored",

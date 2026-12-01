@@ -13,6 +13,7 @@ use std::path::PathBuf;
 pub struct OnnxEmbeddingProvider {
     model: VerifiedModel,
     model_path: PathBuf,
+    model_name: String,
     dimensions: usize,
 }
 
@@ -34,6 +35,7 @@ impl OnnxEmbeddingProvider {
         Ok(Self {
             model,
             model_path,
+            model_name: format!("onnx:{file}"),
             dimensions,
         })
     }
@@ -50,6 +52,10 @@ impl OnnxEmbeddingProvider {
 }
 
 impl EmbeddingProvider for OnnxEmbeddingProvider {
+    fn model(&self) -> &str {
+        &self.model_name
+    }
+
     fn dimensions(&self) -> usize {
         self.dimensions
     }
@@ -79,6 +85,10 @@ impl MockEmbeddingProvider {
 }
 
 impl EmbeddingProvider for MockEmbeddingProvider {
+    fn model(&self) -> &str {
+        "mock-sha256"
+    }
+
     fn dimensions(&self) -> usize {
         self.dimensions
     }
@@ -116,6 +126,11 @@ mod tests {
         assert_eq!(a, p.embed("budget review").unwrap());
         assert_ne!(a, p.embed("roadmap").unwrap());
         assert_eq!(a.len(), 32);
+        assert_eq!(p.model(), "mock-sha256");
+        // A query is embedded like a passage unless a model says otherwise, and nothing is
+        // filtered out by default.
+        assert_eq!(p.embed_query("budget review").unwrap(), a);
+        assert_eq!(p.min_similarity(), 0.0);
         let norm: f32 = a.iter().map(|x| x * x).sum::<f32>().sqrt();
         assert!((norm - 1.0).abs() < 1e-5);
     }
@@ -125,6 +140,7 @@ mod tests {
         let (dir, model) = verified(&[("e5.onnx", b"abc")]);
         let p = OnnxEmbeddingProvider::new(model.clone(), "e5.onnx", 384).unwrap();
         assert_eq!(p.dimensions(), 384);
+        assert_eq!(EmbeddingProvider::model(&p), "onnx:e5.onnx");
         assert_eq!(p.model_path(), dir.path().join("e5.onnx"));
         assert!(p.embed("x").is_err());
         assert!(OnnxEmbeddingProvider::new(model, "e5.onnx", 0).is_err());

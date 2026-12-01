@@ -4,8 +4,8 @@ use followgrid_ai::{SherpaSttConfig, SherpaSttProvider, TrustAnchor, VerifiedMod
 use followgrid_audio::capture::mock::Signal;
 use followgrid_audio::{AudioCapture, CaptureConfig, CaptureMode, default_capture};
 use followgrid_domain::{
-    Clock, DomainError, HttpResponse, NetworkTransport, PolicyProvider, RetentionPolicy,
-    SttProvider, SystemClock,
+    Clock, DomainError, EmbeddingProvider, HttpResponse, NetworkTransport, PolicyProvider,
+    RetentionPolicy, SttProvider, SystemClock,
 };
 use followgrid_os::{
     AppPaths, KeyringSecretStore, NetworkWatcher, PermissionChecker, PlatformNetworkWatcher,
@@ -169,6 +169,8 @@ pub struct Adapters {
     /// Raw transport; the daemon always wraps it in the Local Strict guard.
     pub transport: Arc<dyn NetworkTransport>,
     pub stt: Option<Arc<dyn SttProvider>>,
+    /// Embeds a finished call's passages and search queries; `None` until a model is installed.
+    pub embedder: Option<Arc<dyn EmbeddingProvider>>,
     pub power_watcher: Arc<dyn PowerWatcher>,
     pub network_watcher: Arc<dyn NetworkWatcher>,
     pub permissions: Arc<dyn PermissionChecker>,
@@ -206,6 +208,7 @@ impl Adapters {
                 inner: OnceLock::new(),
             }),
             stt,
+            embedder: None,
             power_watcher: Arc::new(PlatformPowerWatcher),
             network_watcher: Arc::new(PlatformNetworkWatcher),
             permissions: Arc::new(PlatformPermissionChecker),

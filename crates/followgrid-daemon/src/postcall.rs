@@ -2,6 +2,7 @@
 
 use crate::error::DaemonWarning;
 use crate::event_loop::{EventHub, Warnings};
+use crate::index_job::IndexJob;
 use crate::spool::Spool;
 use crate::summary_job::SummaryJob;
 use followgrid_domain::{Meeting, MeetingStatus, SttProvider, SttRequest};
@@ -22,6 +23,7 @@ pub(crate) struct PostCall {
     pub(crate) hub: EventHub,
     pub(crate) warnings: Warnings,
     pub(crate) summary: SummaryJob,
+    pub(crate) index: Option<IndexJob>,
 }
 
 impl PostCall {
@@ -49,6 +51,9 @@ impl PostCall {
             self.warn(DaemonWarning::Maintenance(err.to_string()));
         }
         if transcribed {
+            if let Some(index) = &self.index {
+                index.spawn(meeting.id.clone());
+            }
             self.summary.spawn(meeting.id);
         }
     }

@@ -61,8 +61,20 @@ pub trait LlmProvider: Send + Sync {
 }
 
 pub trait EmbeddingProvider: Send + Sync {
+    /// Names the model: stored with every vector, so vectors of another model are never compared.
+    fn model(&self) -> &str;
     fn dimensions(&self) -> usize;
+    /// The vector of a passage to be searched.
     fn embed(&self, text: &str) -> Result<Vec<f32>>;
+    /// The vector of a search query; models that treat queries and passages differently
+    /// override it.
+    fn embed_query(&self, text: &str) -> Result<Vec<f32>> {
+        self.embed(text)
+    }
+    /// The cosine similarity from which a passage counts as close to a query for this model.
+    fn min_similarity(&self) -> f32 {
+        0.0
+    }
 }
 
 pub trait Clock: Send + Sync {

@@ -4,7 +4,9 @@ use crate::CommandReply;
 use crate::config::MockCaptureFactory;
 use crate::testutil::{Harness, harness, wait_for};
 use followgrid_audio::capture::mock::Signal;
-use followgrid_domain::{HttpResponse, MeetingId, MeetingStatus, NetworkTransport, Result};
+use followgrid_domain::{
+    EmbeddingProvider, HttpResponse, MeetingId, MeetingStatus, NetworkTransport, Result,
+};
 use followgrid_os::InMemorySecretStore;
 use followgrid_protocol::{ApiKey, Command, Event, MeetingSummaryDto};
 use std::sync::{Arc, Mutex};
@@ -60,8 +62,17 @@ fn tone() -> Signal {
 
 /// A daemon whose live speech model hears "we ship friday", unless `live` is off.
 fn daemon(models: &Arc<Models>, live: bool) -> Harness {
+    daemon_with(models, live, None)
+}
+
+fn daemon_with(
+    models: &Arc<Models>,
+    live: bool,
+    embedder: Option<Arc<dyn EmbeddingProvider>>,
+) -> Harness {
     let transport = Arc::clone(models);
     harness(false, move |a| {
+        a.embedder = embedder;
         a.capture = Arc::new(MockCaptureFactory {
             mic: tone(),
             system: Signal::Silence,
@@ -473,4 +484,178 @@ fn a_meeting_is_saved_into_a_folder_under_a_name_that_stays_inside_it() {
             .is_err()
     );
     assert_eq!(std::fs::read_dir(&vault).unwrap().count(), 2);
+}
+
+/// Gives every text the same vector, so a query is close to every passage whatever its words.
+struct Fixed {
+    fails: bool,
+}
+
+impl EmbeddingProvider for Fixed {
+    fn model(&self) -> &str {
+        "fixed"
+    }
+    fn dimensions(&self) -> usize {
+        2
+    }
+    fn embed(&self, _: &str) -> Result<Vec<f32>> {
+        if self.fails {
+            Err(followgrid_domain::DomainError::Storage("model gone".into()))
+        } else {
+            Ok(vec![1.0, 0.0])
+        }
+    }
+    fn min_similarity(&self) -> f32 {
+        0.5
+    }
+}
+
+fn passages_of(h: &Harness) -> Vec<String> {
+    h.handle
+        .shared
+        .store
+        .search_semantic(&[1.0, 0.0], "fixed", -1.0, 50)
+        .unwrap()
+        .into_iter()
+        .map(|hit| hit.text)
+        .collect()
+}
+
+fn search(h: &Harness, query: &str) -> Vec<followgrid_protocol::SearchHitDto> {
+    let CommandReply::SearchHits(hits) = h
+        .handle
+        .dispatch(Command::SearchMeetings {
+            query: query.into(),
+            limit: 10,
+        })
+        .unwrap()
+    else {
+        panic!("expected hits");
+    };
+    hits
+}
+
+#[test]
+fn a_live_transcript_is_indexed_and_found_by_meaning_not_by_its_words() {
+    let models = Models::replying(GOOD);
+    let h = daemon_with(&models, true, Some(Arc::new(Fixed { fails: false })));
+    let id = live_call(&h);
+    wait_until("the passages", || !passages_of(&h).is_empty());
+    // The live model repeats its phrase as long as the call runs: one passage of repeats.
+    let passages = passages_of(&h);
+    assert_eq!(passages.len(), 1);
+    assert!(
+        passages[0].split(' ').count().is_multiple_of(3)
+            && passages[0].starts_with("we ship friday")
+    );
+
+    // No word of the query is in the transcript: only the vectors can match.
+    let hits = search(&h, "zzz unrelated");
+    assert_eq!(hits.len(), 1);
+    assert_eq!(
+        (hits[0].source_type.as_str(), hits[0].meeting_id.as_str()),
+        ("semantic", id.as_str())
+    );
+    assert_eq!(hits[0].title, "call");
+    assert!(hits[0].snippet.starts_with("we ship friday"));
+    // A blank query searches nothing, and a word that is there still finds its text hit too.
+    assert!(search(&h, "   ").is_empty());
+    assert!(
+        search(&h, "friday")
+            .iter()
+            .any(|hit| hit.source_type == "transcript")
+    );
+}
+
+#[test]
+fn an_uploaded_call_is_indexed_too() {
+    let models = Models::replying(GOOD);
+    let h = daemon_with(&models, false, Some(Arc::new(Fixed { fails: false })));
+    configure(&h, "byok", "https://api.example.test/v1", Some("whisper-1"));
+    let CommandReply::Meeting(m) = h
+        .handle
+        .dispatch(Command::MeetingStart {
+            title: "call".into(),
+        })
+        .unwrap()
+    else {
+        panic!("expected a meeting");
+    };
+    let id = MeetingId::new(m.id).unwrap();
+    let spooled = h
+        .dir
+        .path()
+        .join("Followgrid")
+        .join("spool")
+        .join(id.as_str());
+    wait_until("spooled audio", || spooled.join("mic.pcm").is_file());
+    h.handle.dispatch(Command::MeetingStop).unwrap();
+    wait_until("the passages", || !passages_of(&h).is_empty());
+    assert_eq!(passages_of(&h), ["we ship friday"]);
+}
+
+#[test]
+fn without_an_embedder_nothing_is_indexed_and_search_is_full_text_only() {
+    let models = Models::replying(GOOD);
+    let h = daemon(&models, true);
+    live_call(&h);
+    std::thread::sleep(Duration::from_millis(300));
+    assert!(passages_of(&h).is_empty());
+    assert!(
+        h.handle
+            .warnings()
+            .iter()
+            .all(|w| w.code() != "indexing_failed")
+    );
+    assert!(search(&h, "zzz unrelated").is_empty());
+    assert_eq!(search(&h, "friday")[0].source_type, "transcript");
+}
+
+#[test]
+fn a_failing_embedder_warns_once_and_leaves_the_call_and_the_search_intact() {
+    let models = Models::replying(GOOD);
+    let h = daemon_with(&models, true, Some(Arc::new(Fixed { fails: true })));
+    let id = live_call(&h);
+    wait_until("the warning", || {
+        h.handle
+            .warnings()
+            .iter()
+            .any(|w| w.code() == "indexing_failed")
+    });
+    let meeting = h.handle.shared.store.get_meeting(&id).unwrap().unwrap();
+    assert_eq!(meeting.status, MeetingStatus::Ready);
+    assert!(!h.handle.shared.store.list_segments(&id).unwrap().is_empty());
+    assert!(passages_of(&h).is_empty());
+    // The query cannot be embedded either: the full-text hits are still returned.
+    assert_eq!(search(&h, "friday")[0].source_type, "transcript");
+    assert!(search(&h, "zzz unrelated").is_empty());
+}
+
+/// Embeds passages fine but gives a query no direction, which cannot be searched with.
+struct BlankQueries;
+
+impl EmbeddingProvider for BlankQueries {
+    fn model(&self) -> &str {
+        "fixed"
+    }
+    fn dimensions(&self) -> usize {
+        2
+    }
+    fn embed(&self, _: &str) -> Result<Vec<f32>> {
+        Ok(vec![1.0, 0.0])
+    }
+    fn embed_query(&self, _: &str) -> Result<Vec<f32>> {
+        Ok(vec![0.0, 0.0])
+    }
+}
+
+#[test]
+fn a_query_that_cannot_be_searched_by_meaning_falls_back_to_full_text() {
+    let models = Models::replying(GOOD);
+    let h = daemon_with(&models, true, Some(Arc::new(BlankQueries)));
+    live_call(&h);
+    wait_until("the passages", || !passages_of(&h).is_empty());
+    let hits = search(&h, "friday");
+    assert_eq!(hits[0].source_type, "transcript");
+    assert!(hits.iter().all(|hit| hit.source_type != "semantic"));
 }
