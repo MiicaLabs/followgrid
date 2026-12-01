@@ -248,6 +248,15 @@ fn propose_action_card(server: &McpServer, args: &Map<String, Value>) -> ToolRes
             "`source_quote` is limited to {MAX_QUOTE_CHARS} characters"
         ));
     }
+    let source_ts_ms = match args.get("source_ts_ms") {
+        None | Some(Value::Null) => None,
+        Some(value) => Some(
+            value
+                .as_i64()
+                .filter(|ms| *ms >= 0)
+                .ok_or("`source_ts_ms` must be a non-negative integer")?,
+        ),
+    };
     server
         .store
         .get_meeting(&meeting_id)
@@ -264,7 +273,7 @@ fn propose_action_card(server: &McpServer, args: &Map<String, Value>) -> ToolRes
             title: title.to_owned(),
             payload_json,
             source_quote: quote,
-            source_ts_ms: args.get("source_ts_ms").and_then(Value::as_i64),
+            source_ts_ms,
         })
         .map_err(|err| err.to_string())?;
     Ok(json!({

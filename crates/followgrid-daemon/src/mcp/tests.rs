@@ -375,6 +375,27 @@ fn local_strict_withholds_transcripts_unless_the_user_opted_in() {
 }
 
 #[test]
+fn a_proposal_timestamp_must_be_a_non_negative_integer() {
+    let f = fixture();
+    let propose = |ts: Value| {
+        call(
+            &f.server,
+            "propose_action_card",
+            json!({"meeting_id":"m1","kind":"webhook","title":"x","source_ts_ms": ts}),
+        )
+    };
+    for bad in [json!(-1), json!("5"), json!(1.5), json!(true)] {
+        let reply = propose(bad.clone());
+        assert_eq!(reply["result"]["isError"], true, "{bad}: {reply}");
+    }
+    let id = MeetingId::new("m1").unwrap();
+    assert!(f.store.list_action_cards(&id).unwrap().is_empty());
+    assert_eq!(propose(json!(0))["result"]["isError"], false);
+    assert_eq!(propose(Value::Null)["result"]["isError"], false);
+    assert_eq!(f.store.list_action_cards(&id).unwrap().len(), 2);
+}
+
+#[test]
 fn a_strict_search_returns_the_full_limit_of_note_hits() {
     let f = fixture();
     for (i, id) in ["m2", "m3"].into_iter().enumerate() {
