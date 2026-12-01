@@ -301,6 +301,7 @@ impl SttPump {
             Ok(segments) if segments.is_empty() => {}
             Ok(segments) => {
                 if let Err(err) = sink.store.insert_segments(segments.clone()) {
+                    self.failed = true;
                     sink.warn(DaemonWarning::Transcription(err.to_string()));
                     return;
                 }
@@ -684,10 +685,12 @@ impl Orchestrator {
         let _ = session.capture.stop();
         self.refresh_status();
 
+        // Purging audio (zero_audio) is only safe once a transcript replaces it.
+        let transcribed = session.stt.as_ref().is_some_and(|stt| !stt.failed);
         let mut meeting = session.meeting;
         meeting.stop(self.clock.now_ms())?;
         self.store.upsert_meeting(&meeting)?;
-        if let Err(err) = self.gc.complete_transcription(&meeting.id) {
+        if transcribed && let Err(err) = self.gc.complete_transcription(&meeting.id) {
             self.warn(DaemonWarning::Maintenance(err.to_string()));
         }
         meeting.status = followgrid_domain::MeetingStatus::Ready;

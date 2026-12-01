@@ -1419,14 +1419,62 @@ fn a_new_meeting_takes_the_current_retention_and_old_ones_keep_theirs() {
     assert_eq!(stored_retention(&h, &third), R::ZeroAudio);
 }
 
-#[test]
-fn zero_audio_removes_the_audio_when_the_meeting_stops() {
-    let h = tone_harness();
+/// A tone capture with the given speech provider, retention `zero_audio`, one stored blob.
+fn zero_audio_harness(stt: Option<Arc<dyn followgrid_domain::SttProvider>>) -> Harness {
+    let h = harness(false, |a| {
+        a.capture = Arc::new(MockCaptureFactory {
+            mic: sine(),
+            system: sine(),
+        });
+        a.stt = stt;
+    });
     set_audio(&h, "zero_audio", None).unwrap();
+    h
+}
+
+#[test]
+fn zero_audio_removes_the_audio_once_it_is_transcribed() {
+    let h = zero_audio_harness(Some(Arc::new(followgrid_ai::MockSttProvider::new("hi"))));
     let id = start(&h, "ephemeral");
     wait_for_audio(&h, &id);
     h.handle.dispatch(Command::MeetingStop).unwrap();
     assert!(audio_rows(&h, &id).is_empty());
+}
+
+#[test]
+fn zero_audio_keeps_the_audio_when_no_provider_transcribed_it() {
+    let h = zero_audio_harness(None);
+    let id = start(&h, "no stt");
+    wait_for_audio(&h, &id);
+    h.handle.dispatch(Command::MeetingStop).unwrap();
+    assert!(!audio_rows(&h, &id).is_empty());
+}
+
+struct FailingStt;
+
+impl followgrid_domain::SttProvider for FailingStt {
+    fn name(&self) -> &'static str {
+        "failing-stt"
+    }
+
+    fn transcribe(
+        &self,
+        _: &followgrid_domain::SttRequest<'_>,
+    ) -> followgrid_domain::Result<Vec<followgrid_domain::TranscriptSegment>> {
+        Err(DomainError::InvalidValue {
+            field: "stt",
+            value: "boom".into(),
+        })
+    }
+}
+
+#[test]
+fn zero_audio_keeps_the_audio_when_transcription_failed() {
+    let h = zero_audio_harness(Some(Arc::new(FailingStt)));
+    let id = start(&h, "stt fails");
+    wait_for_audio(&h, &id);
+    h.handle.dispatch(Command::MeetingStop).unwrap();
+    assert!(!audio_rows(&h, &id).is_empty());
 }
 
 #[test]
