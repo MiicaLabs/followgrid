@@ -10,6 +10,7 @@ const BUDGET_KEY: &str = "audio_budget_gb";
 const AI_PROFILE_KEY: &str = "ai_profile";
 const BYOK_URL_KEY: &str = "byok_base_url";
 const BYOK_MODEL_KEY: &str = "byok_model";
+const BYOK_STT_MODEL_KEY: &str = "byok_stt_model";
 
 /// Audio retention default and optional disk budget (whole GB; `None` means no eviction).
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -53,6 +54,8 @@ pub struct AiSettings {
     pub profile: AiProfile,
     pub base_url: Option<String>,
     pub model: Option<String>,
+    /// Speech-to-text model of the endpoint; `None` means no BYOK transcription.
+    pub stt_model: Option<String>,
 }
 
 fn put(conn: &Connection, key: &str, value: &str) -> Result<()> {
@@ -73,6 +76,7 @@ fn read_ai(conn: &Connection) -> Result<AiSettings> {
         profile,
         base_url: get(conn, BYOK_URL_KEY)?,
         model: get(conn, BYOK_MODEL_KEY)?,
+        stt_model: get(conn, BYOK_STT_MODEL_KEY)?,
     })
 }
 
@@ -87,6 +91,7 @@ impl StoreHandle {
 
     /// Writes the profile and, when present, the endpoint in one transaction. A `None`
     /// endpoint field keeps the stored value, so switching back to local does not lose it.
+    /// The speech model is optional, so `None` there removes it.
     pub fn set_ai_settings(&self, settings: AiSettings) -> Result<()> {
         self.write(move |c| {
             put(c, AI_PROFILE_KEY, settings.profile.to_db_string())?;
@@ -95,6 +100,12 @@ impl StoreHandle {
             }
             if let Some(model) = &settings.model {
                 put(c, BYOK_MODEL_KEY, model)?;
+            }
+            match &settings.stt_model {
+                Some(model) => put(c, BYOK_STT_MODEL_KEY, model)?,
+                None => {
+                    c.execute("DELETE FROM settings WHERE key = ?1", [BYOK_STT_MODEL_KEY])?;
+                }
             }
             Ok(())
         })
@@ -166,6 +177,7 @@ mod tests {
             profile: AiProfile::Byok,
             base_url: Some("https://api.example.com/v1".to_owned()),
             model: Some("gpt-x".to_owned()),
+            stt_model: Some("whisper-x".to_owned()),
         };
         store.set_ai_settings(byok.clone()).unwrap();
         assert_eq!(store.ai_settings().unwrap(), byok);
@@ -181,6 +193,8 @@ mod tests {
         assert_eq!(kept.profile, AiProfile::Local);
         assert_eq!(kept.base_url, byok.base_url);
         assert_eq!(kept.model, byok.model);
+        // The speech model is optional, so an absent one is removed rather than kept.
+        assert_eq!(kept.stt_model, None);
     }
 
     #[test]

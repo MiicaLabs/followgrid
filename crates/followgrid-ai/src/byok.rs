@@ -133,7 +133,7 @@ impl fmt::Debug for OpenAiCompatProvider {
     }
 }
 
-fn status_error(status: u16, body: &str) -> AiError {
+pub(crate) fn status_error(status: u16, body: &str) -> AiError {
     match status {
         401 | 403 => AiError::Unauthorized { status },
         429 => AiError::RateLimited,

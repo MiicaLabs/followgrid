@@ -74,10 +74,12 @@ pub enum Command {
     AiSettingsGet,
     /// Profil IA (`local` ou `byok`). `base_url` et `model` sont requis pour `byok` ;
     /// pour `local` ils sont ignorés et les valeurs enregistrées sont conservées.
+    /// `stt_model` (transcription BYOK) est facultatif : absent, il est effacé.
     AiSettingsSet {
         profile: String,
         base_url: Option<String>,
         model: Option<String>,
+        stt_model: Option<String>,
     },
     /// Range la clé BYOK dans le trousseau du système. Elle n'est jamais renvoyée.
     AiKeySet {

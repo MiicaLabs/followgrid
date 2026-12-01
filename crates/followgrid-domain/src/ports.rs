@@ -84,6 +84,20 @@ pub trait NetworkTransport: Send + Sync {
         headers: &[(String, String)],
         body: &str,
     ) -> Result<HttpResponse>;
+
+    /// POST d'un corps brut (envoi de fichier) ; les en-têtes portent son type de contenu.
+    /// Un transport qui ne le surcharge pas refuse : envelopper un transport ne peut donc
+    /// jamais contourner un garde-fou par oubli.
+    fn post_bytes(
+        &self,
+        _url: &str,
+        _headers: &[(String, String)],
+        _body: &[u8],
+    ) -> Result<HttpResponse> {
+        Err(crate::error::DomainError::Network(
+            "this transport cannot send raw bodies".to_owned(),
+        ))
+    }
 }
 
 /// Chiffrement neutre : renvoie les données telles quelles.

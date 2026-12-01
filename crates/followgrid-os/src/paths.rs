@@ -117,6 +117,11 @@ impl AppPaths {
         self.root.join("models")
     }
 
+    /// Temporary per-channel audio of a call that is waiting for its upload.
+    pub fn spool_dir(&self) -> PathBuf {
+        self.root.join("spool")
+    }
+
     pub fn logs_dir(&self) -> PathBuf {
         self.root.join("logs")
     }

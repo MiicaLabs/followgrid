@@ -7,4 +7,4 @@ export type AiSettingsDto = {
 /**
  * `local` ou `byok`.
  */
-profile: string, base_url: string | null, model: string | null, key_stored: boolean, };
+profile: string, base_url: string | null, model: string | null, stt_model: string | null, key_stored: boolean, };

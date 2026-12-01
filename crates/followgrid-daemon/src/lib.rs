@@ -10,9 +10,11 @@ pub mod event_loop;
 pub mod lifecycle;
 mod llm;
 pub mod mcp;
+mod postcall;
 
 mod orchestrator;
 mod recorder;
+mod spool;
 
 pub use config::{
     Adapters, CaptureFactory, DaemonConfig, MockCaptureFactory, PlatformCaptureFactory,
@@ -29,9 +31,10 @@ use followgrid_domain::{ApprovalSource, LlmProvider, NetworkTransport, PolicyPro
 use followgrid_os::{InstanceLock, NetworkHub, PowerHub};
 use followgrid_protocol::{Command, Event};
 use followgrid_store::{FsBlobStore, Gc, ReadOnlyStore, StoreHandle, StoreOptions};
-use llm::ProfileLlm;
+use llm::{ProfileLlm, ProfileStt};
 use mcp::StoreProposalSink;
 use orchestrator::{Orchestrator, Status};
+use spool::Spool;
 use std::sync::Arc;
 use std::sync::mpsc::{self, Receiver, Sender};
 use std::thread::JoinHandle;
@@ -236,6 +239,12 @@ impl Daemon {
             Arc::clone(&adapters.secrets),
             Arc::clone(&guarded),
         ));
+        let byok_stt = Arc::new(ProfileStt::new(
+            store.clone(),
+            Arc::clone(&adapters.secrets),
+            Arc::clone(&guarded),
+        ));
+        let spool = Arc::new(Spool::new(config.paths.spool_dir()));
         let blobs = Arc::new(FsBlobStore::new(config.paths.root()));
         let gc = Gc::new(
             store.clone(),
@@ -258,6 +267,10 @@ impl Daemon {
         if let Err(err) = gc.sweep_orphans() {
             warnings.push(DaemonWarning::Maintenance(err.to_string()));
         }
+        // Spooled call audio of a run that never reached its upload.
+        if let Err(err) = spool.sweep() {
+            warnings.push(DaemonWarning::Maintenance(err.to_string()));
+        }
 
         let mut orchestrator = Orchestrator::new(
             store.clone(),
@@ -266,6 +279,8 @@ impl Daemon {
             Arc::clone(&adapters.clock),
             adapters.capture,
             adapters.stt,
+            byok_stt,
+            spool,
             adapters.permissions,
             adapters.secrets,
             adapters.open_url,
@@ -351,6 +366,8 @@ impl Drop for Daemon {
 
 #[cfg(test)]
 mod ai_tests;
+#[cfg(test)]
+mod postcall_tests;
 #[cfg(test)]
 mod tests;
 #[cfg(test)]

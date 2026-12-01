@@ -193,6 +193,7 @@ fn all_commands() -> Vec<Command> {
             profile: "local".into(),
             base_url: None,
             model: None,
+            stt_model: None,
         },
         Command::AiKeySet {
             api_key: ApiKey::new("sk-test"),
@@ -308,6 +309,7 @@ fn only_main_may_manage_the_ai_profile_and_key() {
             profile: "byok".into(),
             base_url: Some("https://api.example.com/v1".into()),
             model: Some("gpt-x".into()),
+            stt_model: None,
         },
         Command::AiKeySet {
             api_key: ApiKey::new("sk-test"),

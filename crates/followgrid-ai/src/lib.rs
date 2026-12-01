@@ -6,6 +6,7 @@
 //! adapter returns [`AiError::BackendNotLinked`] until a build wires it in.
 
 pub mod byok;
+pub mod byok_stt;
 pub mod embeddings;
 pub mod error;
 pub mod models;
@@ -13,6 +14,7 @@ pub mod router;
 pub mod stt;
 
 pub use byok::{OpenAiCompatProvider, SecretProvider};
+pub use byok_stt::OpenAiCompatSttProvider;
 pub use embeddings::{MockEmbeddingProvider, OnnxEmbeddingProvider};
 pub use error::AiError;
 pub use models::{ModelError, ModelFile, ModelManifest, TrustAnchor, TrustedKey, VerifiedModel};

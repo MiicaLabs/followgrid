@@ -94,9 +94,10 @@ export async function setAiSettings(
   profile: string,
   baseUrl: string | null,
   model: string | null,
+  sttModel: string | null,
 ): Promise<AiSettingsDto> {
   const reply = await dispatchExpecting(
-    { type: "ai_settings_set", profile, base_url: baseUrl, model },
+    { type: "ai_settings_set", profile, base_url: baseUrl, model, stt_model: sttModel },
     "ai_settings",
   );
   return reply.data;

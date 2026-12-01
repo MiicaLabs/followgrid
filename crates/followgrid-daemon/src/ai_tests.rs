@@ -43,6 +43,7 @@ fn byok(url: &str, model: &str) -> Command {
         profile: "byok".into(),
         base_url: Some(url.into()),
         model: Some(model.into()),
+        stt_model: None,
     }
 }
 
@@ -104,6 +105,7 @@ fn local_keeps_the_stored_endpoint() {
             profile: "local".into(),
             base_url: Some("not a url".into()),
             model: None,
+            stt_model: None,
         },
     )
     .unwrap();
@@ -123,11 +125,13 @@ fn invalid_settings_are_rejected_and_nothing_is_persisted() {
             profile: "byok".into(),
             base_url: None,
             model: Some("gpt-x".into()),
+            stt_model: None,
         },
         Command::AiSettingsSet {
             profile: "cloud".into(),
             base_url: None,
             model: None,
+            stt_model: None,
         },
     ] {
         let err = settings(&h, command).unwrap_err().to_string();
@@ -268,6 +272,7 @@ mod llm {
             profile: AiProfile::Byok,
             base_url: base_url.map(Into::into),
             model: model.map(Into::into),
+            ..AiSettings::default()
         };
         let store = &h.handle.shared.store;
         // Rows written by something other than the settings command are checked before use.
@@ -302,6 +307,7 @@ mod llm {
                 profile: AiProfile::Byok,
                 base_url: Some("https://api.example.test/v1".into()),
                 model: Some("model-a".into()),
+                ..AiSettings::default()
             })
             .unwrap();
         let err = h2.handle.llm().complete("hello").unwrap_err();
@@ -321,4 +327,46 @@ mod llm {
         h.handle.llm().complete("hello").unwrap();
         assert_eq!(recorder.urls().len(), 1);
     }
+}
+
+#[test]
+fn the_speech_model_is_saved_trimmed_cleared_and_kept_by_local() {
+    let (h, _) = with_store();
+    let with_stt = |stt: Option<&str>| Command::AiSettingsSet {
+        profile: "byok".into(),
+        base_url: Some("https://api.example.com/v1".into()),
+        model: Some("gpt-x".into()),
+        stt_model: stt.map(Into::into),
+    };
+    assert_eq!(
+        settings(&h, with_stt(Some("  whisper-1 ")))
+            .unwrap()
+            .stt_model
+            .as_deref(),
+        Some("whisper-1")
+    );
+    // Saving the local profile changes nothing else.
+    let local = Command::AiSettingsSet {
+        profile: "local".into(),
+        base_url: None,
+        model: None,
+        stt_model: None,
+    };
+    assert_eq!(
+        settings(&h, local).unwrap().stt_model.as_deref(),
+        Some("whisper-1")
+    );
+    // A blank or absent value clears it; an oversized one is refused and changes nothing.
+    assert_eq!(settings(&h, with_stt(Some("  "))).unwrap().stt_model, None);
+    settings(&h, with_stt(Some("whisper-1"))).unwrap();
+    assert_eq!(settings(&h, with_stt(None)).unwrap().stt_model, None);
+    settings(&h, with_stt(Some("whisper-1"))).unwrap();
+    assert!(settings(&h, with_stt(Some(&"m".repeat(201)))).is_err());
+    assert_eq!(
+        settings(&h, Command::AiSettingsGet)
+            .unwrap()
+            .stt_model
+            .as_deref(),
+        Some("whisper-1")
+    );
 }

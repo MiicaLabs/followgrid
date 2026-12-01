@@ -24,7 +24,7 @@ pub use lock::{InstanceLock, LockError};
 pub use network::{
     NetworkEvent, NetworkHub, NetworkObserver, NetworkWatcher, PlatformNetworkWatcher,
 };
-pub use paths::{AppPaths, PathsError, Platform};
+pub use paths::{AppPaths, PathsError, Platform, create_private_dir};
 pub use permissions::{
     FixedPermissionChecker, PermissionChecker, PermissionKind, PermissionStatus,
     PlatformPermissionChecker, open_settings_url, settings_url,

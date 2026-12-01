@@ -67,6 +67,7 @@ pub struct AiSettingsDto {
     pub profile: String,
     pub base_url: Option<String>,
     pub model: Option<String>,
+    pub stt_model: Option<String>,
     pub key_stored: bool,
 }
 

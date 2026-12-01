@@ -87,6 +87,21 @@ fn build_headers(headers: &[(String, String)]) -> Result<HeaderMap> {
     Ok(map)
 }
 
+impl SystemTlsTransport {
+    fn send(&self, url: &str, headers: &[(String, String)], body: Vec<u8>) -> Result<HttpResponse> {
+        let response = self
+            .client
+            .post(url)
+            .headers(build_headers(headers)?)
+            .body(body)
+            .send()
+            .map_err(network_error)?;
+        let status = response.status().as_u16();
+        let body = response.text().map_err(network_error)?;
+        Ok(HttpResponse { status, body })
+    }
+}
+
 impl NetworkTransport for SystemTlsTransport {
     fn post_json(
         &self,
@@ -94,16 +109,17 @@ impl NetworkTransport for SystemTlsTransport {
         headers: &[(String, String)],
         body: &str,
     ) -> Result<HttpResponse> {
-        let response = self
-            .client
-            .post(url)
-            .headers(build_headers(headers)?)
-            .body(body.to_owned())
-            .send()
-            .map_err(network_error)?;
-        let status = response.status().as_u16();
-        let body = response.text().map_err(network_error)?;
-        Ok(HttpResponse { status, body })
+        self.send(url, headers, body.as_bytes().to_vec())
+    }
+
+    /// A `Content-Type` among `headers` replaces the JSON default.
+    fn post_bytes(
+        &self,
+        url: &str,
+        headers: &[(String, String)],
+        body: &[u8],
+    ) -> Result<HttpResponse> {
+        self.send(url, headers, body.to_vec())
     }
 }
 
@@ -180,6 +196,20 @@ mod tests {
         assert!(lower.contains("content-type: application/json"));
         assert!(lower.contains("user-agent: followgrid/"));
         assert!(request.ends_with(r#"{"a":1}"#));
+    }
+
+    #[test]
+    fn post_bytes_sends_the_body_with_the_given_content_type() {
+        let (url, rx) = serve_once("200 OK", "{}");
+        let headers = vec![("Content-Type".to_owned(), "audio/wav".to_owned())];
+        let resp = direct().post_bytes(&url, &headers, b"RIFFdata").unwrap();
+        assert_eq!(resp.status, 200);
+
+        let request = rx.recv().unwrap();
+        let lower = request.to_ascii_lowercase();
+        assert!(lower.contains("content-type: audio/wav"));
+        assert!(!lower.contains("application/json"));
+        assert!(request.ends_with("RIFFdata"));
     }
 
     #[test]

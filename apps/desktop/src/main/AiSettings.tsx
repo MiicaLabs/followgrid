@@ -11,6 +11,7 @@ export function AiSettings() {
   const [profile, setProfile] = createSignal<Profile>("local");
   const [baseUrl, setBaseUrl] = createSignal("");
   const [model, setModel] = createSignal("");
+  const [sttModel, setSttModel] = createSignal("");
   const [keyStored, setKeyStored] = createSignal(false);
   const [apiKey, setApiKey] = createSignal("");
   const [error, setError] = createSignal<string | null>(null);
@@ -20,6 +21,7 @@ export function AiSettings() {
     setProfile(settings.profile === "byok" ? "byok" : "local");
     setBaseUrl(settings.base_url ?? "");
     setModel(settings.model ?? "");
+    setSttModel(settings.stt_model ?? "");
     setKeyStored(settings.key_stored);
   };
 
@@ -44,7 +46,16 @@ export function AiSettings() {
   const save = (event: SubmitEvent) => {
     event.preventDefault();
     const byok = profile() === "byok";
-    void run(() => setAiSettings(profile(), byok ? baseUrl() : null, byok ? model() : null), "Saved.");
+    void run(
+      () =>
+        setAiSettings(
+          profile(),
+          byok ? baseUrl() : null,
+          byok ? model() : null,
+          byok ? sttModel() : null,
+        ),
+      "Saved.",
+    );
   };
 
   const saveKey = (event: SubmitEvent) => {
@@ -96,10 +107,21 @@ export function AiSettings() {
                 onValueChange={setModel}
               />
             </label>
+            <label>
+              Speech-to-text model (optional)
+              <Input
+                type="text"
+                value={sttModel()}
+                aria-invalid={invalid()}
+                aria-describedby={describedBy()}
+                onValueChange={setSttModel}
+              />
+            </label>
           </Show>
           <p id="ai-help" class="hint">
             The URL must be https, or http for this machine only. Local Strict blocks every call to
-            your endpoint.
+            your endpoint. With a speech-to-text model, each call is transcribed after it ends by
+            sending its audio to your endpoint, unless a local speech model is installed.
           </p>
           <Button type="submit">Save</Button>
         </form>

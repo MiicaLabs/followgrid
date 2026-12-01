@@ -142,6 +142,21 @@ impl NetworkTransport for LazyTlsTransport {
             Err(message) => Err(DomainError::Network(message.clone())),
         }
     }
+
+    fn post_bytes(
+        &self,
+        url: &str,
+        headers: &[(String, String)],
+        body: &[u8],
+    ) -> followgrid_domain::Result<HttpResponse> {
+        let built = self
+            .inner
+            .get_or_init(|| SystemTlsTransport::new().map_err(|err| err.to_string()));
+        match built {
+            Ok(transport) => transport.post_bytes(url, headers, body),
+            Err(message) => Err(DomainError::Network(message.clone())),
+        }
+    }
 }
 
 pub type OpenUrl = Arc<dyn Fn(&str) -> std::io::Result<()> + Send + Sync>;

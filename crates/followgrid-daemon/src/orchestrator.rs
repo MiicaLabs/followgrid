@@ -5,7 +5,10 @@ use crate::config::{CaptureFactory, OpenUrl};
 use crate::error::{DaemonError, DaemonWarning};
 use crate::event_loop::{EventHub, Warnings};
 use crate::lifecycle::CaptureGate;
+use crate::llm::ProfileStt;
+use crate::postcall::PostCall;
 use crate::recorder::Recorder;
+use crate::spool::{Spool, SpoolStt};
 use followgrid_audio::capture::mock::{MockCapture, Signal};
 use followgrid_audio::{
     AudioCapture, CaptureConfig, CaptureError, CaptureKind, CaptureMode, Level, level::LevelMeter,
@@ -332,6 +335,8 @@ pub(crate) struct Session {
     gate: CaptureGate,
     meters: Meters,
     stt: Option<SttPump>,
+    /// The audio is spooled for an upload after the call instead of transcribed live.
+    post_call: bool,
     recorder: Option<Recorder>,
     position: Position,
 }
@@ -426,6 +431,8 @@ pub(crate) struct Orchestrator {
     clock: Arc<dyn Clock>,
     factory: Arc<dyn CaptureFactory>,
     stt: Option<Arc<dyn SttProvider>>,
+    byok_stt: Arc<ProfileStt>,
+    spool: Arc<Spool>,
     permissions: Arc<dyn PermissionChecker>,
     secrets: Arc<dyn SecretStore>,
     open_url: OpenUrl,
@@ -446,6 +453,8 @@ impl Orchestrator {
         clock: Arc<dyn Clock>,
         factory: Arc<dyn CaptureFactory>,
         stt: Option<Arc<dyn SttProvider>>,
+        byok_stt: Arc<ProfileStt>,
+        spool: Arc<Spool>,
         permissions: Arc<dyn PermissionChecker>,
         secrets: Arc<dyn SecretStore>,
         open_url: OpenUrl,
@@ -459,6 +468,8 @@ impl Orchestrator {
             blobs,
             factory,
             stt,
+            byok_stt,
+            spool,
             permissions,
             secrets,
             open_url,
@@ -549,7 +560,8 @@ impl Orchestrator {
                 profile,
                 base_url,
                 model,
-            } => self.set_ai_settings(&profile, base_url, model),
+                stt_model,
+            } => self.set_ai_settings(&profile, base_url, model, stt_model),
             Command::AiKeySet { api_key } => self.set_ai_key(&api_key),
             Command::AiKeyClear => self.clear_ai_key(),
             Command::AudioTestStart { source } => self.start_audio_test(source.map(Into::into)),
@@ -618,13 +630,20 @@ impl Orchestrator {
             let _ = capture.stop();
             return Err(err.into());
         }
-        if self.stt.is_none() {
+        // A local model wins; otherwise a BYOK profile with a speech model gets its audio kept
+        // per channel for an upload after the call.
+        let (provider, post_call) = match &self.stt {
+            Some(local) => (Some(Arc::clone(local)), false),
+            None if self.byok_stt.available() => (
+                Some(Arc::new(SpoolStt(Arc::clone(&self.spool))) as Arc<dyn SttProvider>),
+                true,
+            ),
+            None => (None, false),
+        };
+        if provider.is_none() {
             self.warn(DaemonWarning::NoSttProvider);
         }
-        let stt = self
-            .stt
-            .clone()
-            .and_then(|p| SttPump::new(p, id.clone(), config.sample_rate_hz));
+        let stt = provider.and_then(|p| SttPump::new(p, id.clone(), config.sample_rate_hz));
         let recorder = Recorder::new(
             config,
             Arc::clone(&self.blobs),
@@ -641,6 +660,7 @@ impl Orchestrator {
             gate: CaptureGate::default(),
             meters: Meters::default(),
             stt,
+            post_call,
             recorder,
             position: Position::new(rate_hz),
         });
@@ -685,11 +705,27 @@ impl Orchestrator {
         let _ = session.capture.stop();
         self.refresh_status();
 
-        // Purging audio (zero_audio) is only safe once a transcript replaces it.
-        let transcribed = session.stt.as_ref().is_some_and(|stt| !stt.failed);
+        let pump_ok = session.stt.as_ref().is_some_and(|stt| !stt.failed);
+        let spooled = session.post_call;
+        // Purging audio (zero_audio) is only safe once a transcript replaces it; a spooled call
+        // gets its transcript after the upload.
+        let transcribed = pump_ok && !spooled;
         let mut meeting = session.meeting;
         meeting.stop(self.clock.now_ms())?;
         self.store.upsert_meeting(&meeting)?;
+        if spooled {
+            if pump_ok && self.start_post_call(&meeting) {
+                self.maintain();
+                self.hub.publish(&Event::MeetingStopped {
+                    meeting_id: meeting.id.to_string(),
+                });
+                return Ok(CommandReply::Meeting(MeetingDto::from(&meeting)));
+            }
+            // Nothing will upload this audio, so it must not stay on disk.
+            if let Err(err) = self.spool.remove(&meeting.id) {
+                self.warn(DaemonWarning::Maintenance(err.to_string()));
+            }
+        }
         if transcribed && let Err(err) = self.gc.complete_transcription(&meeting.id) {
             self.warn(DaemonWarning::Maintenance(err.to_string()));
         }
@@ -700,6 +736,31 @@ impl Orchestrator {
             meeting_id: meeting.id.to_string(),
         });
         Ok(CommandReply::Meeting(MeetingDto::from(&meeting)))
+    }
+
+    /// Hands a stopped call to a worker that uploads its spooled channels; `false` when the
+    /// worker could not start.
+    fn start_post_call(&self, meeting: &Meeting) -> bool {
+        let worker = PostCall {
+            store: self.store.clone(),
+            gc: Gc::new(
+                self.store.clone(),
+                Arc::clone(&self.blobs),
+                Arc::clone(&self.clock),
+            ),
+            spool: Arc::clone(&self.spool),
+            stt: Arc::clone(&self.byok_stt) as Arc<dyn SttProvider>,
+            hub: self.hub.clone(),
+            warnings: self.warnings.clone(),
+        };
+        let meeting = meeting.clone();
+        let spawned = std::thread::Builder::new()
+            .name("followgrid-postcall".into())
+            .spawn(move || worker.run(meeting));
+        if let Err(err) = &spawned {
+            self.warn(DaemonWarning::Transcription(err.to_string()));
+        }
+        spawned.is_ok()
     }
 
     fn upsert_note(
@@ -793,7 +854,21 @@ impl Orchestrator {
                 reason: "the meeting is still being recorded".to_owned(),
             });
         }
+        // The upload after a call writes the meeting back when it ends.
+        if self
+            .store
+            .get_meeting(&id)?
+            .is_some_and(|m| m.status == followgrid_domain::MeetingStatus::Processing)
+        {
+            return Err(DaemonError::InvalidArgument {
+                field: "meeting_id",
+                reason: "the meeting is still being transcribed".to_owned(),
+            });
+        }
         let report = self.gc.delete_meeting(&id)?;
+        self.spool
+            .remove(&id)
+            .map_err(|err| DomainError::Storage(err.to_string()))?;
         Ok(CommandReply::MeetingDeleted(erasure_summary(&report)))
     }
 
@@ -873,6 +948,7 @@ impl Orchestrator {
             profile: settings.profile.to_db_string().to_owned(),
             base_url: settings.base_url,
             model: settings.model,
+            stt_model: settings.stt_model,
             key_stored,
         }))
     }
@@ -884,6 +960,7 @@ impl Orchestrator {
         profile: &str,
         base_url: Option<String>,
         model: Option<String>,
+        stt_model: Option<String>,
     ) -> Result<CommandReply, DaemonError> {
         let invalid = |field, reason: &str| DaemonError::InvalidArgument {
             field,
@@ -891,8 +968,9 @@ impl Orchestrator {
         };
         let profile = AiProfile::from_db_string(profile)
             .map_err(|_| invalid("profile", "must be local or byok"))?;
-        let (base_url, model) = match profile {
-            AiProfile::Local => (None, None),
+        let (base_url, model, stt_model) = match profile {
+            // Saving `local` changes nothing else, the speech model included.
+            AiProfile::Local => (None, None, self.store.ai_settings()?.stt_model),
             AiProfile::Byok => {
                 let url = base_url
                     .as_deref()
@@ -908,13 +986,23 @@ impl Orchestrator {
                 })?;
                 let model = validate_model(model)
                     .map_err(|_| invalid("model", "must be 1 to 200 characters"))?;
-                (Some(url), Some(model))
+                let stt_model = stt_model
+                    .as_deref()
+                    .map(str::trim)
+                    .filter(|m| !m.is_empty())
+                    .map(|m| {
+                        validate_model(m)
+                            .map_err(|_| invalid("stt_model", "must be 1 to 200 characters"))
+                    })
+                    .transpose()?;
+                (Some(url), Some(model), stt_model)
             }
         };
         self.store.set_ai_settings(AiSettings {
             profile,
             base_url,
             model,
+            stt_model,
         })?;
         self.ai_settings_reply()
     }

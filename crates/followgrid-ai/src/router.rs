@@ -57,6 +57,16 @@ impl NetworkTransport for GuardedTransport {
         self.guard.check()?;
         self.inner.post_json(url, headers, body)
     }
+
+    fn post_bytes(
+        &self,
+        url: &str,
+        headers: &[(String, String)],
+        body: &[u8],
+    ) -> Result<HttpResponse> {
+        self.guard.check()?;
+        self.inner.post_bytes(url, headers, body)
+    }
 }
 
 /// Which side of the trust boundary a provider sits on.
@@ -165,6 +175,14 @@ mod tests {
                 body: "{}".into(),
             })
         }
+
+        fn post_bytes(&self, _: &str, _: &[(String, String)], _: &[u8]) -> Result<HttpResponse> {
+            self.0.fetch_add(1, Ordering::SeqCst);
+            Ok(HttpResponse {
+                status: 200,
+                body: "{}".into(),
+            })
+        }
     }
 
     struct FixedLlm(&'static str, AtomicUsize);
@@ -186,6 +204,22 @@ mod tests {
             self.1.fetch_add(1, Ordering::SeqCst);
             Ok(self.0.to_owned())
         }
+    }
+
+    #[test]
+    fn guarded_transport_refuses_raw_bodies_under_local_strict_too() {
+        let policy = Arc::new(TogglePolicy::default());
+        policy.set(true);
+        let inner = Arc::new(CountingTransport::default());
+        let t = GuardedTransport::new(policy.clone(), inner.clone());
+        assert_eq!(
+            t.post_bytes("https://example.test", &[], b"x"),
+            Err(DomainError::LocalStrictViolation)
+        );
+        assert_eq!(inner.0.load(Ordering::SeqCst), 0);
+        policy.set(false);
+        assert!(t.post_bytes("https://example.test", &[], b"x").is_ok());
+        assert_eq!(inner.0.load(Ordering::SeqCst), 1);
     }
 
     #[test]
