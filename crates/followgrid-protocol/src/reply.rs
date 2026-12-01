@@ -1,6 +1,6 @@
 use crate::dto::{
-    ActionCardDto, AiSettingsDto, AudioSettingsDto, DeletionSummaryDto, MeetingDto, NoteDto,
-    PermissionDto, SearchHitDto,
+    ActionCardDto, AiSettingsDto, AudioSettingsDto, DeletionSummaryDto, MeetingDto,
+    MeetingSummaryDto, NoteDto, PermissionDto, SearchHitDto,
 };
 use serde::{Deserialize, Serialize};
 use ts_rs::TS;
@@ -16,6 +16,8 @@ pub enum CommandReply {
     ActionCard(ActionCardDto),
     ActionCards(Vec<ActionCardDto>),
     Notes(Vec<NoteDto>),
+    /// `None` when the meeting has no summary yet.
+    MeetingSummary(Option<MeetingSummaryDto>),
     SearchHits(Vec<SearchHitDto>),
     MeetingDeleted(DeletionSummaryDto),
     AudioSettings(AudioSettingsDto),

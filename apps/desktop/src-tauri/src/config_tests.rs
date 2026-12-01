@@ -179,6 +179,9 @@ fn all_commands() -> Vec<Command> {
         Command::ListNotes {
             meeting_id: "m1".into(),
         },
+        Command::MeetingSummaryGet {
+            meeting_id: "m1".into(),
+        },
         Command::AudioTestStart {
             source: Some(AudioSourceDto::Mic),
         },
@@ -221,6 +224,7 @@ fn expected(command: &Command) -> (bool, bool) {
         | Command::ListMeetings { .. }
         | Command::ListActionCards { .. }
         | Command::ListNotes { .. }
+        | Command::MeetingSummaryGet { .. }
         | Command::AudioTestStart { .. }
         | Command::AudioTestStop
         | Command::AudioSettingsGet

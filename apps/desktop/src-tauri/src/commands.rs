@@ -30,6 +30,7 @@ fn main_may_send(command: &Command) -> bool {
         | Command::ListMeetings { .. }
         | Command::ListActionCards { .. }
         | Command::ListNotes { .. }
+        | Command::MeetingSummaryGet { .. }
         | Command::AudioTestStart { .. }
         | Command::AudioTestStop
         | Command::AudioSettingsGet
@@ -58,6 +59,7 @@ fn popover_may_send(command: &Command) -> bool {
         | Command::ListMeetings { .. }
         | Command::ListActionCards { .. }
         | Command::ListNotes { .. }
+        | Command::MeetingSummaryGet { .. }
         | Command::AudioTestStart { .. }
         | Command::AudioTestStop
         | Command::AudioSettingsGet

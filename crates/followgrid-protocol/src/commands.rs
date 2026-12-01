@@ -52,6 +52,10 @@ pub enum Command {
     ListNotes {
         meeting_id: String,
     },
+    /// Dernière version du résumé d'une réunion, ou rien s'il n'y en a pas.
+    MeetingSummaryGet {
+        meeting_id: String,
+    },
     /// Lance le test audio ; `source` absent : micro et son système en même temps.
     AudioTestStart {
         #[serde(default)]

@@ -37,9 +37,19 @@ impl Default for HttpConfig {
     }
 }
 
+/// Two clients: a request to this machine never goes through a proxy, so a proxy cannot
+/// receive what Local Strict lets through only because it stays on the machine.
 #[derive(Debug)]
 pub struct SystemTlsTransport {
-    client: Client,
+    proxied: Client,
+    direct: Client,
+}
+
+enum Proxying {
+    System,
+    Off,
+    #[cfg(test)]
+    Fixed(Box<reqwest::Proxy>),
 }
 
 impl SystemTlsTransport {
@@ -48,19 +58,56 @@ impl SystemTlsTransport {
     }
 
     pub fn with_config(config: HttpConfig) -> Result<Self> {
-        let mut builder = Client::builder()
-            .tls_backend_rustls()
-            .connect_timeout(config.connect_timeout)
-            .timeout(config.request_timeout)
-            // A redirect would replay the POST body, and the headers, on another host.
-            .redirect(Policy::none())
-            .user_agent(concat!("followgrid/", env!("CARGO_PKG_VERSION")));
-        if !config.use_system_proxy {
-            builder = builder.no_proxy();
-        }
-        let client = builder.build().map_err(network_error)?;
-        Ok(Self { client })
+        let proxying = if config.use_system_proxy {
+            Proxying::System
+        } else {
+            Proxying::Off
+        };
+        Self::build(config, proxying)
     }
+
+    fn build(config: HttpConfig, proxying: Proxying) -> Result<Self> {
+        Ok(Self {
+            proxied: client(config, proxying)?,
+            direct: client(config, Proxying::Off)?,
+        })
+    }
+
+    fn client_for(&self, url: &str) -> &Client {
+        if is_this_machine(url) {
+            &self.direct
+        } else {
+            &self.proxied
+        }
+    }
+}
+
+fn client(config: HttpConfig, proxying: Proxying) -> Result<Client> {
+    let builder = Client::builder()
+        .tls_backend_rustls()
+        .connect_timeout(config.connect_timeout)
+        .timeout(config.request_timeout)
+        // A redirect would replay the POST body, and the headers, on another host.
+        .redirect(Policy::none())
+        .user_agent(concat!("followgrid/", env!("CARGO_PKG_VERSION")));
+    let builder = match proxying {
+        Proxying::System => builder,
+        Proxying::Off => builder.no_proxy(),
+        #[cfg(test)]
+        Proxying::Fixed(proxy) => builder.proxy(*proxy),
+    };
+    builder.build().map_err(network_error)
+}
+
+/// `localhost`, `127.0.0.1` or `[::1]`, the hosts Local Strict treats as this machine.
+fn is_this_machine(url: &str) -> bool {
+    reqwest::Url::parse(url)
+        .ok()
+        .and_then(|u| {
+            u.host_str()
+                .map(|h| matches!(h, "localhost" | "127.0.0.1" | "[::1]"))
+        })
+        .unwrap_or(false)
 }
 
 /// Drops the URL from the message: query strings can carry credentials.
@@ -90,7 +137,7 @@ fn build_headers(headers: &[(String, String)]) -> Result<HeaderMap> {
 impl SystemTlsTransport {
     fn send(&self, url: &str, headers: &[(String, String)], body: Vec<u8>) -> Result<HttpResponse> {
         let response = self
-            .client
+            .client_for(url)
             .post(url)
             .headers(build_headers(headers)?)
             .body(body)
@@ -210,6 +257,54 @@ mod tests {
         assert!(lower.contains("content-type: audio/wav"));
         assert!(!lower.contains("application/json"));
         assert!(request.ends_with("RIFFdata"));
+    }
+
+    #[test]
+    fn this_machine_bypasses_the_proxy_and_other_hosts_do_not() {
+        let (proxy_url, proxy_rx) = serve_once("200 OK", "via proxy");
+        let proxy = reqwest::Proxy::all(proxy_url.trim_end_matches("/v1/echo")).unwrap();
+        let transport = SystemTlsTransport::build(
+            HttpConfig {
+                request_timeout: Duration::from_secs(5),
+                ..HttpConfig::default()
+            },
+            Proxying::Fixed(Box::new(proxy)),
+        )
+        .unwrap();
+
+        let (local_url, local_rx) = serve_once("200 OK", "direct");
+        assert_eq!(
+            transport.post_json(&local_url, &[], "{}").unwrap().body,
+            "direct"
+        );
+        assert!(local_rx.recv().unwrap().starts_with("POST /v1/echo"));
+        assert!(proxy_rx.try_recv().is_err());
+
+        let remote = transport.post_json("http://api.example.test/v1/echo", &[], "{}");
+        assert_eq!(remote.unwrap().body, "via proxy");
+        assert!(proxy_rx.recv().unwrap().contains("api.example.test"));
+    }
+
+    #[test]
+    fn only_the_hosts_local_strict_trusts_count_as_this_machine() {
+        for url in [
+            "http://localhost:1/x",
+            "http://127.0.0.1/x",
+            "http://[::1]:8080/x",
+            "http://LOCALHOST/x",
+        ] {
+            assert!(is_this_machine(url), "{url}");
+        }
+        for url in [
+            "http://localhost.example.test/x",
+            "http://127.0.0.1@evil.test/x",
+            "http://[::1]evil.test/x",
+            "http://127.0.0.2/x",
+            "https://api.example.test/x",
+            "not a url",
+        ] {
+            assert!(!is_this_machine(url), "{url}");
+        }
     }
 
     #[test]

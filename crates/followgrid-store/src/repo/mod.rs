@@ -7,3 +7,4 @@ pub mod meetings;
 pub mod outbox;
 pub mod search;
 pub mod settings;
+pub mod summaries;

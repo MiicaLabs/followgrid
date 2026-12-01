@@ -15,6 +15,7 @@ mod postcall;
 mod orchestrator;
 mod recorder;
 mod spool;
+mod summary_job;
 
 pub use config::{
     Adapters, CaptureFactory, DaemonConfig, MockCaptureFactory, PlatformCaptureFactory,
@@ -280,6 +281,7 @@ impl Daemon {
             adapters.capture,
             adapters.stt,
             byok_stt,
+            Arc::clone(&llm),
             spool,
             adapters.permissions,
             adapters.secrets,
@@ -368,6 +370,8 @@ impl Drop for Daemon {
 mod ai_tests;
 #[cfg(test)]
 mod postcall_tests;
+#[cfg(test)]
+mod summary_tests;
 #[cfg(test)]
 mod tests;
 #[cfg(test)]

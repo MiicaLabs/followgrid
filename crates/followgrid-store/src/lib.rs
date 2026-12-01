@@ -33,3 +33,4 @@ pub use repo::outbox::{
 };
 pub use repo::search::{HitSource, SearchHit};
 pub use repo::settings::{AiSettings, AudioSettings};
+pub use repo::summaries::StoredSummary;

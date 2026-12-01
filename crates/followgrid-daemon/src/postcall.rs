@@ -3,6 +3,7 @@
 use crate::error::DaemonWarning;
 use crate::event_loop::{EventHub, Warnings};
 use crate::spool::Spool;
+use crate::summary_job::SummaryJob;
 use followgrid_domain::{Meeting, MeetingStatus, SttProvider, SttRequest};
 use followgrid_protocol::{Event, Warning};
 use followgrid_store::{Gc, StoreHandle};
@@ -20,6 +21,7 @@ pub(crate) struct PostCall {
     pub(crate) stt: Arc<dyn SttProvider>,
     pub(crate) hub: EventHub,
     pub(crate) warnings: Warnings,
+    pub(crate) summary: SummaryJob,
 }
 
 impl PostCall {
@@ -27,20 +29,27 @@ impl PostCall {
     /// is removed whatever the outcome, so a failed upload leaves a meeting without a transcript
     /// (and, under `zero_audio`, with its audio kept) rather than raw channels on disk.
     pub(crate) fn run(self, mut meeting: Meeting) {
-        match self.transcribe(&meeting) {
+        let transcribed = match self.transcribe(&meeting) {
             Ok(()) => {
                 if let Err(err) = self.gc.complete_transcription(&meeting.id) {
                     self.warn(DaemonWarning::Maintenance(err.to_string()));
                 }
+                true
             }
-            Err(message) => self.warn(DaemonWarning::Transcription(message)),
-        }
+            Err(message) => {
+                self.warn(DaemonWarning::Transcription(message));
+                false
+            }
+        };
         if let Err(err) = self.spool.remove(&meeting.id) {
             self.warn(DaemonWarning::Maintenance(err.to_string()));
         }
         meeting.status = MeetingStatus::Ready;
         if let Err(err) = self.store.upsert_meeting(&meeting) {
             self.warn(DaemonWarning::Maintenance(err.to_string()));
+        }
+        if transcribed {
+            self.summary.spawn(meeting.id);
         }
     }
 

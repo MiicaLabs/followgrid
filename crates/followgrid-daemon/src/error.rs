@@ -95,6 +95,8 @@ pub enum DaemonWarning {
     CaptureSimulated,
     #[error("no speech-to-text model is installed; meetings are recorded without a transcript")]
     NoSttProvider,
+    #[error("the summary could not be written: {0}")]
+    Summary(String),
     #[error("the audio could not be saved: {0}; the meeting continues without a recording")]
     AudioNotSaved(String),
     #[error("the {} was lost; recording continues without it", source_label(*.0))]
@@ -132,6 +134,7 @@ impl DaemonWarning {
             Self::Maintenance(_) => "maintenance_failed",
             Self::CaptureSimulated => "capture_simulated",
             Self::NoSttProvider => "no_stt_provider",
+            Self::Summary(_) => "summary_failed",
             Self::AudioNotSaved(_) => "audio_not_saved",
             Self::CaptureSourceLost(_) => "capture_source_lost",
             Self::CaptureSourceRestored(_) => "capture_source_restored",

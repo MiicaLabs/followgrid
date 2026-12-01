@@ -2,6 +2,7 @@
 
 use followgrid_ai::{
     AiError, GuardedTransport, OpenAiCompatProvider, OpenAiCompatSttProvider, SecretProvider,
+    is_loopback_url,
 };
 use followgrid_domain::{
     AiProfile, LlmProvider, Result, SttProvider, SttRequest, TranscriptSegment, validate_base_url,
@@ -42,10 +43,14 @@ impl Profile {
         })
     }
 
-    fn key(&self) -> Arc<dyn SecretProvider> {
+    /// A server on this machine usually runs without a key, so it gets a placeholder when none
+    /// is stored; any other endpoint needs the stored key.
+    fn key(&self, url: &str) -> Arc<dyn SecretProvider> {
         let secrets = Arc::clone(&self.secrets);
+        let local = is_loopback_url(url);
         Arc::new(move || match secrets.get(BYOK_LLM_KEY_ACCOUNT) {
             Ok(Some(secret)) => Ok(secret.expose().to_owned()),
+            Ok(None) if local => Ok("local".to_owned()),
             Ok(None) => Err(AiError::MissingSecret("no API key is stored".to_owned())),
             Err(err) => Err(AiError::MissingSecret(err.to_string())),
         })
@@ -75,10 +80,11 @@ impl LlmProvider for ProfileLlm {
 
     fn complete(&self, prompt: &str) -> Result<String> {
         let endpoint = self.0.endpoint()?;
+        let key = self.0.key(&endpoint.url);
         OpenAiCompatProvider::new(
             endpoint.url,
             endpoint.model,
-            self.0.key(),
+            key,
             Arc::clone(&self.0.transport),
         )
         .complete(prompt)
@@ -101,10 +107,14 @@ impl ProfileStt {
     }
 
     /// Whether a transcription started now could be sent: a BYOK profile with a speech model
-    /// and a stored key. Local Strict is left to the guard, which reads it per request.
+    /// and a stored key (not needed for a server on this machine). Local Strict is left to the
+    /// guard, which reads it per request.
     pub(crate) fn available(&self) -> bool {
-        self.0.endpoint().is_ok_and(|e| e.stt_model.is_some())
-            && matches!(self.0.secrets.get(BYOK_LLM_KEY_ACCOUNT), Ok(Some(_)))
+        self.0.endpoint().is_ok_and(|e| {
+            e.stt_model.is_some()
+                && (is_loopback_url(&e.url)
+                    || matches!(self.0.secrets.get(BYOK_LLM_KEY_ACCOUNT), Ok(Some(_))))
+        })
     }
 }
 
@@ -116,12 +126,8 @@ impl SttProvider for ProfileStt {
     fn transcribe(&self, request: &SttRequest<'_>) -> Result<Vec<TranscriptSegment>> {
         let endpoint = self.0.endpoint()?;
         let model = endpoint.stt_model.ok_or(AiError::NoProvider)?;
-        OpenAiCompatSttProvider::new(
-            endpoint.url,
-            model,
-            self.0.key(),
-            Arc::clone(&self.0.transport),
-        )
-        .transcribe(request)
+        let key = self.0.key(&endpoint.url);
+        OpenAiCompatSttProvider::new(endpoint.url, model, key, Arc::clone(&self.0.transport))
+            .transcribe(request)
     }
 }

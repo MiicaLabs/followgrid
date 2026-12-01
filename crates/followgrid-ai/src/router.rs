@@ -31,6 +31,42 @@ impl NetworkGuard {
     }
 }
 
+impl NetworkGuard {
+    /// Like [`check`](Self::check), except that a destination on this machine always passes:
+    /// a request to a local model server sends nothing anywhere else.
+    pub fn check_url(&self, url: &str) -> Result<()> {
+        if is_loopback_url(url) {
+            Ok(())
+        } else {
+            self.check()
+        }
+    }
+}
+
+/// Whether `url` is http(s) to `localhost`, `127.0.0.1` or `[::1]`, with no credentials in it.
+#[must_use]
+pub fn is_loopback_url(url: &str) -> bool {
+    let Some((scheme, rest)) = url.split_once("://") else {
+        return false;
+    };
+    if !(scheme.eq_ignore_ascii_case("http") || scheme.eq_ignore_ascii_case("https")) {
+        return false;
+    }
+    let authority = rest.split(['/', '?', '#']).next().unwrap_or_default();
+    if authority.contains('@') {
+        return false;
+    }
+    let host = match authority.strip_prefix('[') {
+        Some(inner) => inner.split_once(']').map(|(host, _)| host),
+        None => authority.split(':').next(),
+    };
+    host.is_some_and(|h| {
+        ["localhost", "127.0.0.1", "::1"]
+            .iter()
+            .any(|loopback| h.eq_ignore_ascii_case(loopback))
+    })
+}
+
 /// Transport that refuses before any I/O while Local Strict is active.
 pub struct GuardedTransport {
     guard: NetworkGuard,
@@ -54,7 +90,7 @@ impl NetworkTransport for GuardedTransport {
         headers: &[(String, String)],
         body: &str,
     ) -> Result<HttpResponse> {
-        self.guard.check()?;
+        self.guard.check_url(url)?;
         self.inner.post_json(url, headers, body)
     }
 
@@ -64,7 +100,7 @@ impl NetworkTransport for GuardedTransport {
         headers: &[(String, String)],
         body: &[u8],
     ) -> Result<HttpResponse> {
-        self.guard.check()?;
+        self.guard.check_url(url)?;
         self.inner.post_bytes(url, headers, body)
     }
 }
@@ -204,6 +240,53 @@ mod tests {
             self.1.fetch_add(1, Ordering::SeqCst);
             Ok(self.0.to_owned())
         }
+    }
+
+    #[test]
+    fn local_strict_lets_only_this_machine_through() {
+        let policy = Arc::new(TogglePolicy::default());
+        policy.set(true);
+        let inner = Arc::new(CountingTransport::default());
+        let t = GuardedTransport::new(policy, inner.clone());
+        let local = [
+            "http://localhost:11434/v1/chat/completions",
+            "http://127.0.0.1:8080/v1",
+            "http://[::1]:8080/v1",
+            "HTTP://LOCALHOST/v1",
+            "https://127.0.0.1/v1?x=1",
+        ];
+        for url in local {
+            assert!(t.post_json(url, &[], "{}").is_ok(), "{url}");
+            assert!(t.post_bytes(url, &[], b"x").is_ok(), "{url}");
+        }
+        assert_eq!(inner.0.load(Ordering::SeqCst), local.len() * 2);
+
+        let remote = [
+            "https://example.test/v1",
+            "http://localhost.example.test/v1",
+            "http://127.0.0.1.example.test/v1",
+            "http://127.0.0.1@evil.test/v1",
+            "http://user:pw@localhost/v1",
+            "http://evil.test/localhost",
+            "http://evil.test/?h=127.0.0.1",
+            "ftp://localhost/v1",
+            "localhost:11434/v1",
+            "http://127.0.0.2/v1",
+            "",
+        ];
+        for url in remote {
+            assert_eq!(
+                t.post_json(url, &[], "{}"),
+                Err(DomainError::LocalStrictViolation),
+                "{url}"
+            );
+            assert_eq!(
+                t.post_bytes(url, &[], b"x"),
+                Err(DomainError::LocalStrictViolation),
+                "{url}"
+            );
+        }
+        assert_eq!(inner.0.load(Ordering::SeqCst), local.len() * 2);
     }
 
     #[test]

@@ -12,11 +12,15 @@ pub mod error;
 pub mod models;
 pub mod router;
 pub mod stt;
+pub mod summary;
 
 pub use byok::{OpenAiCompatProvider, SecretProvider};
 pub use byok_stt::OpenAiCompatSttProvider;
 pub use embeddings::{MockEmbeddingProvider, OnnxEmbeddingProvider};
 pub use error::AiError;
 pub use models::{ModelError, ModelFile, ModelManifest, TrustAnchor, TrustedKey, VerifiedModel};
-pub use router::{GuardedTransport, LlmRouter, NetworkGuard, ProviderRouter, Route};
+pub use router::{
+    GuardedTransport, LlmRouter, NetworkGuard, ProviderRouter, Route, is_loopback_url,
+};
 pub use stt::{MockSttProvider, SherpaSttConfig, SherpaSttProvider, VadConfig};
+pub use summary::{SummaryPrompt, build_prompt, parse_reply};

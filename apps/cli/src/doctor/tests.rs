@@ -102,7 +102,8 @@ fn healthy_database_reports_its_schema_version() {
     );
     let db = check(&report, "database");
     assert_eq!(db.status, Status::Ok, "{}", db.detail);
-    assert!(db.detail.contains("schema v4"), "{}", db.detail);
+    let expected = format!("schema v{}", followgrid_store::migrate::LATEST_VERSION);
+    assert!(db.detail.contains(&expected), "{}", db.detail);
 }
 
 #[test]

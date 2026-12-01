@@ -316,6 +316,23 @@ mod llm {
     }
 
     #[test]
+    fn a_server_on_this_machine_needs_no_key_and_passes_local_strict() {
+        let (h, recorder) = llm_harness(true);
+        settings(&h, byok("http://localhost:11434/v1", "local-model")).unwrap();
+        assert_eq!(h.handle.llm().complete("hello").unwrap(), "summary");
+        assert_eq!(
+            recorder.urls(),
+            ["http://localhost:11434/v1/chat/completions"]
+        );
+
+        // The same missing key stops a request that would leave the machine.
+        settings(&h, byok("https://api.example.test/v1", "model-a")).unwrap();
+        h.handle.set_local_strict(false);
+        assert!(h.handle.llm().complete("hello").is_err());
+        assert_eq!(recorder.urls().len(), 1);
+    }
+
+    #[test]
     fn local_strict_blocks_the_request_and_lifting_it_lets_it_through() {
         let (h, recorder) = configured(true);
         assert_eq!(

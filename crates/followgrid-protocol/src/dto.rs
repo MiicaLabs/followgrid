@@ -268,3 +268,35 @@ mod tests {
         );
     }
 }
+
+/// A place in the meeting a summary entry comes from.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
+pub struct CitationDto {
+    /// `"segment"` or `"note"`.
+    pub kind: String,
+    /// The segment's start or the note's timestamp, in ms from the start of the audio recording.
+    #[ts(type = "number")]
+    pub at_ms: i64,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
+pub struct SummaryItemDto {
+    pub text: String,
+    pub citations: Vec<CitationDto>,
+}
+
+/// The latest version of a meeting's post-call summary.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
+pub struct MeetingSummaryDto {
+    pub version: u32,
+    /// Epoch milliseconds.
+    #[ts(type = "number")]
+    pub created_at_ms: i64,
+    pub model: String,
+    /// The transcript was trimmed to fit the request.
+    pub truncated: bool,
+    pub overview: String,
+    pub decisions: Vec<SummaryItemDto>,
+    pub action_items: Vec<SummaryItemDto>,
+    pub open_questions: Vec<SummaryItemDto>,
+}

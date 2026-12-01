@@ -9,26 +9,29 @@ use crate::llm::ProfileStt;
 use crate::postcall::PostCall;
 use crate::recorder::Recorder;
 use crate::spool::{Spool, SpoolStt};
+use crate::summary_job::SummaryJob;
 use followgrid_audio::capture::mock::{MockCapture, Signal};
 use followgrid_audio::{
     AudioCapture, CaptureConfig, CaptureError, CaptureKind, CaptureMode, Level, level::LevelMeter,
 };
 use followgrid_domain::{
-    ActionCardId, AiProfile, ApprovalSource, AudioSource, Clock, DomainError, HybridNote, Meeting,
-    MeetingId, RetentionPolicy, SttProvider, SttRequest, validate_base_url, validate_model,
+    ActionCardId, AiProfile, ApprovalSource, AudioSource, Citation, CitationKind, Clock,
+    DomainError, HybridNote, LlmProvider, Meeting, MeetingId, MeetingSummary, RetentionPolicy,
+    SttProvider, SttRequest, SummaryItem, validate_base_url, validate_model,
 };
 use followgrid_os::{
     BYOK_LLM_KEY_ACCOUNT, NetworkEvent, PermissionChecker, PermissionKind, PermissionStatus,
     Platform, PowerEvent, SecretStore, settings_url,
 };
 use followgrid_protocol::{
-    ActionCardDto, AiSettingsDto, ApiKey, AudioLevelEvent, AudioSettingsDto, Command,
-    DeletionSummaryDto, Event, MeetingDto, NoteDto, PermissionDto, PermissionKindDto,
-    PermissionStatusDto, SearchHitDto, SyncEnvelope, SyncKind, TranscriptDeltaEvent, Warning,
+    ActionCardDto, AiSettingsDto, ApiKey, AudioLevelEvent, AudioSettingsDto, CitationDto, Command,
+    DeletionSummaryDto, Event, MeetingDto, MeetingSummaryDto, NoteDto, PermissionDto,
+    PermissionKindDto, PermissionStatusDto, SearchHitDto, SummaryItemDto, SyncEnvelope, SyncKind,
+    TranscriptDeltaEvent, Warning,
 };
 use followgrid_store::{
     ActionTransition, AiSettings, AudioSettings, ErasureReport, FsBlobStore, Gc, HitSource,
-    MAX_PAGE_LIMIT, NewOutboxEntry, OutboxKind, StoreError, StoreHandle,
+    MAX_PAGE_LIMIT, NewOutboxEntry, OutboxKind, StoreError, StoreHandle, StoredSummary,
 };
 use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, AtomicU8, AtomicU64, Ordering};
@@ -47,6 +50,41 @@ fn settings_dto(settings: AudioSettings) -> AudioSettingsDto {
         budget_gb: settings.budget_gb,
     }
 }
+
+/// The stored body is read back through the same types it was written from.
+fn summary_dto(stored: &StoredSummary) -> Result<MeetingSummaryDto, DaemonError> {
+    let body: MeetingSummary = serde_json::from_str(&stored.content_json)?;
+    let items = |list: Vec<SummaryItem>| -> Vec<SummaryItemDto> {
+        list.into_iter()
+            .map(|item| SummaryItemDto {
+                text: item.text,
+                citations: item.citations.iter().map(citation_dto).collect(),
+            })
+            .collect()
+    };
+    Ok(MeetingSummaryDto {
+        version: stored.version,
+        created_at_ms: stored.created_at_ms,
+        model: stored.model.clone(),
+        truncated: stored.truncated,
+        overview: body.overview,
+        decisions: items(body.decisions),
+        action_items: items(body.action_items),
+        open_questions: items(body.open_questions),
+    })
+}
+
+fn citation_dto(citation: &Citation) -> CitationDto {
+    let kind = match citation.kind {
+        CitationKind::Segment => "segment",
+        CitationKind::Note => "note",
+    };
+    CitationDto {
+        kind: kind.to_owned(),
+        at_ms: citation.at_ms,
+    }
+}
+
 const MAX_SEARCH_LIMIT: u32 = 200;
 /// Bounds the work of one pump so a backend that never reports "empty" cannot stall commands.
 const MAX_FRAMES_PER_PUMP: usize = 8;
@@ -432,6 +470,7 @@ pub(crate) struct Orchestrator {
     factory: Arc<dyn CaptureFactory>,
     stt: Option<Arc<dyn SttProvider>>,
     byok_stt: Arc<ProfileStt>,
+    llm: Arc<dyn LlmProvider>,
     spool: Arc<Spool>,
     permissions: Arc<dyn PermissionChecker>,
     secrets: Arc<dyn SecretStore>,
@@ -454,6 +493,7 @@ impl Orchestrator {
         factory: Arc<dyn CaptureFactory>,
         stt: Option<Arc<dyn SttProvider>>,
         byok_stt: Arc<ProfileStt>,
+        llm: Arc<dyn LlmProvider>,
         spool: Arc<Spool>,
         permissions: Arc<dyn PermissionChecker>,
         secrets: Arc<dyn SecretStore>,
@@ -469,6 +509,7 @@ impl Orchestrator {
             factory,
             stt,
             byok_stt,
+            llm,
             spool,
             permissions,
             secrets,
@@ -546,6 +587,14 @@ impl Orchestrator {
                 Ok(CommandReply::Notes(
                     notes.iter().map(NoteDto::from).collect(),
                 ))
+            }
+            Command::MeetingSummaryGet { meeting_id } => {
+                let id = MeetingId::new(meeting_id)?;
+                self.store
+                    .latest_summary(&id)?
+                    .map(|stored| summary_dto(&stored))
+                    .transpose()
+                    .map(CommandReply::MeetingSummary)
             }
             Command::AudioSettingsGet => {
                 let settings = self.store.audio_settings()?;
@@ -731,11 +780,23 @@ impl Orchestrator {
         }
         meeting.status = followgrid_domain::MeetingStatus::Ready;
         self.store.upsert_meeting(&meeting)?;
+        if transcribed {
+            self.summary_job().spawn(meeting.id.clone());
+        }
         self.maintain();
         self.hub.publish(&Event::MeetingStopped {
             meeting_id: meeting.id.to_string(),
         });
         Ok(CommandReply::Meeting(MeetingDto::from(&meeting)))
+    }
+
+    fn summary_job(&self) -> SummaryJob {
+        SummaryJob {
+            store: self.store.clone(),
+            llm: Arc::clone(&self.llm),
+            hub: self.hub.clone(),
+            warnings: self.warnings.clone(),
+        }
     }
 
     /// Hands a stopped call to a worker that uploads its spooled channels; `false` when the
@@ -752,6 +813,7 @@ impl Orchestrator {
             stt: Arc::clone(&self.byok_stt) as Arc<dyn SttProvider>,
             hub: self.hub.clone(),
             warnings: self.warnings.clone(),
+            summary: self.summary_job(),
         };
         let meeting = meeting.clone();
         let spawned = std::thread::Builder::new()
