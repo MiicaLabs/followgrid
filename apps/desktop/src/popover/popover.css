@@ -16,8 +16,12 @@
   font-size: 13px;
 }
 
-.popover .notice {
+.popover > * {
   flex: none;
+  min-width: 0;
+}
+
+.popover .notice {
   padding: 6px 10px;
   font-size: 12px;
   line-height: 1.4;
@@ -54,6 +58,7 @@
 .popover-timer {
   margin-left: auto;
   font-family: var(--font-geist-mono);
+  font-size: 15px;
   font-variant-numeric: tabular-nums;
 }
 
@@ -72,8 +77,9 @@
 
 .popover-legend {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
-  gap: 14px;
+  gap: 6px 14px;
   color: var(--color-smoke);
   font-size: 12px;
 }
@@ -104,10 +110,148 @@
   color: var(--color-graphite);
 }
 
+/* Idle: what Followgrid records and what the kinds mean, then one call to action. */
+.idle-hero {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--spacing-8);
+  padding: var(--spacing-16) var(--spacing-12) var(--spacing-12);
+  border-radius: var(--radius-cards);
+  background:
+    radial-gradient(120% 90% at 50% 0%, color-mix(in srgb, var(--color-violet-spark) 14%, transparent), transparent 70%),
+    var(--color-warm-taupe);
+  text-align: center;
+}
+
+.idle-orb {
+  display: grid;
+  place-items: center;
+  width: 56px;
+  height: 56px;
+  margin-bottom: 4px;
+  border-radius: var(--radius-full);
+  background: linear-gradient(145deg, var(--color-violet-spark), var(--color-ember-orange));
+  color: #fff;
+  box-shadow:
+    0 0 0 6px color-mix(in srgb, var(--color-violet-spark) 14%, transparent),
+    var(--shadow-subtle);
+  animation: idle-breathe 3.2s var(--ease-in-out) infinite;
+}
+
+@keyframes idle-breathe {
+  50% {
+    box-shadow:
+      0 0 0 11px color-mix(in srgb, var(--color-violet-spark) 6%, transparent),
+      var(--shadow-subtle);
+  }
+}
+
+.idle-title {
+  font-size: 15px;
+  font-weight: var(--font-weight-medium);
+}
+
+.idle-lead {
+  margin: 0;
+  color: var(--color-graphite);
+  font-size: 12.5px;
+  line-height: 1.45;
+}
+
+.idle-hero .popover-legend {
+  justify-content: center;
+  margin-top: 4px;
+}
+
+.idle-hero .popover-local {
+  margin-left: 0;
+}
+
+.idle-kinds {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow: hidden;
+}
+
+.idle-kinds p {
+  margin: 0 0 6px;
+  color: var(--color-smoke);
+  font-size: 12px;
+}
+
+.idle-kinds ul {
+  display: grid;
+  gap: 2px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.idle-kinds li {
+  display: grid;
+  grid-template-columns: 78px minmax(0, 1fr);
+  align-items: center;
+  gap: var(--spacing-8);
+  min-height: 26px;
+}
+
+.idle-kinds li strong {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-weight: var(--font-weight-medium);
+}
+
+.idle-kinds li span {
+  overflow: hidden;
+  color: var(--color-graphite);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.popover .capture {
+  gap: var(--spacing-8);
+  width: 100%;
+  height: 40px;
+  font-weight: var(--font-weight-medium);
+}
+
+.capture-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: var(--radius-full);
+  background: var(--color-ember-orange);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--color-ember-orange) 30%, transparent);
+}
+
+/* Kind colours, shared by the idle legend and the capture chips. */
+[data-kind="decision"] {
+  --kind: var(--color-violet-spark);
+}
+
+[data-kind="action"] {
+  --kind: var(--color-success);
+}
+
+[data-kind="question"] {
+  --kind: var(--color-ember-orange);
+}
+
+.idle-kinds li strong::before,
+.qtag::before {
+  content: "";
+  flex: none;
+  width: 7px;
+  height: 7px;
+  border-radius: var(--radius-full);
+  background: var(--kind);
+}
+
 .popover-notes {
   display: flex;
   flex-direction: column;
-  flex: 1;
+  flex: 1 1 auto;
   justify-content: flex-end;
   min-height: 0;
   margin: 0;
@@ -146,63 +290,79 @@
   white-space: nowrap;
 }
 
-.popover-foot {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--spacing-8);
-}
-
+/* Capture: chips and controls each get their own row, so nothing can be pushed out of the window. */
 .kinds {
-  display: flex;
-  gap: 4px;
-}
-
-.qtag {
-  padding: 3px 8px;
-  border: 1px solid var(--color-stone);
-  border-radius: var(--radius-tags);
-  background: none;
-  color: var(--color-graphite);
-  font-family: var(--font-geist-mono);
-  font-size: 11px;
-  cursor: pointer;
-}
-
-.qtag[aria-pressed="true"] {
-  border-color: var(--color-ink);
-  background: var(--color-ink);
-  color: var(--color-eggshell);
-}
-
-.qtag:disabled {
-  cursor: default;
-  opacity: 0.5;
-}
-
-.controls {
-  display: flex;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 6px;
 }
 
-.ctrl {
+.qtag {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-width: 0;
+  height: 30px;
+  padding: 0 8px;
+  overflow: hidden;
+  border: 1px solid var(--color-stone);
+  border-radius: var(--radius-full);
+  background: none;
+  color: var(--color-graphite);
+  font: inherit;
+  font-size: 12px;
+  white-space: nowrap;
+  cursor: pointer;
+  transition:
+    background-color 150ms var(--ease-in-out),
+    border-color 150ms var(--ease-in-out);
+}
+
+.qtag:hover {
+  border-color: var(--kind);
+}
+
+.qtag[aria-pressed="true"] {
+  border-color: var(--kind);
+  background: color-mix(in srgb, var(--kind) 14%, transparent);
+  color: var(--color-ink);
+}
+
+.controls {
   display: grid;
-  place-items: center;
-  width: 32px;
-  height: 32px;
+  grid-template-columns: minmax(0, 1fr) 40px minmax(0, 1fr);
+  gap: var(--spacing-8);
+}
+
+.ctrl {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-width: 0;
+  height: 40px;
   padding: 0;
+  overflow: hidden;
   border: 0;
-  border-radius: 50%;
+  border-radius: var(--radius-full);
   background: var(--color-warm-taupe);
   color: var(--color-ink);
+  font: inherit;
+  font-weight: var(--font-weight-medium);
+  white-space: nowrap;
   cursor: pointer;
   transition:
     background-color 150ms var(--ease-in-out),
     transform 150ms var(--ease-in-out);
 }
 
+.ctrl-wide {
+  padding: 0 12px;
+}
+
 .ctrl:active {
-  transform: scale(0.94);
+  transform: scale(0.96);
 }
 
 .ctrl:hover {
@@ -213,6 +373,11 @@
 .ctrl-stop:hover {
   background: var(--color-ink);
   color: var(--color-eggshell);
+  box-shadow: var(--shadow-subtle);
+}
+
+.ctrl-stop svg {
+  color: var(--color-ember-orange);
 }
 
 .qtag:focus-visible,
@@ -222,25 +387,20 @@
 }
 
 .status {
-  flex: none;
+  overflow: hidden;
   color: var(--color-smoke);
   font-size: 12px;
-}
-
-.popover-head,
-.popover-wave,
-.popover-foot,
-.popover > [data-slot] {
-  flex: none;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .ctrl {
+  .ctrl,
+  .qtag {
     transition: none;
   }
-}
 
-/* Idle: the kind chips are hidden and Start capture takes the whole row. */
-.popover-foot .capture {
-  flex: 1;
+  .idle-orb {
+    animation: none;
+  }
 }

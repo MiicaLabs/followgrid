@@ -88,17 +88,18 @@ cargo test -p followgrid-audio -- --ignored
 Compare with the popover on the site (`http://localhost:1420/gallery.html` shows it with
 sample data).
 
-1. Idle: the header reads "Followgrid", the waveform is a flat line, the list says "Markers and
-   notes you add show here" and the footer is a full-width Start capture button
-   (the kind chips appear once a capture runs).
+1. Idle: the header reads "Followgrid", a card says what is recorded (my voice, system audio,
+   on this device), a list explains Decision, Action and Question, and a full-width Start
+   capture button ends the window. No note field is shown and nothing scrolls.
 2. Start a capture from the popover: a pulsing REC pill, the meeting title and a timer that
    counts seconds. Start one from the main window instead: the popover shows that meeting's
    title too.
 3. Play audio and talk: my voice draws violet bars above the line, system audio orange bars
    below, newest on the right. The legend ends with "On this device".
-4. Add a marker, a "/decision" marker and a note: the list keeps the last three, each with its
-   time on the timer and its kind. The marker, pause and stop buttons are round, have a
-   tooltip, and are reachable with Tab.
+4. Add a marker, a Decision marker and a note: the list keeps the last three, each with its
+   time on the timer and its kind. The kind chips sit on their own row and the Marker, pause
+   and Stop buttons on the row below, all inside the window; each has a tooltip and is
+   reachable with Tab.
 5. Pause: the pill reads "Paused" without pulsing, the timer stops and the waveform is flat.
    Resume: the timer goes on from where it stopped.
 
@@ -115,7 +116,7 @@ sample data).
 
 ## Check marker kinds by hand
 
-1. During a recording pick "/decision" in the popover and click the flag button: the status reads
+1. During a recording pick "Decision" in the popover and click the flag button: the status reads
    "Decision noted" and the chip clears. Type "/question budget?" in the quick note and press
    Enter: it is saved as a question without the "/question" prefix. A typed kind wins over the
    chip.
