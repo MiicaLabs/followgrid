@@ -40,7 +40,7 @@ export const fr: Messages = {
     recent: "Derniers marqueurs et notes",
     recentEmpty: "Vos marqueurs et notes s'affichent ici",
     notePlaceholder: "Note rapide, Entrée pour enregistrer",
-    noteIdle: "Lancez une capture pour prendre des notes",
+    noteIdle: "Lancez une capture pour noter",
     noteLabel: "Note rapide",
     kindGroup: "Type du prochain marqueur ou de la prochaine note",
     start: "Lancer la capture",

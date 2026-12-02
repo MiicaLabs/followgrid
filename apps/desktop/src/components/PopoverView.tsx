@@ -115,21 +115,23 @@ export function PopoverView(props: PopoverViewProps) {
       />
 
       <footer class="popover-foot">
-        <div class="kinds" role="group" aria-label={t().popover.kindGroup}>
-          <For each={NOTE_KINDS}>
-            {(kind) => (
-              <button
-                type="button"
-                class="qtag"
-                aria-pressed={props.kind === kind ? "true" : "false"}
-                disabled={!props.capturing}
-                onClick={() => props.onKind(props.kind === kind ? null : kind)}
-              >
-                /{kind}
-              </button>
-            )}
-          </For>
-        </div>
+        <Show when={props.capturing}>
+          <div class="kinds" role="group" aria-label={t().popover.kindGroup}>
+            <For each={NOTE_KINDS}>
+              {(kind) => (
+                <button
+                  type="button"
+                  class="qtag"
+                  aria-pressed={props.kind === kind ? "true" : "false"}
+                  disabled={!props.capturing}
+                  onClick={() => props.onKind(props.kind === kind ? null : kind)}
+                >
+                  /{kind}
+                </button>
+              )}
+            </For>
+          </div>
+        </Show>
         <Show
           when={props.capturing}
           fallback={

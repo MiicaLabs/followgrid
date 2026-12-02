@@ -89,7 +89,8 @@ Compare with the popover on the site (`http://localhost:1420/gallery.html` shows
 sample data).
 
 1. Idle: the header reads "Followgrid", the waveform is a flat line, the list says "Markers and
-   notes you add show here" and the footer shows the kind chips (disabled) and Start capture.
+   notes you add show here" and the footer is a full-width Start capture button
+   (the kind chips appear once a capture runs).
 2. Start a capture from the popover: a pulsing REC pill, the meeting title and a timer that
    counts seconds. Start one from the main window instead: the popover shows that meeting's
    title too.
