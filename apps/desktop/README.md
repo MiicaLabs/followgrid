@@ -82,6 +82,18 @@ cargo test -p followgrid-audio -- --ignored
    tabs; picking a meeting leaves Settings. The two selects there are the same component as
    the rest of the app.
 
+## Check the meeting view by hand
+
+1. Open a finished meeting. Under the title a line reads "Today, 08:02 · 12 min"; the "…" menu
+   holds Copy as Markdown, Export to folder and Delete; there is no Reload button.
+2. Notes and Transcription are tabs. Summary and Moments are cards, and a time chip in either
+   starts the audio at that moment.
+3. The player bar stays at the bottom while the pane scrolls: Play/Pause, a slider that moves
+   the position without starting playback, and "elapsed / total".
+4. A meeting without a summary or transcript says why (still processing, did not finish, or no
+   model set up) and offers Open Settings. Stop a recording and leave its view open: the
+   summary and transcript appear without any button once processing ends.
+
 ## Check audio capture by hand (Windows)
 
 Windows 10 or 11 records the microphone as `me` and the system output as `others`. No

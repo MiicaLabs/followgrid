@@ -21,6 +21,7 @@ import type { ActionCardDto, ActionStateDto } from "@followgrid/protocol-ts";
 import { ActionCardView } from "../components/ActionCardView";
 import { PopoverView } from "../components/PopoverView";
 import { Sidebar, type MeetingGroup } from "../components/Sidebar";
+import { PlayerBar } from "../main/PlayerBar";
 import { StatePill } from "../components/StatePill";
 
 const BASE_COLORS = [
@@ -626,8 +627,13 @@ export function Gallery() {
             <main class="detail">
               <article class="meeting-detail">
                 <header class="meeting-head">
-                  <h1>Point produit — roadmap T1</h1>
-                  <Button data-variant="destructive">Delete meeting</Button>
+                  <div class="meeting-title">
+                    <h1>Point produit — roadmap T1</h1>
+                    <p class="meeting-meta">Today, 09:30 · 42 min</p>
+                  </div>
+                  <span class="head-actions">
+                    <Button aria-label="Meeting actions">…</Button>
+                  </span>
                 </header>
                 <section class="notes" aria-label="Notes">
                   <div class="editor">
@@ -648,6 +654,14 @@ export function Gallery() {
                     />
                   </ul>
                 </section>
+                <PlayerBar
+                  playable
+                  playing={false}
+                  playedMs={72_000}
+                  durationMs={252_000}
+                  onToggle={() => undefined}
+                  onSeek={() => undefined}
+                />
               </article>
             </main>
           </div>

@@ -1,11 +1,14 @@
 import { For, Show } from "solid-js";
-import type { MeetingSummaryDto, SummaryItemDto } from "@followgrid/protocol-ts";
+import type { MeetingStatusDto, MeetingSummaryDto, SummaryItemDto } from "@followgrid/protocol-ts";
 import { Citation } from "./Citation";
+import { EmptyState } from "./EmptyState";
 
 interface SummaryProps {
   /** `null` while no summary has been stored. */
   summary: MeetingSummaryDto | null;
+  status: MeetingStatusDto | null;
   onSeek: (ms: number) => void;
+  onOpenSettings: () => void;
 }
 
 function Section(props: { title: string; items: SummaryItemDto[]; onSeek: (ms: number) => void }) {
@@ -37,9 +40,12 @@ function Section(props: { title: string; items: SummaryItemDto[]; onSeek: (ms: n
 /** Every string here comes from a model and is shown as text, never as markup. */
 export function Summary(props: SummaryProps) {
   return (
-    <section class="summary" aria-label="Summary">
+    <section class="summary surface" aria-label="Summary">
       <h2>Summary</h2>
-      <Show when={props.summary} fallback={<p class="empty">No summary yet</p>}>
+      <Show
+        when={props.summary}
+        fallback={<EmptyState what="summary" status={props.status} onOpenSettings={props.onOpenSettings} />}
+      >
         {(summary) => (
           <>
             <p class="overview">{summary().overview}</p>

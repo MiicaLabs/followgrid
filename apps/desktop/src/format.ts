@@ -30,6 +30,10 @@ export function durationLabel(ms: number): string {
   return `${Math.floor(minutes / 60)} h ${String(minutes % 60).padStart(2, "0")}`;
 }
 
+/** "Today, 08:02 · 12 min": the day label ahead of {@link timeAndDuration}. */
+export const meetingMeta = (meeting: MeetingDto) =>
+  `${dayLabel(meeting.started_at_ms)}, ${timeAndDuration(meeting)}`;
+
 /** "08:02 · 12 min" for a finished meeting, "08:02 · in progress" while recording, the time alone otherwise. */
 export function timeAndDuration(meeting: MeetingDto): string {
   const time = new Date(meeting.started_at_ms).toLocaleTimeString(undefined, {

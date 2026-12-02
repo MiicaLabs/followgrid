@@ -12,7 +12,7 @@ export function Moments(props: MomentsProps) {
   const moments = () => props.notes.filter((note) => note.timestamp_ms !== 0 || note.tag !== null);
   return (
     <Show when={moments().length > 0}>
-      <section class="moments" aria-label="Moments">
+      <section class="moments surface" aria-label="Moments">
         <h2>Moments</h2>
         <ul>
           <For each={moments()}>

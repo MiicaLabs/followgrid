@@ -1,7 +1,8 @@
-import { Button } from "@ui-sdk/solid/button";
 import { confirm } from "@ui-sdk/solid/alert-dialog";
-import { createEffect, createMemo, createSignal, onCleanup, onSettled, Show } from "solid-js";
-import type { ActionCardDto, MeetingSummaryDto, NoteDto, SegmentDto } from "@followgrid/protocol-ts";
+import { Menu, MenuContent, MenuItem, MenuSeparator, MenuTrigger } from "@ui-sdk/solid/menu";
+import { Tabs, TabsList, TabsPanel, TabsTab } from "@ui-sdk/solid/tabs";
+import { createEffect, createMemo, createSignal, onCleanup, Show } from "solid-js";
+import type { ActionCardDto, MeetingDto, MeetingSummaryDto, NoteDto, SegmentDto } from "@followgrid/protocol-ts";
 import {
   audioUrl,
   deleteMeeting,
@@ -12,9 +13,11 @@ import {
   listNotes,
   listSegments,
 } from "../ipc";
+import { meetingMeta } from "../format";
 import { ActionCards } from "./ActionCards";
 import { Moments } from "./Moments";
 import { NoteEditor } from "./NoteEditor";
+import { PlayerBar } from "./PlayerBar";
 import { Summary } from "./Summary";
 import { Transcript } from "./Transcript";
 
@@ -27,10 +30,13 @@ export interface PlayStart {
 interface MeetingDetailProps {
   meetingId: string;
   title: string;
+  /** `null` when the meeting is not in the recent list (found only by search). */
+  meeting: MeetingDto | null;
   cards: ActionCardDto[];
   start: PlayStart | null;
   onCard: (card: ActionCardDto) => void;
   onDeleted: (meetingId: string) => void;
+  onOpenSettings: () => void;
 }
 
 /** The line being played: the last one that started, while it has not ended. */
@@ -51,8 +57,11 @@ export function MeetingDetail(props: MeetingDetailProps) {
   const [segments, setSegments] = createSignal<SegmentDto[]>([]);
   const [notes, setNotes] = createSignal<NoteDto[]>([]);
   const [playedMs, setPlayedMs] = createSignal(0);
+  const [durationMs, setDurationMs] = createSignal(0);
+  const [playing, setPlaying] = createSignal(false);
   const [playable, setPlayable] = createSignal(true);
   const active = createMemo(() => activeLine(segments(), playedMs()));
+  const status = () => props.meeting?.status ?? null;
   let player: HTMLAudioElement | undefined;
 
   /** Each part loads on its own, so a failure in one leaves the others on screen. */
@@ -70,14 +79,26 @@ export function MeetingDetail(props: MeetingDetailProps) {
     setError(failed?.status === "rejected" ? errorMessage(failed.reason) : null);
   };
 
-  onSettled(() => {
-    void load();
-  });
+  // Loads on open and again when post-call processing moves the meeting to a new status.
+  createEffect(
+    () => status(),
+    () => void load(),
+  );
 
   const seek = (ms: number) => {
     if (!player) return;
     player.currentTime = ms / 1000;
     void player.play().catch(() => undefined);
+  };
+
+  const toggle = () => {
+    if (!player) return;
+    if (player.paused) void player.play().catch(() => undefined);
+    else player.pause();
+  };
+
+  const seekQuietly = (ms: number) => {
+    if (player) player.currentTime = ms / 1000;
   };
 
   // A link's start waits for the audio metadata: a position cannot be set before it is known.
@@ -141,17 +162,32 @@ export function MeetingDetail(props: MeetingDetailProps) {
     }
   };
 
+  const onMenu = (value: unknown) => {
+    if (value === "copy") void copyMarkdown();
+    if (value === "export") void saveMarkdown();
+    if (value === "delete") void remove();
+  };
+
   return (
     <article class="meeting-detail">
       <header class="meeting-head">
-        <h1>{props.title}</h1>
+        <div class="meeting-title">
+          <h1>{props.title}</h1>
+          <Show when={props.meeting}>{(meeting) => <p class="meeting-meta">{meetingMeta(meeting())}</p>}</Show>
+        </div>
         <span class="head-actions">
-          <Button onClick={() => void load()}>Reload</Button>
-          <Button onClick={() => void copyMarkdown()}>{done() === "copied" ? "Copied" : "Copy as Markdown"}</Button>
-          <Button onClick={() => void saveMarkdown()}>{done() === "saved" ? "Saved" : "Export to folder"}</Button>
-          <Button data-variant="destructive" onClick={remove}>
-            Delete meeting
-          </Button>
+          <span class="hint" role="status">
+            {done() === "copied" ? "Copied" : done() === "saved" ? "Saved" : ""}
+          </span>
+          <Menu onAction={onMenu}>
+            <MenuTrigger aria-label="Meeting actions">…</MenuTrigger>
+            <MenuContent>
+              <MenuItem value="copy">Copy as Markdown</MenuItem>
+              <MenuItem value="export">Export to folder…</MenuItem>
+              <MenuSeparator />
+              <MenuItem value="delete">Delete…</MenuItem>
+            </MenuContent>
+          </Menu>
         </span>
       </header>
       <Show when={error()}>
@@ -161,30 +197,55 @@ export function MeetingDetail(props: MeetingDetailProps) {
           </p>
         )}
       </Show>
-      <div class="meeting-columns">
-        <div class="column">
-          <Summary summary={summary()} onSeek={seek} />
-          <Moments notes={notes()} onSeek={seek} />
-          <NoteEditor meetingId={props.meetingId} />
-          <ActionCards cards={props.cards} onCard={props.onCard} />
-        </div>
-        <div class="column">
-          <section class="player" aria-label="Audio">
-            <Show when={playable()} fallback={<p class="empty">No audio to play for this meeting</p>}>
-              <audio
-                ref={(element) => (player = element)}
-                controls
-                preload="metadata"
-                src={audioUrl(props.meetingId)}
-                onTimeUpdate={(event) => setPlayedMs(event.currentTarget.currentTime * 1000)}
-                onLoadedMetadata={onMetadata}
-                onError={() => setPlayable(false)}
-              />
-            </Show>
-          </section>
-          <Transcript segments={segments()} active={active()} onSeek={seek} />
-        </div>
-      </div>
+      <Tabs defaultValue="notes">
+        <TabsList aria-label="Meeting sections">
+          <TabsTab value="notes">Notes</TabsTab>
+          <TabsTab value="transcription">Transcription</TabsTab>
+        </TabsList>
+        <TabsPanel value="notes">
+          <div class="column">
+            <Summary summary={summary()} status={status()} onSeek={seek} onOpenSettings={props.onOpenSettings} />
+            <Moments notes={notes()} onSeek={seek} />
+            <NoteEditor meetingId={props.meetingId} />
+            <ActionCards cards={props.cards} onCard={props.onCard} />
+          </div>
+        </TabsPanel>
+        <TabsPanel value="transcription">
+          <Transcript
+            segments={segments()}
+            active={active()}
+            status={status()}
+            onSeek={seek}
+            onOpenSettings={props.onOpenSettings}
+          />
+        </TabsPanel>
+      </Tabs>
+      <Show when={playable()}>
+        <audio
+          hidden
+          ref={(element) => (player = element)}
+          preload="metadata"
+          src={audioUrl(props.meetingId)}
+          onTimeUpdate={(event) => setPlayedMs(event.currentTarget.currentTime * 1000)}
+          onLoadedMetadata={onMetadata}
+          onDurationChange={(event) => {
+            const seconds = event.currentTarget.duration;
+            setDurationMs(Number.isFinite(seconds) ? seconds * 1000 : 0);
+          }}
+          onPlay={() => setPlaying(true)}
+          onPause={() => setPlaying(false)}
+          onEnded={() => setPlaying(false)}
+          onError={() => setPlayable(false)}
+        />
+      </Show>
+      <PlayerBar
+        playable={playable()}
+        playing={playing()}
+        playedMs={playedMs()}
+        durationMs={durationMs()}
+        onToggle={toggle}
+        onSeek={seekQuietly}
+      />
     </article>
   );
 }
