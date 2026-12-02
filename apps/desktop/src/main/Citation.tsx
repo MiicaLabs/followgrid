@@ -1,3 +1,4 @@
+import { t } from "../i18n";
 import { clock } from "./time";
 
 interface CitationProps {
@@ -13,7 +14,7 @@ export function Citation(props: CitationProps) {
     <button
       type="button"
       class="citation"
-      aria-label={`Play from ${clock(props.atMs)} (${props.kind})`}
+      aria-label={t().citation.playFrom(clock(props.atMs), t().citation.kinds[props.kind] ?? props.kind)}
       onClick={() => props.onSeek(props.atMs)}
     >
       {clock(props.atMs)}

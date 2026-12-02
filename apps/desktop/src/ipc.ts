@@ -17,6 +17,7 @@ import type {
   PermissionKindDto,
   SegmentDto,
 } from "@followgrid/protocol-ts";
+import { t } from "./i18n";
 
 /** Event name the shell emits to the windows that need it; a plain string, not a URL. */
 export const EVENT_CHANNEL = "followgrid-event";
@@ -27,7 +28,7 @@ export type ReplyKind = CommandReply["kind"];
 export function errorMessage(error: unknown): string {
   if (typeof error === "string") return error;
   if (error instanceof Error) return error.message;
-  return "Unexpected error";
+  return t().errors.unexpected;
 }
 
 export function dispatch(command: Command): Promise<CommandReply> {

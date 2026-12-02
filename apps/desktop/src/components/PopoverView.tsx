@@ -3,6 +3,7 @@ import { Input } from "@ui-sdk/solid/input";
 import { For, Show } from "solid-js";
 import { NOTE_KINDS, type NoteKind } from "@followgrid/editor-core/note-kind";
 import type { AudioSourceDto, Warning } from "@followgrid/protocol-ts";
+import { t } from "../i18n";
 import { clock } from "../main/time";
 import { warningText } from "../warnings";
 import { Waveform } from "./Waveform";
@@ -65,7 +66,7 @@ export function PopoverView(props: PopoverViewProps) {
       <header class="popover-head">
         <Show when={props.capturing} fallback={<strong class="popover-title">Followgrid</strong>}>
           <span class="rec" data-paused={props.paused ? "" : undefined}>
-            {props.paused ? "Paused" : "REC"}
+            {props.paused ? t().popover.paused : "REC"}
           </span>
           <strong class="popover-title" title={props.title}>
             {props.title}
@@ -74,24 +75,24 @@ export function PopoverView(props: PopoverViewProps) {
         </Show>
       </header>
 
-      <section class="popover-wave" aria-label="Audio levels">
+      <section class="popover-wave" aria-label={t().popover.audioLevels}>
         <Waveform mic={props.paused ? [] : props.history.mic} system={props.paused ? [] : props.history.system} />
         <div class="popover-legend">
           <span class="legend" data-source="mic">
-            My voice
+            {t().popover.myVoice}
           </span>
           <span class="legend" data-source="system">
-            System audio
+            {t().popover.systemAudio}
           </span>
-          <span class="popover-local" title="Audio is recorded and stored on this device">
+          <span class="popover-local" title={t().popover.onThisDeviceHint}>
             <Icon d={LOCK} />
-            On this device
+            {t().popover.onThisDevice}
           </span>
         </div>
       </section>
 
-      <ol class="popover-notes" aria-label="Last markers and notes">
-        <For each={props.recent} fallback={<li class="hint">Markers and notes you add show here</li>}>
+      <ol class="popover-notes" aria-label={t().popover.recent}>
+        <For each={props.recent} fallback={<li class="hint">{t().popover.recentEmpty}</li>}>
           {(item) => (
             <li class="note">
               <time>{clock(item.atMs)}</time>
@@ -103,8 +104,8 @@ export function PopoverView(props: PopoverViewProps) {
       </ol>
 
       <Input
-        placeholder={props.capturing ? "Quick note, Enter to save" : "Start a capture to take notes"}
-        aria-label="Quick note"
+        placeholder={props.capturing ? t().popover.notePlaceholder : t().popover.noteIdle}
+        aria-label={t().popover.noteLabel}
         disabled={!props.capturing}
         value={props.note}
         onValueChange={props.onNote}
@@ -114,7 +115,7 @@ export function PopoverView(props: PopoverViewProps) {
       />
 
       <footer class="popover-foot">
-        <div class="kinds" role="group" aria-label="Kind of the next marker or note">
+        <div class="kinds" role="group" aria-label={t().popover.kindGroup}>
           <For each={NOTE_KINDS}>
             {(kind) => (
               <button
@@ -133,7 +134,7 @@ export function PopoverView(props: PopoverViewProps) {
           when={props.capturing}
           fallback={
             <Button class="capture" data-variant="solid" onClick={props.onToggleCapture}>
-              Start capture
+              {t().popover.start}
             </Button>
           }
         >
@@ -141,8 +142,8 @@ export function PopoverView(props: PopoverViewProps) {
             <button
               type="button"
               class="ctrl"
-              aria-label="Add marker"
-              title="Add marker"
+              aria-label={t().popover.addMarker}
+              title={t().popover.addMarker}
               aria-keyshortcuts="Control+Shift+M Meta+Shift+M"
               onClick={props.onAddMarker}
             >
@@ -151,8 +152,8 @@ export function PopoverView(props: PopoverViewProps) {
             <button
               type="button"
               class="ctrl"
-              aria-label={props.paused ? "Resume capture" : "Pause capture"}
-              title={props.paused ? "Resume capture" : "Pause capture"}
+              aria-label={props.paused ? t().popover.resume : t().popover.pause}
+              title={props.paused ? t().popover.resume : t().popover.pause}
               aria-keyshortcuts="Control+Shift+P Meta+Shift+P"
               onClick={props.onTogglePause}
             >
@@ -161,8 +162,8 @@ export function PopoverView(props: PopoverViewProps) {
             <button
               type="button"
               class="ctrl ctrl-stop"
-              aria-label="Stop capture"
-              title="Stop capture"
+              aria-label={t().popover.stop}
+              title={t().popover.stop}
               onClick={props.onToggleCapture}
             >
               <Icon d={STOP} />

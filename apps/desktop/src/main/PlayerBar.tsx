@@ -1,3 +1,4 @@
+import { t } from "../i18n";
 import { Button } from "@ui-sdk/solid/button";
 import { Show } from "solid-js";
 import { clock } from "./time";
@@ -15,12 +16,12 @@ interface PlayerBarProps {
 /** Play or pause, a seek slider and the elapsed and total time, for the audio element it sits beside. */
 export function PlayerBar(props: PlayerBarProps) {
   return (
-    <section class="player-bar" aria-label="Audio">
-      <Show when={props.playable} fallback={<p class="empty">No audio to play for this meeting</p>}>
+    <section class="player-bar" aria-label={t().player.label}>
+      <Show when={props.playable} fallback={<p class="empty">{t().player.none}</p>}>
         <Button
           class="player-play"
           data-variant="solid"
-          aria-label={props.playing ? "Pause" : "Play"}
+          aria-label={props.playing ? t().player.pause : t().player.play}
           onClick={props.onToggle}
         >
           <svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor" aria-hidden="true">
@@ -30,7 +31,7 @@ export function PlayerBar(props: PlayerBarProps) {
         <input
           class="player-slider"
           type="range"
-          aria-label="Seek"
+          aria-label={t().player.seek}
           min="0"
           max={props.durationMs}
           step="any"

@@ -1,18 +1,19 @@
 import type { ActionStateDto } from "@followgrid/protocol-ts";
+import { t } from "../i18n";
 
-const STATES: Record<ActionStateDto, { label: string; tone: string }> = {
-  draft: { label: "Draft", tone: "idle" },
-  pending_review: { label: "Proposed", tone: "edited" },
-  approved: { label: "Approved", tone: "done" },
-  executed: { label: "Executed", tone: "done" },
-  rejected: { label: "Rejected", tone: "idle" },
-  failed: { label: "Failed", tone: "failed" },
+const TONES: Record<ActionStateDto, string> = {
+  draft: "idle",
+  pending_review: "edited",
+  approved: "done",
+  executed: "done",
+  rejected: "idle",
+  failed: "failed",
 };
 
 export function StatePill(props: { state: ActionStateDto }) {
   return (
-    <span class="state-pill" data-tone={STATES[props.state].tone}>
-      {STATES[props.state].label}
+    <span class="state-pill" data-tone={TONES[props.state]}>
+      {t().actionStates[props.state]}
     </span>
   );
 }

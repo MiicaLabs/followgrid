@@ -1,3 +1,4 @@
+import { t } from "../i18n";
 import { For, Show } from "solid-js";
 import type { MeetingStatusDto, SegmentDto } from "@followgrid/protocol-ts";
 import { Citation } from "./Citation";
@@ -14,7 +15,7 @@ interface TranscriptProps {
 
 export function Transcript(props: TranscriptProps) {
   return (
-    <section class="transcript" aria-label="Transcript">
+    <section class="transcript" aria-label={t().transcript.label}>
       <Show
         when={props.segments.length > 0}
         fallback={<EmptyState what="transcript" status={props.status} onOpenSettings={props.onOpenSettings} />}
@@ -24,7 +25,7 @@ export function Transcript(props: TranscriptProps) {
             {(segment, index) => (
               <li class="line" data-active={index() === props.active ? "" : undefined}>
                 <Citation atMs={segment.start_ms} kind="transcript" onSeek={props.onSeek} />
-                <span class="speaker">{segment.source === "mic" ? "You" : "Others"}</span>
+                <span class="speaker">{segment.source === "mic" ? t().transcript.you : t().transcript.others}</span>
                 <span>{segment.text}</span>
               </li>
             )}

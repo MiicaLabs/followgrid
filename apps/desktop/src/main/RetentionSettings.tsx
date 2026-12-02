@@ -1,3 +1,4 @@
+import { t } from "../i18n";
 import { Button } from "@ui-sdk/solid/button";
 import { Field, FieldLabel } from "@ui-sdk/solid/field";
 import { Input } from "@ui-sdk/solid/input";
@@ -7,10 +8,10 @@ import { errorMessage, getAudioSettings, setAudioSettings } from "../ipc";
 
 type Mode = "keep" | "days" | "zero_audio";
 
-const MODES = [
-  { value: "keep", label: "Forever" },
-  { value: "days", label: "For a number of days" },
-  { value: "zero_audio", label: "Delete once the transcript is ready" },
+const modes = () => [
+  { value: "keep", label: t().retention.forever },
+  { value: "days", label: t().retention.days },
+  { value: "zero_audio", label: t().retention.zeroAudio },
 ];
 
 const DEFAULT_DAYS = "30";
@@ -46,7 +47,7 @@ export function RetentionSettings() {
     const gb = budget().trim() === "" ? null : Number(budget());
     const count = Number(days());
     if ((gb !== null && !Number.isInteger(gb)) || (mode() === "days" && !Number.isInteger(count))) {
-      setError("Enter whole numbers only.");
+      setError(t().retention.wholeNumbers);
       return;
     }
     try {
@@ -61,13 +62,13 @@ export function RetentionSettings() {
 
   return (
     <form class="retention" aria-labelledby="retention-title" onSubmit={save}>
-      <h2 id="retention-title">Audio retention</h2>
-      <Show when={loaded()} fallback={<p role="status">Loading…</p>}>
+      <h2 id="retention-title">{t().retention.title}</h2>
+      <Show when={loaded()} fallback={<p role="status">{t().ai.loading}</p>}>
         <Field>
-          <FieldLabel>Keep the audio of new meetings</FieldLabel>
+          <FieldLabel>{t().retention.keepLabel}</FieldLabel>
           <Select
             value={mode()}
-            items={MODES}
+            items={modes()}
             aria-describedby="retention-help"
             onValueChange={(value) => value !== null && setMode(value as Mode)}
           >
@@ -75,13 +76,13 @@ export function RetentionSettings() {
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
-              <For each={MODES}>{(item) => <SelectItem value={item.value}>{item.label}</SelectItem>}</For>
+              <For each={modes()}>{(item) => <SelectItem value={item.value}>{item.label}</SelectItem>}</For>
             </SelectContent>
           </Select>
         </Field>
         <Show when={mode() === "days"}>
           <label>
-            Days
+            {t().retention.daysLabel}
             <Input
               type="number"
               min="1"
@@ -94,7 +95,7 @@ export function RetentionSettings() {
           </label>
         </Show>
         <label>
-          Disk budget in GB (empty for no limit)
+          {t().retention.budget}
           <Input
             type="number"
             min="1"
@@ -106,11 +107,9 @@ export function RetentionSettings() {
           />
         </label>
         <p id="retention-help" class="hint">
-          Applies to meetings recorded from now on. Deleted audio cannot be recovered, and the
-          transcript and notes are kept. With a budget, the least recently used audio is deleted
-          first when the limit is exceeded.
+          {t().retention.help}
         </p>
-        <Button type="submit">Save</Button>
+        <Button type="submit">{t().ai.save}</Button>
         <Show when={error()}>
           {(message) => (
             <p id="retention-error" role="alert">
@@ -119,7 +118,7 @@ export function RetentionSettings() {
           )}
         </Show>
         <Show when={saved()}>
-          <p role="status">Saved.</p>
+          <p role="status">{t().ai.saved}</p>
         </Show>
       </Show>
     </form>

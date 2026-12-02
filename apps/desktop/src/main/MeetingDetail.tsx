@@ -1,3 +1,4 @@
+import { t } from "../i18n";
 import { confirm } from "@ui-sdk/solid/alert-dialog";
 import { Menu, MenuContent, MenuItem, MenuSeparator, MenuTrigger } from "@ui-sdk/solid/menu";
 import { Tabs, TabsList, TabsPanel, TabsTab } from "@ui-sdk/solid/tabs";
@@ -149,9 +150,10 @@ export function MeetingDetail(props: MeetingDetailProps) {
 
   const remove = async () => {
     const yes = await confirm({
-      title: "Delete this meeting?",
-      description: "Its transcript, notes, actions and audio are erased from this device. This cannot be undone.",
-      confirmLabel: "Delete",
+      title: t().meeting.deleteTitle,
+      description: t().meeting.deleteDescription,
+      confirmLabel: t().meeting.deleteConfirm,
+      cancelLabel: t().meeting.cancel,
     });
     if (!yes) return;
     try {
@@ -177,15 +179,15 @@ export function MeetingDetail(props: MeetingDetailProps) {
         </div>
         <span class="head-actions">
           <span class="hint" role="status">
-            {done() === "copied" ? "Copied" : done() === "saved" ? "Saved" : ""}
+            {done() === "copied" ? t().meeting.copied : done() === "saved" ? t().meeting.saved : ""}
           </span>
           <Menu onAction={onMenu}>
-            <MenuTrigger aria-label="Meeting actions">…</MenuTrigger>
+            <MenuTrigger aria-label={t().meeting.actions}>…</MenuTrigger>
             <MenuContent>
-              <MenuItem value="copy">Copy as Markdown</MenuItem>
-              <MenuItem value="export">Export to folder…</MenuItem>
+              <MenuItem value="copy">{t().meeting.copy}</MenuItem>
+              <MenuItem value="export">{t().meeting.export}</MenuItem>
               <MenuSeparator />
-              <MenuItem value="delete">Delete…</MenuItem>
+              <MenuItem value="delete">{t().meeting.delete}</MenuItem>
             </MenuContent>
           </Menu>
         </span>
@@ -198,9 +200,9 @@ export function MeetingDetail(props: MeetingDetailProps) {
         )}
       </Show>
       <Tabs defaultValue="notes">
-        <TabsList aria-label="Meeting sections">
-          <TabsTab value="notes">Notes</TabsTab>
-          <TabsTab value="transcription">Transcription</TabsTab>
+        <TabsList aria-label={t().meeting.sections}>
+          <TabsTab value="notes">{t().meeting.notes}</TabsTab>
+          <TabsTab value="transcription">{t().meeting.transcription}</TabsTab>
         </TabsList>
         <TabsPanel value="notes">
           <div class="column">

@@ -360,6 +360,7 @@
 
 .retention,
 .capture-app,
+.language-settings,
 .ai-settings,
 .ai-settings form {
   display: flex;
@@ -370,6 +371,7 @@
 
 .retention h2,
 .capture-app h2,
+.language-settings h2,
 .ai-settings h2 {
   font-size: var(--text-body);
   font-weight: var(--font-weight-medium);
@@ -379,6 +381,7 @@
 .ai-settings label,
 .retention [data-slot="field"],
 .capture-app [data-slot="field"],
+.language-settings [data-slot="field"],
 .ai-settings [data-slot="field"] {
   display: flex;
   flex-direction: column;
@@ -387,6 +390,7 @@
 
 .retention .hint,
 .capture-app .hint,
+.language-settings .hint,
 .ai-settings .hint {
   color: var(--color-smoke-strong);
   font-size: 12px;

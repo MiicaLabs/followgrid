@@ -1,3 +1,4 @@
+import { t } from "../i18n";
 import { Button } from "@ui-sdk/solid/button";
 import { getPermissions } from "../ipc";
 import { PermissionOnboarding } from "./PermissionOnboarding";
@@ -35,14 +36,11 @@ export function Onboarding(props: { onDone: () => void }) {
   };
   return (
     <main class="onboarding">
-      <h1>Welcome to Followgrid</h1>
-      <p class="hint">
-        Followgrid records both sides of a call on this device. Allow the permissions below, then
-        test your audio.
-      </p>
+      <h1>{t().onboarding.welcome}</h1>
+      <p class="hint">{t().onboarding.intro}</p>
       <PermissionOnboarding meetingLive={false} />
       <Button data-variant="solid" onClick={done}>
-        Continue
+        {t().onboarding.continue}
       </Button>
     </main>
   );

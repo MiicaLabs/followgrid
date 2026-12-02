@@ -1,3 +1,4 @@
+import { t } from "../i18n";
 import { Button } from "@ui-sdk/solid/button";
 import { Field, FieldLabel } from "@ui-sdk/solid/field";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@ui-sdk/solid/select";
@@ -32,9 +33,9 @@ export function CaptureApp() {
     if (current === null) return [];
     const listed = current.apps.map((app) => ({ value: app.id, label: `${app.name} (${app.id})` }));
     if (current.selected !== null && !listed.some((item) => item.value === current.selected)) {
-      listed.push({ value: current.selected, label: `${current.selected} (not running)` });
+      listed.push({ value: current.selected, label: t().captureApp.notRunning(current.selected) });
     }
-    return [{ value: WHOLE_SYSTEM, label: "Whole system" }, ...listed];
+    return [{ value: WHOLE_SYSTEM, label: t().captureApp.wholeSystem }, ...listed];
   });
 
   const choose = async (value: string | null) => {
@@ -49,12 +50,12 @@ export function CaptureApp() {
 
   return (
     <section class="capture-app" aria-labelledby="capture-app-title">
-      <h2 id="capture-app-title">Sound to record</h2>
-      <Show when={apps()} fallback={<p role="status">Loading…</p>}>
+      <h2 id="capture-app-title">{t().captureApp.title}</h2>
+      <Show when={apps()} fallback={<p role="status">{t().ai.loading}</p>}>
         {(current) => (
           <>
             <Field>
-              <FieldLabel>Record</FieldLabel>
+              <FieldLabel>{t().captureApp.label}</FieldLabel>
               <Select
                 value={current().selected ?? WHOLE_SYSTEM}
                 items={items()}
@@ -69,11 +70,9 @@ export function CaptureApp() {
                 </SelectContent>
               </Select>
             </Field>
-            <Button onClick={() => void refresh()}>Refresh the list</Button>
+            <Button onClick={() => void refresh()}>{t().captureApp.refresh}</Button>
             <p id="capture-app-help" class="hint">
-              Only apps playing sound now are listed. The choice applies from the next recording, and
-              a recording does not start if the chosen app is not running. Your microphone is not
-              filtered: wear headphones so it does not pick up the other side of the call.
+              {t().captureApp.help}
             </p>
           </>
         )}

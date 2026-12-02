@@ -1,3 +1,4 @@
+import { t } from "../i18n";
 import { Button } from "@ui-sdk/solid/button";
 import { Meter, MeterIndicator, MeterLabel, MeterTrack } from "@ui-sdk/solid/meter";
 import { createSignal, onSettled, Show } from "solid-js";
@@ -11,10 +12,8 @@ import {
   stopAudioTest,
 } from "../ipc";
 
-const LABELS: Record<PermissionKindDto, string> = {
-  microphone: "Microphone",
-  system_audio: "System audio",
-};
+const label = (kind: PermissionKindDto) =>
+  kind === "microphone" ? t().permissions.microphone : t().permissions.systemAudio;
 
 /** Peak above which a stream counts as carrying sound. */
 const SOUND_PEAK = 0.01;
@@ -24,13 +23,13 @@ const toPercent = (peak: number) => Math.round(Math.min(1, Math.max(0, peak)) * 
 function statusText(permission: PermissionDto): string {
   switch (permission.status) {
     case "granted":
-      return "Granted";
+      return t().permissions.granted;
     case "denied":
-      return "Denied";
+      return t().permissions.denied;
     case "unsupported":
-      return "Cannot be checked on this platform";
+      return t().permissions.unsupported;
     case "not_determined":
-      return permission.kind === "system_audio" ? "Confirmed by the test below" : "Not asked yet";
+      return permission.kind === "system_audio" ? t().permissions.confirmedByTest : t().permissions.notAsked;
   }
 }
 
@@ -102,18 +101,18 @@ export function PermissionOnboarding(props: { meetingLive: boolean }) {
     const permission = () => permissions()?.find((candidate) => candidate.kind === kind);
     return (
       <li class="permission">
-        <Show when={permission()} fallback={<span>{LABELS[kind]}</span>}>
+        <Show when={permission()} fallback={<span>{label(kind)}</span>}>
           {(current) => (
             <>
-              <span>{LABELS[kind]}</span>
+              <span>{label(kind)}</span>
               <span class="permission-status">{statusText(current())}</span>
               <Show when={current().status !== "granted" && current().settings_url !== null}>
                 <Button
                   data-variant="ghost"
-                  aria-label={`Open settings for ${LABELS[kind].toLowerCase()}`}
+                  aria-label={t().permissions.openSettingsFor(label(kind))}
                   onClick={() => void openSettings(kind)}
                 >
-                  Open settings
+                  {t().permissions.openSettings}
                 </Button>
               </Show>
             </>
@@ -123,11 +122,11 @@ export function PermissionOnboarding(props: { meetingLive: boolean }) {
     );
   };
 
-  const meter = (source: AudioSourceDto, label: string) => (
+  const meter = (source: AudioSourceDto, name: string) => (
     <Meter data-source={source} value={levels()[source]}>
       <MeterLabel>
-        {label}
-        <Show when={running() && heard()[source]}> · Working</Show>
+        {name}
+        <Show when={running() && heard()[source]}> · {t().permissions.working}</Show>
       </MeterLabel>
       <MeterTrack>
         <MeterIndicator />
@@ -137,30 +136,27 @@ export function PermissionOnboarding(props: { meetingLive: boolean }) {
 
   return (
     <section class="permissions" aria-labelledby="permissions-title">
-      <h2 id="permissions-title">Permissions and audio test</h2>
-      <Show when={permissions()} fallback={<p role="status">Loading…</p>}>
+      <h2 id="permissions-title">{t().permissions.title}</h2>
+      <Show when={permissions()} fallback={<p role="status">{t().ai.loading}</p>}>
         <ul class="permission-list">
           {row("microphone")}
           {row("system_audio")}
         </ul>
       </Show>
-      <div class="levels" role="group" aria-label="Audio test levels">
-        {meter("mic", "Mic")}
-        {meter("system", "System")}
+      <div class="levels" role="group" aria-label={t().permissions.testLevels}>
+        {meter("mic", t().permissions.mic)}
+        {meter("system", t().permissions.system)}
       </div>
       <Button
         data-variant={running() ? undefined : "solid"}
         disabled={permissions() === null || props.meetingLive}
         onClick={() => void toggle()}
       >
-        {running() ? "Stop test" : "Start test"}
+        {running() ? t().permissions.stopTest : t().permissions.startTest}
       </Button>
-      <p class="hint">
-        Play some audio and speak: both meters should move. A flat system meter while audio plays
-        usually means System Audio Recording is not allowed.
-      </p>
+      <p class="hint">{t().permissions.help}</p>
       <Show when={props.meetingLive}>
-        <p role="status">A recording is in progress, so the test is unavailable.</p>
+        <p role="status">{t().permissions.busy}</p>
       </Show>
       <div aria-live="polite">
         <Show when={error()}>
@@ -170,7 +166,7 @@ export function PermissionOnboarding(props: { meetingLive: boolean }) {
               <Show when={message().toLowerCase().includes("permission denied")}>
                 {withSettings().map((permission) => (
                   <Button onClick={() => void openSettings(permission.kind)}>
-                    Open {LABELS[permission.kind].toLowerCase()} settings
+                    {t().permissions.openWhatSettings(label(permission.kind))}
                   </Button>
                 ))}
               </Show>

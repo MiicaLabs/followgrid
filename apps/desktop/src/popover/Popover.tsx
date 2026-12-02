@@ -4,11 +4,10 @@ import { parseNoteKind, type NoteKind } from "@followgrid/editor-core/note-kind"
 import type { AudioSourceDto, Event, Warning } from "@followgrid/protocol-ts";
 import { useDaemonEvents } from "../events";
 import { defaultMeetingTitle } from "../format";
+import { t } from "../i18n";
 import { dispatch, dispatchExpecting, errorMessage } from "../ipc";
 import { PopoverView, type RecentNote } from "../components/PopoverView";
 import "./popover.css";
-
-const capitalized = (word: string) => word.charAt(0).toUpperCase() + word.slice(1);
 
 /** Level events kept per source for the waveform, about the width of the popover. */
 const HISTORY = 64;
@@ -31,7 +30,7 @@ export function Popover() {
   const [history, setHistory] = createSignal(noHistory());
   const [recent, setRecent] = createSignal<RecentNote[]>([]);
   const [note, setNote] = createSignal("");
-  const [status, setStatus] = createSignal("Ready");
+  const [status, setStatus] = createSignal(t().popover.ready);
   const [warning, setWarning] = createSignal<Warning | null>(null);
 
   const capturing = () => meetingId() !== null;
@@ -76,17 +75,16 @@ export function Popover() {
         break;
       case "meeting_started":
         begin(event.meeting_id, event.title);
-        setStatus("Recording");
         break;
       case "meeting_paused":
         setPaused(event.paused);
-        setStatus(event.paused ? "Paused" : "Recording");
+        setStatus(event.paused ? t().popover.paused : t().popover.recording);
         break;
       case "meeting_stopped":
         setMeetingId(null);
         setPaused(false);
         setHistory(noHistory());
-        setStatus("Meeting saved");
+        setStatus(t().popover.meetingSaved);
         setWarning(null);
         break;
       case "warning":
@@ -106,7 +104,7 @@ export function Popover() {
     setPaused(false);
     setElapsedMs(0);
     setRecent([]);
-    setStatus("Recording");
+    setStatus(t().popover.recording);
   }
 
   const remember = (kind: NoteKind | null, text: string) =>
@@ -162,8 +160,8 @@ export function Popover() {
         content_md: chosen ? "" : "Marker",
       });
       setKind(null);
-      remember(chosen, chosen ? "" : "Marker");
-      setStatus(chosen ? `${capitalized(chosen)} noted` : "Marker added");
+      remember(chosen, chosen ? "" : t().popover.marker);
+      setStatus(chosen ? t().popover.kindNoted(t().kinds[chosen]) : t().popover.markerAdded);
     } catch (error) {
       setStatus(errorMessage(error));
     } finally {
@@ -190,7 +188,7 @@ export function Popover() {
       setNote("");
       setKind(null);
       remember(chosen, text);
-      setStatus(chosen ? `${capitalized(chosen)} noted` : "Note saved");
+      setStatus(chosen ? t().popover.kindNoted(t().kinds[chosen]) : t().popover.noteSaved);
     } catch (error) {
       setStatus(errorMessage(error));
     }

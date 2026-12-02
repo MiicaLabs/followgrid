@@ -1,3 +1,4 @@
+import { t } from "../i18n";
 import { For, Show } from "solid-js";
 import type { MeetingStatusDto, MeetingSummaryDto, SummaryItemDto } from "@followgrid/protocol-ts";
 import { Citation } from "./Citation";
@@ -40,8 +41,8 @@ function Section(props: { title: string; items: SummaryItemDto[]; onSeek: (ms: n
 /** Every string here comes from a model and is shown as text, never as markup. */
 export function Summary(props: SummaryProps) {
   return (
-    <section class="summary surface" aria-label="Summary">
-      <h2>Summary</h2>
+    <section class="summary surface" aria-label={t().summary.title}>
+      <h2>{t().summary.title}</h2>
       <Show
         when={props.summary}
         fallback={<EmptyState what="summary" status={props.status} onOpenSettings={props.onOpenSettings} />}
@@ -49,11 +50,11 @@ export function Summary(props: SummaryProps) {
         {(summary) => (
           <>
             <p class="overview">{summary().overview}</p>
-            <Section title="Decisions" items={summary().decisions} onSeek={props.onSeek} />
-            <Section title="Action items" items={summary().action_items} onSeek={props.onSeek} />
-            <Section title="Open questions" items={summary().open_questions} onSeek={props.onSeek} />
+            <Section title={t().summary.decisions} items={summary().decisions} onSeek={props.onSeek} />
+            <Section title={t().summary.actionItems} items={summary().action_items} onSeek={props.onSeek} />
+            <Section title={t().summary.openQuestions} items={summary().open_questions} onSeek={props.onSeek} />
             <Show when={summary().truncated}>
-              <p class="hint">The transcript was too long for one request; its middle was left out.</p>
+              <p class="hint">{t().summary.truncated}</p>
             </Show>
           </>
         )}

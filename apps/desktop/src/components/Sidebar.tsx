@@ -2,6 +2,7 @@ import { Button } from "@ui-sdk/solid/button";
 import { Input } from "@ui-sdk/solid/input";
 import { For, Show } from "solid-js";
 import type { Warning } from "@followgrid/protocol-ts";
+import { t } from "../i18n";
 import { warningText } from "../warnings";
 
 export interface MeetingRow {
@@ -32,19 +33,19 @@ interface SidebarProps {
 
 export function Sidebar(props: SidebarProps) {
   return (
-    <nav class="sidebar" aria-label="Meetings">
+    <nav class="sidebar" aria-label={t().sidebar.meetings}>
       <Button
         class="new-recording"
         data-variant="solid"
         disabled={props.liveMeeting !== null}
         onClick={props.onNewRecording}
       >
-        New recording
+        {t().sidebar.newRecording}
       </Button>
       <Input
         type="search"
-        aria-label="Search meetings"
-        placeholder="Search meetings"
+        aria-label={t().sidebar.search}
+        placeholder={t().sidebar.search}
         value={props.query}
         onValueChange={props.onQuery}
       />
@@ -52,12 +53,12 @@ export function Sidebar(props: SidebarProps) {
         {(id) => (
           <Button class="meeting live" data-variant="destructive" onClick={() => props.onSelect(id())}>
             <span class="rec">REC</span>
-            Recording in progress
+            {t().sidebar.recordingInProgress}
           </Button>
         )}
       </Show>
       <div class="meetings-scroll">
-        <For each={props.groups} fallback={<p class="empty">{props.query.trim() ? "No meetings found" : "No meetings yet"}</p>}>
+        <For each={props.groups} fallback={<p class="empty">{props.query.trim() ? t().sidebar.noneFound : t().sidebar.none}</p>}>
           {(group) => (
             <section class="day-group">
               <Show when={group.label}>{(label) => <h2 class="day-heading">{label()}</h2>}</Show>
@@ -104,7 +105,7 @@ export function Sidebar(props: SidebarProps) {
         aria-current={props.settingsOpen ? "page" : undefined}
         onClick={props.onOpenSettings}
       >
-        Settings
+        {t().sidebar.settings}
       </Button>
     </nav>
   );

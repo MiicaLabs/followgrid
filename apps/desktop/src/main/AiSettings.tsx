@@ -1,3 +1,4 @@
+import { t } from "../i18n";
 import { Button } from "@ui-sdk/solid/button";
 import { Field, FieldLabel } from "@ui-sdk/solid/field";
 import { Input } from "@ui-sdk/solid/input";
@@ -8,9 +9,9 @@ import { clearAiKey, errorMessage, getAiSettings, setAiKey, setAiSettings } from
 
 type Profile = "local" | "byok";
 
-const PROFILES = [
-  { value: "local", label: "On this device" },
-  { value: "byok", label: "With my own key (BYOK)" },
+const profiles = () => [
+  { value: "local", label: t().ai.local },
+  { value: "byok", label: t().ai.byok },
 ];
 
 export function AiSettings() {
@@ -61,7 +62,7 @@ export function AiSettings() {
           byok ? model() : null,
           byok ? sttModel() : null,
         ),
-      "Saved.",
+      t().ai.saved,
     );
   };
 
@@ -71,7 +72,7 @@ export function AiSettings() {
       const settings = await setAiKey(apiKey());
       setApiKey("");
       return settings;
-    }, "Key stored.");
+    }, t().ai.keySaved);
   };
 
   const invalid = () => (error() ? "true" : undefined);
@@ -79,14 +80,14 @@ export function AiSettings() {
 
   return (
     <section class="ai-settings" aria-labelledby="ai-title">
-      <h2 id="ai-title">AI profile</h2>
-      <Show when={loaded()} fallback={<p role="status">Loading…</p>}>
+      <h2 id="ai-title">{t().ai.title}</h2>
+      <Show when={loaded()} fallback={<p role="status">{t().ai.loading}</p>}>
         <form onSubmit={save}>
           <Field>
-            <FieldLabel>Where AI runs</FieldLabel>
+            <FieldLabel>{t().ai.whereLabel}</FieldLabel>
             <Select
               value={profile()}
-              items={PROFILES}
+              items={profiles()}
               aria-describedby="ai-help"
               onValueChange={(value) => value !== null && setProfile(value as Profile)}
             >
@@ -94,13 +95,13 @@ export function AiSettings() {
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
-                <For each={PROFILES}>{(item) => <SelectItem value={item.value}>{item.label}</SelectItem>}</For>
+                <For each={profiles()}>{(item) => <SelectItem value={item.value}>{item.label}</SelectItem>}</For>
               </SelectContent>
             </Select>
           </Field>
           <Show when={profile() === "byok"}>
             <label>
-              API base URL
+              {t().ai.baseUrl}
               <Input
                 type="text"
                 value={baseUrl()}
@@ -110,7 +111,7 @@ export function AiSettings() {
               />
             </label>
             <label>
-              Model
+              {t().ai.model}
               <Input
                 type="text"
                 value={model()}
@@ -120,7 +121,7 @@ export function AiSettings() {
               />
             </label>
             <label>
-              Speech-to-text model (optional)
+              {t().ai.sttModel}
               <Input
                 type="text"
                 value={sttModel()}
@@ -131,15 +132,13 @@ export function AiSettings() {
             </label>
           </Show>
           <p id="ai-help" class="hint">
-            The URL must be https, or http for this machine only. Local Strict blocks every call to
-            your endpoint. With a speech-to-text model, each call is transcribed after it ends by
-            sending its audio to your endpoint, unless a local speech model is installed.
+            {t().ai.help}
           </p>
-          <Button type="submit">Save</Button>
+          <Button type="submit">{t().ai.save}</Button>
         </form>
         <form onSubmit={saveKey}>
           <label>
-            API key
+            {t().ai.apiKey}
             <Input
               type="password"
               autocomplete="off"
@@ -150,14 +149,12 @@ export function AiSettings() {
             />
           </label>
           <p id="ai-key-status" class="hint">
-            {keyStored()
-              ? "A key is stored in the system keychain."
-              : "No key stored. It is kept in the system keychain and never shown again."}
+            {keyStored() ? t().ai.keyStored : t().ai.noKey}
           </p>
-          <Button type="submit">{keyStored() ? "Replace key" : "Save key"}</Button>
+          <Button type="submit">{keyStored() ? t().ai.replaceKey : t().ai.saveKey}</Button>
           <Show when={keyStored()}>
-            <Button type="button" onClick={() => void run(clearAiKey, "Key removed.")}>
-              Remove key
+            <Button type="button" onClick={() => void run(clearAiKey, t().ai.keyRemoved)}>
+              {t().ai.removeKey}
             </Button>
           </Show>
         </form>

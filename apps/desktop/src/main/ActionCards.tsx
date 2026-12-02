@@ -3,6 +3,7 @@ import { createSignal, For, Show } from "solid-js";
 import type { ActionCardDto } from "@followgrid/protocol-ts";
 import { ActionCardView } from "../components/ActionCardView";
 import { dispatchExpecting, errorMessage } from "../ipc";
+import { t } from "../i18n";
 
 interface ActionCardsProps {
   cards: ActionCardDto[];
@@ -24,10 +25,10 @@ export function ActionCards(props: ActionCardsProps) {
   };
 
   return (
-    <section class="actions" aria-label="Action review">
-      <h2>Actions to review</h2>
+    <section class="actions" aria-label={t().actions.label}>
+      <h2>{t().actions.title}</h2>
       <ul>
-        <For each={props.cards} fallback={<li class="empty">Nothing to review</li>}>
+        <For each={props.cards} fallback={<li class="empty">{t().actions.none}</li>}>
           {(card) => (
             <ActionCardView
               card={card}
@@ -35,9 +36,9 @@ export function ActionCards(props: ActionCardsProps) {
                 card.state === "pending_review" ? (
                   <>
                     <Button data-variant="solid" onClick={() => decide(card, "action_approve")}>
-                      Approve
+                      {t().actions.approve}
                     </Button>
-                    <Button onClick={() => decide(card, "action_reject")}>Reject</Button>
+                    <Button onClick={() => decide(card, "action_reject")}>{t().actions.reject}</Button>
                   </>
                 ) : undefined
               }

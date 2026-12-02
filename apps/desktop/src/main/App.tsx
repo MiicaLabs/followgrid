@@ -1,3 +1,4 @@
+import { t } from "../i18n";
 import { getCurrentWindow } from "@tauri-apps/api/window";
 import { OverlayHost } from "@ui-sdk/solid/overlays";
 import { createEffect, createMemo, createSignal, onSettled, Show } from "solid-js";
@@ -240,7 +241,7 @@ export function App() {
                 when={!settingsOpen()}
                 fallback={<Settings meetingLive={liveMeeting() !== null} />}
               >
-                <Show when={selected()} keyed fallback={<p class="empty">Select a meeting</p>}>
+                <Show when={selected()} keyed fallback={<p class="empty">{t().meeting.select}</p>}>
                   {(id) => (
                     <MeetingDetail
                       meetingId={id}

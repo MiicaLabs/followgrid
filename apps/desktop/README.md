@@ -79,8 +79,8 @@ cargo test -p followgrid-audio -- --ignored
 2. Sidebar: meetings sit under Today, Yesterday and dated headings, each row showing its
    title and "time · duration" ("in progress" while recording). "New recording" starts a
    meeting and opens it, and is disabled while one is recording.
-3. Settings: the Settings entry at the bottom of the sidebar opens Permissions, Audio and AI as
-   tabs; picking a meeting leaves Settings. The two selects there are the same component as
+3. Settings: the Settings entry at the bottom of the sidebar opens General, Permissions, Audio
+   and AI as tabs; picking a meeting leaves Settings. The two selects there are the same component as
    the rest of the app.
 
 ## Check the popover by hand
@@ -100,6 +100,17 @@ sample data).
    tooltip, and are reachable with Tab.
 5. Pause: the pill reads "Paused" without pulsing, the timer stops and the waveform is flat.
    Resume: the timer goes on from where it stopped.
+
+## Check the language by hand
+
+1. With the system language set to French (System Settings > General > Language & Region on
+   macOS), start the app: the popover and the main window are in French, dates read
+   "Aujourd'hui" or "mar. 1 déc.", and a meeting started from the app is named
+   "Réunion du ...". Any other system language gives English.
+2. Settings > General > Language: pick English while the popover is open. Both windows switch
+   at once without a restart; the choice survives a restart. Pick System to follow the
+   computer again.
+3. Error texts that come from the recording engine stay in English.
 
 ## Check marker kinds by hand
 
