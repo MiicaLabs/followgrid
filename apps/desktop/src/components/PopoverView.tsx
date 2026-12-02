@@ -7,11 +7,13 @@ import { warningText } from "../warnings";
 
 interface PopoverViewProps {
   capturing: boolean;
+  paused: boolean;
   levels: Record<AudioSourceDto, number>;
   note: string;
   status: string;
   warning: Warning | null;
   onToggleCapture: () => void;
+  onTogglePause: () => void;
   onAddMarker: () => void;
   onNote: (value: string) => void;
   onSaveNote: () => void;
@@ -30,7 +32,7 @@ export function PopoverView(props: PopoverViewProps) {
       </Show>
       <header class="popover-head">
         <Show when={props.capturing} fallback={<span class="popover-title">Followgrid</span>}>
-          <span class="rec">REC</span>
+          <span class="rec">{props.paused ? "Paused" : "REC"}</span>
         </Show>
       </header>
       <Button
@@ -40,6 +42,13 @@ export function PopoverView(props: PopoverViewProps) {
         onClick={props.onToggleCapture}
       >
         {props.capturing ? "Stop capture" : "Start capture"}
+      </Button>
+      <Button
+        disabled={!props.capturing}
+        aria-keyshortcuts="Control+Shift+P Meta+Shift+P"
+        onClick={props.onTogglePause}
+      >
+        {props.paused ? "Resume capture" : "Pause capture"}
       </Button>
       <Button
         disabled={!props.capturing}

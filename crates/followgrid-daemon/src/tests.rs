@@ -102,6 +102,29 @@ fn dropping_the_daemon_stops_it() {
 }
 
 #[test]
+fn pausing_and_resuming_announce_the_user_pause() {
+    let h = tone_harness();
+    let events = h.handle.subscribe();
+    assert!(matches!(
+        h.handle.dispatch(Command::MeetingPause),
+        Err(DaemonError::NoActiveMeeting)
+    ));
+    let id = start(&h, "pausable");
+    for expected in [true, false] {
+        h.handle.dispatch(Command::MeetingPause).unwrap();
+        wait_for(&events, |e| match e {
+            Event::MeetingPaused { meeting_id, paused }
+                if *meeting_id == id && *paused == expected =>
+            {
+                Some(())
+            }
+            _ => None,
+        });
+    }
+    h.handle.dispatch(Command::MeetingStop).unwrap();
+}
+
+#[test]
 fn start_reports_an_unusable_data_dir() {
     let dir = tempfile::tempdir().unwrap();
     let file = dir.path().join("occupied");

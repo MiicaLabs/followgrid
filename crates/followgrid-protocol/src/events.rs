@@ -35,6 +35,11 @@ pub enum Event {
     MeetingStopped {
         meeting_id: String,
     },
+    /// L'utilisateur a mis l'enregistrement en pause (`paused`) ou l'a repris.
+    MeetingPaused {
+        meeting_id: String,
+        paused: bool,
+    },
     ActionStateChanged {
         action_id: String,
     },

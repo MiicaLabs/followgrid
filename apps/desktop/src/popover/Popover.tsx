@@ -18,6 +18,7 @@ function noteDoc(text: string): string {
 
 export function Popover() {
   const [meetingId, setMeetingId] = createSignal<string | null>(null);
+  const [paused, setPaused] = createSignal(false);
   const [levels, setLevels] = createSignal<Record<AudioSourceDto, number>>({ mic: 0, system: 0 });
   const [note, setNote] = createSignal("");
   const [status, setStatus] = createSignal("Ready");
@@ -35,11 +36,19 @@ export function Popover() {
         void addMarker();
       }
     };
+    const pauseOnShortcut = (event: KeyboardEvent) => {
+      if ((event.metaKey || event.ctrlKey) && event.shiftKey && event.code === "KeyP" && !event.repeat) {
+        event.preventDefault();
+        void togglePause();
+      }
+    };
     window.addEventListener("keydown", hideOnEscape);
     window.addEventListener("keydown", markOnShortcut);
+    window.addEventListener("keydown", pauseOnShortcut);
     return () => {
       window.removeEventListener("keydown", hideOnEscape);
       window.removeEventListener("keydown", markOnShortcut);
+      window.removeEventListener("keydown", pauseOnShortcut);
     };
   });
 
@@ -50,10 +59,16 @@ export function Popover() {
         break;
       case "meeting_started":
         setMeetingId(event.meeting_id);
+        setPaused(false);
         setStatus("Recording");
+        break;
+      case "meeting_paused":
+        setPaused(event.paused);
+        setStatus(event.paused ? "Paused" : "Recording");
         break;
       case "meeting_stopped":
         setMeetingId(null);
+        setPaused(false);
         setLevels({ mic: 0, system: 0 });
         setStatus("Meeting saved");
         setWarning(null);
@@ -86,6 +101,19 @@ export function Popover() {
       setStatus(errorMessage(error));
     } finally {
       captureInFlight = false;
+    }
+  };
+
+  let pauseInFlight = false;
+  const togglePause = async () => {
+    if (meetingId() === null || pauseInFlight) return;
+    pauseInFlight = true;
+    try {
+      await dispatch({ type: "meeting_pause" });
+    } catch (error) {
+      setStatus(errorMessage(error));
+    } finally {
+      pauseInFlight = false;
     }
   };
 
@@ -134,11 +162,13 @@ export function Popover() {
   return (
     <PopoverView
       capturing={capturing()}
+      paused={paused()}
       levels={levels()}
       note={note()}
       status={status()}
       warning={warning()}
       onToggleCapture={toggleCapture}
+      onTogglePause={togglePause}
       onAddMarker={addMarker}
       onNote={setNote}
       onSaveNote={saveNote}

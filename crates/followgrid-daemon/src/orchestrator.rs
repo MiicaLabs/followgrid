@@ -745,6 +745,7 @@ impl Orchestrator {
             warnings: &self.warnings,
         };
         let session = self.session.as_mut().ok_or(DaemonError::NoActiveMeeting)?;
+        let meeting_id = session.meeting.id.to_string();
         let pause = !session.gate.user_paused();
         session.gate.set_user_paused(pause);
         let synced = session.sync_capture(&sink);
@@ -754,6 +755,10 @@ impl Orchestrator {
         }
         self.refresh_status();
         synced?;
+        self.hub.publish(&Event::MeetingPaused {
+            meeting_id,
+            paused: pause,
+        });
         Ok(CommandReply::Ack)
     }
 

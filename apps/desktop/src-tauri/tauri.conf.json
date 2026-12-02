@@ -17,7 +17,7 @@
         "url": "popover.html",
         "title": "Followgrid",
         "width": 340,
-        "height": 340,
+        "height": 388,
         "resizable": false,
         "decorations": false,
         "alwaysOnTop": true,

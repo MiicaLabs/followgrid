@@ -19,6 +19,7 @@ pub fn recipients(event: &Event) -> &'static [&'static str] {
         Event::AudioLevel(_)
         | Event::MeetingStarted { .. }
         | Event::MeetingStopped { .. }
+        | Event::MeetingPaused { .. }
         | Event::Warning(_) => &[MAIN, POPOVER],
         Event::TranscriptDelta(_) | Event::ActionStateChanged { .. } => &[MAIN],
     }
@@ -80,11 +81,15 @@ mod tests {
         let stopped = Event::MeetingStopped {
             meeting_id: "m1".into(),
         };
+        let paused = Event::MeetingPaused {
+            meeting_id: "m1".into(),
+            paused: true,
+        };
         let warning = Event::Warning(Warning {
             code: "capture_simulated".into(),
             message: "simulated".into(),
         });
-        for event in [level, started, stopped, warning] {
+        for event in [level, started, stopped, paused, warning] {
             assert_eq!(recipients(&event), [MAIN, POPOVER], "{event:?}");
         }
     }

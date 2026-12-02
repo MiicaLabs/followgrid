@@ -82,6 +82,16 @@ cargo test -p followgrid-audio -- --ignored
    tabs; picking a meeting leaves Settings. The two selects there are the same component as
    the rest of the app.
 
+## Check pause and resume by hand
+
+1. Start a capture from the popover. "Pause capture" is enabled; Cmd/Ctrl+Shift+P with the
+   popover focused does the same, and holding the keys toggles once.
+2. Pause: the pill reads "Paused", the button reads "Resume capture" and the level meters go
+   flat. Wait 20 s, resume, then speak for a few seconds and add a marker and a note.
+3. Stop and open the meeting. The audio has no 20 s hole, and the marker and the note sit on
+   the sound they were taken at: the paused time is not part of the timeline.
+4. With no recording the pause button is disabled and the shortcut does nothing.
+
 ## Check the meeting view by hand
 
 1. Open a finished meeting. Under the title a line reads "Today, 08:02 · 12 min"; the "…" menu
