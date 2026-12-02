@@ -77,6 +77,7 @@ mod tests {
         });
         let started = Event::MeetingStarted {
             meeting_id: "m1".into(),
+            title: "Weekly sync".into(),
         };
         let stopped = Event::MeetingStopped {
             meeting_id: "m1".into(),

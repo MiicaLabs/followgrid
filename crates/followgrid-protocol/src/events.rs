@@ -31,6 +31,7 @@ pub enum Event {
     TranscriptDelta(TranscriptDeltaEvent),
     MeetingStarted {
         meeting_id: String,
+        title: String,
     },
     MeetingStopped {
         meeting_id: String,

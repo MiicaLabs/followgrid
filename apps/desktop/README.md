@@ -23,11 +23,12 @@ Older versions, and platforms without a backend, record silence and show the
 2. The first meeting triggers two prompts: microphone access and "System Audio
    Recording". Allow both. macOS does not report a refusal as an error: the stream
    just delivers silence, so a refused permission looks like a recording of silence.
-3. Play some audio and talk. Both level meters in the popover should move.
+3. Play some audio and talk. Both halves of the popover waveform should move: my voice
+   above the line, system audio below.
 4. Device changes: while recording, switch the output device, then the input device, in
-   System Settings > Sound. Both meters should keep moving with no notice. Unplug a
+   System Settings > Sound. Both halves of the waveform should keep moving with no notice. Unplug a
    headset that is the default input: a "microphone was lost" notice appears and the
-   system meter keeps moving. Plug it back in: within a second or two a "microphone is
+   system half of the waveform keeps moving. Plug it back in: within a second or two a "microphone is
    recording again" notice replaces it.
 5. Saved audio: record a meeting of about a minute with sound on both sides, then stop it.
    Open `followgrid.db` in the data directory and run
@@ -44,9 +45,9 @@ Older versions, and platforms without a backend, record silence and show the
    `SELECT timestamp_ms FROM notes ORDER BY timestamp_ms;`. The note sits near 30000 (an
    offset in ms from the recording start, the paused time not counted), not a 13-digit
    epoch value.
-8. Markers: during a recording, click "Add marker" in the popover about 30 s in, and press
+8. Markers: during a recording, click the flag button ("Add marker") in the popover about 30 s in, and press
    Cmd+Shift+M (Ctrl+Shift+M on Windows) with the popover focused. The status line reads
-   "Marker added" each time, and the button is disabled when no meeting is recording. Run
+   "Marker added" each time, and the round buttons are not shown when no meeting is recording. Run
    `SELECT timestamp_ms, tag, content_md FROM notes ORDER BY timestamp_ms;`. The markers
    have tag `marker`, content `Marker` and offsets near 30000 (not epoch values). Check that
    the shortcut does not clash with the system or with typing in the note field.
@@ -82,9 +83,27 @@ cargo test -p followgrid-audio -- --ignored
    tabs; picking a meeting leaves Settings. The two selects there are the same component as
    the rest of the app.
 
+## Check the popover by hand
+
+Compare with the popover on the site (`http://localhost:1420/gallery.html` shows it with
+sample data).
+
+1. Idle: the header reads "Followgrid", the waveform is a flat line, the list says "Markers and
+   notes you add show here" and the footer shows the kind chips (disabled) and Start capture.
+2. Start a capture from the popover: a pulsing REC pill, the meeting title and a timer that
+   counts seconds. Start one from the main window instead: the popover shows that meeting's
+   title too.
+3. Play audio and talk: my voice draws violet bars above the line, system audio orange bars
+   below, newest on the right. The legend ends with "On this device".
+4. Add a marker, a "/decision" marker and a note: the list keeps the last three, each with its
+   time on the timer and its kind. The marker, pause and stop buttons are round, have a
+   tooltip, and are reachable with Tab.
+5. Pause: the pill reads "Paused" without pulsing, the timer stops and the waveform is flat.
+   Resume: the timer goes on from where it stopped.
+
 ## Check marker kinds by hand
 
-1. During a recording pick "/decision" in the popover and click Add marker: the status reads
+1. During a recording pick "/decision" in the popover and click the flag button: the status reads
    "Decision noted" and the chip clears. Type "/question budget?" in the quick note and press
    Enter: it is saved as a question without the "/question" prefix. A typed kind wins over the
    chip.
@@ -95,13 +114,13 @@ cargo test -p followgrid-audio -- --ignored
 
 ## Check pause and resume by hand
 
-1. Start a capture from the popover. "Pause capture" is enabled; Cmd/Ctrl+Shift+P with the
+1. Start a capture from the popover. The round pause button is shown; Cmd/Ctrl+Shift+P with the
    popover focused does the same, and holding the keys toggles once.
-2. Pause: the pill reads "Paused", the button reads "Resume capture" and the level meters go
+2. Pause: the pill reads "Paused", the button turns into "Resume capture" (a play icon) and the waveform goes
    flat. Wait 20 s, resume, then speak for a few seconds and add a marker and a note.
 3. Stop and open the meeting. The audio has no 20 s hole, and the marker and the note sit on
    the sound they were taken at: the paused time is not part of the timeline.
-4. With no recording the pause button is disabled and the shortcut does nothing.
+4. With no recording the pause button is not shown and the shortcut does nothing.
 
 ## Check the meeting view by hand
 
@@ -121,7 +140,7 @@ Windows 10 or 11 records the microphone as `me` and the system output as `others
 backend is involved beyond WASAPI, and system audio (loopback) needs no permission.
 
 1. Start the app (`pnpm --filter desktop tauri dev`) and start a meeting from the popover.
-2. Play some audio and talk. Both level meters in the popover should move. A stretch
+2. Play some audio and talk. Both halves of the popover waveform should move. A stretch
    where nothing plays on the output is normal: loopback delivers no audio then.
 3. If the microphone is turned off under Settings > Privacy > Microphone > "Let desktop
    apps access your microphone", starting the meeting fails with the permission error.

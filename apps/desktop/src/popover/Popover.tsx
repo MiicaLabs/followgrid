@@ -5,12 +5,15 @@ import type { AudioSourceDto, Event, Warning } from "@followgrid/protocol-ts";
 import { useDaemonEvents } from "../events";
 import { defaultMeetingTitle } from "../format";
 import { dispatch, dispatchExpecting, errorMessage } from "../ipc";
-import { PopoverView } from "../components/PopoverView";
+import { PopoverView, type RecentNote } from "../components/PopoverView";
 import "./popover.css";
 
 const capitalized = (word: string) => word.charAt(0).toUpperCase() + word.slice(1);
 
-const toPercent = (peak: number) => Math.round(Math.min(1, Math.max(0, peak)) * 100);
+/** Level events kept per source for the waveform, about the width of the popover. */
+const HISTORY = 64;
+
+const noHistory = (): Record<AudioSourceDto, number[]> => ({ mic: [], system: [] });
 
 function noteDoc(text: string): string {
   return JSON.stringify({
@@ -23,7 +26,10 @@ export function Popover() {
   const [meetingId, setMeetingId] = createSignal<string | null>(null);
   const [paused, setPaused] = createSignal(false);
   const [kind, setKind] = createSignal<NoteKind | null>(null);
-  const [levels, setLevels] = createSignal<Record<AudioSourceDto, number>>({ mic: 0, system: 0 });
+  const [title, setTitle] = createSignal("");
+  const [elapsedMs, setElapsedMs] = createSignal(0);
+  const [history, setHistory] = createSignal(noHistory());
+  const [recent, setRecent] = createSignal<RecentNote[]>([]);
   const [note, setNote] = createSignal("");
   const [status, setStatus] = createSignal("Ready");
   const [warning, setWarning] = createSignal<Warning | null>(null);
@@ -49,7 +55,11 @@ export function Popover() {
     window.addEventListener("keydown", hideOnEscape);
     window.addEventListener("keydown", markOnShortcut);
     window.addEventListener("keydown", pauseOnShortcut);
+    const timer = window.setInterval(() => {
+      if (capturing() && !paused()) setElapsedMs((ms) => ms + 1000);
+    }, 1000);
     return () => {
+      window.clearInterval(timer);
       window.removeEventListener("keydown", hideOnEscape);
       window.removeEventListener("keydown", markOnShortcut);
       window.removeEventListener("keydown", pauseOnShortcut);
@@ -59,11 +69,13 @@ export function Popover() {
   const onEvent = (event: Event) => {
     switch (event.type) {
       case "audio_level":
-        setLevels((current) => ({ ...current, [event.source]: toPercent(event.peak) }));
+        setHistory((current) => ({
+          ...current,
+          [event.source]: [...current[event.source].slice(1 - HISTORY), Math.max(0, event.peak)],
+        }));
         break;
       case "meeting_started":
-        setMeetingId(event.meeting_id);
-        setPaused(false);
+        begin(event.meeting_id, event.title);
         setStatus("Recording");
         break;
       case "meeting_paused":
@@ -73,7 +85,7 @@ export function Popover() {
       case "meeting_stopped":
         setMeetingId(null);
         setPaused(false);
-        setLevels({ mic: 0, system: 0 });
+        setHistory(noHistory());
         setStatus("Meeting saved");
         setWarning(null);
         break;
@@ -85,6 +97,20 @@ export function Popover() {
     }
   };
   useDaemonEvents(onEvent);
+
+  // The start reply and the start event both land here; the event also covers a start from the main window.
+  function begin(id: string, meetingTitle: string) {
+    if (meetingId() === id) return;
+    setMeetingId(id);
+    setTitle(meetingTitle);
+    setPaused(false);
+    setElapsedMs(0);
+    setRecent([]);
+    setStatus("Recording");
+  }
+
+  const remember = (kind: NoteKind | null, text: string) =>
+    setRecent((current) => [...current.slice(-2), { atMs: elapsedMs(), kind, text }]);
 
   let captureInFlight = false;
   const toggleCapture = async () => {
@@ -99,8 +125,7 @@ export function Popover() {
         { type: "meeting_start", title: defaultMeetingTitle() },
         "meeting",
       );
-      setMeetingId(reply.data.id);
-      setStatus("Recording");
+      begin(reply.data.id, reply.data.title);
     } catch (error) {
       setStatus(errorMessage(error));
     } finally {
@@ -137,6 +162,7 @@ export function Popover() {
         content_md: chosen ? "" : "Marker",
       });
       setKind(null);
+      remember(chosen, chosen ? "" : "Marker");
       setStatus(chosen ? `${capitalized(chosen)} noted` : "Marker added");
     } catch (error) {
       setStatus(errorMessage(error));
@@ -163,6 +189,7 @@ export function Popover() {
       });
       setNote("");
       setKind(null);
+      remember(chosen, text);
       setStatus(chosen ? `${capitalized(chosen)} noted` : "Note saved");
     } catch (error) {
       setStatus(errorMessage(error));
@@ -175,7 +202,10 @@ export function Popover() {
       paused={paused()}
       kind={kind()}
       onKind={setKind}
-      levels={levels()}
+      title={title()}
+      elapsedMs={elapsedMs()}
+      history={history()}
+      recent={recent()}
       note={note()}
       status={status()}
       warning={warning()}

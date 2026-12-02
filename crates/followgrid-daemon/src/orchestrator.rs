@@ -739,6 +739,7 @@ impl Orchestrator {
         self.refresh_status();
         self.hub.publish(&Event::MeetingStarted {
             meeting_id: id.to_string(),
+            title: dto.title.clone(),
         });
         Ok(CommandReply::Meeting(dto))
     }

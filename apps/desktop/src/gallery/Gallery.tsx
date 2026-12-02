@@ -24,6 +24,12 @@ import { Sidebar, type MeetingGroup } from "../components/Sidebar";
 import { PlayerBar } from "../main/PlayerBar";
 import { StatePill } from "../components/StatePill";
 
+/** Turn-taking levels for the sample popover: the other side speaks, then me. */
+const sampleHistory = {
+  mic: Array.from({ length: 64 }, (_, i) => (i < 36 ? 0.05 : 0.3 + 0.6 * Math.abs(Math.sin(i / 2.3)))),
+  system: Array.from({ length: 64 }, (_, i) => (i < 36 ? 0.3 + 0.6 * Math.abs(Math.sin(i / 1.7)) : 0.06)),
+};
+
 const BASE_COLORS = [
   ["eggshell", "Canvas, texte sur encre"],
   ["warm-taupe", "Cartes, bandeaux, survol"],
@@ -577,10 +583,10 @@ export function Gallery() {
         </ul>
       </Section>
 
-      <Section id="ecrans" title="Écrans" note="Les vraies vues de l'app avec des données d'exemple : le popover de la barre de menus (340×340) et la fenêtre principale.">
+      <Section id="ecrans" title="Écrans" note="Les vraies vues de l'app avec des données d'exemple : le popover de la barre de menus (340×424) et la fenêtre principale.">
         <div class="g-frames">
           <div class="frame frame-popover">
-            <PopoverView capturing={false} paused={false} onTogglePause={() => undefined} kind={null} onKind={() => undefined} levels={{ mic: 0, system: 0 }} note="" status="Ready" warning={null} onToggleCapture={() => undefined} onAddMarker={() => undefined} onNote={() => undefined} onSaveNote={() => undefined} />
+            <PopoverView capturing={false} paused={false} onTogglePause={() => undefined} kind={null} onKind={() => undefined} title="" elapsedMs={0} history={{ mic: [], system: [] }} recent={[]} note="" status="Ready" warning={null} onToggleCapture={() => undefined} onAddMarker={() => undefined} onNote={() => undefined} onSaveNote={() => undefined} />
           </div>
           <div class="frame frame-popover">
             <PopoverView
@@ -589,7 +595,14 @@ export function Gallery() {
               onTogglePause={() => undefined}
               kind="decision"
               onKind={() => undefined}
-              levels={{ mic: 62, system: 35 }}
+              title="Discovery call, Acme"
+              elapsedMs={768_000}
+              history={sampleHistory}
+              recent={[
+                { atMs: 252_000, kind: "decision", text: "Pilot budget approved" },
+                { atMs: 577_000, kind: "action", text: "Send the recap to Camille" },
+                { atMs: 701_000, kind: null, text: "Marker" },
+              ]}
               note={note()}
               status="Recording"
               warning={{ code: "capture_simulated", message: "" }}
@@ -606,7 +619,10 @@ export function Gallery() {
               onTogglePause={() => undefined}
               kind={null}
               onKind={() => undefined}
-              levels={{ mic: 0, system: 0 }}
+              title="Weekly sync"
+              elapsedMs={1_325_000}
+              history={{ mic: [], system: [] }}
+              recent={[]}
               note=""
               status="Recording"
               warning={{ code: "capture_fallback", message: "" }}

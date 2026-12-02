@@ -174,6 +174,7 @@ mod tests {
         let b = hub.subscribe();
         hub.publish(&Event::MeetingStarted {
             meeting_id: "m1".into(),
+            title: "Weekly sync".into(),
         });
         assert_eq!(a.try_recv().unwrap(), b.try_recv().unwrap());
     }

@@ -141,10 +141,12 @@ fn meeting_lifecycle_commands() {
     assert!(h.handle.is_capturing());
     assert_eq!(
         wait_for(&events, |e| match e {
-            Event::MeetingStarted { meeting_id } => Some(meeting_id.clone()),
+            Event::MeetingStarted { meeting_id, title } => {
+                Some((meeting_id.clone(), title.clone()))
+            }
             _ => None,
         }),
-        id
+        (id.clone(), "Weekly sync".to_owned())
     );
 
     // A second meeting cannot start while one is recording.
@@ -529,7 +531,7 @@ fn events_reach_every_subscriber_and_dead_ones_are_dropped() {
     let id = start(&h, "fanout");
     for rx in [&a, &b] {
         wait_for(rx, |e| match e {
-            Event::MeetingStarted { meeting_id } => Some(meeting_id.clone()),
+            Event::MeetingStarted { meeting_id, .. } => Some(meeting_id.clone()),
             _ => None,
         });
     }
