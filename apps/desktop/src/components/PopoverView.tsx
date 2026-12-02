@@ -58,8 +58,8 @@ export function PopoverView(props: PopoverViewProps) {
     <main class="popover">
       <Show when={props.warning}>
         {(current) => (
-          <p class="notice" role="alert">
-            {warningText(current())}
+          <p class="notice" role="alert" title={warningText(current())}>
+            <span class="notice-text">{warningText(current())}</span>
           </p>
         )}
       </Show>

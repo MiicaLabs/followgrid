@@ -1,9 +1,33 @@
+/* The popover window never scrolls: the layout fits the window and the marker list takes the rest. */
+.popover-window,
+.popover-window body,
+.popover-window #root {
+  height: 100%;
+  overflow: hidden;
+}
+
 .popover {
   display: flex;
   flex-direction: column;
   gap: var(--spacing-12);
+  height: 100%;
   padding: var(--spacing-16);
+  overflow: hidden;
   font-size: 13px;
+}
+
+.popover .notice {
+  flex: none;
+  padding: 6px 10px;
+  font-size: 12px;
+  line-height: 1.4;
+}
+
+.popover .notice-text {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
 }
 
 .popover-head {
@@ -30,14 +54,15 @@
 .popover-timer {
   margin-left: auto;
   font-family: var(--font-geist-mono);
+  font-variant-numeric: tabular-nums;
 }
 
 .popover-wave {
   display: flex;
   flex-direction: column;
   gap: var(--spacing-8);
-  padding-block: var(--spacing-12) 0;
-  border-top: 1px solid var(--color-stone);
+  padding-block: var(--spacing-12);
+  border-block: 1px solid var(--color-stone);
 }
 
 .waveform {
@@ -82,16 +107,20 @@
 .popover-notes {
   display: flex;
   flex-direction: column;
+  flex: 1;
   justify-content: flex-end;
-  min-height: 84px;
+  min-height: 0;
   margin: 0;
   padding: 0;
-  border-top: 1px solid var(--color-stone);
+  overflow: hidden;
   list-style: none;
+  /* Older entries fade out under the divider instead of being cut. */
+  -webkit-mask-image: linear-gradient(to bottom, transparent, #000 24px);
+  mask-image: linear-gradient(to bottom, transparent, #000 24px);
 }
 
 .popover-notes .hint {
-  margin: auto 0;
+  margin: auto;
   color: var(--color-smoke);
   font-size: 12px;
 }
@@ -159,14 +188,21 @@
 .ctrl {
   display: grid;
   place-items: center;
-  width: 30px;
-  height: 30px;
+  width: 32px;
+  height: 32px;
   padding: 0;
   border: 0;
   border-radius: 50%;
   background: var(--color-warm-taupe);
   color: var(--color-ink);
   cursor: pointer;
+  transition:
+    background-color 150ms var(--ease-in-out),
+    transform 150ms var(--ease-in-out);
+}
+
+.ctrl:active {
+  transform: scale(0.94);
 }
 
 .ctrl:hover {
@@ -186,8 +222,22 @@
 }
 
 .status {
+  flex: none;
   color: var(--color-smoke);
   font-size: 12px;
+}
+
+.popover-head,
+.popover-wave,
+.popover-foot,
+.popover > [data-slot] {
+  flex: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ctrl {
+    transition: none;
+  }
 }
 
 /* Idle: the kind chips are hidden and Start capture takes the whole row. */

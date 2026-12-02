@@ -2,6 +2,8 @@ import { createEffect } from "solid-js";
 
 const BAR = 3;
 const STEP = BAR + 2;
+/** Peaks below this read as silence. */
+const SILENCE = 0.02;
 
 interface WaveformProps {
   /** Peaks from 0 to 1, oldest first. */
@@ -26,12 +28,15 @@ export function Waveform(props: WaveformProps) {
     const style = getComputedStyle(canvas);
     const mid = height / 2;
     const count = Math.floor(width / STEP);
+    // A hairline stands for silence; bars are drawn only where there is sound.
+    ctx.fillStyle = style.getPropertyValue("--color-stone");
+    ctx.fillRect(0, mid - 0.5, width, 1);
     const lane = (values: number[], color: string, up: boolean) => {
-      // Missing history is drawn as silence so the line is always full width.
       const shown = [...Array<number>(Math.max(0, count - values.length)).fill(0), ...values.slice(-count)];
       ctx.fillStyle = color;
       shown.forEach((value, i) => {
-        const h = Math.max(1.5, Math.min(1, value) * (mid - 2));
+        if (value < SILENCE) return;
+        const h = Math.max(2, Math.min(1, value) * (mid - 2));
         ctx.globalAlpha = 0.3 + 0.7 * (i / count);
         ctx.fillRect(i * STEP, up ? mid - 1 - h : mid + 1, BAR, h);
       });
