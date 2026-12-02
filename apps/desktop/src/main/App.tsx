@@ -3,6 +3,7 @@ import { OverlayHost } from "@ui-sdk/solid/overlays";
 import { createMemo, createSignal, onSettled, Show } from "solid-js";
 import type { ActionCardDto, Event, MeetingDto, SearchHitDto, Warning } from "@followgrid/protocol-ts";
 import { useDaemonEvents } from "../events";
+import { dayLabel, defaultMeetingTitle, timeAndDuration } from "../format";
 import {
   dispatchExpecting,
   errorMessage,
@@ -11,11 +12,10 @@ import {
   subscribePlay,
   takePlayLink,
 } from "../ipc";
-import { Sidebar, type MeetingRow } from "../components/Sidebar";
-import { AiSettings } from "./AiSettings";
+import { Sidebar, type MeetingGroup, type MeetingRow } from "../components/Sidebar";
 import { MeetingDetail, type PlayStart } from "./MeetingDetail";
-import { PermissionOnboarding } from "./PermissionOnboarding";
-import { RetentionSettings } from "./RetentionSettings";
+import { Onboarding, needsOnboarding } from "./Onboarding";
+import { Settings } from "./Settings";
 import "./main.css";
 
 const SEARCH_LIMIT = 50;
@@ -26,6 +26,9 @@ export function App() {
   const [hits, setHits] = createSignal<SearchHitDto[]>([]);
   const [query, setQuery] = createSignal("");
   const [selected, setSelected] = createSignal<string | null>(null);
+  const [settingsOpen, setSettingsOpen] = createSignal(false);
+  // null until the first permission check answers, so the shell does not flash before the onboarding.
+  const [onboarding, setOnboarding] = createSignal<boolean | null>(null);
   const [liveMeeting, setLiveMeeting] = createSignal<string | null>(null);
   const [recent, setRecent] = createSignal<MeetingDto[]>([]);
   const [cards, setCards] = createSignal<ActionCardDto[]>([]);
@@ -42,12 +45,21 @@ export function App() {
   const recentRow = (meeting: MeetingDto): MeetingRow => ({
     id: meeting.id,
     label: meeting.title,
-    detail: new Date(meeting.started_at_ms).toLocaleString(),
+    detail: timeAndDuration(meeting),
   });
 
   // The daemon matches titles as well as transcripts and notes, so hits cover every meeting.
-  const meetings = createMemo<MeetingRow[]>(() => {
-    if (query().trim() === "") return recent().map(recentRow);
+  // The recent list arrives newest first, so each day's meetings are already adjacent.
+  const groups = createMemo<MeetingGroup[]>(() => {
+    if (query().trim() === "") {
+      const days: MeetingGroup[] = [];
+      for (const meeting of recent()) {
+        const label = dayLabel(meeting.started_at_ms);
+        if (days.at(-1)?.label !== label) days.push({ label, rows: [] });
+        days.at(-1)?.rows.push(recentRow(meeting));
+      }
+      return days;
+    }
     const seen = new Set<string>();
     const rows: MeetingRow[] = [];
     for (const hit of hits()) {
@@ -55,7 +67,7 @@ export function App() {
       seen.add(hit.meeting_id);
       rows.push({ id: hit.meeting_id, label: hit.title, detail: hit.snippet });
     }
-    return rows;
+    return rows.length > 0 ? [{ label: null, rows }] : [];
   });
 
   const refreshMeetings = async () => {
@@ -80,6 +92,7 @@ export function App() {
   };
 
   const open = (id: string) => {
+    setSettingsOpen(false);
     setSelected(id);
     void loadCards(id);
   };
@@ -87,6 +100,22 @@ export function App() {
   const select = (id: string) => {
     setStart(null);
     open(id);
+  };
+
+  let startInFlight = false;
+  const newRecording = async () => {
+    if (startInFlight) return;
+    startInFlight = true;
+    try {
+      const reply = await dispatchExpecting({ type: "meeting_start", title: defaultMeetingTitle() }, "meeting");
+      setLiveMeeting(reply.data.id);
+      void refreshMeetings();
+      select(reply.data.id);
+    } catch (failure) {
+      setError(errorMessage(failure));
+    } finally {
+      startInFlight = false;
+    }
   };
 
   const openPlayLink = async () => {
@@ -134,6 +163,7 @@ export function App() {
   };
 
   onSettled(() => {
+    void needsOnboarding().then(setOnboarding);
     void refreshMeetings();
     const closeOnShortcut = (event: KeyboardEvent) => {
       if ((event.metaKey || event.ctrlKey) && event.key === "w") void getCurrentWindow().close();
@@ -176,40 +206,47 @@ export function App() {
     setCards((current) => [...current.filter((existing) => existing.id !== card.id), card]);
 
   return (
-    <div class="layout">
-      <Sidebar
-        query={query()}
-        onQuery={onQuery}
-        liveMeeting={liveMeeting()}
-        rows={meetings()}
-        selected={selected()}
-        onSelect={select}
-        warning={warning()}
-        error={error()}
-      />
-
-      <main class="detail">
-        <Show when={selected()} keyed fallback={
-            <>
-              <p class="empty">Select a meeting</p>
-              <PermissionOnboarding meetingLive={liveMeeting() !== null} />
-              <RetentionSettings />
-              <AiSettings />
-            </>
-          }>
-          {(id) => (
-            <MeetingDetail
-              meetingId={id}
-              title={titleOf(id)}
-              cards={cards().filter((card) => card.meeting_id === id)}
-              start={start()}
-              onCard={upsertCard}
-              onDeleted={onDeleted}
+    <>
+      <Show when={onboarding() !== null}>
+        <Show when={!onboarding()} fallback={<Onboarding onDone={() => setOnboarding(false)} />}>
+          <div class="layout">
+            <Sidebar
+              query={query()}
+              onQuery={onQuery}
+              liveMeeting={liveMeeting()}
+              groups={groups()}
+              selected={settingsOpen() ? null : selected()}
+              onSelect={select}
+              onNewRecording={() => void newRecording()}
+              settingsOpen={settingsOpen()}
+              onOpenSettings={() => setSettingsOpen(true)}
+              warning={warning()}
+              error={error()}
             />
-          )}
+
+            <main class="detail">
+              <Show
+                when={!settingsOpen()}
+                fallback={<Settings meetingLive={liveMeeting() !== null} />}
+              >
+                <Show when={selected()} keyed fallback={<p class="empty">Select a meeting</p>}>
+                  {(id) => (
+                    <MeetingDetail
+                      meetingId={id}
+                      title={titleOf(id)}
+                      cards={cards().filter((card) => card.meeting_id === id)}
+                      start={start()}
+                      onCard={upsertCard}
+                      onDeleted={onDeleted}
+                    />
+                  )}
+                </Show>
+              </Show>
+            </main>
+          </div>
         </Show>
-      </main>
+      </Show>
       <OverlayHost />
-    </div>
+    </>
   );
 }

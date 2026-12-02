@@ -1,9 +1,17 @@
 import { Button } from "@ui-sdk/solid/button";
+import { Field, FieldLabel } from "@ui-sdk/solid/field";
 import { Input } from "@ui-sdk/solid/input";
-import { createSignal, onSettled, Show } from "solid-js";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@ui-sdk/solid/select";
+import { createSignal, For, onSettled, Show } from "solid-js";
 import { errorMessage, getAudioSettings, setAudioSettings } from "../ipc";
 
 type Mode = "keep" | "days" | "zero_audio";
+
+const MODES = [
+  { value: "keep", label: "Forever" },
+  { value: "days", label: "For a number of days" },
+  { value: "zero_audio", label: "Delete once the transcript is ready" },
+];
 
 const DEFAULT_DAYS = "30";
 
@@ -55,18 +63,22 @@ export function RetentionSettings() {
     <form class="retention" aria-labelledby="retention-title" onSubmit={save}>
       <h2 id="retention-title">Audio retention</h2>
       <Show when={loaded()} fallback={<p role="status">Loading…</p>}>
-        <label>
-          Keep the audio of new meetings
-          <select
+        <Field>
+          <FieldLabel>Keep the audio of new meetings</FieldLabel>
+          <Select
             value={mode()}
+            items={MODES}
             aria-describedby="retention-help"
-            onChange={(event) => setMode(event.currentTarget.value as Mode)}
+            onValueChange={(value) => value !== null && setMode(value as Mode)}
           >
-            <option value="keep">Forever</option>
-            <option value="days">For a number of days</option>
-            <option value="zero_audio">Delete once the transcript is ready</option>
-          </select>
-        </label>
+            <SelectTrigger>
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              <For each={MODES}>{(item) => <SelectItem value={item.value}>{item.label}</SelectItem>}</For>
+            </SelectContent>
+          </Select>
+        </Field>
         <Show when={mode() === "days"}>
           <label>
             Days

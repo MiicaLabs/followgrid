@@ -1,10 +1,17 @@
 import { Button } from "@ui-sdk/solid/button";
+import { Field, FieldLabel } from "@ui-sdk/solid/field";
 import { Input } from "@ui-sdk/solid/input";
-import { createSignal, onSettled, Show } from "solid-js";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@ui-sdk/solid/select";
+import { createSignal, For, onSettled, Show } from "solid-js";
 import type { AiSettingsDto } from "@followgrid/protocol-ts";
 import { clearAiKey, errorMessage, getAiSettings, setAiKey, setAiSettings } from "../ipc";
 
 type Profile = "local" | "byok";
+
+const PROFILES = [
+  { value: "local", label: "On this device" },
+  { value: "byok", label: "With my own key (BYOK)" },
+];
 
 export function AiSettings() {
   const [loaded, setLoaded] = createSignal(false);
@@ -75,17 +82,22 @@ export function AiSettings() {
       <h2 id="ai-title">AI profile</h2>
       <Show when={loaded()} fallback={<p role="status">Loading…</p>}>
         <form onSubmit={save}>
-          <label>
-            Where AI runs
-            <select
+          <Field>
+            <FieldLabel>Where AI runs</FieldLabel>
+            <Select
               value={profile()}
+              items={PROFILES}
               aria-describedby="ai-help"
-              onChange={(event) => setProfile(event.currentTarget.value as Profile)}
+              onValueChange={(value) => value !== null && setProfile(value as Profile)}
             >
-              <option value="local">On this device</option>
-              <option value="byok">With my own key (BYOK)</option>
-            </select>
-          </label>
+              <SelectTrigger>
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                <For each={PROFILES}>{(item) => <SelectItem value={item.value}>{item.label}</SelectItem>}</For>
+              </SelectContent>
+            </Select>
+          </Field>
           <Show when={profile() === "byok"}>
             <label>
               API base URL

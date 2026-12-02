@@ -9,7 +9,7 @@
   flex-direction: column;
   gap: var(--spacing-8);
   padding: var(--spacing-12);
-  overflow-y: auto;
+  overflow: hidden;
   border-right: 1px solid var(--color-stone);
   background: var(--color-warm-taupe);
 }
@@ -17,6 +17,56 @@
 .sidebar .empty {
   padding: var(--spacing-8) var(--spacing-12);
   color: var(--color-smoke-strong);
+}
+
+.new-recording,
+.settings-entry {
+  width: 100%;
+}
+
+.settings-entry {
+  justify-content: flex-start;
+  margin-top: auto;
+}
+
+.sidebar .settings-entry[data-selected] {
+  background: var(--color-eggshell);
+  box-shadow: var(--shadow-subtle);
+}
+
+.meetings-scroll {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: var(--spacing-16);
+  min-height: 0;
+  overflow-y: auto;
+}
+
+.day-group {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-4);
+}
+
+.day-heading {
+  padding: 0 var(--spacing-12);
+  color: var(--color-graphite);
+  font-size: 12px;
+  font-weight: var(--font-weight-medium);
+}
+
+.settings,
+.onboarding {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-16);
+  max-width: 40rem;
+}
+
+.onboarding {
+  margin: 0 auto;
+  padding: var(--spacing-48) var(--spacing-24);
 }
 
 .meetings {
@@ -291,7 +341,9 @@
 }
 
 .retention label,
-.ai-settings label {
+.ai-settings label,
+.retention [data-slot="field"],
+.ai-settings [data-slot="field"] {
   display: flex;
   flex-direction: column;
   gap: var(--spacing-4);

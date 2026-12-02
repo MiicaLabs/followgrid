@@ -34,7 +34,7 @@ Older versions, and platforms without a backend, record silence and show the
    `SELECT start_ms, end_ms, size_bytes, codec FROM audio_blobs;`. Rows are `pcm_s16le`,
    about 30 s each, and each `start_ms` equals the previous `end_ms`. The `blobs/` folder
    grows by roughly 5.8 MB per minute. Deleting the meeting empties both.
-6. Retention: with no meeting selected, open "Audio retention" in the main window, choose
+6. Retention: open Settings > Audio in the main window, choose
    "Delete once the transcript is ready", save, then record and stop a short meeting. The
    `audio_blobs` query returns no rows and the `blobs/` files are gone. Set "For a number of
    days" to 1 and record another: its audio stays until a day after it ended, then is removed
@@ -50,8 +50,7 @@ Older versions, and platforms without a backend, record silence and show the
    `SELECT timestamp_ms, tag, content_md FROM notes ORDER BY timestamp_ms;`. The markers
    have tag `marker`, content `Marker` and offsets near 30000 (not epoch values). Check that
    the shortcut does not clash with the system or with typing in the note field.
-9. Permission panel: with no meeting selected, open "Permissions and audio test" in the main
-   window. The microphone row reads Granted, Denied or Not asked yet to match System Settings >
+9. Permission panel: open Settings > Permissions in the main window. The microphone row reads Granted, Denied or Not asked yet to match System Settings >
    Privacy & Security > Microphone; the system audio row reads "Confirmed by the test below"
    (macOS has no public query for it). Click "Start test" while audio plays and you talk: both
    meters move and each gains "Working". Turn the microphone off in System Settings, come back
@@ -70,6 +69,19 @@ The hardware tests that need these permissions are ignored by default:
 cargo test -p followgrid-audio -- --ignored
 ```
 
+## Check the main window by hand
+
+1. First launch: clear the webview's storage (or use a fresh profile) with a permission not
+   granted. The first screen is "Welcome to Followgrid" with the permission check and a
+   Continue button; after Continue it does not come back. With every permission granted it
+   never shows.
+2. Sidebar: meetings sit under Today, Yesterday and dated headings, each row showing its
+   title and "time · duration" ("in progress" while recording). "New recording" starts a
+   meeting and opens it, and is disabled while one is recording.
+3. Settings: the Settings entry at the bottom of the sidebar opens Permissions, Audio and AI as
+   tabs; picking a meeting leaves Settings. The two selects there are the same component as
+   the rest of the app.
+
 ## Check audio capture by hand (Windows)
 
 Windows 10 or 11 records the microphone as `me` and the system output as `others`. No
@@ -87,8 +99,7 @@ backend is involved beyond WASAPI, and system audio (loopback) needs no permissi
    device disappears with nothing to fall back to, a "recording again" notice when one
    returns. This path has been compiled for Windows but not run on a Windows machine.
 5. Saved audio: same check as step 5 on macOS, with the data in `%LOCALAPPDATA%\Followgrid`.
-6. Permission panel: with no meeting selected, open "Permissions and audio test" in the main
-   window. The microphone row follows Settings > Privacy > Microphone (the global switch
+6. Permission panel: open Settings > Permissions in the main window. The microphone row follows Settings > Privacy > Microphone (the global switch
    only) and the system audio row reads Granted. Click "Start test" while audio plays and you
    talk: both meters move. Turn the global microphone switch off, return to the app: the row
    reads Denied and "Open settings" opens that pane. This path has been written for Windows

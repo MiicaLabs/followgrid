@@ -2,6 +2,7 @@ import { getCurrentWindow } from "@tauri-apps/api/window";
 import { createSignal, onSettled } from "solid-js";
 import type { AudioSourceDto, Event, Warning } from "@followgrid/protocol-ts";
 import { useDaemonEvents } from "../events";
+import { defaultMeetingTitle } from "../format";
 import { dispatch, dispatchExpecting, errorMessage } from "../ipc";
 import { PopoverView } from "../components/PopoverView";
 import "./popover.css";
@@ -76,7 +77,7 @@ export function Popover() {
         return;
       }
       const reply = await dispatchExpecting(
-        { type: "meeting_start", title: `Meeting ${new Date().toLocaleString()}` },
+        { type: "meeting_start", title: defaultMeetingTitle() },
         "meeting",
       );
       setMeetingId(reply.data.id);

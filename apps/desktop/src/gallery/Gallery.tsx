@@ -20,7 +20,7 @@ import { For, Show, createSignal } from "solid-js";
 import type { ActionCardDto, ActionStateDto } from "@followgrid/protocol-ts";
 import { ActionCardView } from "../components/ActionCardView";
 import { PopoverView } from "../components/PopoverView";
-import { Sidebar, type MeetingRow } from "../components/Sidebar";
+import { Sidebar, type MeetingGroup } from "../components/Sidebar";
 import { StatePill } from "../components/StatePill";
 
 const BASE_COLORS = [
@@ -67,10 +67,15 @@ const RADII = [
 const SHADOWS = ["subtle", "subtle-4", "subtle-5", "subtle-6"] as const;
 const LIFECYCLE: ActionStateDto[] = ["draft", "pending_review", "approved", "executed"];
 
-const SAMPLE_ROWS: MeetingRow[] = [
-  { id: "m3", label: "Point produit — roadmap T1", detail: "27/11/2026 09:30" },
-  { id: "m2", label: "Appel client — Atelier Rive", detail: "26/11/2026 16:00" },
-  { id: "m1", label: "Revue hebdo équipe", detail: "25/11/2026 11:00" },
+const SAMPLE_GROUPS: MeetingGroup[] = [
+  { label: "Today", rows: [{ id: "m3", label: "Point produit — roadmap T1", detail: "09:30 · 42 min" }] },
+  {
+    label: "Yesterday",
+    rows: [
+      { id: "m2", label: "Appel client — Atelier Rive", detail: "16:00 · 1 h 05" },
+      { id: "m1", label: "Revue hebdo équipe", detail: "11:00 · under a minute" },
+    ],
+  },
 ];
 
 const card = (state: ActionStateDto, extra: Partial<ActionCardDto> = {}): ActionCardDto => ({
@@ -609,9 +614,12 @@ export function Gallery() {
               query={query()}
               onQuery={setQuery}
               liveMeeting="m4"
-              rows={SAMPLE_ROWS}
+              groups={SAMPLE_GROUPS}
               selected={selected()}
               onSelect={setSelected}
+              onNewRecording={() => undefined}
+              settingsOpen={false}
+              onOpenSettings={() => undefined}
               warning={null}
               error={null}
             />
