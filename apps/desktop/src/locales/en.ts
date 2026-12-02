@@ -34,8 +34,6 @@ export const en = {
     audioLevels: "Audio levels",
     myVoice: "My voice",
     systemAudio: "System audio",
-    onThisDevice: "On this device",
-    onThisDeviceHint: "Audio is recorded and stored on this device",
     recent: "Last markers and notes",
     recentEmpty: "Markers and notes you add show here",
     notePlaceholder: "Quick note, Enter to save",

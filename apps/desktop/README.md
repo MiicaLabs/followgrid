@@ -88,14 +88,14 @@ cargo test -p followgrid-audio -- --ignored
 Compare with the popover on the site (`http://localhost:1420/gallery.html` shows it with
 sample data).
 
-1. Idle: the header reads "Followgrid", a card says what is recorded (my voice, system audio,
-   on this device), a list explains Decision, Action and Question, and a full-width Start
+1. Idle: the header reads "Followgrid", a card says what is recorded (my voice, system audio),
+   a list explains Decision, Action and Question, and a full-width Start
    capture button ends the window. No note field is shown and nothing scrolls.
 2. Start a capture from the popover: a pulsing REC pill, the meeting title and a timer that
    counts seconds. Start one from the main window instead: the popover shows that meeting's
    title too.
 3. Play audio and talk: my voice draws violet bars above the line, system audio orange bars
-   below, newest on the right. The legend ends with "On this device".
+   below, newest on the right.
 4. Add a marker, a Decision marker and a note: the list keeps the last three, each with its
    time on the timer and its kind. The kind chips sit on their own row and the Marker, pause
    and Stop buttons on the row below, all inside the window; each has a tooltip and is

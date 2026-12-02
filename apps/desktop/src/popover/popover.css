@@ -97,14 +97,6 @@
   background: var(--color-ember-orange);
 }
 
-.popover-local {
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-  margin-left: auto;
-  color: var(--color-graphite);
-}
-
 /* Idle: what Followgrid records and what the kinds mean, then one call to action. */
 .idle-hero {
   display: flex;
@@ -157,10 +149,6 @@
 .idle-hero .popover-legend {
   justify-content: center;
   margin-top: 4px;
-}
-
-.idle-hero .popover-local {
-  margin-left: 0;
 }
 
 .idle-kinds {

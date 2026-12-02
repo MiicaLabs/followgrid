@@ -51,8 +51,6 @@ const PLAY = "M8 5v14l11-7z";
 const STOP = "M7 7h10v10H7z";
 const MIC =
   "M12 3a3 3 0 0 1 3 3v6a3 3 0 0 1-6 0V6a3 3 0 0 1 3-3zm-7 9h2a5 5 0 0 0 10 0h2a7 7 0 0 1-6 6.93V21h-2v-2.07A7 7 0 0 1 5 12z";
-const LOCK =
-  "M7 10V7a5 5 0 0 1 10 0v3h1a1 1 0 0 1 1 1v9a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1v-9a1 1 0 0 1 1-1zm2 0h6V7a3 3 0 0 0-6 0z";
 
 const Legend = () => (
   <div class="popover-legend">
@@ -61,10 +59,6 @@ const Legend = () => (
     </span>
     <span class="legend" data-source="system">
       {t().popover.systemAudio}
-    </span>
-    <span class="popover-local" title={t().popover.onThisDeviceHint}>
-      <Icon d={LOCK} size={12} />
-      {t().popover.onThisDevice}
     </span>
   </div>
 );

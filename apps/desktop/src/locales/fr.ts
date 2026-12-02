@@ -36,8 +36,6 @@ export const fr: Messages = {
     audioLevels: "Niveaux audio",
     myVoice: "Ma voix",
     systemAudio: "Audio système",
-    onThisDevice: "Sur cet appareil",
-    onThisDeviceHint: "L'audio est enregistré et conservé sur cet appareil",
     recent: "Derniers marqueurs et notes",
     recentEmpty: "Vos marqueurs et notes s'affichent ici",
     notePlaceholder: "Note rapide, Entrée pour enregistrer",
