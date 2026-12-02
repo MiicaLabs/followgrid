@@ -13,6 +13,7 @@ export const fr: Messages = {
   warnings: {
     captureSimulated: "Capture simulée : rien n'est enregistré depuis votre micro ni l'audio système.",
     captureFallback: "La capture audio n'est pas disponible sur cet ordinateur : cette réunion enregistre du silence.",
+    noSttProvider: "Aucun modèle de reconnaissance vocale n'est installé : les réunions sont enregistrées sans transcription.",
   },
   settings: {
     title: "Réglages",

@@ -11,6 +11,7 @@ export const en = {
   warnings: {
     captureSimulated: "Capture simulated: nothing is being recorded from your microphone or system audio.",
     captureFallback: "Audio capture is unavailable on this computer, so this meeting is recording silence.",
+    noSttProvider: "No speech-to-text model is installed, so meetings are recorded without a transcript.",
   },
   settings: {
     title: "Settings",

@@ -583,7 +583,7 @@ export function Gallery() {
         </ul>
       </Section>
 
-      <Section id="ecrans" title="Écrans" note="Les vraies vues de l'app avec des données d'exemple : le popover de la barre de menus (340×424) et la fenêtre principale.">
+      <Section id="ecrans" title="Écrans" note="Les vraies vues de l'app avec des données d'exemple : le popover de la barre de menus (380×460) et la fenêtre principale.">
         <div class="g-frames">
           <div class="frame frame-popover">
             <PopoverView capturing={false} paused={false} onTogglePause={() => undefined} kind={null} onKind={() => undefined} title="" elapsedMs={0} history={{ mic: [], system: [] }} recent={[]} note="" status="Ready" warning={null} onToggleCapture={() => undefined} onAddMarker={() => undefined} onNote={() => undefined} onSaveNote={() => undefined} />
