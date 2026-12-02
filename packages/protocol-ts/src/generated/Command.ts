@@ -5,7 +5,7 @@ import type { PermissionKindDto } from "./PermissionKindDto";
 /**
  * Commandes IPC envoyées par les interfaces vers le daemon.
  */
-export type Command = { "type": "meeting_start", title: string, } | { "type": "meeting_pause" } | { "type": "meeting_stop" } | { "type": "note_upsert", meeting_id: string, 
+export type Command = { "type": "meeting_start", title: string, } | { "type": "meeting_pause" } | { "type": "meeting_stop" } | { "type": "capture_get" } | { "type": "note_upsert", meeting_id: string, 
 /**
  * Décalage en ms depuis le début de l'enregistrement audio (pas un horodatage epoch).
  * Absent : position courante de la réunion en cours.

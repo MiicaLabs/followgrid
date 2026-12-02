@@ -25,10 +25,10 @@ use followgrid_os::{
     Platform, PowerEvent, SecretStore, settings_url,
 };
 use followgrid_protocol::{
-    ActionCardDto, AiSettingsDto, ApiKey, AudioLevelEvent, AudioSettingsDto, CitationDto, Command,
-    DeletionSummaryDto, Event, MeetingDto, MeetingSummaryDto, NoteDto, PermissionDto,
-    PermissionKindDto, PermissionStatusDto, SegmentDto, SummaryItemDto, SyncEnvelope, SyncKind,
-    TranscriptDeltaEvent, Warning,
+    ActionCardDto, AiSettingsDto, ApiKey, AudioLevelEvent, AudioSettingsDto, CaptureDto,
+    CitationDto, Command, DeletionSummaryDto, Event, MeetingDto, MeetingSummaryDto, NoteDto,
+    PermissionDto, PermissionKindDto, PermissionStatusDto, SegmentDto, SummaryItemDto,
+    SyncEnvelope, SyncKind, TranscriptDeltaEvent, Warning,
 };
 use followgrid_store::{
     ActionTransition, AiSettings, AudioSettings, ErasureReport, FsBlobStore, Gc, MAX_PAGE_LIMIT,
@@ -561,6 +561,13 @@ impl Orchestrator {
             Command::MeetingStart { title } => self.start_meeting(&title),
             Command::MeetingPause => self.toggle_pause(),
             Command::MeetingStop => self.stop_meeting(),
+            Command::CaptureGet => Ok(CommandReply::Capture(self.session.as_ref().map(|s| {
+                CaptureDto {
+                    meeting: MeetingDto::from(&s.meeting),
+                    paused: s.gate.user_paused(),
+                    elapsed_ms: s.position.ms(),
+                }
+            }))),
             Command::NoteUpsert {
                 meeting_id,
                 timestamp_ms,

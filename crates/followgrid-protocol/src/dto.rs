@@ -155,6 +155,16 @@ impl From<ActionState> for ActionStateDto {
     }
 }
 
+/// La réunion en cours d'enregistrement, pour une fenêtre qui s'ouvre après son début.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, TS)]
+pub struct CaptureDto {
+    pub meeting: MeetingDto,
+    pub paused: bool,
+    /// Durée enregistrée en ms, pauses exclues.
+    #[ts(type = "number")]
+    pub elapsed_ms: i64,
+}
+
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize, TS)]
 pub struct MeetingDto {
     pub id: String,

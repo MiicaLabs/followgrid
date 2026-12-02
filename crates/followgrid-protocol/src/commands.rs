@@ -11,6 +11,8 @@ pub enum Command {
     },
     MeetingPause,
     MeetingStop,
+    /// La réunion en cours d'enregistrement et l'état de sa capture, ou rien.
+    CaptureGet,
     NoteUpsert {
         meeting_id: String,
         /// Décalage en ms depuis le début de l'enregistrement audio (pas un horodatage epoch).

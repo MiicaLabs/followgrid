@@ -10,7 +10,7 @@ pub mod sync;
 pub use commands::Command;
 pub use dto::{
     ActionCardDto, ActionStateDto, AiSettingsDto, ApiKey, AudioAppDto, AudioAppsDto,
-    AudioSettingsDto, AudioSourceDto, CitationDto, DeletionSummaryDto, MeetingDto,
+    AudioSettingsDto, AudioSourceDto, CaptureDto, CitationDto, DeletionSummaryDto, MeetingDto,
     MeetingStatusDto, MeetingSummaryDto, NoteDto, PermissionDto, PermissionKindDto,
     PermissionStatusDto, SearchHitDto, SegmentDto, SummaryItemDto, Warning,
 };

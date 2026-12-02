@@ -253,6 +253,11 @@
   font-size: 11px;
 }
 
+.rec[data-paused]::before {
+  animation: none;
+  background: var(--color-ash);
+}
+
 .rec::before {
   content: "";
   width: 6px;

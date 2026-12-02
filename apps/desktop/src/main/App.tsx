@@ -6,8 +6,10 @@ import type { ActionCardDto, Event, MeetingDto, SearchHitDto, Warning } from "@f
 import { useDaemonEvents } from "../events";
 import { dayLabel, defaultMeetingTitle, timeAndDuration } from "../format";
 import {
+  dispatch,
   dispatchExpecting,
   errorMessage,
+  getCapture,
   listActionCards,
   listMeetings,
   subscribePlay,
@@ -32,6 +34,7 @@ export function App() {
   // null until the first permission check answers, so the shell does not flash before the onboarding.
   const [onboarding, setOnboarding] = createSignal<boolean | null>(null);
   const [liveMeeting, setLiveMeeting] = createSignal<string | null>(null);
+  const [livePaused, setLivePaused] = createSignal(false);
   const [recent, setRecent] = createSignal<MeetingDto[]>([]);
   const [cards, setCards] = createSignal<ActionCardDto[]>([]);
   const [warning, setWarning] = createSignal<Warning | null>(null);
@@ -77,6 +80,7 @@ export function App() {
       const list = await listMeetings(MEETINGS_LIMIT);
       setRecent(list);
       setLiveMeeting(list.find((meeting) => meeting.status === "recording")?.id ?? null);
+      setLivePaused((await getCapture())?.paused ?? false);
       setError(null);
     } catch (failure) {
       setError(errorMessage(failure));
@@ -112,6 +116,14 @@ export function App() {
   const select = (id: string) => {
     setStart(null);
     open(id);
+  };
+
+  const controlCapture = async (type: "meeting_pause" | "meeting_stop") => {
+    try {
+      await dispatch({ type });
+    } catch (failure) {
+      setError(errorMessage(failure));
+    }
   };
 
   let startInFlight = false;
@@ -202,8 +214,10 @@ export function App() {
       setLiveMeeting(event.meeting_id);
       void refreshMeetings();
     }
+    if (event.type === "meeting_paused") setLivePaused(event.paused);
     if (event.type === "meeting_stopped") {
       setLiveMeeting(null);
+      setLivePaused(false);
       setWarning(null);
       void runSearch(query());
     }
@@ -226,6 +240,9 @@ export function App() {
               query={query()}
               onQuery={onQuery}
               liveMeeting={liveMeeting()}
+              livePaused={livePaused()}
+              onTogglePause={() => void controlCapture("meeting_pause")}
+              onStop={() => void controlCapture("meeting_stop")}
               groups={groups()}
               selected={settingsOpen() ? null : selected()}
               onSelect={select}

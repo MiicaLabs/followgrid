@@ -125,6 +125,26 @@ fn pausing_and_resuming_announce_the_user_pause() {
 }
 
 #[test]
+fn capture_get_reports_the_running_meeting_and_its_pause() {
+    let h = tone_harness();
+    let capture = || match h.handle.dispatch(Command::CaptureGet).unwrap() {
+        CommandReply::Capture(capture) => capture,
+        other => panic!("expected a capture, got {other:?}"),
+    };
+    assert_eq!(capture(), None);
+    let id = start(&h, "reopened");
+    let running = capture().expect("a running meeting");
+    assert_eq!(
+        (running.meeting.id.as_str(), running.paused),
+        (id.as_str(), false)
+    );
+    h.handle.dispatch(Command::MeetingPause).unwrap();
+    assert!(capture().expect("a paused meeting").paused);
+    h.handle.dispatch(Command::MeetingStop).unwrap();
+    assert_eq!(capture(), None);
+}
+
+#[test]
 fn start_reports_an_unusable_data_dir() {
     let dir = tempfile::tempdir().unwrap();
     let file = dir.path().join("occupied");

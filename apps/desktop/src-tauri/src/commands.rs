@@ -25,6 +25,7 @@ fn main_may_send(command: &Command) -> bool {
         Command::MeetingStart { .. }
         | Command::MeetingPause
         | Command::MeetingStop
+        | Command::CaptureGet
         | Command::NoteUpsert { .. }
         | Command::ActionApprove { .. }
         | Command::ActionReject { .. }
@@ -58,6 +59,7 @@ fn popover_may_send(command: &Command) -> bool {
         Command::MeetingStart { .. }
         | Command::MeetingPause
         | Command::MeetingStop
+        | Command::CaptureGet
         | Command::NoteUpsert { .. } => true,
         Command::ActionApprove { .. }
         | Command::ActionReject { .. }

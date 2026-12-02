@@ -1,6 +1,6 @@
 use crate::dto::{
-    ActionCardDto, AiSettingsDto, AudioAppsDto, AudioSettingsDto, DeletionSummaryDto, MeetingDto,
-    MeetingSummaryDto, NoteDto, PermissionDto, SearchHitDto, SegmentDto,
+    ActionCardDto, AiSettingsDto, AudioAppsDto, AudioSettingsDto, CaptureDto, DeletionSummaryDto,
+    MeetingDto, MeetingSummaryDto, NoteDto, PermissionDto, SearchHitDto, SegmentDto,
 };
 use serde::{Deserialize, Serialize};
 use ts_rs::TS;
@@ -13,6 +13,8 @@ pub enum CommandReply {
     Ack,
     Meeting(MeetingDto),
     Meetings(Vec<MeetingDto>),
+    /// `None` when no meeting is recording.
+    Capture(Option<CaptureDto>),
     ActionCard(ActionCardDto),
     ActionCards(Vec<ActionCardDto>),
     Notes(Vec<NoteDto>),

@@ -179,6 +179,7 @@ fn all_commands() -> Vec<Command> {
         },
         Command::MeetingPause,
         Command::MeetingStop,
+        Command::CaptureGet,
         Command::NoteUpsert {
             meeting_id: "m1".into(),
             timestamp_ms: Some(0),
@@ -254,6 +255,7 @@ fn expected(command: &Command) -> (bool, bool) {
         Command::MeetingStart { .. }
         | Command::MeetingPause
         | Command::MeetingStop
+        | Command::CaptureGet
         | Command::NoteUpsert { .. } => (true, true),
         Command::ActionApprove { .. }
         | Command::ActionReject { .. }

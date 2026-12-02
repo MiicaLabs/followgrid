@@ -3,6 +3,7 @@ import type { ActionCardDto } from "./ActionCardDto";
 import type { AiSettingsDto } from "./AiSettingsDto";
 import type { AudioAppsDto } from "./AudioAppsDto";
 import type { AudioSettingsDto } from "./AudioSettingsDto";
+import type { CaptureDto } from "./CaptureDto";
 import type { DeletionSummaryDto } from "./DeletionSummaryDto";
 import type { MeetingDto } from "./MeetingDto";
 import type { MeetingSummaryDto } from "./MeetingSummaryDto";
@@ -15,4 +16,4 @@ import type { SegmentDto } from "./SegmentDto";
  * Réponse du daemon à une commande, sérialisée en `{ kind, data }`
  * (sans `data` pour un simple accusé de réception).
  */
-export type CommandReply = { "kind": "ack" } | { "kind": "meeting", "data": MeetingDto } | { "kind": "meetings", "data": Array<MeetingDto> } | { "kind": "action_card", "data": ActionCardDto } | { "kind": "action_cards", "data": Array<ActionCardDto> } | { "kind": "notes", "data": Array<NoteDto> } | { "kind": "segments", "data": Array<SegmentDto> } | { "kind": "markdown", "data": string } | { "kind": "meeting_summary", "data": MeetingSummaryDto | null } | { "kind": "search_hits", "data": Array<SearchHitDto> } | { "kind": "meeting_deleted", "data": DeletionSummaryDto } | { "kind": "audio_settings", "data": AudioSettingsDto } | { "kind": "audio_apps", "data": AudioAppsDto } | { "kind": "ai_settings", "data": AiSettingsDto } | { "kind": "permissions", "data": Array<PermissionDto> };
+export type CommandReply = { "kind": "ack" } | { "kind": "meeting", "data": MeetingDto } | { "kind": "meetings", "data": Array<MeetingDto> } | { "kind": "capture", "data": CaptureDto | null } | { "kind": "action_card", "data": ActionCardDto } | { "kind": "action_cards", "data": Array<ActionCardDto> } | { "kind": "notes", "data": Array<NoteDto> } | { "kind": "segments", "data": Array<SegmentDto> } | { "kind": "markdown", "data": string } | { "kind": "meeting_summary", "data": MeetingSummaryDto | null } | { "kind": "search_hits", "data": Array<SearchHitDto> } | { "kind": "meeting_deleted", "data": DeletionSummaryDto } | { "kind": "audio_settings", "data": AudioSettingsDto } | { "kind": "audio_apps", "data": AudioAppsDto } | { "kind": "ai_settings", "data": AiSettingsDto } | { "kind": "permissions", "data": Array<PermissionDto> };

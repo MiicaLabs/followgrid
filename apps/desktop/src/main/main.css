@@ -102,10 +102,29 @@
   box-shadow: var(--shadow-subtle);
 }
 
+.live-card {
+  display: grid;
+  gap: 6px;
+  padding: 6px;
+  border-radius: var(--radius-cards);
+  background: var(--color-eggshell);
+  box-shadow: var(--shadow-subtle);
+}
+
 .meeting.live {
   flex-direction: row;
   align-items: center;
   gap: var(--spacing-8);
+}
+
+.live-controls {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 6px;
+}
+
+.live-controls [data-variant="ghost"] {
+  background: var(--color-warm-taupe);
 }
 
 .meeting-id {

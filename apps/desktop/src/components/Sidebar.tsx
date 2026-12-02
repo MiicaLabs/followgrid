@@ -21,6 +21,9 @@ interface SidebarProps {
   query: string;
   onQuery: (value: string) => void;
   liveMeeting: string | null;
+  livePaused: boolean;
+  onTogglePause: () => void;
+  onStop: () => void;
   groups: MeetingGroup[];
   selected: string | null;
   onSelect: (id: string) => void;
@@ -51,10 +54,22 @@ export function Sidebar(props: SidebarProps) {
       />
       <Show when={props.liveMeeting}>
         {(id) => (
-          <Button class="meeting live" data-variant="destructive" onClick={() => props.onSelect(id())}>
-            <span class="rec">REC</span>
-            {t().sidebar.recordingInProgress}
-          </Button>
+          <div class="live-card">
+            <Button class="meeting live" data-variant="ghost" onClick={() => props.onSelect(id())}>
+              <span class="rec" data-paused={props.livePaused ? "" : undefined}>
+                {props.livePaused ? t().popover.paused : "REC"}
+              </span>
+              {t().sidebar.recordingInProgress}
+            </Button>
+            <div class="live-controls">
+              <Button data-variant="ghost" onClick={props.onTogglePause}>
+                {props.livePaused ? t().popover.resume : t().popover.pause}
+              </Button>
+              <Button data-variant="solid" onClick={props.onStop}>
+                {t().popover.stopShort}
+              </Button>
+            </div>
+          </div>
         )}
       </Show>
       <div class="meetings-scroll">

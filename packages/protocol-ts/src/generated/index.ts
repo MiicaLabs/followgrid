@@ -7,6 +7,7 @@ export type { AudioAppsDto } from "./AudioAppsDto";
 export type { AudioLevelEvent } from "./AudioLevelEvent";
 export type { AudioSettingsDto } from "./AudioSettingsDto";
 export type { AudioSourceDto } from "./AudioSourceDto";
+export type { CaptureDto } from "./CaptureDto";
 export type { CitationDto } from "./CitationDto";
 export type { Command } from "./Command";
 export type { CommandReply } from "./CommandReply";

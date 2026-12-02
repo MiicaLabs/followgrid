@@ -102,6 +102,10 @@ sample data).
    reachable with Tab.
 5. Pause: the pill reads "Paused" without pulsing, the timer stops and the waveform is flat.
    Resume: the timer goes on from where it stopped.
+6. Pause, click outside the popover so it hides, then reload it (right click > Reload in a dev
+   build) and open it from the tray: it still shows the meeting, "Paused" and the timer, and
+   Resume and Stop work. The sidebar of the main window shows the same state with Pause or
+   Resume and Stop buttons.
 
 ## Check the language by hand
 

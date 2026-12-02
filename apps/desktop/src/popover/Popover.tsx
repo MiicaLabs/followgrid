@@ -5,7 +5,7 @@ import type { AudioSourceDto, Event, Warning } from "@followgrid/protocol-ts";
 import { useDaemonEvents } from "../events";
 import { defaultMeetingTitle } from "../format";
 import { t } from "../i18n";
-import { dispatch, dispatchExpecting, errorMessage } from "../ipc";
+import { dispatch, dispatchExpecting, errorMessage, getCapture } from "../ipc";
 import { PopoverView, type RecentNote } from "../components/PopoverView";
 import "./popover.css";
 
@@ -51,6 +51,9 @@ export function Popover() {
         void togglePause();
       }
     };
+    void sync();
+    const syncOnFocus = () => void sync();
+    window.addEventListener("focus", syncOnFocus);
     window.addEventListener("keydown", hideOnEscape);
     window.addEventListener("keydown", markOnShortcut);
     window.addEventListener("keydown", pauseOnShortcut);
@@ -59,6 +62,7 @@ export function Popover() {
     }, 1000);
     return () => {
       window.clearInterval(timer);
+      window.removeEventListener("focus", syncOnFocus);
       window.removeEventListener("keydown", hideOnEscape);
       window.removeEventListener("keydown", markOnShortcut);
       window.removeEventListener("keydown", pauseOnShortcut);
@@ -81,11 +85,7 @@ export function Popover() {
         setStatus(event.paused ? t().popover.paused : t().popover.recording);
         break;
       case "meeting_stopped":
-        setMeetingId(null);
-        setPaused(false);
-        setHistory(noHistory());
-        setStatus(t().popover.meetingSaved);
-        setWarning(null);
+        end(t().popover.meetingSaved);
         break;
       case "warning":
         setWarning({ code: event.code, message: event.message });
@@ -105,6 +105,31 @@ export function Popover() {
     setElapsedMs(0);
     setRecent([]);
     setStatus(t().popover.recording);
+  }
+
+  function end(message: string) {
+    setMeetingId(null);
+    setPaused(false);
+    setHistory(noHistory());
+    setStatus(message);
+    setWarning(null);
+  }
+
+  // Events only tell what happens while the page is loaded; a reloaded popover asks the daemon.
+  async function sync() {
+    try {
+      const capture = await getCapture();
+      if (capture === null) {
+        if (capturing()) end(t().popover.ready);
+        return;
+      }
+      begin(capture.meeting.id, capture.meeting.title);
+      setPaused(capture.paused);
+      setElapsedMs(capture.elapsed_ms);
+      setStatus(capture.paused ? t().popover.paused : t().popover.recording);
+    } catch (error) {
+      setStatus(errorMessage(error));
+    }
   }
 
   const remember = (kind: NoteKind | null, text: string) =>

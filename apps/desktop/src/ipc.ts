@@ -6,6 +6,7 @@ import type {
   AiSettingsDto,
   AudioAppsDto,
   AudioSettingsDto,
+  CaptureDto,
   Command,
   CommandReply,
   DeletionSummaryDto,
@@ -45,6 +46,11 @@ export async function dispatchExpecting<K extends ReplyKind>(
     throw new Error(`Unexpected reply "${reply.kind}", expected "${kind}"`);
   }
   return reply as Extract<CommandReply, { kind: K }>;
+}
+
+/** The meeting being recorded, for a window that opens after it started. */
+export async function getCapture(): Promise<CaptureDto | null> {
+  return (await dispatchExpecting({ type: "capture_get" }, "capture")).data;
 }
 
 export async function listMeetings(limit: number, offset = 0): Promise<MeetingDto[]> {

@@ -639,6 +639,9 @@ export function Gallery() {
               query={query()}
               onQuery={setQuery}
               liveMeeting="m4"
+              livePaused={false}
+              onTogglePause={() => undefined}
+              onStop={() => undefined}
               groups={SAMPLE_GROUPS}
               selected={selected()}
               onSelect={setSelected}

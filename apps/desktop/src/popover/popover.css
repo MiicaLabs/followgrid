@@ -50,11 +50,6 @@
   white-space: nowrap;
 }
 
-.rec[data-paused]::before {
-  animation: none;
-  background: var(--color-ash);
-}
-
 .popover-timer {
   margin-left: auto;
   font-family: var(--font-geist-mono);
