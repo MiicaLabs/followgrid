@@ -60,6 +60,8 @@ pub trait LlmProvider: Send + Sync {
     fn complete(&self, prompt: &str) -> Result<String>;
 }
 
+/// Turns text into vectors. A provider runs on the machine and never sends text anywhere, and an
+/// error it returns never contains the text it was given: passages are meeting content.
 pub trait EmbeddingProvider: Send + Sync {
     /// Names the model: stored with every vector, so vectors of another model are never compared.
     fn model(&self) -> &str;

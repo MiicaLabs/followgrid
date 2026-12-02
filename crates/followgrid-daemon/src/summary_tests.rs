@@ -659,3 +659,78 @@ fn a_query_that_cannot_be_searched_by_meaning_falls_back_to_full_text() {
     assert_eq!(hits[0].source_type, "transcript");
     assert!(hits.iter().all(|hit| hit.source_type != "semantic"));
 }
+
+/// Embeds a query only when told to, and says when it has started.
+struct Gated {
+    started: std::sync::mpsc::Sender<()>,
+    release: Mutex<std::sync::mpsc::Receiver<()>>,
+}
+
+impl EmbeddingProvider for Gated {
+    fn model(&self) -> &str {
+        "fixed"
+    }
+    fn dimensions(&self) -> usize {
+        2
+    }
+    fn embed(&self, _: &str) -> Result<Vec<f32>> {
+        Ok(vec![1.0, 0.0])
+    }
+    fn embed_query(&self, _: &str) -> Result<Vec<f32>> {
+        let _ = self.started.send(());
+        let _ = self.release.lock().unwrap().recv();
+        Ok(vec![1.0, 0.0])
+    }
+}
+
+#[test]
+fn a_search_waiting_on_its_query_embedding_does_not_hold_up_the_daemon() {
+    let (started_tx, started) = std::sync::mpsc::channel();
+    let (release_tx, release) = std::sync::mpsc::channel();
+    let models = Models::replying(GOOD);
+    let h = daemon_with(
+        &models,
+        false,
+        Some(Arc::new(Gated {
+            started: started_tx,
+            release: Mutex::new(release),
+        })),
+    );
+    let searching = {
+        let handle = h.handle.clone();
+        std::thread::spawn(move || {
+            handle.dispatch(Command::SearchMeetings {
+                query: "anything".into(),
+                limit: 5,
+            })
+        })
+    };
+    started.recv_timeout(Duration::from_secs(5)).unwrap();
+
+    // The search is stuck inside the embedder; another command must still be answered.
+    let (tx, rx) = std::sync::mpsc::channel();
+    let handle = h.handle.clone();
+    std::thread::spawn(move || {
+        let _ = tx.send(handle.dispatch(Command::AudioSettingsGet).is_ok());
+    });
+    assert_eq!(rx.recv_timeout(Duration::from_secs(5)), Ok(true));
+
+    release_tx.send(()).unwrap();
+    assert!(matches!(
+        searching.join().unwrap().unwrap(),
+        CommandReply::SearchHits(_)
+    ));
+}
+
+#[test]
+fn an_embedding_model_directory_that_does_not_verify_leaves_semantic_search_off() {
+    let dir = tempfile::tempdir().unwrap();
+    let paths = followgrid_os::AppPaths::with_root(dir.path().join("Followgrid"));
+    assert!(crate::Adapters::production(&paths).embedder.is_none());
+    let models = paths.models_dir().join("embeddings");
+    std::fs::create_dir_all(&models).unwrap();
+    std::fs::write(models.join("manifest.json"), "{}").unwrap();
+    std::fs::write(models.join("model.onnx"), "not signed").unwrap();
+    // The default trust anchor trusts no key, so nothing in the directory is ever loaded.
+    assert!(crate::Adapters::production(&paths).embedder.is_none());
+}

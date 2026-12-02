@@ -73,4 +73,4 @@ cargo test -p followgrid-protocol export_bindings && git diff --exit-code packag
 pnpm install --frozen-lockfile && pnpm -r typecheck
 ```
 
-La CI (`.github/workflows/ci.yml`) rejoue ces contrôles et ajoute `cargo deny check` ainsi qu'un job MSRV (Rust 1.90).
+La CI (`.github/workflows/ci.yml`) rejoue ces contrôles et ajoute `cargo deny check` ainsi qu'un job MSRV (Rust 1.91).

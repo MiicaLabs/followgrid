@@ -1,6 +1,8 @@
 //! Configuration and the injectable adapters the daemon is wired from.
 
-use followgrid_ai::{SherpaSttConfig, SherpaSttProvider, TrustAnchor, VerifiedModel};
+use followgrid_ai::{
+    E5EmbeddingProvider, SherpaSttConfig, SherpaSttProvider, TrustAnchor, VerifiedModel,
+};
 use followgrid_audio::capture::mock::Signal;
 use followgrid_audio::{AudioCapture, CaptureConfig, CaptureMode, default_capture};
 use followgrid_domain::{
@@ -201,6 +203,15 @@ impl Adapters {
         } else {
             None
         };
+        // Same as the speech model: the default trust anchor is empty, so this stays `None`
+        // until a signing key is provisioned.
+        let embedder: Option<Arc<dyn EmbeddingProvider>> = VerifiedModel::load_dir(
+            &paths.models_dir().join("embeddings"),
+            &TrustAnchor::default(),
+        )
+        .ok()
+        .and_then(|model| E5EmbeddingProvider::new(&model).ok())
+        .map(|p| Arc::new(p) as Arc<dyn EmbeddingProvider>);
         Self {
             clock: Arc::new(SystemClock),
             capture: Arc::new(PlatformCaptureFactory),
@@ -208,7 +219,7 @@ impl Adapters {
                 inner: OnceLock::new(),
             }),
             stt,
-            embedder: None,
+            embedder,
             power_watcher: Arc::new(PlatformPowerWatcher),
             network_watcher: Arc::new(PlatformNetworkWatcher),
             permissions: Arc::new(PlatformPermissionChecker),

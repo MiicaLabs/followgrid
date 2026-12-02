@@ -16,8 +16,11 @@ serde_json.workspace = true
 sherpa-onnx.workspace = true
 sha2.workspace = true
 thiserror.workspace = true
+tokenizers.workspace = true
+tract-onnx.workspace = true
 
 [dev-dependencies]
+prost.workspace = true
 tempfile.workspace = true
 
 [lints]

@@ -27,12 +27,12 @@ use followgrid_os::{
 use followgrid_protocol::{
     ActionCardDto, AiSettingsDto, ApiKey, AudioLevelEvent, AudioSettingsDto, CitationDto, Command,
     DeletionSummaryDto, Event, MeetingDto, MeetingSummaryDto, NoteDto, PermissionDto,
-    PermissionKindDto, PermissionStatusDto, SearchHitDto, SegmentDto, SummaryItemDto, SyncEnvelope,
-    SyncKind, TranscriptDeltaEvent, Warning,
+    PermissionKindDto, PermissionStatusDto, SegmentDto, SummaryItemDto, SyncEnvelope, SyncKind,
+    TranscriptDeltaEvent, Warning,
 };
 use followgrid_store::{
-    ActionTransition, AiSettings, AudioSettings, ErasureReport, FsBlobStore, Gc, HitSource,
-    MAX_PAGE_LIMIT, NewOutboxEntry, OutboxKind, SearchHit, StoreError, StoreHandle, StoredSummary,
+    ActionTransition, AiSettings, AudioSettings, ErasureReport, FsBlobStore, Gc, MAX_PAGE_LIMIT,
+    NewOutboxEntry, OutboxKind, StoreError, StoreHandle, StoredSummary,
 };
 use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, AtomicU8, AtomicU64, Ordering};
@@ -86,7 +86,6 @@ fn citation_dto(citation: &Citation) -> CitationDto {
     }
 }
 
-const MAX_SEARCH_LIMIT: u32 = 200;
 /// Bounds the work of one pump so a backend that never reports "empty" cannot stall commands.
 const MAX_FRAMES_PER_PUMP: usize = 8;
 const STT_RATE_HZ: u32 = 16_000;
@@ -570,7 +569,9 @@ impl Orchestrator {
             } => self.upsert_note(&meeting_id, timestamp_ms, tag, doc_json, content_md),
             Command::ActionApprove { action_id } => self.approve_action(&action_id, origin),
             Command::ActionReject { action_id } => self.reject_action(&action_id),
-            Command::SearchMeetings { query, limit } => self.search(&query, limit),
+            Command::SearchMeetings { query, limit } => {
+                crate::search::search(&self.store, self.embedder.as_ref(), &query, limit)
+            }
             Command::DeleteMeeting { meeting_id } => self.delete_meeting(&meeting_id),
             Command::ListMeetings { limit, offset } => {
                 let meetings = self.store.list_meetings_page(limit, offset)?;
@@ -961,50 +962,6 @@ impl Orchestrator {
             .remove(&id)
             .map_err(|err| DomainError::Storage(err.to_string()))?;
         Ok(CommandReply::MeetingDeleted(erasure_summary(&report)))
-    }
-
-    /// Full-text hits, merged with the passages nearest in meaning when an embedder is present.
-    /// A query that cannot be embedded or searched that way still gets the full-text hits.
-    fn search_hits(&self, query: &str, limit: u32) -> Result<Vec<SearchHit>, StoreError> {
-        if let Some(embedder) = &self.embedder
-            && !query.trim().is_empty()
-            && let Ok(vector) = embedder.embed_query(query)
-            && let Ok(hits) = self.store.search_hybrid(
-                query,
-                &vector,
-                embedder.model(),
-                embedder.min_similarity(),
-                limit,
-            )
-        {
-            return Ok(hits);
-        }
-        self.store.search(query, limit)
-    }
-
-    fn search(&self, query: &str, limit: u32) -> Result<CommandReply, DaemonError> {
-        let limit = limit.min(MAX_SEARCH_LIMIT);
-        let mut hits = Vec::new();
-        for hit in self.search_hits(query, limit)? {
-            let title = match self.store.get_meeting(&hit.meeting_id)? {
-                Some(meeting) => meeting.title,
-                None => hit.meeting_id.to_string(),
-            };
-            hits.push(SearchHitDto {
-                meeting_id: hit.meeting_id.to_string(),
-                title,
-                source_type: match hit.source {
-                    HitSource::Transcript => "transcript",
-                    HitSource::Note => "note",
-                    HitSource::Title => "title",
-                    HitSource::Semantic => "semantic",
-                }
-                .to_owned(),
-                timestamp_ms: hit.timestamp_ms,
-                snippet: hit.snippet,
-            });
-        }
-        Ok(CommandReply::SearchHits(hits))
     }
 
     fn set_audio_settings(

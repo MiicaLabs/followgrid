@@ -15,7 +15,7 @@ members = [
 [workspace.package]
 version = "0.1.0"
 edition = "2024"
-rust-version = "1.90"
+rust-version = "1.91"
 license = "Apache-2.0"
 repository = "https://github.com/followgrid/followgrid"
 publish = false
@@ -42,6 +42,7 @@ objc2-foundation = { version = "0.3", default-features = false, features = ["std
 reqwest = { version = "0.13", default-features = false, features = ["blocking", "rustls"] }
 rtrb = "0.4"
 rusqlite = { version = "0.43", features = ["bundled"] }
+prost = "0.14"
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
 sherpa-onnx = "2.0.3"
@@ -52,6 +53,8 @@ tauri-plugin-deep-link = "2.4"
 tauri-plugin-dialog = "2.4"
 tempfile = "3.27"
 thiserror = "2"
+tokenizers = { version = "0.22", default-features = false, features = ["unstable_wasm"] }
+tract-onnx = "0.23"
 ts-rs = "12"
 windows = { version = "0.62", default-features = false, features = ["Win32_Foundation", "Win32_Media_Audio", "Win32_Media_KernelStreaming", "Win32_Media_Multimedia", "Win32_System_Com", "Win32_System_Com_StructuredStorage", "Win32_System_Performance", "Win32_System_Registry", "Win32_System_Variant"] }
 zeroize = "1.9"

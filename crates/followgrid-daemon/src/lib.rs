@@ -14,6 +14,7 @@ mod llm;
 pub mod mcp;
 mod playback;
 mod postcall;
+mod search;
 
 mod orchestrator;
 mod recorder;
@@ -58,6 +59,7 @@ struct Shared {
     store: StoreHandle,
     blobs: Arc<FsBlobStore>,
     read_store: ReadOnlyStore,
+    embedder: Option<Arc<dyn followgrid_domain::EmbeddingProvider>>,
     mcp_allow_transcripts: bool,
     clock: Arc<dyn followgrid_domain::Clock>,
     power: Arc<PowerHub>,
@@ -86,6 +88,15 @@ impl DaemonHandle {
         let state = self.shared.lifecycle.state();
         if state != LifecycleState::Running {
             return Err(DaemonError::NotRunning(state));
+        }
+        // A search only reads, and embedding the query takes a while: answer it here.
+        if let Command::SearchMeetings { query, limit } = &cmd {
+            return search::search(
+                &self.shared.store,
+                self.shared.embedder.as_ref(),
+                query,
+                *limit,
+            );
         }
         let (reply, answer) = mpsc::channel();
         self.shared
@@ -296,6 +307,7 @@ impl Daemon {
             warnings.push(DaemonWarning::Maintenance(err.to_string()));
         }
 
+        let embedder = adapters.embedder.clone();
         let mut orchestrator = Orchestrator::new(
             store.clone(),
             gc,
@@ -343,6 +355,7 @@ impl Daemon {
             store: store.clone(),
             blobs,
             read_store,
+            embedder,
             mcp_allow_transcripts: config.mcp_allow_transcripts,
             clock: adapters.clock,
             power,

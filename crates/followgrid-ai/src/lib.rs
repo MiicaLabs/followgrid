@@ -1,12 +1,10 @@
-//! AI provider adapters for Followgrid: Local Strict routing, speech-to-text
-//! and embedding skeletons, an OpenAI-compatible BYOK client and model
-//! artifact verification.
-//!
-//! The sherpa-onnx speech runtime is linked; the ONNX embedding runtime is not, and its
-//! adapter returns [`AiError::BackendNotLinked`] until a build wires it in.
+//! AI provider adapters for Followgrid: Local Strict routing, local speech-to-text (sherpa-onnx)
+//! and sentence embeddings (tract), an OpenAI-compatible BYOK client and model artifact
+//! verification.
 
 pub mod byok;
 pub mod byok_stt;
+pub mod e5;
 pub mod embeddings;
 pub mod error;
 pub mod models;
@@ -16,7 +14,8 @@ pub mod summary;
 
 pub use byok::{OpenAiCompatProvider, SecretProvider};
 pub use byok_stt::OpenAiCompatSttProvider;
-pub use embeddings::{MockEmbeddingProvider, OnnxEmbeddingProvider};
+pub use e5::E5EmbeddingProvider;
+pub use embeddings::MockEmbeddingProvider;
 pub use error::AiError;
 pub use models::{ModelError, ModelFile, ModelManifest, TrustAnchor, TrustedKey, VerifiedModel};
 pub use router::{
