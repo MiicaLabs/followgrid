@@ -1,11 +1,11 @@
 //! Génère les types TypeScript dans `packages/protocol-ts/src/generated/`.
 
 use followgrid_protocol::{
-    ActionCardDto, ActionStateDto, AiSettingsDto, AudioLevelEvent, AudioSettingsDto,
-    AudioSourceDto, CitationDto, Command, CommandReply, DeletionSummaryDto, Event, MeetingDto,
-    MeetingStatusDto, MeetingSummaryDto, NoteDto, PermissionDto, PermissionKindDto,
-    PermissionStatusDto, SearchHitDto, SegmentDto, SummaryItemDto, SyncEnvelope, SyncKind,
-    TranscriptDeltaEvent, Warning,
+    ActionCardDto, ActionStateDto, AiSettingsDto, AudioAppDto, AudioAppsDto, AudioLevelEvent,
+    AudioSettingsDto, AudioSourceDto, CitationDto, Command, CommandReply, DeletionSummaryDto,
+    Event, MeetingDto, MeetingStatusDto, MeetingSummaryDto, NoteDto, PermissionDto,
+    PermissionKindDto, PermissionStatusDto, SearchHitDto, SegmentDto, SummaryItemDto, SyncEnvelope,
+    SyncKind, TranscriptDeltaEvent, Warning,
 };
 use std::fmt::Write as _;
 use std::path::PathBuf;
@@ -37,6 +37,8 @@ fn export_bindings() {
         ActionCardDto,
         ActionStateDto,
         AiSettingsDto,
+        AudioAppDto,
+        AudioAppsDto,
         AudioLevelEvent,
         AudioSettingsDto,
         AudioSourceDto,

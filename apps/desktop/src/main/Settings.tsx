@@ -1,5 +1,6 @@
 import { Tabs, TabsList, TabsPanel, TabsTab } from "@ui-sdk/solid/tabs";
 import { AiSettings } from "./AiSettings";
+import { CaptureApp } from "./CaptureApp";
 import { PermissionOnboarding } from "./PermissionOnboarding";
 import { RetentionSettings } from "./RetentionSettings";
 
@@ -18,7 +19,10 @@ export function Settings(props: { meetingLive: boolean }) {
           <PermissionOnboarding meetingLive={props.meetingLive} />
         </TabsPanel>
         <TabsPanel value="audio">
-          <RetentionSettings />
+          <div class="column">
+            <CaptureApp />
+            <RetentionSettings />
+          </div>
         </TabsPanel>
         <TabsPanel value="ai">
           <AiSettings />

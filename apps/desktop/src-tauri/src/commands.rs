@@ -40,6 +40,8 @@ fn main_may_send(command: &Command) -> bool {
         | Command::AudioTestStop
         | Command::AudioSettingsGet
         | Command::AudioSettingsSet { .. }
+        | Command::AudioAppsGet
+        | Command::AudioAppSet { .. }
         | Command::AiSettingsGet
         | Command::AiSettingsSet { .. }
         | Command::AiKeySet { .. }
@@ -71,6 +73,8 @@ fn popover_may_send(command: &Command) -> bool {
         | Command::AudioTestStop
         | Command::AudioSettingsGet
         | Command::AudioSettingsSet { .. }
+        | Command::AudioAppsGet
+        | Command::AudioAppSet { .. }
         | Command::AiSettingsGet
         | Command::AiSettingsSet { .. }
         | Command::AiKeySet { .. }

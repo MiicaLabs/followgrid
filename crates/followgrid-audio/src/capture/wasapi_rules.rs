@@ -46,6 +46,21 @@ pub fn check_mix_format(
     }
 }
 
+/// The process to capture for an app, among all its processes as `(pid, parent pid)`: the
+/// lowest pid whose parent is not one of them, so the capture of its tree takes in the
+/// helpers. When every process has a parent among the others (a parent id was reused), the
+/// lowest pid overall.
+#[must_use]
+pub fn root_process(processes: &[(u32, u32)]) -> Option<u32> {
+    let is_root = |parent: u32| !processes.iter().any(|(pid, _)| *pid == parent);
+    processes
+        .iter()
+        .filter(|(_, parent)| is_root(*parent))
+        .map(|(pid, _)| *pid)
+        .min()
+        .or_else(|| processes.iter().map(|(pid, _)| *pid).min())
+}
+
 /// Measures time a stream delivered nothing for.
 ///
 /// A loopback stream produces no packets while nothing plays, so the packet timestamps are
@@ -153,6 +168,21 @@ mod tests {
         assert_eq!(check_mix_format(true, 64, 2, 48_000), unsupported);
         assert_eq!(check_mix_format(true, 32, 0, 48_000), unsupported);
         assert_eq!(check_mix_format(true, 32, 2, 0), unsupported);
+    }
+
+    #[test]
+    fn the_root_process_is_the_one_whose_parent_is_not_the_app() {
+        // 40 launched 10 and 11; 11 launched 12 (a helper of a helper).
+        let processes = [(12, 11), (10, 40), (11, 10)];
+        assert_eq!(root_process(&processes), Some(10));
+        assert_eq!(root_process(&[(7, 1)]), Some(7));
+        assert_eq!(root_process(&[]), None);
+    }
+
+    #[test]
+    fn two_instances_pick_the_lowest_root_and_a_parent_cycle_still_answers() {
+        assert_eq!(root_process(&[(30, 1), (20, 1)]), Some(20));
+        assert_eq!(root_process(&[(5, 6), (6, 5)]), Some(5));
     }
 
     /// 480 frames at 48 kHz is 10 ms.

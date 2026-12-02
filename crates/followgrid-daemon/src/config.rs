@@ -4,7 +4,10 @@ use followgrid_ai::{
     E5EmbeddingProvider, SherpaSttConfig, SherpaSttProvider, TrustAnchor, VerifiedModel,
 };
 use followgrid_audio::capture::mock::Signal;
-use followgrid_audio::{AudioCapture, CaptureConfig, CaptureMode, default_capture};
+use followgrid_audio::{
+    AudioApp, AudioCapture, CaptureConfig, CaptureMode, default_capture, default_capture_for,
+    list_audio_apps,
+};
 use followgrid_domain::{
     Clock, DomainError, EmbeddingProvider, HttpResponse, NetworkTransport, PolicyProvider,
     RetentionPolicy, SttProvider, SystemClock,
@@ -94,6 +97,23 @@ impl PolicyProvider for DaemonPolicy {
 /// Creates capture sessions; lets tests and platforms without a backend plug in another source.
 pub trait CaptureFactory: Send + Sync {
     fn create(&self, config: CaptureConfig, mode: CaptureMode) -> Box<dyn AudioCapture>;
+
+    /// Like [`CaptureFactory::create`], recording only the sound of `app` when one is chosen.
+    /// A source that ignores the choice keeps the default, which records the whole system.
+    fn create_for(
+        &self,
+        config: CaptureConfig,
+        mode: CaptureMode,
+        app: Option<&str>,
+    ) -> Box<dyn AudioCapture> {
+        let _ = app;
+        self.create(config, mode)
+    }
+
+    /// Apps playing sound now, for the user to choose from.
+    fn apps(&self) -> Vec<AudioApp> {
+        Vec::new()
+    }
 }
 
 /// The backend of the running OS (a silent mock where none exists).
@@ -103,6 +123,19 @@ pub struct PlatformCaptureFactory;
 impl CaptureFactory for PlatformCaptureFactory {
     fn create(&self, config: CaptureConfig, mode: CaptureMode) -> Box<dyn AudioCapture> {
         default_capture(config, mode)
+    }
+
+    fn create_for(
+        &self,
+        config: CaptureConfig,
+        mode: CaptureMode,
+        app: Option<&str>,
+    ) -> Box<dyn AudioCapture> {
+        default_capture_for(config, mode, app)
+    }
+
+    fn apps(&self) -> Vec<AudioApp> {
+        list_audio_apps()
     }
 }
 

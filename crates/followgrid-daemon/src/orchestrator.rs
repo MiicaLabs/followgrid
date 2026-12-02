@@ -39,6 +39,7 @@ use std::sync::atomic::{AtomicBool, AtomicU8, AtomicU64, Ordering};
 use std::time::Instant;
 
 const MAX_TITLE_CHARS: usize = 200;
+const MAX_APP_ID_CHARS: usize = 256;
 const MAX_RETENTION_DAYS: u32 = 3650;
 const MAX_BUDGET_GB: u32 = 10_000;
 const MAX_API_KEY_BYTES: usize = 4096;
@@ -621,6 +622,8 @@ impl Orchestrator {
                 retention,
                 budget_gb,
             } => self.set_audio_settings(&retention, budget_gb),
+            Command::AudioAppsGet => self.audio_apps_reply(),
+            Command::AudioAppSet { app } => self.set_capture_app(app),
             Command::AiSettingsGet => self.ai_settings_reply(),
             Command::AiSettingsSet {
                 profile,
@@ -650,9 +653,10 @@ impl Orchestrator {
     fn open_capture(
         &self,
         mode: CaptureMode,
+        app: Option<&str>,
     ) -> Result<(Box<dyn AudioCapture>, CaptureConfig), DaemonError> {
         let config = CaptureConfig::default();
-        let mut capture = self.factory.create(config, mode);
+        let mut capture = self.factory.create_for(config, mode, app);
         match capture.start() {
             Ok(()) => {
                 if capture.kind() == CaptureKind::Simulated {
@@ -690,7 +694,9 @@ impl Orchestrator {
         let id = MeetingId::new(new_id("m", now))?;
         let retention = self.store.audio_settings()?.retention;
         let meeting = Meeting::start(id.clone(), title, now, retention);
-        let (mut capture, config) = self.open_capture(CaptureMode::DualStream)?;
+        // The chosen app is read now, so a recording uses the choice made before it started.
+        let app = self.store.capture_app()?;
+        let (mut capture, config) = self.open_capture(CaptureMode::DualStream, app.as_deref())?;
         let rate_hz = config.sample_rate_hz;
         if let Err(err) = self.store.upsert_meeting(&meeting) {
             let _ = capture.stop();
@@ -735,6 +741,37 @@ impl Orchestrator {
             meeting_id: id.to_string(),
         });
         Ok(CommandReply::Meeting(dto))
+    }
+
+    fn audio_apps_reply(&self) -> Result<CommandReply, DaemonError> {
+        let apps = self
+            .factory
+            .apps()
+            .into_iter()
+            .map(|app| followgrid_protocol::AudioAppDto {
+                id: app.id,
+                name: app.name,
+            })
+            .collect();
+        Ok(CommandReply::AudioApps(followgrid_protocol::AudioAppsDto {
+            apps,
+            selected: self.store.capture_app()?,
+        }))
+    }
+
+    /// Stores the app to record, from the next meeting on; `None` records the whole system.
+    fn set_capture_app(&self, app: Option<String>) -> Result<CommandReply, DaemonError> {
+        let app = app.map(|app| app.trim().to_owned());
+        if let Some(app) = &app
+            && (app.is_empty() || app.chars().count() > MAX_APP_ID_CHARS)
+        {
+            return Err(DaemonError::InvalidArgument {
+                field: "app",
+                reason: format!("must be 1 to {MAX_APP_ID_CHARS} characters"),
+            });
+        }
+        self.store.set_capture_app(app)?;
+        Ok(CommandReply::Ack)
     }
 
     /// Pauses a running meeting, or resumes one the user paused.
@@ -1156,7 +1193,7 @@ impl Orchestrator {
             Some(AudioSource::System) => CaptureMode::System,
             None => CaptureMode::DualStream,
         };
-        let (capture, _) = self.open_capture(mode)?;
+        let (capture, _) = self.open_capture(mode, None)?;
         self.test = Some(AudioTest {
             capture,
             meters: Meters::default(),

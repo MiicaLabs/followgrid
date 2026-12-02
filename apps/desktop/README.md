@@ -144,6 +144,24 @@ The hardware tests are ignored by default; run them on Windows with audio playin
 cargo test -p followgrid-audio -- --ignored
 ```
 
+## Check one app's recording by hand
+
+macOS 14.2 or later taps the chosen app and its helper processes (same bundle id prefix).
+Windows 10 2004 or later records the process tree of the chosen executable. Neither path
+has been run against a real call app yet.
+
+1. Play sound in two apps, for example a browser video and a music player. Open Settings >
+   Audio in the main window: "Record" lists "Whole system" and both apps, by name and id
+   ("Refresh the list" picks up an app that started playing later).
+2. Choose the browser, record a meeting for about 30 s and stop it. Play the audio back: the
+   browser is heard as `others`, the music player is not. The microphone is still recorded
+   as `me`.
+3. Quit the browser and start a meeting: it does not start and the notice reads "the app
+   chosen for recording is not running; start it, or record the whole system in Settings".
+   The list keeps the browser as "(not running)", and no meeting row is added.
+4. Choose "Whole system": the next recording captures every app again, as before.
+5. Changing the choice while a meeting records has no effect on that meeting.
+
 ## Design system
 
 Colours, type, spacing, radii and shadows come from `@followgrid/design-tokens`,

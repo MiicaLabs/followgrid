@@ -84,6 +84,13 @@ pub enum Command {
         retention: String,
         budget_gb: Option<u32>,
     },
+    /// Applications qui jouent du son maintenant, et celle dont le son est enregistré.
+    AudioAppsGet,
+    /// Choisit l'application dont le son est enregistré, par son identifiant de `AudioAppsGet` ;
+    /// absent : tout le système. Prend effet à la prochaine réunion.
+    AudioAppSet {
+        app: Option<String>,
+    },
     AiSettingsGet,
     /// Profil IA (`local` ou `byok`). `base_url` et `model` sont requis pour `byok` ;
     /// pour `local` ils sont ignorés et les valeurs enregistrées sont conservées.

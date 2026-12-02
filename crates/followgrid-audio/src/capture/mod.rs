@@ -40,6 +40,11 @@ pub enum CaptureError {
     /// There is no device to record `0` from, for example no default input device.
     #[error("no audio device available for source {0:?}")]
     NoDevice(AudioSource),
+    /// The app chosen for recording has no audio process, so there is nothing to tap.
+    #[error(
+        "the app chosen for recording is not running; start it, or record the whole system in Settings"
+    )]
+    AppNotRunning,
 }
 
 /// Whether a capture delivers real audio or generated stand-in audio.
@@ -165,6 +170,64 @@ pub enum DeviceEvent {
     Restored(AudioSource),
 }
 
+/// An application whose sound can be recorded on its own.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct AudioApp {
+    /// What identifies the app across runs: the bundle id on macOS, the executable name on
+    /// Windows. This is the value [`default_capture_for`] takes.
+    pub id: String,
+    pub name: String,
+}
+
+/// Whether `bundle` is `app` itself or one of its helper processes (`app` followed by a dot).
+#[cfg(any(target_os = "macos", test))]
+pub(crate) fn belongs_to(bundle: &str, app: &str) -> bool {
+    bundle == app
+        || bundle
+            .strip_prefix(app)
+            .is_some_and(|rest| rest.starts_with('.'))
+}
+
+/// Folds helper processes into their app: an id that another id extends with a dot
+/// (`com.x.App.helper` after `com.x.App`) is not listed on its own. Sorted by name.
+#[cfg(any(target_os = "macos", test))]
+pub(crate) fn group_apps(ids: impl IntoIterator<Item = String>) -> Vec<AudioApp> {
+    let mut ids: Vec<String> = ids.into_iter().collect();
+    ids.sort();
+    ids.dedup();
+    let mut apps: Vec<AudioApp> = ids
+        .iter()
+        .filter(|id| {
+            !ids.iter()
+                .any(|other| other != *id && belongs_to(id, other))
+        })
+        .map(|id| AudioApp {
+            id: id.clone(),
+            name: id.rsplit('.').next().unwrap_or(id).to_owned(),
+        })
+        .collect();
+    apps.sort_by_key(|app| app.name.to_lowercase());
+    apps
+}
+
+/// Apps that are playing sound now, for the user to pick from. Empty where the platform
+/// has no per-app capture.
+#[must_use]
+pub fn list_audio_apps() -> Vec<AudioApp> {
+    #[cfg(target_os = "macos")]
+    {
+        macos::list_apps()
+    }
+    #[cfg(target_os = "windows")]
+    {
+        windows::list_apps()
+    }
+    #[cfg(not(any(target_os = "macos", target_os = "windows")))]
+    {
+        Vec::new()
+    }
+}
+
 /// A capture session. Backends fill per-source buffers from their realtime
 /// callback; consumers pull whole frames without blocking.
 pub trait AudioCapture: Send {
@@ -196,16 +259,38 @@ pub trait AudioCapture: Send {
 /// than falling back to the mock.
 #[must_use]
 pub fn default_capture(config: CaptureConfig, mode: CaptureMode) -> Box<dyn AudioCapture> {
+    default_capture_for(config, mode, None)
+}
+
+/// Like [`default_capture`], but with `app` (an [`AudioApp::id`]) the system source carries
+/// that app's sound only. `start` fails with [`CaptureError::AppNotRunning`] when the app has
+/// no audio process, and never falls back to the whole system. Platforms without per-app
+/// capture ignore `app`.
+#[must_use]
+pub fn default_capture_for(
+    config: CaptureConfig,
+    mode: CaptureMode,
+    app: Option<&str>,
+) -> Box<dyn AudioCapture> {
     #[cfg(target_os = "macos")]
     {
-        Box::new(macos::CoreAudioTapCapture::new(config, mode))
+        Box::new(macos::CoreAudioTapCapture::with_app(
+            config,
+            mode,
+            app.map(str::to_owned),
+        ))
     }
     #[cfg(target_os = "windows")]
     {
-        Box::new(windows::WasapiLoopbackCapture::new(config, mode))
+        Box::new(windows::WasapiLoopbackCapture::with_app(
+            config,
+            mode,
+            app.map(str::to_owned),
+        ))
     }
     #[cfg(not(any(target_os = "macos", target_os = "windows")))]
     {
+        let _ = app;
         Box::new(mock::MockCapture::new(
             config,
             mode,
@@ -237,6 +322,39 @@ mod tests {
             ..CaptureConfig::default()
         };
         assert!(bad.validate().is_err());
+    }
+
+    #[test]
+    fn helpers_fold_into_their_app() {
+        let ids = [
+            "com.google.Chrome.helper.Renderer",
+            "us.zoom.xos",
+            "com.google.Chrome",
+            "com.google.Chrome.helper",
+            "us.zoom.xos",
+        ];
+        let apps = group_apps(ids.map(String::from));
+        let listed: Vec<_> = apps
+            .iter()
+            .map(|a| (a.id.as_str(), a.name.as_str()))
+            .collect();
+        assert_eq!(
+            listed,
+            [("com.google.Chrome", "Chrome"), ("us.zoom.xos", "xos")]
+        );
+    }
+
+    #[test]
+    fn an_id_alone_stays_listed_and_a_longer_name_is_not_a_helper() {
+        let apps = group_apps([
+            "com.google.ChromeBeta".to_owned(),
+            "com.google.Chrome".to_owned(),
+        ]);
+        assert_eq!(apps.len(), 2);
+        assert!(belongs_to("com.google.Chrome.helper", "com.google.Chrome"));
+        assert!(belongs_to("com.google.Chrome", "com.google.Chrome"));
+        assert!(!belongs_to("com.google.ChromeBeta", "com.google.Chrome"));
+        assert!(group_apps(Vec::new()).is_empty());
     }
 
     #[test]

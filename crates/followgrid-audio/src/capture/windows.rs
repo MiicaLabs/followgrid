@@ -15,29 +15,50 @@
 
 use super::convert::FrameConverter;
 use super::session::{Alive, DeviceStream, Os, SessionCapture, Stream, device_ring};
-use super::wasapi_rules::{GapTracker, check_mix_format, map_hresult};
-use super::{CaptureConfig, CaptureError, CaptureMode};
+use super::wasapi_rules::{GapTracker, check_mix_format, map_hresult, root_process};
+use super::{AudioApp, CaptureConfig, CaptureError, CaptureMode};
 use crate::ring::{RingConsumer, RingProducer};
 use followgrid_domain::AudioSource;
+use std::mem::ManuallyDrop;
 use std::ptr;
 use std::slice;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, mpsc};
 use std::thread::{self, JoinHandle};
 use std::time::Duration;
+use windows::Win32::Foundation::{CloseHandle, HANDLE, WAIT_OBJECT_0};
 use windows::Win32::Media::Audio::{
     AUDCLNT_BUFFERFLAGS_SILENT, AUDCLNT_BUFFERFLAGS_TIMESTAMP_ERROR, AUDCLNT_SHAREMODE_SHARED,
     AUDCLNT_STREAMFLAGS_LOOPBACK, IAudioCaptureClient, IAudioClient, IMMDevice,
     IMMDeviceEnumerator, MMDeviceEnumerator, WAVEFORMATEX, WAVEFORMATEXTENSIBLE, eCapture,
     eConsole, eRender,
 };
+use windows::Win32::Media::Audio::{
+    AUDCLNT_STREAMFLAGS_EVENTCALLBACK, AUDIOCLIENT_ACTIVATION_PARAMS,
+    AUDIOCLIENT_ACTIVATION_PARAMS_0, AUDIOCLIENT_ACTIVATION_TYPE_PROCESS_LOOPBACK,
+    AUDIOCLIENT_PROCESS_LOOPBACK_PARAMS, ActivateAudioInterfaceAsync, AudioSessionStateActive,
+    IActivateAudioInterfaceAsyncOperation, IActivateAudioInterfaceCompletionHandler,
+    IActivateAudioInterfaceCompletionHandler_Impl, IAudioSessionControl2, IAudioSessionManager2,
+    PROCESS_LOOPBACK_MODE_INCLUDE_TARGET_PROCESS_TREE, VIRTUAL_AUDIO_DEVICE_PROCESS_LOOPBACK,
+};
 use windows::Win32::Media::KernelStreaming::WAVE_FORMAT_EXTENSIBLE;
 use windows::Win32::Media::Multimedia::{KSDATAFORMAT_SUBTYPE_IEEE_FLOAT, WAVE_FORMAT_IEEE_FLOAT};
+use windows::Win32::System::Com::StructuredStorage::PROPVARIANT;
+use windows::Win32::System::Com::{BLOB, IAgileObject, IAgileObject_Impl};
 use windows::Win32::System::Com::{
     CLSCTX_ALL, COINIT_MULTITHREADED, CoCreateInstance, CoInitializeEx, CoTaskMemFree,
     CoUninitialize,
 };
+use windows::Win32::System::Diagnostics::ToolHelp::{
+    CreateToolhelp32Snapshot, PROCESSENTRY32W, Process32FirstW, Process32NextW, TH32CS_SNAPPROCESS,
+};
 use windows::Win32::System::Performance::{QueryPerformanceCounter, QueryPerformanceFrequency};
+use windows::Win32::System::Threading::{
+    CreateEventW, OpenProcess, PROCESS_NAME_WIN32, PROCESS_QUERY_LIMITED_INFORMATION,
+    QueryFullProcessImageNameW, SetEvent, WaitForSingleObject,
+};
+use windows::Win32::System::Variant::VT_BLOB;
+use windows::core::{Interface, PWSTR, implement};
 
 /// How often a pump asks WASAPI for packets.
 const POLL: Duration = Duration::from_millis(10);
@@ -53,12 +74,22 @@ pub type WasapiLoopbackCapture = SessionCapture;
 impl WasapiLoopbackCapture {
     #[must_use]
     pub fn new(config: CaptureConfig, mode: CaptureMode) -> Self {
-        Self::with_os(config, mode, Box::new(Wasapi))
+        Self::with_app(config, mode, None)
+    }
+
+    /// A session whose system source carries only `app`'s sound (an executable name from
+    /// [`list_apps`]); `None` records the whole system.
+    #[must_use]
+    pub fn with_app(config: CaptureConfig, mode: CaptureMode, app: Option<String>) -> Self {
+        Self::with_os(config, mode, Box::new(Wasapi { app }))
     }
 }
 
 /// The real OS calls.
-struct Wasapi;
+struct Wasapi {
+    /// Executable name of the one app to record, or `None` for the whole system.
+    app: Option<String>,
+}
 
 impl Os for Wasapi {
     fn open(
@@ -69,9 +100,11 @@ impl Os for Wasapi {
         let stop = Arc::new(AtomicBool::new(false));
         let (ready_tx, ready_rx) = mpsc::sync_channel(1);
         let pump_stop = Arc::clone(&stop);
+        // Only the system source follows the chosen app; the microphone is never filtered.
+        let app = self.app.clone().filter(|_| source == AudioSource::System);
         let handle = thread::Builder::new()
             .name(format!("followgrid-wasapi-{source:?}"))
-            .spawn(move || pump(source, &pump_stop, &ready_tx))
+            .spawn(move || pump(source, app.as_deref(), &pump_stop, &ready_tx))
             .map_err(|_| CaptureError::Os {
                 call: "spawn capture thread",
                 status: NO_STATUS,
@@ -145,13 +178,25 @@ struct Endpoint {
     rate: u32,
     channels: usize,
     device: String,
+    /// Signalled by a process loopback client for every packet; held so it outlives the client.
+    _event: Option<OwnedEvent>,
+}
+
+/// A Win32 event handle, closed on drop.
+struct OwnedEvent(HANDLE);
+
+impl Drop for OwnedEvent {
+    fn drop(&mut self) {
+        // SAFETY: the handle came from `CreateEventW` and is closed once, here.
+        let _ = unsafe { CloseHandle(self.0) };
+    }
 }
 
 type ReadyTx = mpsc::SyncSender<Result<Ready, CaptureError>>;
 
 /// Pump thread body: sets up COM and the endpoint, reports the outcome, then copies
 /// packets into the ring until told to stop or the device goes away.
-fn pump(source: AudioSource, stop: &AtomicBool, ready: &ReadyTx) {
+fn pump(source: AudioSource, app: Option<&str>, stop: &AtomicBool, ready: &ReadyTx) {
     // SAFETY: balanced by the `CoUninitialize` below, on this same thread.
     let hr = unsafe { CoInitializeEx(None, COINIT_MULTITHREADED) };
     if hr.is_err() {
@@ -159,13 +204,13 @@ fn pump(source: AudioSource, stop: &AtomicBool, ready: &ReadyTx) {
         return;
     }
     // Every COM object lives inside `run`, so they are all released before this call.
-    run(source, stop, ready);
+    run(source, app, stop, ready);
     // SAFETY: matches the successful `CoInitializeEx` above.
     unsafe { CoUninitialize() };
 }
 
-fn run(source: AudioSource, stop: &AtomicBool, ready: &ReadyTx) {
-    let endpoint = match open_endpoint(source) {
+fn run(source: AudioSource, app: Option<&str>, stop: &AtomicBool, ready: &ReadyTx) {
+    let endpoint = match open_endpoint(source, app) {
         Ok(endpoint) => endpoint,
         Err(err) => {
             let _ = ready.send(Err(err));
@@ -199,8 +244,17 @@ fn run(source: AudioSource, stop: &AtomicBool, ready: &ReadyTx) {
     let _ = unsafe { endpoint.client.Stop() };
 }
 
+/// The chosen app's process loopback for the system source when `app` is set, else the
+/// default endpoint for `source`.
+fn open_endpoint(source: AudioSource, app: Option<&str>) -> Result<Endpoint, CaptureError> {
+    match app {
+        Some(exe) if source == AudioSource::System => open_process_endpoint(exe),
+        _ => open_device_endpoint(source),
+    }
+}
+
 /// Default endpoint for `source`, initialized for shared-mode capture.
-fn open_endpoint(source: AudioSource) -> Result<Endpoint, CaptureError> {
+fn open_device_endpoint(source: AudioSource) -> Result<Endpoint, CaptureError> {
     let fail = |call: &'static str| {
         move |err: windows::core::Error| map_hresult(err.code().0, call, source)
     };
@@ -249,7 +303,250 @@ fn open_endpoint(source: AudioSource) -> Result<Endpoint, CaptureError> {
         rate,
         channels,
         device: device_id,
+        _event: None,
     })
+}
+
+/// The format a process loopback client is initialized with: it cannot report a mix format.
+const LOOPBACK_RATE: u32 = 48_000;
+const LOOPBACK_CHANNELS: u16 = 2;
+/// How long to wait for Windows to finish activating a process loopback client.
+const ACTIVATION_TIMEOUT_MS: u32 = 5_000;
+
+/// Wakes the thread waiting for an audio interface activation. It is agile (callable from
+/// any thread), as `ActivateAudioInterfaceAsync` requires.
+#[implement(IActivateAudioInterfaceCompletionHandler, IAgileObject)]
+struct ActivationDone {
+    event: HANDLE,
+}
+
+impl IActivateAudioInterfaceCompletionHandler_Impl for ActivationDone_Impl {
+    fn ActivateCompleted(
+        &self,
+        _operation: windows::core::Ref<'_, IActivateAudioInterfaceAsyncOperation>,
+    ) -> windows::core::Result<()> {
+        // SAFETY: the waiting thread owns the event and keeps it open until it is done.
+        unsafe { SetEvent(self.event) }
+    }
+}
+
+impl IAgileObject_Impl for ActivationDone_Impl {}
+
+/// The process loopback client for `pid` and its child processes, not yet initialized.
+fn activate_process_loopback(pid: u32) -> Result<IAudioClient, CaptureError> {
+    let fail = |call: &'static str| {
+        move |err: windows::core::Error| map_hresult(err.code().0, call, AudioSource::System)
+    };
+    let mut params = AUDIOCLIENT_ACTIVATION_PARAMS {
+        ActivationType: AUDIOCLIENT_ACTIVATION_TYPE_PROCESS_LOOPBACK,
+        Anonymous: AUDIOCLIENT_ACTIVATION_PARAMS_0 {
+            ProcessLoopbackParams: AUDIOCLIENT_PROCESS_LOOPBACK_PARAMS {
+                TargetProcessId: pid,
+                ProcessLoopbackMode: PROCESS_LOOPBACK_MODE_INCLUDE_TARGET_PROCESS_TREE,
+            },
+        },
+    };
+    // The parameters travel as a blob inside a variant. The variant is never cleared, so
+    // Windows never frees the blob, which points at `params` on this stack.
+    let mut variant = ManuallyDrop::new(PROPVARIANT::default());
+    // SAFETY: plain writes into a variant this function owns; `params` outlives the call.
+    unsafe {
+        let inner = &mut *variant.Anonymous.Anonymous;
+        inner.vt = VT_BLOB;
+        inner.Anonymous.blob = BLOB {
+            cbSize: size_of::<AUDIOCLIENT_ACTIVATION_PARAMS>() as u32,
+            pBlobData: ptr::from_mut(&mut params).cast(),
+        };
+    }
+    // SAFETY: an unnamed auto-reset event; closed by the guard on every path.
+    let event = unsafe { CreateEventW(None, false, false, None) }.map_err(fail("CreateEventW"))?;
+    let _event = OwnedEvent(event);
+    let handler: IActivateAudioInterfaceCompletionHandler = ActivationDone { event }.into();
+    // SAFETY: the path constant, the interface id and the variant are valid for the call, and
+    // the handler stays alive until the wait below ends.
+    let operation = unsafe {
+        ActivateAudioInterfaceAsync(
+            VIRTUAL_AUDIO_DEVICE_PROCESS_LOOPBACK,
+            &IAudioClient::IID,
+            Some(ptr::from_ref(&*variant)),
+            &handler,
+        )
+    }
+    .map_err(fail("ActivateAudioInterfaceAsync"))?;
+    // SAFETY: the event is open.
+    if unsafe { WaitForSingleObject(event, ACTIVATION_TIMEOUT_MS) } != WAIT_OBJECT_0 {
+        return Err(CaptureError::Os {
+            call: "ActivateAudioInterfaceAsync (timed out)",
+            status: NO_STATUS,
+        });
+    }
+    let mut result = windows::core::HRESULT(0);
+    let mut activated: Option<windows::core::IUnknown> = None;
+    // SAFETY: the operation completed, and both out pointers are valid.
+    unsafe { operation.GetActivateResult(&mut result, &mut activated) }
+        .map_err(fail("GetActivateResult"))?;
+    result.ok().map_err(fail("process loopback activation"))?;
+    activated
+        .and_then(|unknown| unknown.cast::<IAudioClient>().ok())
+        .ok_or(CaptureError::Os {
+            call: "process loopback activation",
+            status: NO_STATUS,
+        })
+}
+
+/// `(pid, parent pid)` of every running process whose executable is named `exe`.
+fn processes_named(exe: &str) -> Vec<(u32, u32)> {
+    // SAFETY: a snapshot handle, closed below.
+    let Ok(snapshot) = (unsafe { CreateToolhelp32Snapshot(TH32CS_SNAPPROCESS, 0) }) else {
+        return Vec::new();
+    };
+    let mut entry = PROCESSENTRY32W {
+        dwSize: size_of::<PROCESSENTRY32W>() as u32,
+        ..Default::default()
+    };
+    let mut found = Vec::new();
+    // SAFETY: the snapshot is open and `entry` is a valid, sized out structure.
+    let mut more = unsafe { Process32FirstW(snapshot, &mut entry) }.is_ok();
+    while more {
+        let len = entry
+            .szExeFile
+            .iter()
+            .position(|&c| c == 0)
+            .unwrap_or(entry.szExeFile.len());
+        if String::from_utf16_lossy(&entry.szExeFile[..len]).eq_ignore_ascii_case(exe) {
+            found.push((entry.th32ProcessID, entry.th32ParentProcessID));
+        }
+        // SAFETY: as above.
+        more = unsafe { Process32NextW(snapshot, &mut entry) }.is_ok();
+    }
+    // SAFETY: the snapshot is open and closed once.
+    let _ = unsafe { CloseHandle(snapshot) };
+    found
+}
+
+/// The process loopback of the app whose executable is `exe`, initialized for event-driven
+/// shared-mode capture of 48 kHz stereo float.
+fn open_process_endpoint(exe: &str) -> Result<Endpoint, CaptureError> {
+    let fail = |call: &'static str| {
+        move |err: windows::core::Error| map_hresult(err.code().0, call, AudioSource::System)
+    };
+    let pid = root_process(&processes_named(exe)).ok_or(CaptureError::AppNotRunning)?;
+    let client = activate_process_loopback(pid)?;
+    let block = LOOPBACK_CHANNELS * 4;
+    let format = WAVEFORMATEX {
+        wFormatTag: WAVE_FORMAT_IEEE_FLOAT as u16,
+        nChannels: LOOPBACK_CHANNELS,
+        nSamplesPerSec: LOOPBACK_RATE,
+        nAvgBytesPerSec: LOOPBACK_RATE * u32::from(block),
+        nBlockAlign: block,
+        wBitsPerSample: 32,
+        cbSize: 0,
+    };
+    // SAFETY: the client is a live COM object and `format` is valid for the call.
+    unsafe {
+        client.Initialize(
+            AUDCLNT_SHAREMODE_SHARED,
+            AUDCLNT_STREAMFLAGS_LOOPBACK | AUDCLNT_STREAMFLAGS_EVENTCALLBACK,
+            0,
+            0,
+            &format,
+            None,
+        )
+    }
+    .map_err(fail("IAudioClient::Initialize (process loopback)"))?;
+    // Event-driven mode wants an event; the pump still polls, so it is only held, not waited on.
+    // SAFETY: an unnamed auto-reset event, owned by the endpoint from here on.
+    let event = OwnedEvent(
+        unsafe { CreateEventW(None, false, false, None) }.map_err(fail("CreateEventW"))?,
+    );
+    // SAFETY: the client is initialized and the event stays open as long as the endpoint.
+    unsafe { client.SetEventHandle(event.0) }.map_err(fail("IAudioClient::SetEventHandle"))?;
+    // SAFETY: the client is initialized, so the capture service is available.
+    let capture: IAudioCaptureClient =
+        unsafe { client.GetService() }.map_err(fail("IAudioClient::GetService"))?;
+    Ok(Endpoint {
+        client,
+        capture,
+        rate: LOOPBACK_RATE,
+        channels: usize::from(LOOPBACK_CHANNELS),
+        device: format!("process:{exe}"),
+        _event: Some(event),
+    })
+}
+
+/// The file name of a running process's executable.
+fn exe_name(pid: u32) -> Option<String> {
+    // SAFETY: a query-only handle, closed below.
+    let process = unsafe { OpenProcess(PROCESS_QUERY_LIMITED_INFORMATION, false, pid) }.ok()?;
+    let mut buffer = [0_u16; 520];
+    let mut len = buffer.len() as u32;
+    // SAFETY: the buffer and its length are valid for the call, which updates `len`.
+    let queried = unsafe {
+        QueryFullProcessImageNameW(
+            process,
+            PROCESS_NAME_WIN32,
+            PWSTR(buffer.as_mut_ptr()),
+            &mut len,
+        )
+    };
+    // SAFETY: the handle is open and closed once.
+    let _ = unsafe { CloseHandle(process) };
+    queried.ok()?;
+    let path = String::from_utf16_lossy(buffer.get(..len as usize)?);
+    path.rsplit('\\').next().map(str::to_owned)
+}
+
+/// Apps with an audio session that is playing sound now, by executable name.
+fn playing_apps() -> Option<Vec<AudioApp>> {
+    let device = default_endpoint(AudioSource::System).ok()?;
+    // SAFETY: the device is a live COM object and `IAudioSessionManager2` is a valid
+    // interface for it.
+    let manager: IAudioSessionManager2 = unsafe { device.Activate(CLSCTX_ALL, None) }.ok()?;
+    // SAFETY: the manager is a live COM object.
+    let sessions = unsafe { manager.GetSessionEnumerator() }.ok()?;
+    // SAFETY: as above.
+    let count = unsafe { sessions.GetCount() }.ok()?;
+    let mut apps: Vec<AudioApp> = Vec::new();
+    for index in 0..count {
+        // SAFETY: `index` is below the count the enumerator reported.
+        let Ok(control) = (unsafe { sessions.GetSession(index) }) else {
+            continue;
+        };
+        let Ok(control) = control.cast::<IAudioSessionControl2>() else {
+            continue;
+        };
+        // SAFETY: the control is a live COM object.
+        let (state, pid) = unsafe { (control.GetState(), control.GetProcessId()) };
+        let (Ok(state), Ok(pid)) = (state, pid) else {
+            continue;
+        };
+        if state != AudioSessionStateActive || pid == 0 {
+            continue;
+        }
+        let Some(id) = exe_name(pid) else {
+            continue;
+        };
+        if apps.iter().any(|app| app.id.eq_ignore_ascii_case(&id)) {
+            continue;
+        }
+        let name = id.strip_suffix(".exe").unwrap_or(&id).to_owned();
+        apps.push(AudioApp { id, name });
+    }
+    apps.sort_by_key(|app| app.name.to_lowercase());
+    Some(apps)
+}
+
+/// Apps that are playing sound now, for the user to pick from.
+pub fn list_apps() -> Vec<AudioApp> {
+    // SAFETY: balanced below. A thread that already has COM in another mode makes this fail
+    // with a mode error, and the calls below then run in the mode it has.
+    let hr = unsafe { CoInitializeEx(None, COINIT_MULTITHREADED) };
+    let apps = playing_apps().unwrap_or_default();
+    if hr.is_ok() {
+        // SAFETY: matches the successful `CoInitializeEx` above.
+        unsafe { CoUninitialize() };
+    }
+    apps
 }
 
 /// The default endpoint for `source`: the render endpoint for system audio (read back as

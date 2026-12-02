@@ -647,6 +647,109 @@ impl CaptureFactory for DeniedFactory {
     }
 }
 
+/// Lists one app, "present", and records it; the app "gone" has no audio process.
+struct AppFactory;
+
+struct AppGone;
+
+impl AudioCapture for AppGone {
+    fn start(&mut self) -> Result<(), CaptureError> {
+        Err(CaptureError::AppNotRunning)
+    }
+    fn stop(&mut self) -> Result<(), CaptureError> {
+        Err(CaptureError::NotRunning)
+    }
+    fn is_running(&self) -> bool {
+        false
+    }
+    fn sources(&self) -> &[AudioSource] {
+        &[]
+    }
+    fn next_frame(&mut self, _: AudioSource) -> Result<Option<AudioFrame>, CaptureError> {
+        Err(CaptureError::NotRunning)
+    }
+}
+
+impl CaptureFactory for AppFactory {
+    fn create(&self, config: CaptureConfig, mode: CaptureMode) -> Box<dyn AudioCapture> {
+        self.create_for(config, mode, None)
+    }
+
+    fn create_for(
+        &self,
+        config: CaptureConfig,
+        mode: CaptureMode,
+        app: Option<&str>,
+    ) -> Box<dyn AudioCapture> {
+        if app == Some("gone") {
+            return Box::new(AppGone);
+        }
+        let silence = followgrid_audio::capture::mock::Signal::Silence;
+        Box::new(followgrid_audio::capture::mock::MockCapture::new(
+            config, mode, silence, silence,
+        ))
+    }
+
+    fn apps(&self) -> Vec<followgrid_audio::AudioApp> {
+        vec![followgrid_audio::AudioApp {
+            id: "present".into(),
+            name: "Present".into(),
+        }]
+    }
+}
+
+fn audio_apps(h: &Harness) -> followgrid_protocol::AudioAppsDto {
+    let CommandReply::AudioApps(apps) = h.handle.dispatch(Command::AudioAppsGet).unwrap() else {
+        panic!("expected the apps");
+    };
+    apps
+}
+
+#[test]
+fn the_chosen_app_is_stored_listed_and_required_to_start() {
+    let h = harness(false, |a| a.capture = Arc::new(AppFactory));
+    let apps = audio_apps(&h);
+    assert_eq!(apps.apps.len(), 1);
+    assert_eq!(apps.selected, None);
+
+    let choose = |app: Option<&str>| Command::AudioAppSet {
+        app: app.map(str::to_owned),
+    };
+    h.handle.dispatch(choose(Some("  gone "))).unwrap();
+    assert_eq!(audio_apps(&h).selected.as_deref(), Some("gone"));
+    let err = h
+        .handle
+        .dispatch(Command::MeetingStart { title: "x".into() })
+        .unwrap_err();
+    assert!(matches!(
+        err,
+        DaemonError::Capture(CaptureError::AppNotRunning)
+    ));
+    assert!(h.meetings().is_empty());
+    assert!(!h.handle.is_capturing());
+
+    // An app that is there records; back to the whole system, the same start works too.
+    h.handle.dispatch(choose(Some("present"))).unwrap();
+    start(&h, "one app");
+    h.handle.dispatch(Command::MeetingStop).unwrap();
+    h.handle.dispatch(choose(None)).unwrap();
+    assert_eq!(audio_apps(&h).selected, None);
+    start(&h, "whole system");
+    h.handle.dispatch(Command::MeetingStop).unwrap();
+}
+
+#[test]
+fn an_empty_or_oversized_app_id_is_refused() {
+    let h = harness(false, |a| a.capture = Arc::new(AppFactory));
+    for app in ["".to_owned(), "   ".to_owned(), "x".repeat(300)] {
+        assert!(matches!(
+            h.handle.dispatch(Command::AudioAppSet { app: Some(app) }),
+            Err(DaemonError::InvalidArgument { field: "app", .. })
+        ));
+    }
+    assert_eq!(audio_apps(&h).selected, None);
+}
+
 #[test]
 fn stub_backend_falls_back_to_the_mock_with_a_warning() {
     let h = harness(false, |a| a.capture = Arc::new(StubFactory));

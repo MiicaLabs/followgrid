@@ -4,6 +4,7 @@ import { getCurrentWindow } from "@tauri-apps/api/window";
 import type {
   ActionCardDto,
   AiSettingsDto,
+  AudioAppsDto,
   AudioSettingsDto,
   Command,
   CommandReply,
@@ -121,6 +122,16 @@ export async function setAudioSettings(
     "audio_settings",
   );
   return reply.data;
+}
+
+export async function getAudioApps(): Promise<AudioAppsDto> {
+  const reply = await dispatchExpecting({ type: "audio_apps_get" }, "audio_apps");
+  return reply.data;
+}
+
+/** Chooses the app to record from the next meeting on; `null` records the whole system. */
+export async function setAudioApp(app: string | null): Promise<void> {
+  await dispatch({ type: "audio_app_set", app });
 }
 
 export async function getAiSettings(): Promise<AiSettingsDto> {

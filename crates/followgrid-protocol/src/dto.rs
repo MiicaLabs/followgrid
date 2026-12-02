@@ -62,6 +62,21 @@ pub struct AudioSettingsDto {
     pub budget_gb: Option<u32>,
 }
 
+/// Une application dont le son peut être enregistré seul.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
+pub struct AudioAppDto {
+    /// Identifiant stable : l'identifiant de bundle (macOS) ou le nom de l'exécutable (Windows).
+    pub id: String,
+    pub name: String,
+}
+
+/// Applications qui jouent du son et choix enregistré (absent : tout le système).
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
+pub struct AudioAppsDto {
+    pub apps: Vec<AudioAppDto>,
+    pub selected: Option<String>,
+}
+
 /// Profil IA et point d'accès BYOK. La clé n'y figure jamais : seule sa présence est indiquée.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
 pub struct AiSettingsDto {

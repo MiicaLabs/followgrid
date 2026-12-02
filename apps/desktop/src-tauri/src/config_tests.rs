@@ -227,6 +227,8 @@ fn all_commands() -> Vec<Command> {
             retention: "keep".into(),
             budget_gb: None,
         },
+        Command::AudioAppsGet,
+        Command::AudioAppSet { app: None },
         Command::AiSettingsGet,
         Command::AiSettingsSet {
             profile: "local".into(),
@@ -267,6 +269,8 @@ fn expected(command: &Command) -> (bool, bool) {
         | Command::AudioTestStop
         | Command::AudioSettingsGet
         | Command::AudioSettingsSet { .. }
+        | Command::AudioAppsGet
+        | Command::AudioAppSet { .. }
         | Command::AiSettingsGet
         | Command::AiSettingsSet { .. }
         | Command::AiKeySet { .. }

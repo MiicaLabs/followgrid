@@ -16,7 +16,7 @@
 
 use super::convert::FrameConverter;
 use super::session::{Alive, DeviceStream, Os, SessionCapture, Stream, device_ring};
-use super::{CaptureConfig, CaptureError, CaptureMode};
+use super::{AudioApp, CaptureConfig, CaptureError, CaptureMode, belongs_to, group_apps};
 use crate::ring::RingProducer;
 use followgrid_domain::AudioSource;
 use objc2::rc::Retained;
@@ -25,15 +25,17 @@ use objc2::{AnyThread, Message};
 use objc2_core_audio::{
     AudioDeviceCreateIOProcID, AudioDeviceDestroyIOProcID, AudioDeviceIOProcID, AudioDeviceStart,
     AudioDeviceStop, AudioHardwareCreateAggregateDevice, AudioHardwareDestroyAggregateDevice,
-    AudioObjectGetPropertyData, AudioObjectID, AudioObjectPropertyAddress, CATapDescription,
-    CATapMuteBehavior, kAudioAggregateDeviceIsPrivateKey, kAudioAggregateDeviceNameKey,
+    AudioObjectGetPropertyData, AudioObjectGetPropertyDataSize, AudioObjectID,
+    AudioObjectPropertyAddress, CATapDescription, CATapMuteBehavior,
+    kAudioAggregateDeviceIsPrivateKey, kAudioAggregateDeviceNameKey,
     kAudioAggregateDeviceTapAutoStartKey, kAudioAggregateDeviceTapListKey,
     kAudioAggregateDeviceUIDKey, kAudioDevicePropertyDeviceIsAlive,
     kAudioHardwarePropertyDefaultInputDevice, kAudioHardwarePropertyDefaultOutputDevice,
-    kAudioHardwarePropertyTranslatePIDToProcessObject, kAudioObjectPropertyElementMain,
-    kAudioObjectPropertyScopeGlobal, kAudioObjectPropertyScopeInput, kAudioObjectSystemObject,
-    kAudioObjectUnknown, kAudioSubTapDriftCompensationKey, kAudioSubTapUIDKey,
-    kAudioTapPropertyFormat,
+    kAudioHardwarePropertyProcessObjectList, kAudioHardwarePropertyTranslatePIDToProcessObject,
+    kAudioObjectPropertyElementMain, kAudioObjectPropertyScopeGlobal,
+    kAudioObjectPropertyScopeInput, kAudioObjectSystemObject, kAudioObjectUnknown,
+    kAudioProcessPropertyBundleID, kAudioProcessPropertyIsRunningOutput,
+    kAudioSubTapDriftCompensationKey, kAudioSubTapUIDKey, kAudioTapPropertyFormat,
 };
 use objc2_core_audio_types::{
     AudioBufferList, AudioStreamBasicDescription, AudioTimeStamp, kAudioFormatFlagIsFloat,
@@ -57,11 +59,19 @@ pub type CoreAudioTapCapture = SessionCapture;
 impl CoreAudioTapCapture {
     #[must_use]
     pub fn new(config: CaptureConfig, mode: CaptureMode) -> Self {
+        Self::with_app(config, mode, None)
+    }
+
+    /// A session whose system source carries only `app`'s sound (a bundle id from
+    /// [`list_apps`]); `None` records the whole system.
+    #[must_use]
+    pub fn with_app(config: CaptureConfig, mode: CaptureMode, app: Option<String>) -> Self {
         Self::with_os(
             config,
             mode,
             Box::new(CoreAudio {
                 tap_api: TapApi::resolve,
+                app,
             }),
         )
     }
@@ -71,6 +81,8 @@ impl CoreAudioTapCapture {
 struct CoreAudio {
     /// Looks up the tap entry points; replaced in tests to force "unavailable".
     tap_api: fn() -> Option<TapApi>,
+    /// Bundle id of the one app to record, or `None` for the whole system.
+    app: Option<String>,
 }
 
 impl Os for CoreAudio {
@@ -82,7 +94,7 @@ impl Os for CoreAudio {
         match source {
             AudioSource::System => {
                 let api = (self.tap_api)().ok_or(CaptureError::Unsupported { backend: BACKEND })?;
-                open_system(api, config)
+                open_system(api, config, self.app.as_deref())
             }
             AudioSource::Mic => open_mic(config),
         }
@@ -452,27 +464,53 @@ fn aggregate_description(tap_uid: &NSString) -> Retained<NSDictionary<NSString, 
 }
 
 /// System output through a process tap on a private aggregate device.
-fn open_system(api: TapApi, config: CaptureConfig) -> Result<Box<dyn Stream>, CaptureError> {
+fn open_system(
+    api: TapApi,
+    config: CaptureConfig,
+    app: Option<&str>,
+) -> Result<Box<dyn Stream>, CaptureError> {
     // Read first: a switch right after this is then seen by the next poll.
     let device_id = default_device_name(AudioSource::System)?;
     let mut session = Session::new();
     session.tap_api = Some(api);
 
-    // A global stereo tap that leaves out this process (an empty list when the HAL does
-    // not know it). Private, so nothing shows up in Audio MIDI Setup or outlives a crash,
-    // and unmuted, so the user still hears the call.
-    let excluded: Vec<_> = own_process_object()
-        .map(NSNumber::new_u32)
-        .into_iter()
-        .collect();
-    let excluded = NSArray::from_retained_slice(&excluded);
-    // SAFETY: the class exists (checked when the API was resolved) and the arguments are
-    // valid Foundation objects.
-    let description = unsafe {
-        CATapDescription::initStereoGlobalTapButExcludeProcesses(
-            CATapDescription::alloc(),
-            &excluded,
-        )
+    // Either a stereo mixdown of every process of the chosen app, or a global stereo tap
+    // that leaves out this process (an empty list when the HAL does not know it). Private,
+    // so nothing shows up in Audio MIDI Setup or outlives a crash, and unmuted, so the user
+    // still hears the call.
+    let description = match app {
+        Some(app) => {
+            let processes: Vec<_> = app_processes(app)
+                .into_iter()
+                .map(NSNumber::new_u32)
+                .collect();
+            if processes.is_empty() {
+                return Err(CaptureError::AppNotRunning);
+            }
+            let processes = NSArray::from_retained_slice(&processes);
+            // SAFETY: the class exists (checked when the API was resolved) and the argument
+            // is an array of process object ids, valid Foundation objects.
+            unsafe {
+                CATapDescription::initStereoMixdownOfProcesses(
+                    CATapDescription::alloc(),
+                    &processes,
+                )
+            }
+        }
+        None => {
+            let excluded: Vec<_> = own_process_object()
+                .map(NSNumber::new_u32)
+                .into_iter()
+                .collect();
+            let excluded = NSArray::from_retained_slice(&excluded);
+            // SAFETY: as above.
+            unsafe {
+                CATapDescription::initStereoGlobalTapButExcludeProcesses(
+                    CATapDescription::alloc(),
+                    &excluded,
+                )
+            }
+        }
     };
     // SAFETY: plain property setters on an object we own.
     unsafe {
@@ -520,6 +558,112 @@ fn open_system(api: TapApi, config: CaptureConfig) -> Result<Box<dyn Stream>, Ca
         device_id,
         &format,
     )
+}
+
+/// The HAL's audio process objects with their bundle ids (processes without one are left out).
+fn audio_processes() -> Vec<(AudioObjectID, String)> {
+    let system = kAudioObjectSystemObject as AudioObjectID;
+    let mut address = AudioObjectPropertyAddress {
+        mSelector: kAudioHardwarePropertyProcessObjectList,
+        mScope: kAudioObjectPropertyScopeGlobal,
+        mElement: kAudioObjectPropertyElementMain,
+    };
+    let mut size = 0_u32;
+    // SAFETY: the address and the size pointer are valid for the call; no qualifier is used.
+    let status = unsafe {
+        AudioObjectGetPropertyDataSize(
+            system,
+            NonNull::from(&mut address),
+            0,
+            ptr::null(),
+            NonNull::from(&mut size),
+        )
+    };
+    if status != 0 || size == 0 {
+        return Vec::new();
+    }
+    let mut objects = vec![kAudioObjectUnknown; size as usize / size_of::<AudioObjectID>()];
+    let Some(out) = NonNull::new(objects.as_mut_ptr().cast::<c_void>()) else {
+        return Vec::new();
+    };
+    // SAFETY: `out` points at `size` writable bytes (the vector's length times the element
+    // size), and `size` bounds how much CoreAudio writes.
+    let status = unsafe {
+        AudioObjectGetPropertyData(
+            system,
+            NonNull::from(&mut address),
+            0,
+            ptr::null(),
+            NonNull::from(&mut size),
+            out,
+        )
+    };
+    if status != 0 {
+        return Vec::new();
+    }
+    objects.truncate(size as usize / size_of::<AudioObjectID>());
+    objects
+        .into_iter()
+        .filter_map(|object| bundle_id(object).map(|bundle| (object, bundle)))
+        .collect()
+}
+
+/// Bundle id of an audio process object, if it has one.
+fn bundle_id(object: AudioObjectID) -> Option<String> {
+    // SAFETY: the property is a single object pointer, valid for every bit pattern; null is
+    // handled below.
+    let raw = unsafe {
+        get_property::<*mut NSString>(
+            object,
+            kAudioProcessPropertyBundleID,
+            kAudioObjectPropertyScopeGlobal,
+            None,
+            "AudioObjectGetPropertyData(ProcessBundleID)",
+        )
+    }
+    .ok()?;
+    // SAFETY: CoreAudio hands over an owned (+1) CFString, toll-free bridged to `NSString`.
+    let bundle = unsafe { Retained::from_raw(raw) }?;
+    Some(bundle.to_string()).filter(|bundle| !bundle.is_empty())
+}
+
+/// Whether the process is playing sound right now.
+fn is_playing(object: AudioObjectID) -> bool {
+    // SAFETY: the property is a `u32` flag, valid for every bit pattern.
+    unsafe {
+        get_property::<u32>(
+            object,
+            kAudioProcessPropertyIsRunningOutput,
+            kAudioObjectPropertyScopeGlobal,
+            None,
+            "AudioObjectGetPropertyData(ProcessIsRunningOutput)",
+        )
+    }
+    .is_ok_and(|flag| flag != 0)
+}
+
+/// Every audio process of the app `id`: the app itself and its helper processes.
+fn app_processes(id: &str) -> Vec<AudioObjectID> {
+    audio_processes()
+        .into_iter()
+        .filter(|(_, bundle)| belongs_to(bundle, id))
+        .map(|(object, _)| object)
+        .collect()
+}
+
+/// Apps that have a process playing sound now. Roots come from every audio process, so a
+/// helper that plays sound is listed under its app.
+pub fn list_apps() -> Vec<AudioApp> {
+    let processes = audio_processes();
+    let playing: Vec<&str> = processes
+        .iter()
+        .filter(|(object, _)| is_playing(*object))
+        .map(|(_, bundle)| bundle.as_str())
+        .collect();
+    group_apps(processes.iter().map(|(_, bundle)| bundle.clone()))
+        .into_iter()
+        .filter(|app| playing.iter().any(|bundle| belongs_to(bundle, &app.id)))
+        .collect()
 }
 
 /// The default input device.
@@ -624,7 +768,10 @@ mod tests {
 
     #[test]
     fn a_forced_unavailable_tap_api_is_unsupported() {
-        let os = CoreAudio { tap_api: || None };
+        let os = CoreAudio {
+            tap_api: || None,
+            app: None,
+        };
         let mut c = CoreAudioTapCapture::with_os(
             CaptureConfig::default(),
             CaptureMode::System,
@@ -640,7 +787,10 @@ mod tests {
     #[test]
     fn dual_stream_without_the_tap_api_never_touches_the_microphone() {
         // The tap is started first, so the unavailable API fails before any mic access.
-        let os = CoreAudio { tap_api: || None };
+        let os = CoreAudio {
+            tap_api: || None,
+            app: None,
+        };
         let mut c = CoreAudioTapCapture::with_os(
             CaptureConfig::default(),
             CaptureMode::DualStream,
@@ -650,6 +800,13 @@ mod tests {
             c.start(),
             Err(CaptureError::Unsupported { backend: BACKEND })
         );
+    }
+
+    #[test]
+    fn listing_apps_does_not_crash_and_an_unknown_app_is_not_running() {
+        // The list depends on what plays sound on this machine; it only has to come back.
+        let _ = list_apps();
+        assert!(app_processes("invalid.followgrid.no-such-app").is_empty());
     }
 
     #[test]

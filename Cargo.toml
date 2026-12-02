@@ -56,7 +56,8 @@ thiserror = "2"
 tokenizers = { version = "0.22", default-features = false, features = ["unstable_wasm"] }
 tract-onnx = "0.23"
 ts-rs = "12"
-windows = { version = "0.62", default-features = false, features = ["Win32_Foundation", "Win32_Media_Audio", "Win32_Media_KernelStreaming", "Win32_Media_Multimedia", "Win32_System_Com", "Win32_System_Com_StructuredStorage", "Win32_System_Performance", "Win32_System_Registry", "Win32_System_Variant"] }
+windows-core = { version = "0.62", default-features = false }
+windows = { version = "0.62", default-features = false, features = ["Win32_Foundation", "Win32_Media_Audio", "Win32_Media_KernelStreaming", "Win32_Media_Multimedia", "Win32_Security", "Win32_System_Com", "Win32_System_Com_StructuredStorage", "Win32_System_Diagnostics_ToolHelp", "Win32_System_Performance", "Win32_System_Registry", "Win32_System_Threading", "Win32_System_Variant"] }
 zeroize = "1.9"
 
 [workspace.lints.rust]

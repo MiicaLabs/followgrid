@@ -11,6 +11,7 @@ const AI_PROFILE_KEY: &str = "ai_profile";
 const BYOK_URL_KEY: &str = "byok_base_url";
 const BYOK_MODEL_KEY: &str = "byok_model";
 const BYOK_STT_MODEL_KEY: &str = "byok_stt_model";
+const CAPTURE_APP_KEY: &str = "capture_app";
 
 /// Audio retention default and optional disk budget (whole GB; `None` means no eviction).
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -89,6 +90,23 @@ impl StoreHandle {
         self.read(read_ai)
     }
 
+    /// The app whose sound is recorded (bundle id or executable name), or `None` for the
+    /// whole system.
+    pub fn capture_app(&self) -> Result<Option<String>> {
+        self.read(|c| get(c, CAPTURE_APP_KEY))
+    }
+
+    /// Stores the chosen app; `None` goes back to the whole system.
+    pub fn set_capture_app(&self, app: Option<String>) -> Result<()> {
+        self.write(move |c| match &app {
+            Some(app) => put(c, CAPTURE_APP_KEY, app),
+            None => {
+                c.execute("DELETE FROM settings WHERE key = ?1", [CAPTURE_APP_KEY])?;
+                Ok(())
+            }
+        })
+    }
+
     /// Writes the profile and, when present, the endpoint in one transaction. A `None`
     /// endpoint field keeps the stored value, so switching back to local does not lose it.
     /// The speech model is optional, so `None` there removes it.
@@ -149,6 +167,18 @@ mod tests {
         };
         store.set_audio_settings(cleared).unwrap();
         assert_eq!(store.audio_settings().unwrap(), cleared);
+    }
+
+    #[test]
+    fn the_capture_app_defaults_to_none_and_round_trips() {
+        let (_dir, store) = store_with_clock(FakeClock::new(0));
+        assert_eq!(store.capture_app().unwrap(), None);
+        store.set_capture_app(Some("us.zoom.xos".into())).unwrap();
+        assert_eq!(store.capture_app().unwrap().as_deref(), Some("us.zoom.xos"));
+        store.set_capture_app(Some("Teams.exe".into())).unwrap();
+        assert_eq!(store.capture_app().unwrap().as_deref(), Some("Teams.exe"));
+        store.set_capture_app(None).unwrap();
+        assert_eq!(store.capture_app().unwrap(), None);
     }
 
     #[test]
