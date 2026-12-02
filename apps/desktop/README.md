@@ -82,6 +82,17 @@ cargo test -p followgrid-audio -- --ignored
    tabs; picking a meeting leaves Settings. The two selects there are the same component as
    the rest of the app.
 
+## Check marker kinds by hand
+
+1. During a recording pick "/decision" in the popover and click Add marker: the status reads
+   "Decision noted" and the chip clears. Type "/question budget?" in the quick note and press
+   Enter: it is saved as a question without the "/question" prefix. A typed kind wins over the
+   chip.
+2. Open the meeting: under Moments each of the two shows a "/decision" or "/question" chip
+   beside its time, and the chip alone when there is no text.
+3. Copy as Markdown: the lines read `- [1:40](followgrid://play/...) #decision` and
+   `- [1:50](...) #question budget?`.
+
 ## Check pause and resume by hand
 
 1. Start a capture from the popover. "Pause capture" is enabled; Cmd/Ctrl+Shift+P with the

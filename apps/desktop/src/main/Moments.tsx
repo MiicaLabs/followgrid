@@ -20,9 +20,12 @@ export function Moments(props: MomentsProps) {
               <li>
                 <Citation
                   atMs={note.timestamp_ms}
-                  kind={note.tag === "marker" ? "marker" : "note"}
+                  kind={note.tag ?? "note"}
                   onSeek={props.onSeek}
                 />
+                <Show when={note.tag !== null && note.tag !== "marker"}>
+                  <span class="tag">/{note.tag}</span>
+                </Show>
                 <span>{note.tag === "marker" && note.content_md.trim() === "" ? "Marker" : note.content_md}</span>
               </li>
             )}

@@ -9,5 +9,6 @@ export {
   parsePlayLink,
   type PlayLink,
 } from "./play-link";
+export { NOTE_KINDS, parseNoteKind, type NoteKind } from "./note-kind";
 export { toMarkdown } from "./serialize";
 export { TIMESTAMP_CITATION, TimestampCitation } from "./timestamp-citation";

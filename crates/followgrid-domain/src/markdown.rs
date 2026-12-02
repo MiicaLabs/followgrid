@@ -159,6 +159,12 @@ pub fn render_markdown(
         for note in moments {
             let text = match note.tag.as_deref() {
                 Some("marker") if note.content_md.trim().is_empty() => "Marker".to_owned(),
+                // A kind becomes an Obsidian tag ahead of the text, alone when there is no text.
+                Some(kind @ ("decision" | "action" | "question")) => {
+                    format!("#{kind} {}", escape(&note.content_md))
+                        .trim_end()
+                        .to_owned()
+                }
                 _ => escape(&note.content_md),
             };
             let _ = writeln!(out, "- {} {text}", link(meeting, note.timestamp_ms));
@@ -249,6 +255,8 @@ mod tests {
             note(0, None, "My own **note**"),
             note(65_000, None, "Pricing"),
             note(90_000, Some("marker"), ""),
+            note(100_000, Some("decision"), "Ship Friday"),
+            note(110_000, Some("question"), ""),
         ];
         let segments = [
             segment(AudioSource::Mic, 12_000, "hello"),
@@ -278,6 +286,8 @@ My own **note**
 
 - [1:05](followgrid://play/m-1?t=65) Pricing
 - [1:30](followgrid://play/m-1?t=90) Marker
+- [1:40](followgrid://play/m-1?t=100) #decision Ship Friday
+- [1:50](followgrid://play/m-1?t=110) #question
 
 ## Transcript
 

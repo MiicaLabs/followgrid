@@ -15,6 +15,26 @@
   font-weight: var(--font-weight-medium);
 }
 
+.kinds {
+  display: flex;
+  gap: var(--spacing-8);
+}
+
+.kinds .tag {
+  border: 0;
+  cursor: pointer;
+}
+
+.kinds .tag[aria-pressed="true"] {
+  background: var(--color-ink);
+  color: var(--color-eggshell);
+}
+
+.kinds .tag:disabled {
+  cursor: default;
+  opacity: 0.5;
+}
+
 .levels {
   display: flex;
   flex-direction: column;

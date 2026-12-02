@@ -1,13 +1,17 @@
 import { Button } from "@ui-sdk/solid/button";
 import { Input } from "@ui-sdk/solid/input";
 import { Meter, MeterIndicator, MeterLabel, MeterTrack } from "@ui-sdk/solid/meter";
-import { Show } from "solid-js";
+import { For, Show } from "solid-js";
+import { NOTE_KINDS, type NoteKind } from "@followgrid/editor-core/note-kind";
 import type { AudioSourceDto, Warning } from "@followgrid/protocol-ts";
 import { warningText } from "../warnings";
 
 interface PopoverViewProps {
   capturing: boolean;
   paused: boolean;
+  /** Kind the next marker or note will carry; `null` for none. */
+  kind: NoteKind | null;
+  onKind: (kind: NoteKind | null) => void;
   levels: Record<AudioSourceDto, number>;
   note: string;
   status: string;
@@ -57,6 +61,21 @@ export function PopoverView(props: PopoverViewProps) {
       >
         Add marker
       </Button>
+      <div class="kinds" role="group" aria-label="Kind of the next marker or note">
+        <For each={NOTE_KINDS}>
+          {(kind) => (
+            <button
+              type="button"
+              class="tag"
+              aria-pressed={props.kind === kind ? "true" : "false"}
+              disabled={!props.capturing}
+              onClick={() => props.onKind(props.kind === kind ? null : kind)}
+            >
+              /{kind}
+            </button>
+          )}
+        </For>
+      </div>
 
       <section class="levels" aria-label="Audio levels">
         <Meter data-source="mic" value={props.levels.mic}>

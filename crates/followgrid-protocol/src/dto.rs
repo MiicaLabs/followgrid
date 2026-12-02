@@ -198,7 +198,8 @@ pub struct NoteDto {
     /// Décalage en ms depuis le début de l'enregistrement audio (pas un horodatage epoch).
     #[ts(type = "number")]
     pub timestamp_ms: i64,
-    /// `None` pour une note ordinaire, `"marker"` pour un marqueur rapide.
+    /// `None` pour une note ordinaire, `"marker"` pour un marqueur rapide, `"decision"`,
+    /// `"action"` ou `"question"` pour le type d'une note prise en direct.
     #[ts(type = "string | null")]
     pub tag: Option<String>,
     pub doc_json: String,

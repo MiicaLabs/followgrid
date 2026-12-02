@@ -1635,6 +1635,34 @@ fn marker(meeting_id: &str, timestamp_ms: Option<i64>) -> Command {
     }
 }
 
+fn tagged(meeting_id: &str, tag: &str, timestamp_ms: Option<i64>) -> Command {
+    Command::NoteUpsert {
+        meeting_id: meeting_id.to_owned(),
+        timestamp_ms,
+        tag: Some(tag.into()),
+        doc_json: "{}".into(),
+        content_md: "Ship Friday".into(),
+    }
+}
+
+#[test]
+fn a_note_carries_a_known_kind_and_only_live() {
+    let h = harness(false, |_| {});
+    let id = start(&h, "m");
+    h.handle.dispatch(tagged(&id, "decision", None)).unwrap();
+    assert!(h.handle.dispatch(tagged(&id, "important", None)).is_err());
+    assert!(
+        h.handle
+            .dispatch(tagged(&id, "decision", Some(5_000)))
+            .is_err()
+    );
+
+    let notes = listed_notes(&h, &id);
+    assert_eq!(notes.len(), 1);
+    assert_eq!(notes[0].tag.as_deref(), Some("decision"));
+    assert!(notes[0].timestamp_ms >= 1);
+}
+
 fn listed_notes(h: &Harness, id: &str) -> Vec<followgrid_protocol::NoteDto> {
     let CommandReply::Notes(notes) = h
         .handle

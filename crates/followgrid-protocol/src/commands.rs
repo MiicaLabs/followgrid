@@ -18,7 +18,8 @@ pub enum Command {
         #[serde(default)]
         #[ts(type = "number | null")]
         timestamp_ms: Option<i64>,
-        /// `"marker"` pour un marqueur rapide (exige `timestamp_ms` absent) ; absent : note ordinaire.
+        /// `"marker"` pour un marqueur rapide, ou `"decision"`, `"action"`, `"question"` pour le type
+        /// d'une note prise en direct (exige `timestamp_ms` absent) ; absent : note ordinaire.
         #[serde(default)]
         #[ts(type = "string | null")]
         tag: Option<String>,

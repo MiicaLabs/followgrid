@@ -1,11 +1,14 @@
 import { getCurrentWindow } from "@tauri-apps/api/window";
 import { createSignal, onSettled } from "solid-js";
+import { parseNoteKind, type NoteKind } from "@followgrid/editor-core/note-kind";
 import type { AudioSourceDto, Event, Warning } from "@followgrid/protocol-ts";
 import { useDaemonEvents } from "../events";
 import { defaultMeetingTitle } from "../format";
 import { dispatch, dispatchExpecting, errorMessage } from "../ipc";
 import { PopoverView } from "../components/PopoverView";
 import "./popover.css";
+
+const capitalized = (word: string) => word.charAt(0).toUpperCase() + word.slice(1);
 
 const toPercent = (peak: number) => Math.round(Math.min(1, Math.max(0, peak)) * 100);
 
@@ -19,6 +22,7 @@ function noteDoc(text: string): string {
 export function Popover() {
   const [meetingId, setMeetingId] = createSignal<string | null>(null);
   const [paused, setPaused] = createSignal(false);
+  const [kind, setKind] = createSignal<NoteKind | null>(null);
   const [levels, setLevels] = createSignal<Record<AudioSourceDto, number>>({ mic: 0, system: 0 });
   const [note, setNote] = createSignal("");
   const [status, setStatus] = createSignal("Ready");
@@ -121,17 +125,19 @@ export function Popover() {
   const addMarker = async () => {
     const id = meetingId();
     if (id === null || markerInFlight) return;
+    const chosen = kind();
     markerInFlight = true;
     try {
       await dispatch({
         type: "note_upsert",
         meeting_id: id,
         timestamp_ms: null,
-        tag: "marker",
-        doc_json: noteDoc("Marker"),
-        content_md: "Marker",
+        tag: chosen ?? "marker",
+        doc_json: chosen ? "{}" : noteDoc("Marker"),
+        content_md: chosen ? "" : "Marker",
       });
-      setStatus("Marker added");
+      setKind(null);
+      setStatus(chosen ? `${capitalized(chosen)} noted` : "Marker added");
     } catch (error) {
       setStatus(errorMessage(error));
     } finally {
@@ -141,19 +147,23 @@ export function Popover() {
 
   const saveNote = async () => {
     const id = meetingId();
-    const text = note().trim();
-    if (id === null || text === "") return;
+    // A typed /kind wins over the chip; a kind alone is a marker of that kind.
+    const typed = parseNoteKind(note().trim());
+    const chosen = typed.kind ?? kind();
+    const text = typed.text;
+    if (id === null || (text === "" && chosen === null)) return;
     try {
       await dispatch({
         type: "note_upsert",
         meeting_id: id,
         timestamp_ms: null,
-        tag: null,
-        doc_json: noteDoc(text),
+        tag: chosen,
+        doc_json: text === "" ? "{}" : noteDoc(text),
         content_md: text,
       });
       setNote("");
-      setStatus("Note saved");
+      setKind(null);
+      setStatus(chosen ? `${capitalized(chosen)} noted` : "Note saved");
     } catch (error) {
       setStatus(errorMessage(error));
     }
@@ -163,6 +173,8 @@ export function Popover() {
     <PopoverView
       capturing={capturing()}
       paused={paused()}
+      kind={kind()}
+      onKind={setKind}
       levels={levels()}
       note={note()}
       status={status()}

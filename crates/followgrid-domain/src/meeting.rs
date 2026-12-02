@@ -166,7 +166,8 @@ pub struct HybridNote {
     /// Document ProseMirror sérialisé en JSON.
     pub doc_json: String,
     pub content_md: String,
-    /// `None` pour une note ordinaire ; `Some("marker")` pour un marqueur rapide.
+    /// `None` pour une note ordinaire ; sinon une des [`HybridNote::TAGS`] : un marqueur rapide
+    /// (`marker`) ou le type d'une note prise en direct.
     pub tag: Option<String>,
 }
 
@@ -199,9 +200,12 @@ impl HybridNote {
         })
     }
 
-    /// Marque la note ; seul `"marker"` est connu pour l'instant.
+    /// Étiquettes connues : un marqueur rapide, ou le type d'une note prise en direct.
+    pub const TAGS: [&'static str; 4] = ["marker", "decision", "action", "question"];
+
+    /// Marque la note ; voir [`HybridNote::TAGS`].
     pub fn with_tag(mut self, tag: &str) -> Result<Self> {
-        if tag != "marker" {
+        if !Self::TAGS.contains(&tag) {
             return Err(DomainError::InvalidValue {
                 field: "tag",
                 value: tag.to_owned(),
@@ -246,15 +250,16 @@ mod tests {
     }
 
     #[test]
-    fn note_tag_accepts_only_marker() {
+    fn note_tag_accepts_only_known_tags() {
         let note = || HybridNote::new(id(), 1, "{}", "x").unwrap();
         assert_eq!(note().tag, None);
-        assert_eq!(
-            note().with_tag("marker").unwrap().tag.as_deref(),
-            Some("marker")
-        );
+        for tag in HybridNote::TAGS {
+            assert_eq!(note().with_tag(tag).unwrap().tag.as_deref(), Some(tag));
+        }
         assert!(note().with_tag("").is_err());
         assert!(note().with_tag("Marker ").is_err());
+        assert!(note().with_tag("Decision").is_err());
+        assert!(note().with_tag("important").is_err());
     }
 
     #[test]

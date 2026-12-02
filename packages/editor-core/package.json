@@ -6,7 +6,8 @@
   "description": "Framework-agnostic ProseMirror/TipTap editor core for Followgrid notes.",
   "license": "Apache-2.0",
   "exports": {
-    ".": "./src/index.ts"
+    ".": "./src/index.ts",
+    "./note-kind": "./src/note-kind.ts"
   },
   "scripts": {
     "typecheck": "tsc --noEmit",
