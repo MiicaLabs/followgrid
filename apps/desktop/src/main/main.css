@@ -415,6 +415,24 @@
   font-size: 12px;
 }
 
+.ai-provider {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--spacing-4);
+}
+
+.ai-region {
+  padding: 2px 8px;
+  border-radius: var(--radius-full);
+  background: color-mix(in srgb, var(--color-ember-orange) 14%, transparent);
+  font-size: 12px;
+}
+
+.ai-region[data-eu] {
+  background: color-mix(in srgb, var(--color-success) 14%, transparent);
+}
+
 .permissions {
   display: flex;
   flex-direction: column;

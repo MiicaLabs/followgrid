@@ -112,6 +112,13 @@ pub trait NetworkTransport: Send + Sync {
             "this transport cannot send raw bodies".to_owned(),
         ))
     }
+
+    /// GET sans corps. Refuse par défaut, pour la même raison que `post_bytes`.
+    fn get(&self, _url: &str, _headers: &[(String, String)]) -> Result<HttpResponse> {
+        Err(crate::error::DomainError::Network(
+            "this transport cannot send GET requests".to_owned(),
+        ))
+    }
 }
 
 /// Chiffrement neutre : renvoie les données telles quelles.

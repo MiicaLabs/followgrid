@@ -198,6 +198,22 @@ has been run against a real call app yet.
 4. Choose "Whole system": the next recording captures every app again, as before.
 5. Changing the choice while a meeting records has no effect on that meeting.
 
+## Check the BYOK providers by hand
+
+You need a key for one of the listed providers, for example Scaleway.
+
+1. Open Settings > AI and choose "With my own key (BYOK)". Pick Scaleway under "Provider": the
+   URL and both model fields fill in, and the badge says the provider is in the EU. Mistral
+   also shows the training reminder; OpenAI shows the US badge.
+2. "Load models" is disabled and the panel says to save first. Save, store the key, then
+   press "Load models": the status gives the number of models, and typing in a model field
+   suggests them.
+3. Change the URL without saving: "Load models" is disabled again, so the key is never sent
+   to an unsaved address.
+4. Turn on Local Strict and press "Load models": it fails with the Local Strict error and
+   nothing is sent.
+5. A wrong key gives the "unauthorized" error, never the key itself.
+
 ## Design system
 
 Colours, type, spacing, radii and shadows come from `@followgrid/design-tokens`,

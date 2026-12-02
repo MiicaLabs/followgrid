@@ -212,6 +212,45 @@ mod llm {
                 body: REPLY.into(),
             })
         }
+
+        fn get(&self, url: &str, headers: &[(String, String)]) -> Result<HttpResponse> {
+            self.0
+                .lock()
+                .unwrap()
+                .push((url.into(), headers.to_vec(), String::new()));
+            Ok(HttpResponse {
+                status: 200,
+                body: r#"{"data":[{"id":"model-b"},{"id":"model-a"}]}"#.into(),
+            })
+        }
+    }
+
+    fn models(h: &Harness) -> std::result::Result<Vec<String>, DaemonError> {
+        match h.handle.dispatch(Command::AiModelsList)? {
+            CommandReply::AiModels(ids) => Ok(ids),
+            other => panic!("unexpected reply: {other:?}"),
+        }
+    }
+
+    #[test]
+    fn models_are_listed_from_the_saved_endpoint_only() {
+        let (h, recorder) = llm_harness(false);
+        assert!(models(&h).is_err());
+        assert!(recorder.urls().is_empty());
+
+        settings(&h, byok("https://api.example.test/v1", "model-a")).unwrap();
+        settings(&h, set_key(KEY)).unwrap();
+        assert_eq!(models(&h).unwrap(), ["model-a", "model-b"]);
+        let seen = recorder.0.lock().unwrap();
+        assert_eq!(seen[0].0, "https://api.example.test/v1/models");
+        assert!(seen[0].1.iter().any(|(_, v)| v == &format!("Bearer {KEY}")));
+    }
+
+    #[test]
+    fn local_strict_refuses_the_model_list() {
+        let (h, recorder) = configured(true);
+        assert!(models(&h).is_err());
+        assert!(recorder.urls().is_empty());
     }
 
     fn llm_harness(strict: bool) -> (Harness, Arc<Recorder>) {

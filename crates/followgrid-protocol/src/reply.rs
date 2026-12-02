@@ -27,5 +27,6 @@ pub enum CommandReply {
     AudioSettings(AudioSettingsDto),
     AudioApps(AudioAppsDto),
     AiSettings(AiSettingsDto),
+    AiModels(Vec<String>),
     Permissions(Vec<PermissionDto>),
 }

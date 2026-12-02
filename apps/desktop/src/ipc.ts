@@ -170,6 +170,11 @@ export async function clearAiKey(): Promise<AiSettingsDto> {
   return reply.data;
 }
 
+/** Model ids of the saved BYOK endpoint, fetched with the stored key. */
+export async function listAiModels(): Promise<string[]> {
+  return (await dispatchExpecting({ type: "ai_models_list" }, "ai_models")).data;
+}
+
 export async function getPermissions(): Promise<PermissionDto[]> {
   const reply = await dispatchExpecting({ type: "permissions_get" }, "permissions");
   return reply.data;

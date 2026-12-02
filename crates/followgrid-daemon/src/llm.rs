@@ -2,7 +2,7 @@
 
 use followgrid_ai::{
     AiError, GuardedTransport, OpenAiCompatProvider, OpenAiCompatSttProvider, SecretProvider,
-    is_loopback_url,
+    is_loopback_url, list_models,
 };
 use followgrid_domain::{
     AiProfile, LlmProvider, Result, SttProvider, SttRequest, TranscriptSegment, validate_base_url,
@@ -104,6 +104,13 @@ impl ProfileStt {
             secrets,
             transport,
         })
+    }
+
+    /// The models the saved endpoint offers, for the settings panel.
+    pub(crate) fn list_models(&self) -> Result<Vec<String>> {
+        let endpoint = self.0.endpoint()?;
+        let key = self.0.key(&endpoint.url);
+        list_models(&endpoint.url, key.as_ref(), &self.0.transport)
     }
 
     /// Whether a transcription started now could be sent: a BYOK profile with a speech model

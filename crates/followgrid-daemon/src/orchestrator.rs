@@ -640,6 +640,7 @@ impl Orchestrator {
             } => self.set_ai_settings(&profile, base_url, model, stt_model),
             Command::AiKeySet { api_key } => self.set_ai_key(&api_key),
             Command::AiKeyClear => self.clear_ai_key(),
+            Command::AiModelsList => Ok(CommandReply::AiModels(self.byok_stt.list_models()?)),
             Command::AudioTestStart { source } => self.start_audio_test(source.map(Into::into)),
             Command::PermissionsGet => Ok(CommandReply::Permissions(self.permission_states())),
             Command::PermissionSettingsOpen { kind } => self.open_permission_settings(kind),

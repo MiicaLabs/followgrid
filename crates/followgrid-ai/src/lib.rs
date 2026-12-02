@@ -12,7 +12,7 @@ pub mod router;
 pub mod stt;
 pub mod summary;
 
-pub use byok::{OpenAiCompatProvider, SecretProvider};
+pub use byok::{OpenAiCompatProvider, SecretProvider, list_models};
 pub use byok_stt::OpenAiCompatSttProvider;
 pub use e5::E5EmbeddingProvider;
 pub use embeddings::MockEmbeddingProvider;

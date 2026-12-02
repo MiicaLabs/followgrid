@@ -15,7 +15,7 @@
 use std::time::Duration;
 
 use followgrid_domain::{DomainError, HttpResponse, NetworkTransport, Result};
-use reqwest::blocking::Client;
+use reqwest::blocking::{Client, RequestBuilder};
 use reqwest::header::{CONTENT_TYPE, HeaderMap, HeaderName, HeaderValue};
 use reqwest::redirect::Policy;
 
@@ -135,12 +135,9 @@ fn build_headers(headers: &[(String, String)]) -> Result<HeaderMap> {
 }
 
 impl SystemTlsTransport {
-    fn send(&self, url: &str, headers: &[(String, String)], body: Vec<u8>) -> Result<HttpResponse> {
-        let response = self
-            .client_for(url)
-            .post(url)
+    fn send(request: RequestBuilder, headers: &[(String, String)]) -> Result<HttpResponse> {
+        let response = request
             .headers(build_headers(headers)?)
-            .body(body)
             .send()
             .map_err(network_error)?;
         let status = response.status().as_u16();
@@ -156,7 +153,12 @@ impl NetworkTransport for SystemTlsTransport {
         headers: &[(String, String)],
         body: &str,
     ) -> Result<HttpResponse> {
-        self.send(url, headers, body.as_bytes().to_vec())
+        Self::send(
+            self.client_for(url)
+                .post(url)
+                .body(body.as_bytes().to_vec()),
+            headers,
+        )
     }
 
     /// A `Content-Type` among `headers` replaces the JSON default.
@@ -166,7 +168,11 @@ impl NetworkTransport for SystemTlsTransport {
         headers: &[(String, String)],
         body: &[u8],
     ) -> Result<HttpResponse> {
-        self.send(url, headers, body.to_vec())
+        Self::send(self.client_for(url).post(url).body(body.to_vec()), headers)
+    }
+
+    fn get(&self, url: &str, headers: &[(String, String)]) -> Result<HttpResponse> {
+        Self::send(self.client_for(url).get(url), headers)
     }
 }
 
@@ -257,6 +263,23 @@ mod tests {
         assert!(lower.contains("content-type: audio/wav"));
         assert!(!lower.contains("application/json"));
         assert!(request.ends_with("RIFFdata"));
+    }
+
+    #[test]
+    fn get_sends_the_headers_without_a_body() {
+        let (url, rx) = serve_once("200 OK", r#"{"data":[]}"#);
+        let headers = vec![("Authorization".to_owned(), "Bearer t0ken".to_owned())];
+        let resp = direct().get(&url, &headers).unwrap();
+        assert_eq!(resp.body, r#"{"data":[]}"#);
+
+        let request = rx.recv().unwrap();
+        assert!(request.starts_with("GET /v1/echo HTTP/1.1"));
+        assert!(
+            request
+                .to_ascii_lowercase()
+                .contains("authorization: bearer t0ken")
+        );
+        assert!(request.ends_with("\r\n\r\n"));
     }
 
     #[test]

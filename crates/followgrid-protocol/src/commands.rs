@@ -109,4 +109,7 @@ pub enum Command {
         api_key: ApiKey,
     },
     AiKeyClear,
+    /// Modèles proposés par l'adresse BYOK enregistrée (`GET /models`), avec la clé rangée.
+    /// L'adresse saisie mais non enregistrée n'est jamais interrogée.
+    AiModelsList,
 }

@@ -241,6 +241,7 @@ fn all_commands() -> Vec<Command> {
             api_key: ApiKey::new("sk-test"),
         },
         Command::AiKeyClear,
+        Command::AiModelsList,
         Command::PermissionsGet,
         Command::PermissionSettingsOpen {
             kind: PermissionKindDto::Microphone,
@@ -277,6 +278,7 @@ fn expected(command: &Command) -> (bool, bool) {
         | Command::AiSettingsSet { .. }
         | Command::AiKeySet { .. }
         | Command::AiKeyClear
+        | Command::AiModelsList
         | Command::PermissionsGet
         | Command::PermissionSettingsOpen { .. } => (true, false),
     }
@@ -363,6 +365,7 @@ fn only_main_may_manage_the_ai_profile_and_key() {
             api_key: ApiKey::new("sk-test"),
         },
         Command::AiKeyClear,
+        Command::AiModelsList,
     ];
     for command in &commands {
         assert!(is_allowed("main", command), "main: {command:?}");

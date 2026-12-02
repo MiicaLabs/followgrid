@@ -103,6 +103,11 @@ impl NetworkTransport for GuardedTransport {
         self.guard.check_url(url)?;
         self.inner.post_bytes(url, headers, body)
     }
+
+    fn get(&self, url: &str, headers: &[(String, String)]) -> Result<HttpResponse> {
+        self.guard.check_url(url)?;
+        self.inner.get(url, headers)
+    }
 }
 
 /// Which side of the trust boundary a provider sits on.

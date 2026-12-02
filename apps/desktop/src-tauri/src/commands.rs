@@ -47,6 +47,7 @@ fn main_may_send(command: &Command) -> bool {
         | Command::AiSettingsSet { .. }
         | Command::AiKeySet { .. }
         | Command::AiKeyClear
+        | Command::AiModelsList
         | Command::PermissionsGet
         | Command::PermissionSettingsOpen { .. } => true,
     }
@@ -81,6 +82,7 @@ fn popover_may_send(command: &Command) -> bool {
         | Command::AiSettingsSet { .. }
         | Command::AiKeySet { .. }
         | Command::AiKeyClear
+        | Command::AiModelsList
         | Command::PermissionsGet
         | Command::PermissionSettingsOpen { .. } => false,
     }

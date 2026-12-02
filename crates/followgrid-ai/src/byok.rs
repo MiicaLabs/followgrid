@@ -149,6 +149,42 @@ pub(crate) fn status_error(status: u16, body: &str) -> AiError {
     }
 }
 
+#[derive(Deserialize)]
+struct ModelList {
+    data: Vec<ModelEntry>,
+}
+
+#[derive(Deserialize)]
+struct ModelEntry {
+    id: String,
+}
+
+/// Most providers list well under this; the cap keeps a hostile reply from flooding the panel.
+const MAX_LISTED_MODELS: usize = 500;
+
+/// Lists the model ids of an OpenAI-compatible endpoint (`GET <base_url>/models`), sorted and
+/// without duplicates. The key is read only once the request is about to be sent.
+pub fn list_models(
+    base_url: &str,
+    secrets: &dyn SecretProvider,
+    transport: &GuardedTransport,
+) -> Result<Vec<String>> {
+    let key = secrets.api_key()?;
+    let headers = [("Authorization".to_owned(), format!("Bearer {key}"))];
+    let url = format!("{}/models", base_url.trim_end_matches('/'));
+    let response = transport.get(&url, &headers)?;
+    if !(200..300).contains(&response.status) {
+        return Err(status_error(response.status, &response.body).into());
+    }
+    let list: ModelList = serde_json::from_str(&response.body)
+        .map_err(|e| DomainError::from(AiError::BadResponse(e.to_string())))?;
+    let mut ids: Vec<String> = list.data.into_iter().map(|m| m.id).collect();
+    ids.sort();
+    ids.dedup();
+    ids.truncate(MAX_LISTED_MODELS);
+    Ok(ids)
+}
+
 impl LlmProvider for OpenAiCompatProvider {
     fn name(&self) -> &'static str {
         "openai-compatible"
@@ -236,6 +272,10 @@ mod tests {
                     other => DomainError::Network(format!("{other}")),
                 }),
             }
+        }
+
+        fn get(&self, url: &str, headers: &[(String, String)]) -> Result<HttpResponse> {
+            self.post_json(url, headers, "")
         }
     }
 
@@ -338,6 +378,54 @@ mod tests {
             guarded(t.clone(), true),
         );
         assert_eq!(p.complete("p"), Err(DomainError::LocalStrictViolation));
+        assert!(t.seen.lock().unwrap().is_empty());
+    }
+
+    fn key() -> impl Fn() -> std::result::Result<String, AiError> {
+        || Ok("sk-super-secret".to_owned())
+    }
+
+    #[test]
+    fn list_models_sends_a_bearer_get_and_sorts_the_ids() {
+        let t = FakeTransport::replying(
+            200,
+            r#"{"object":"list","data":[{"id":"b-model"},{"id":"a-model"},{"id":"b-model"}]}"#,
+        );
+        let ids = list_models(
+            "https://api.example.test/v1/",
+            &key(),
+            &guarded(t.clone(), false),
+        );
+        assert_eq!(ids.unwrap(), ["a-model", "b-model"]);
+        let seen = t.seen.lock().unwrap();
+        assert_eq!(seen[0].0, "https://api.example.test/v1/models");
+        assert_eq!(
+            seen[0].1,
+            [(
+                "Authorization".to_owned(),
+                "Bearer sk-super-secret".to_owned()
+            )]
+        );
+    }
+
+    #[test]
+    fn list_models_reports_errors_without_the_key() {
+        let unauthorized = FakeTransport::replying(401, "{}");
+        let err = list_models("https://x.test", &key(), &guarded(unauthorized, false)).unwrap_err();
+        assert!(!err.to_string().contains("sk-super-secret"));
+        let malformed = FakeTransport::replying(200, r#"{"models":[]}"#);
+        assert!(list_models("https://x.test", &key(), &guarded(malformed, false)).is_err());
+    }
+
+    #[test]
+    fn list_models_sends_nothing_without_a_key_or_under_local_strict() {
+        let t = FakeTransport::replying(200, r#"{"data":[]}"#);
+        let locked = || Err(AiError::MissingSecret("keychain locked".into()));
+        assert!(list_models("https://x.test", &locked, &guarded(t.clone(), false)).is_err());
+        assert_eq!(
+            list_models("https://x.test", &key(), &guarded(t.clone(), true)),
+            Err(DomainError::LocalStrictViolation)
+        );
         assert!(t.seen.lock().unwrap().is_empty());
     }
 

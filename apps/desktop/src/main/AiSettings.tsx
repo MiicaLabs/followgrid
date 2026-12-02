@@ -5,9 +5,36 @@ import { Input } from "@ui-sdk/solid/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@ui-sdk/solid/select";
 import { createSignal, For, onSettled, Show } from "solid-js";
 import type { AiSettingsDto } from "@followgrid/protocol-ts";
-import { clearAiKey, errorMessage, getAiSettings, setAiKey, setAiSettings } from "../ipc";
+import { clearAiKey, errorMessage, getAiSettings, listAiModels, setAiKey, setAiSettings } from "../ipc";
 
 type Profile = "local" | "byok";
+
+/** OpenAI-compatible endpoints with the models recommended when they were last checked (see `checked`). */
+const presets = [
+  { id: "mistral", name: "Mistral (EU)", url: "https://api.eu.mistral.ai/v1", model: "mistral-small-2603", stt: "", eu: true },
+  {
+    id: "scaleway",
+    name: "Scaleway",
+    url: "https://api.scaleway.ai/v1",
+    model: "mistral-small-3.2-24b-instruct-2506",
+    stt: "whisper-large-v3",
+    eu: true,
+  },
+  {
+    id: "ovhcloud",
+    name: "OVHcloud",
+    url: "https://oai.endpoints.kepler.ai.cloud.ovh.net/v1",
+    model: "Mistral-Small-3.2-24B-Instruct-2506",
+    stt: "whisper-large-v3",
+    eu: true,
+  },
+  // whisper-1 is the OpenAI speech model that returns timed segments.
+  { id: "openai", name: "OpenAI", url: "https://api.openai.com/v1", model: "gpt-5-mini", stt: "whisper-1", eu: false },
+];
+
+const providers = () => [...presets.map((p) => ({ value: p.id, label: p.name })), { value: "custom", label: t().ai.custom }];
+
+const presetFor = (url: string) => presets.find((p) => p.url === url)?.id ?? "custom";
 
 const profiles = () => [
   { value: "local", label: t().ai.local },
@@ -20,6 +47,9 @@ export function AiSettings() {
   const [baseUrl, setBaseUrl] = createSignal("");
   const [model, setModel] = createSignal("");
   const [sttModel, setSttModel] = createSignal("");
+  const [provider, setProvider] = createSignal("custom");
+  const [savedUrl, setSavedUrl] = createSignal("");
+  const [models, setModels] = createSignal<string[]>([]);
   const [keyStored, setKeyStored] = createSignal(false);
   const [apiKey, setApiKey] = createSignal("");
   const [error, setError] = createSignal<string | null>(null);
@@ -30,6 +60,8 @@ export function AiSettings() {
     setBaseUrl(settings.base_url ?? "");
     setModel(settings.model ?? "");
     setSttModel(settings.stt_model ?? "");
+    setSavedUrl(settings.base_url ?? "");
+    setProvider(presetFor(settings.base_url ?? ""));
     setKeyStored(settings.key_stored);
   };
 
@@ -75,6 +107,31 @@ export function AiSettings() {
     }, t().ai.keySaved);
   };
 
+  const pickProvider = (id: string) => {
+    setProvider(id);
+    const preset = presets.find((p) => p.id === id);
+    if (!preset) return;
+    setBaseUrl(preset.url);
+    setModel(preset.model);
+    setSttModel(preset.stt);
+    setModels([]);
+  };
+
+  const preset = () => presets.find((p) => p.id === provider());
+
+  // Only the saved URL is queried, so the stored key never goes to an address typed but not saved.
+  const loadModels = async () => {
+    setSaved(null);
+    try {
+      const ids = await listAiModels();
+      setModels(ids);
+      setError(null);
+      setSaved(t().ai.modelsFound(ids.length));
+    } catch (failure) {
+      setError(errorMessage(failure));
+    }
+  };
+
   const invalid = () => (error() ? "true" : undefined);
   const describedBy = () => (error() ? "ai-error" : undefined);
 
@@ -100,6 +157,35 @@ export function AiSettings() {
             </Select>
           </Field>
           <Show when={profile() === "byok"}>
+            <Field>
+              <FieldLabel>{t().ai.provider}</FieldLabel>
+              <Select
+                value={provider()}
+                items={providers()}
+                aria-describedby={preset() ? "ai-provider-help" : undefined}
+                onValueChange={(value) => value !== null && pickProvider(value)}
+              >
+                <SelectTrigger>
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  <For each={providers()}>{(item) => <SelectItem value={item.value}>{item.label}</SelectItem>}</For>
+                </SelectContent>
+              </Select>
+            </Field>
+            <Show when={preset()}>
+              {(p) => (
+                <div id="ai-provider-help" class="ai-provider">
+                  <span class="ai-region" data-eu={p().eu ? "true" : undefined}>
+                    {p().eu ? t().ai.regionEu : t().ai.regionUs}
+                  </span>
+                  <p class="hint">{t().ai.checked}</p>
+                  <Show when={p().id === "mistral"}>
+                    <p class="hint">{t().ai.mistralTraining}</p>
+                  </Show>
+                </div>
+              )}
+            </Show>
             <label>
               {t().ai.baseUrl}
               <Input
@@ -115,6 +201,7 @@ export function AiSettings() {
               <Input
                 type="text"
                 value={model()}
+                list="ai-models"
                 aria-invalid={invalid()}
                 aria-describedby={describedBy()}
                 onValueChange={setModel}
@@ -125,11 +212,21 @@ export function AiSettings() {
               <Input
                 type="text"
                 value={sttModel()}
+                list="ai-models"
                 aria-invalid={invalid()}
                 aria-describedby={describedBy()}
                 onValueChange={setSttModel}
               />
             </label>
+            <datalist id="ai-models">
+              <For each={models()}>{(id) => <option value={id} />}</For>
+            </datalist>
+            <Button type="button" disabled={!savedUrl() || baseUrl() !== savedUrl()} onClick={() => void loadModels()}>
+              {t().ai.loadModels}
+            </Button>
+            <Show when={baseUrl() !== savedUrl()}>
+              <p class="hint">{t().ai.saveFirst}</p>
+            </Show>
           </Show>
           <p id="ai-help" class="hint">
             {t().ai.help}
