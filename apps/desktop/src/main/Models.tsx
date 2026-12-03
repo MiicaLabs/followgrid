@@ -147,6 +147,9 @@ export function Models() {
                             {status(model)}
                           </p>
                         </Show>
+                        <Show when={model.load_failed}>
+                          <p role="alert">{t().models.loadFailed}</p>
+                        </Show>
                         <Show when={!busy(model) && !model.installed && model.downloaded_bytes > 0}>
                           <p class="hint">{t().models.kept(modelSize(model.downloaded_bytes))}</p>
                         </Show>
