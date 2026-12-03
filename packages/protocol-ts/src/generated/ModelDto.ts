@@ -17,6 +17,11 @@ recommended: boolean,
  */
 installed: boolean, 
 /**
+ * Installé, mais aucun modèle de sa famille n'a pu être chargé : il ne sert à rien tant que
+ * la cause n'est pas corrigée (fichiers abîmés, runtime incompatible).
+ */
+load_failed: boolean, 
+/**
  * Un téléchargement de ce modèle est en cours.
  */
 installing: boolean, 

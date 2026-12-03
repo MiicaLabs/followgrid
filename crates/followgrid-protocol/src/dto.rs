@@ -103,6 +103,9 @@ pub struct ModelDto {
     pub recommended: bool,
     /// Installé et vérifié : sa signature et ses empreintes ont été contrôlées.
     pub installed: bool,
+    /// Installé, mais aucun modèle de sa famille n'a pu être chargé : il ne sert à rien tant que
+    /// la cause n'est pas corrigée (fichiers abîmés, runtime incompatible).
+    pub load_failed: bool,
     /// Un téléchargement de ce modèle est en cours.
     pub installing: bool,
     /// Octets déjà reçus d'une installation interrompue, repris au prochain essai.

@@ -186,19 +186,33 @@ impl ModelService {
             .catalog
             .entries
             .iter()
-            .map(|entry| ModelDto {
-                id: entry.id.clone(),
-                family: family_name(entry.family).to_owned(),
-                name: entry.name.clone(),
-                size_bytes: entry.size(),
-                min_ram_gb: entry.min_ram_gb,
-                license: entry.license.clone(),
-                recommended: self.setup.recommended(entry),
-                installed: self.setup.dir.join(&entry.id).is_dir(),
-                installing: running.as_deref() == Some(entry.id.as_str()),
-                downloaded_bytes: self.downloaded_bytes(entry),
+            .map(|entry| {
+                let installed = self.setup.dir.join(&entry.id).is_dir();
+                ModelDto {
+                    id: entry.id.clone(),
+                    family: family_name(entry.family).to_owned(),
+                    name: entry.name.clone(),
+                    size_bytes: entry.size(),
+                    min_ram_gb: entry.min_ram_gb,
+                    license: entry.license.clone(),
+                    recommended: self.setup.recommended(entry),
+                    installed,
+                    load_failed: installed && !self.loaded(entry.family),
+                    installing: running.as_deref() == Some(entry.id.as_str()),
+                    downloaded_bytes: self.downloaded_bytes(entry),
+                }
             })
             .collect()
+    }
+
+    /// Whether the provider of `family` is loaded. A local language model is not loaded yet, so
+    /// its family never counts as failed.
+    fn loaded(&self, family: Family) -> bool {
+        match family {
+            Family::Stt => self.stt().is_some(),
+            Family::Embeddings => self.embedder().is_some(),
+            Family::Llm => true,
+        }
     }
 
     /// Bytes already staged by an interrupted install.

@@ -144,6 +144,19 @@ impl ModelLoader for MockLoader {
     }
 }
 
+/// A runtime that cannot load what was installed.
+struct FailingLoader;
+
+impl ModelLoader for FailingLoader {
+    fn stt(&self, _model: VerifiedModel) -> Option<Arc<dyn SttProvider>> {
+        None
+    }
+
+    fn embedder(&self, _model: &VerifiedModel) -> Option<Arc<dyn EmbeddingProvider>> {
+        None
+    }
+}
+
 fn setup(dir: &TempDir) -> ModelSetup {
     ModelSetup {
         catalog: Catalog {
@@ -241,6 +254,32 @@ fn the_memory_is_rounded_to_the_nearest_whole_gb() {
     assert_eq!(ram_to_gb(16 * gib - gib / 4), 16);
     assert_eq!(ram_to_gb(8 * gib + gib / 4), 8);
     assert_eq!(ram_to_gb(u64::MAX), u32::MAX);
+}
+
+#[test]
+fn an_installed_model_that_does_not_load_is_listed_as_failed() {
+    let dir = tempfile::tempdir().unwrap();
+    let mut setup = setup(&dir);
+    setup.loader = Arc::new(FailingLoader);
+    let hub = EventHub::new();
+    let rx = hub.subscribe();
+    let service = ModelService::new(setup, Fake::new(false), hub, None, None);
+    assert!(!model(&service.list(), "test-stt").load_failed);
+
+    service.install("test-stt").unwrap();
+    wait_for(&rx, installed);
+    let listed = service.list();
+    assert!(model(&listed, "test-stt").installed && model(&listed, "test-stt").load_failed);
+    // The other family has nothing installed, so nothing failed there.
+    assert!(!model(&listed, "test-emb").load_failed);
+}
+
+#[test]
+fn an_installed_model_that_loads_is_not_failed() {
+    let (_dir, _fake, service, rx) = service(false);
+    service.install("test-stt").unwrap();
+    wait_for(&rx, installed);
+    assert!(!model(&service.list(), "test-stt").load_failed);
 }
 
 #[test]
