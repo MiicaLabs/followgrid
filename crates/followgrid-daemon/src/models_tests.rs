@@ -4,7 +4,7 @@
 
 use crate::error::DaemonError;
 use crate::event_loop::EventHub;
-use crate::models::{ModelLoader, ModelService, ModelSetup};
+use crate::models::{ModelLoader, ModelService, ModelSetup, ram_to_gb};
 use crate::testutil::{harness, wait_for};
 use ed25519_dalek::{Signer, SigningKey};
 use followgrid_ai::models::PRODUCTION_KEY_ID;
@@ -159,6 +159,7 @@ fn setup(dir: &TempDir) -> ModelSetup {
         }]),
         dir: dir.path().join("models"),
         loader: Arc::new(MockLoader),
+        ram_gb: None,
     }
 }
 
@@ -195,6 +196,51 @@ fn cancelled(event: &Event) -> Option<u64> {
 
 fn model<'a>(models: &'a [ModelDto], id: &str) -> &'a ModelDto {
     models.iter().find(|m| m.id == id).unwrap()
+}
+
+/// The ids flagged as recommended on a machine with `ram_gb`, for a catalog that adds three
+/// summary models (8, 8 and 16 GB) to the speech and embedding entries of 1 GB each.
+fn recommended_on(ram_gb: Option<u32>) -> Vec<String> {
+    let dir = tempfile::tempdir().unwrap();
+    let mut setup = setup(&dir);
+    for (id, ram) in [("llm-8", 8), ("llm-8b", 8), ("llm-16", 16)] {
+        let mut llm = entry(id, Family::Llm);
+        llm.min_ram_gb = ram;
+        setup.catalog.entries.push(llm);
+    }
+    setup.ram_gb = ram_gb;
+    let service = ModelService::new(setup, Fake::new(false), EventHub::new(), None, None);
+    let listed = service.list();
+    listed
+        .into_iter()
+        .filter(|m| m.recommended)
+        .map(|m| m.id)
+        .collect()
+}
+
+#[test]
+fn each_family_recommends_its_largest_model_the_memory_allows() {
+    assert_eq!(recommended_on(Some(16)), ["test-stt", "test-emb", "llm-16"]);
+    assert_eq!(recommended_on(Some(64)), ["test-stt", "test-emb", "llm-16"]);
+    // The first listed wins when two models need the same memory.
+    assert_eq!(recommended_on(Some(8)), ["test-stt", "test-emb", "llm-8"]);
+    assert_eq!(recommended_on(Some(4)), ["test-stt", "test-emb"]);
+}
+
+#[test]
+fn nothing_is_recommended_when_the_memory_is_unknown_or_too_small() {
+    assert!(recommended_on(None).is_empty());
+    assert!(recommended_on(Some(0)).is_empty());
+}
+
+#[test]
+fn the_memory_is_rounded_to_the_nearest_whole_gb() {
+    let gib = 1u64 << 30;
+    assert_eq!(ram_to_gb(16 * gib), 16);
+    // A 16 GB machine that reports a little less still counts as 16.
+    assert_eq!(ram_to_gb(16 * gib - gib / 4), 16);
+    assert_eq!(ram_to_gb(8 * gib + gib / 4), 8);
+    assert_eq!(ram_to_gb(u64::MAX), u32::MAX);
 }
 
 #[test]

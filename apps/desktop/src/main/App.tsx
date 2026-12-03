@@ -17,6 +17,7 @@ import {
 } from "../ipc";
 import { Sidebar, type MeetingGroup, type MeetingRow } from "../components/Sidebar";
 import { MeetingDetail, type PlayStart } from "./MeetingDetail";
+import { ModelSuggestion } from "./ModelSuggestion";
 import { Onboarding, needsOnboarding } from "./Onboarding";
 import { Settings } from "./Settings";
 import "./main.css";
@@ -254,6 +255,7 @@ export function App() {
             />
 
             <main class="detail">
+              <ModelSuggestion />
               <Show
                 when={!settingsOpen()}
                 fallback={<Settings meetingLive={liveMeeting() !== null} />}

@@ -13,6 +13,7 @@ import type {
   Event,
   MeetingDto,
   MeetingSummaryDto,
+  ModelDto,
   NoteDto,
   PermissionDto,
   PermissionKindDto,
@@ -173,6 +174,25 @@ export async function clearAiKey(): Promise<AiSettingsDto> {
 /** Model ids of the saved BYOK endpoint, fetched with the stored key. */
 export async function listAiModels(): Promise<string[]> {
   return (await dispatchExpecting({ type: "ai_models_list" }, "ai_models")).data;
+}
+
+/** The catalog models with their state on this computer. */
+export async function listModels(): Promise<ModelDto[]> {
+  return (await dispatchExpecting({ type: "models_list" }, "models")).data;
+}
+
+/** Starts the download; progress and the outcome arrive as `model_progress` events. */
+export async function installModel(id: string): Promise<void> {
+  await dispatchExpecting({ type: "model_install", id }, "ack");
+}
+
+/** Stops the download, keeping what was received so the next install resumes it. */
+export async function cancelModel(id: string): Promise<void> {
+  await dispatchExpecting({ type: "model_cancel", id }, "ack");
+}
+
+export async function deleteModel(id: string): Promise<void> {
+  await dispatchExpecting({ type: "model_delete", id }, "ack");
 }
 
 export async function getPermissions(): Promise<PermissionDto[]> {

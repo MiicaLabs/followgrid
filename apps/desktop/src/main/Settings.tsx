@@ -3,10 +3,11 @@ import { AiSettings } from "./AiSettings";
 import { t } from "../i18n";
 import { CaptureApp } from "./CaptureApp";
 import { LanguageSettings } from "./LanguageSettings";
+import { Models } from "./Models";
 import { PermissionOnboarding } from "./PermissionOnboarding";
 import { RetentionSettings } from "./RetentionSettings";
 
-/** Language, permissions and audio test, audio capture and retention, and the AI profile, one tab each. */
+/** Language, permissions and audio test, audio capture and retention, the AI profile and the models, one tab each. */
 export function Settings(props: { meetingLive: boolean }) {
   return (
     <section class="settings" aria-labelledby="settings-title">
@@ -17,6 +18,7 @@ export function Settings(props: { meetingLive: boolean }) {
           <TabsTab value="permissions">{t().settings.permissions}</TabsTab>
           <TabsTab value="audio">{t().settings.audio}</TabsTab>
           <TabsTab value="ai">{t().settings.ai}</TabsTab>
+          <TabsTab value="models">{t().settings.models}</TabsTab>
         </TabsList>
         <TabsPanel value="general">
           <LanguageSettings />
@@ -32,6 +34,9 @@ export function Settings(props: { meetingLive: boolean }) {
         </TabsPanel>
         <TabsPanel value="ai">
           <AiSettings />
+        </TabsPanel>
+        <TabsPanel value="models">
+          <Models />
         </TabsPanel>
       </Tabs>
     </section>

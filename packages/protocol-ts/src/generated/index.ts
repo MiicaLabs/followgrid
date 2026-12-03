@@ -16,6 +16,8 @@ export type { Event } from "./Event";
 export type { MeetingDto } from "./MeetingDto";
 export type { MeetingStatusDto } from "./MeetingStatusDto";
 export type { MeetingSummaryDto } from "./MeetingSummaryDto";
+export type { ModelDto } from "./ModelDto";
+export type { ModelStateDto } from "./ModelStateDto";
 export type { NoteDto } from "./NoteDto";
 export type { PermissionDto } from "./PermissionDto";
 export type { PermissionKindDto } from "./PermissionKindDto";

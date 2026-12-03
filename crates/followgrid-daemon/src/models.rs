@@ -46,6 +46,8 @@ pub struct ModelSetup {
     /// Holds `<id>/` for each installed model and `staging/<id>/` for partial downloads.
     pub dir: PathBuf,
     pub loader: Arc<dyn ModelLoader>,
+    /// Total memory of this machine in whole GB, `None` when it could not be read.
+    pub ram_gb: Option<u32>,
 }
 
 impl ModelSetup {
@@ -60,7 +62,21 @@ impl ModelSetup {
             anchor: TrustAnchor::production(),
             dir,
             loader: Arc::new(RuntimeLoader),
+            ram_gb: followgrid_os::total_ram_bytes().map(ram_to_gb),
         }
+    }
+
+    /// The model of its family with the largest memory need this machine meets; the first
+    /// listed wins a tie. None of them is recommended when the memory is unknown.
+    fn recommended(&self, entry: &CatalogEntry) -> bool {
+        let Some(ram) = self.ram_gb else { return false };
+        self.catalog
+            .entries
+            .iter()
+            .rev()
+            .filter(|e| e.family == entry.family && e.min_ram_gb <= ram)
+            .max_by_key(|e| e.min_ram_gb)
+            .is_some_and(|best| best.id == entry.id)
     }
 
     /// The first installed model of `family`, in catalog order, that verifies and loads.
@@ -106,6 +122,12 @@ pub(crate) struct ModelService {
 
 fn lock<T>(mutex: &Mutex<T>) -> MutexGuard<'_, T> {
     mutex.lock().unwrap_or_else(PoisonError::into_inner)
+}
+
+/// Whole GB, rounded to the nearest, so a 16 GB machine that reports slightly less still counts.
+pub(crate) fn ram_to_gb(bytes: u64) -> u32 {
+    const GIB: u64 = 1 << 30;
+    u32::try_from(bytes.saturating_add(GIB / 2) / GIB).unwrap_or(u32::MAX)
 }
 
 fn family_name(family: Family) -> &'static str {
@@ -171,6 +193,7 @@ impl ModelService {
                 size_bytes: entry.size(),
                 min_ram_gb: entry.min_ram_gb,
                 license: entry.license.clone(),
+                recommended: self.setup.recommended(entry),
                 installed: self.setup.dir.join(&entry.id).is_dir(),
                 installing: running.as_deref() == Some(entry.id.as_str()),
                 downloaded_bytes: self.downloaded_bytes(entry),

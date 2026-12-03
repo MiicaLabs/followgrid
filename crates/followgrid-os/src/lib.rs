@@ -12,6 +12,7 @@ mod native_permissions;
 
 pub mod http;
 pub mod lock;
+pub mod memory;
 pub mod network;
 pub mod paths;
 pub mod permissions;
@@ -21,6 +22,7 @@ pub mod secrets;
 pub use error::Unsupported;
 pub use http::{HttpConfig, SystemTlsTransport};
 pub use lock::{InstanceLock, LockError};
+pub use memory::total_ram_bytes;
 pub use network::{
     NetworkEvent, NetworkHub, NetworkObserver, NetworkWatcher, PlatformNetworkWatcher,
 };

@@ -433,6 +433,78 @@
   background: color-mix(in srgb, var(--color-success) 14%, transparent);
 }
 
+.models,
+.model-group,
+.model-group ul {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-12);
+  max-width: 30rem;
+}
+
+.model-group ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.models h2,
+.model-group h3 {
+  font-size: var(--text-body);
+  font-weight: var(--font-weight-medium);
+}
+
+.models .hint {
+  color: var(--color-smoke-strong);
+  font-size: 12px;
+}
+
+.model-suggestion {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-8);
+  max-width: 30rem;
+  padding: var(--spacing-12);
+  border-radius: var(--radius-cards);
+  background: var(--color-eggshell);
+  box-shadow: var(--shadow-subtle);
+}
+
+.model-suggestion h2 {
+  font-size: var(--text-body);
+  font-weight: var(--font-weight-medium);
+}
+
+.model-suggestion .hint {
+  color: var(--color-smoke-strong);
+  font-size: 12px;
+}
+
+.model-row {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-4);
+}
+
+.model-head,
+.model-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--spacing-8);
+}
+
+.model-badge {
+  padding: 2px 8px;
+  border-radius: var(--radius-full);
+  background: color-mix(in srgb, var(--color-ember-orange) 14%, transparent);
+  font-size: 12px;
+}
+
+.model-badge[data-installed] {
+  background: color-mix(in srgb, var(--color-success) 14%, transparent);
+}
+
 .permissions {
   display: flex;
   flex-direction: column;

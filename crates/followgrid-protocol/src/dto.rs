@@ -99,6 +99,8 @@ pub struct ModelDto {
     pub size_bytes: u64,
     pub min_ram_gb: u32,
     pub license: String,
+    /// Le plus grand modèle de sa famille que la mémoire de ce poste permet de faire tourner.
+    pub recommended: bool,
     /// Installé et vérifié : sa signature et ses empreintes ont été contrôlées.
     pub installed: bool,
     /// Un téléchargement de ce modèle est en cours.

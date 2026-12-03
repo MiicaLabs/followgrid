@@ -9,6 +9,10 @@ export type ModelDto = { id: string,
  */
 family: string, name: string, size_bytes: number, min_ram_gb: number, license: string, 
 /**
+ * Le plus grand modèle de sa famille que la mémoire de ce poste permet de faire tourner.
+ */
+recommended: boolean, 
+/**
  * Installé et vérifié : sa signature et ses empreintes ont été contrôlées.
  */
 installed: boolean, 
