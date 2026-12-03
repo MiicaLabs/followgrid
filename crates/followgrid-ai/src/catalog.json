@@ -1,0 +1,106 @@
+{
+  "entries": [
+    {
+      "id": "parakeet-tdt-0.6b-v3-int8",
+      "family": "stt",
+      "name": "Parakeet TDT 0.6B v3 (speech)",
+      "version": "ed5d74562347",
+      "min_ram_gb": 2,
+      "license": "CC-BY-4.0",
+      "notice": "Parakeet TDT 0.6B v3 by NVIDIA, licensed CC-BY-4.0 (https://creativecommons.org/licenses/by/4.0/), source https://huggingface.co/nvidia/parakeet-tdt-0.6b-v3. Changes: int8 quantization and sherpa-onnx export by k2-fsa. Silero VAD, Copyright (c) 2020-present Silero Team, MIT license.",
+      "files": [
+        {
+          "name": "encoder.int8.onnx",
+          "size": 652282294,
+          "sha256": "1afbe69c1ffdabee94755f42e4daf1d93549131a3da11356bda84fcef0f2c479",
+          "url": "https://huggingface.co/csukuangfj/sherpa-onnx-nemo-parakeet-tdt-0.6b-v3-int8/resolve/ed5d745623472f97cfc2e6c2916ee248798fc5a8/encoder.int8.onnx"
+        },
+        {
+          "name": "decoder.int8.onnx",
+          "size": 11845274,
+          "sha256": "0222a86147299d4dee90edf95b6d13827edb42ad8b7c9cf0b2582f030937c0b5",
+          "url": "https://huggingface.co/csukuangfj/sherpa-onnx-nemo-parakeet-tdt-0.6b-v3-int8/resolve/ed5d745623472f97cfc2e6c2916ee248798fc5a8/decoder.int8.onnx"
+        },
+        {
+          "name": "joiner.int8.onnx",
+          "size": 6355277,
+          "sha256": "cbd02f3696e9944970111fb439d9c3fd365a80374565f13f2b9c7007d253fc98",
+          "url": "https://huggingface.co/csukuangfj/sherpa-onnx-nemo-parakeet-tdt-0.6b-v3-int8/resolve/ed5d745623472f97cfc2e6c2916ee248798fc5a8/joiner.int8.onnx"
+        },
+        {
+          "name": "tokens.txt",
+          "size": 93939,
+          "sha256": "d58544679ea4bc6ac563d1f545eb7d474bd6cfa467f0a6e2c1dc1c7d37e3c35d",
+          "url": "https://huggingface.co/csukuangfj/sherpa-onnx-nemo-parakeet-tdt-0.6b-v3-int8/resolve/ed5d745623472f97cfc2e6c2916ee248798fc5a8/tokens.txt"
+        },
+        {
+          "name": "silero_vad.onnx",
+          "size": 2204103,
+          "sha256": "f6f4407b41e05e277e7f5cfd9b9ae957b1dfe763c6076a934734c0b448e09b31",
+          "url": "https://raw.githubusercontent.com/snakers4/silero-vad/57053ec6ef95ab4704d380e3ff5b98c2f093586c/src/silero_vad/data/silero_vad.onnx"
+        }
+      ],
+      "signature": "263a0d971e90f2a16b108645e3651ae880ed47037592ac4db6d64a8b4c9128326fdbdf14f4e645c0a36d18ada24b96a41b53d82db6b5c3358f225b9f4752e008"
+    },
+    {
+      "id": "multilingual-e5-small",
+      "family": "embeddings",
+      "name": "Multilingual E5 small (search)",
+      "version": "614241f622f5",
+      "min_ram_gb": 1,
+      "license": "MIT",
+      "notice": "multilingual-e5-small by Liang Wang et al. (Microsoft), MIT license, source https://huggingface.co/intfloat/multilingual-e5-small.",
+      "files": [
+        {
+          "name": "model.onnx",
+          "size": 470268510,
+          "sha256": "ca456c06b3a9505ddfd9131408916dd79290368331e7d76bb621f1cba6bc8665",
+          "url": "https://huggingface.co/intfloat/multilingual-e5-small/resolve/614241f622f53c4eeff9890bdc4f31cfecc418b3/onnx/model.onnx"
+        },
+        {
+          "name": "tokenizer.json",
+          "size": 17082730,
+          "sha256": "0b44a9d7b51c3c62626640cda0e2c2f70fdacdc25bbbd68038369d14ebdf4c39",
+          "url": "https://huggingface.co/intfloat/multilingual-e5-small/resolve/614241f622f53c4eeff9890bdc4f31cfecc418b3/onnx/tokenizer.json"
+        }
+      ],
+      "signature": "70f8377e438ccd128bb0e4422bc52a6f9f9a70da696c68174f183437c16b4fb60378f3ba931bb7738294793b8612a26e208ee69a93aa8fca572b7889a4baf508"
+    },
+    {
+      "id": "qwen3.5-4b-q4_k_m",
+      "family": "llm",
+      "name": "Qwen3.5 4B (summary)",
+      "version": "8d43d974efc4",
+      "min_ram_gb": 8,
+      "license": "Apache-2.0",
+      "notice": "Qwen3.5-4B by the Qwen team (Alibaba Cloud), Apache License 2.0 (https://www.apache.org/licenses/LICENSE-2.0), source https://huggingface.co/Qwen/Qwen3.5-4B. Changes: GGUF conversion and Q4_K_M quantization by ggml-org.",
+      "files": [
+        {
+          "name": "Qwen3.5-4B-Q4_K_M.gguf",
+          "size": 3032091584,
+          "sha256": "217002fa8008ef4fc6d548353a3aebef055a96e6ff8e0e2c0953ef8254a89c14",
+          "url": "https://huggingface.co/ggml-org/Qwen3.5-4B-GGUF/resolve/8d43d974efc48399cb58957ad49c8b26bf5a109c/Qwen3.5-4B-Q4_K_M.gguf"
+        }
+      ],
+      "signature": "a9cedb0b5a84d7e47766c99bd945b08347079a4c4256b2f7c10926246ad1911bc87e1137c6c2ab41ae46649b462dfcb3c480df28e53e10c2cfdb95d27ca3960c"
+    },
+    {
+      "id": "ministral-3-8b-instruct-q4_k_m",
+      "family": "llm",
+      "name": "Ministral 3 8B (summary)",
+      "version": "0102285ad796",
+      "min_ram_gb": 16,
+      "license": "Apache-2.0",
+      "notice": "Ministral 3 8B Instruct 2512 by Mistral AI, Apache License 2.0 (https://www.apache.org/licenses/LICENSE-2.0), source https://huggingface.co/mistralai/Ministral-3-8B-Instruct-2512-GGUF.",
+      "files": [
+        {
+          "name": "Ministral-3-8B-Instruct-2512-Q4_K_M.gguf",
+          "size": 5198911904,
+          "sha256": "33e7a72cf5e6e2cfc2f2847075acc013d68bba023e35310cef86b5cf8fdca761",
+          "url": "https://huggingface.co/mistralai/Ministral-3-8B-Instruct-2512-GGUF/resolve/0102285ad796bd99af90f58de616092e5630e970/Ministral-3-8B-Instruct-2512-Q4_K_M.gguf"
+        }
+      ],
+      "signature": "3e615ea613413b22592ccd78b746c433baf4e87a9db13b462b8732ef03d772a1d452ef0671ee9b81a64e56a148c6eec91ca93905ef4e67b90d58fb24bc6d110f"
+    }
+  ]
+}

@@ -5,7 +5,8 @@
 //! solely by passing [`VerifiedModel::verify`] (or [`VerifiedModel::load_dir`]).
 //! The check happens once at load time; files are not re-hashed afterwards.
 //!
-//! No signing key ships in this repository, so [`TrustAnchor::default`] trusts
+//! [`TrustAnchor::production`] trusts the Followgrid model signing key; the
+//! private half is kept outside the repository. [`TrustAnchor::default`] trusts
 //! nothing and rejects every manifest.
 
 use ed25519_dalek::{Signature, VerifyingKey};
@@ -21,6 +22,13 @@ use thiserror::Error;
 /// Manifest and detached signature file names inside a model directory.
 pub const MANIFEST_FILE: &str = "manifest.json";
 pub const SIGNATURE_FILE: &str = "manifest.sig";
+
+/// Id and public half of the key that signs the built-in catalog.
+pub const PRODUCTION_KEY_ID: &str = "followgrid-model-1";
+pub(crate) const PRODUCTION_PUBLIC_KEY: [u8; 32] = [
+    0xe9, 0xc5, 0x63, 0xe2, 0x5c, 0x99, 0x67, 0x3d, 0x51, 0x08, 0xb4, 0x6b, 0x71, 0x65, 0x1c, 0x81,
+    0x9d, 0x37, 0x1f, 0x21, 0xc4, 0xfe, 0x3e, 0x7c, 0x27, 0x01, 0xf3, 0xd6, 0xd5, 0x36, 0x41, 0x49,
+];
 
 /// Upper bound when reading `manifest.json`, so a hostile directory cannot exhaust memory.
 const MAX_MANIFEST_BYTES: u64 = 1024 * 1024;
@@ -219,6 +227,16 @@ impl TrustAnchor {
         Self { keys }
     }
 
+    /// The anchor of released builds: the Followgrid model signing key.
+    #[must_use]
+    pub fn production() -> Self {
+        Self::with_keys(vec![TrustedKey {
+            id: PRODUCTION_KEY_ID.into(),
+            public_key: PRODUCTION_PUBLIC_KEY,
+            expires_at: None,
+        }])
+    }
+
     fn key(&self, id: &str, now_unix: u64) -> Result<&TrustedKey, ModelError> {
         let key = self
             .keys
@@ -367,6 +385,15 @@ mod tests {
 
     // SHA-256 of "abc".
     const ABC: &str = "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad";
+
+    #[test]
+    fn production_anchor_trusts_only_its_key() {
+        assert!(VerifyingKey::from_bytes(&PRODUCTION_PUBLIC_KEY).is_ok());
+        let anchor = TrustAnchor::production();
+        assert!(anchor.key(PRODUCTION_KEY_ID, 0).is_ok());
+        assert!(anchor.key("other", 0).is_err());
+        assert!(TrustAnchor::default().key(PRODUCTION_KEY_ID, 0).is_err());
+    }
 
     #[test]
     fn hashes_match_known_vector() {

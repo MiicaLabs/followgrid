@@ -224,9 +224,8 @@ impl Adapters {
     pub fn production(paths: &AppPaths) -> Self {
         let stt_dir = paths.models_dir().join("stt");
         let stt: Option<Arc<dyn SttProvider>> = if stt_dir.is_dir() {
-            // The default trust anchor is empty, so no model verifies and STT stays `None`
-            // until a signing key is provisioned.
-            VerifiedModel::load_dir(&stt_dir, &TrustAnchor::default())
+            // Only a model signed with the production key verifies; otherwise STT stays `None`.
+            VerifiedModel::load_dir(&stt_dir, &TrustAnchor::production())
                 .ok()
                 .and_then(|model| {
                     let config = SherpaSttConfig::new(&model);
@@ -236,11 +235,10 @@ impl Adapters {
         } else {
             None
         };
-        // Same as the speech model: the default trust anchor is empty, so this stays `None`
-        // until a signing key is provisioned.
+        // Same as the speech model: it stays `None` unless the installed model verifies.
         let embedder: Option<Arc<dyn EmbeddingProvider>> = VerifiedModel::load_dir(
             &paths.models_dir().join("embeddings"),
-            &TrustAnchor::default(),
+            &TrustAnchor::production(),
         )
         .ok()
         .and_then(|model| E5EmbeddingProvider::new(&model).ok())

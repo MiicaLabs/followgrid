@@ -123,6 +123,17 @@ cargo test --workspace
 pnpm -r typecheck
 ```
 
+### Catalogue de modèles
+
+Le catalogue des modèles installables est `crates/followgrid-ai/src/catalog.json` : chaque entrée épingle ses fichiers à un commit amont (taille, SHA-256, URL) et porte la signature Ed25519 de son manifeste, vérifiée contre la clé publique de `TrustAnchor::production()`. La clé privée reste hors du dépôt. Après toute modification d'une entrée, régénérer les signatures :
+
+```bash
+FOLLOWGRID_MODEL_SIGNING_KEY=$(openssl pkey -in key.pem -outform DER | tail -c 32 | xxd -p -c 64) \
+  cargo run -p followgrid-ai --example sign_catalog
+```
+
+Les licences et attributions des modèles sont dans [NOTICE](NOTICE).
+
 ---
 
 ## Sécurité et vie privée

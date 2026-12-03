@@ -1,0 +1,33 @@
+Followgrid
+Licensed under the Apache License 2.0 (see LICENSE).
+
+Models in the built-in catalog
+------------------------------
+
+Followgrid does not ship these models. The app downloads the ones a user chooses
+from the pinned upstream locations in crates/followgrid-ai/src/catalog.json and
+checks each file against the SHA-256 and signature listed there.
+
+Parakeet TDT 0.6B v3 (speech to text)
+  By NVIDIA. License: CC-BY-4.0, https://creativecommons.org/licenses/by/4.0/
+  Source: https://huggingface.co/nvidia/parakeet-tdt-0.6b-v3
+  Changes: int8 quantization and sherpa-onnx export by k2-fsa
+  (https://huggingface.co/csukuangfj/sherpa-onnx-nemo-parakeet-tdt-0.6b-v3-int8).
+
+Silero VAD (voice activity detection)
+  Copyright (c) 2020-present Silero Team. License: MIT.
+  Source: https://github.com/snakers4/silero-vad
+
+multilingual-e5-small (search embeddings)
+  By Liang Wang et al. (Microsoft). License: MIT.
+  Source: https://huggingface.co/intfloat/multilingual-e5-small
+
+Qwen3.5-4B (summaries)
+  By the Qwen team (Alibaba Cloud). License: Apache-2.0,
+  https://www.apache.org/licenses/LICENSE-2.0
+  Source: https://huggingface.co/Qwen/Qwen3.5-4B
+  Changes: GGUF conversion and Q4_K_M quantization by ggml-org.
+
+Ministral 3 8B Instruct 2512 (summaries)
+  By Mistral AI. License: Apache-2.0, https://www.apache.org/licenses/LICENSE-2.0
+  Source: https://huggingface.co/mistralai/Ministral-3-8B-Instruct-2512-GGUF

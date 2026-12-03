@@ -4,6 +4,7 @@
 
 pub mod byok;
 pub mod byok_stt;
+pub mod catalog;
 pub mod e5;
 pub mod embeddings;
 pub mod error;
@@ -14,6 +15,7 @@ pub mod summary;
 
 pub use byok::{OpenAiCompatProvider, SecretProvider, list_models};
 pub use byok_stt::OpenAiCompatSttProvider;
+pub use catalog::{Catalog, CatalogEntry, CatalogFile, Family};
 pub use e5::E5EmbeddingProvider;
 pub use embeddings::MockEmbeddingProvider;
 pub use error::AiError;
