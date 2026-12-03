@@ -132,6 +132,8 @@ FOLLOWGRID_MODEL_SIGNING_KEY=$(openssl pkey -in key.pem -outform DER | tail -c 3
   cargo run -p followgrid-ai --example sign_catalog
 ```
 
+Les modèles ne se téléchargent jamais d'eux-mêmes : l'utilisateur les installe depuis l'application, qui les place dans `<modèles>/<id>/` et les vérifie (taille, SHA-256, signature) avant de les charger.
+
 Les licences et attributions des modèles sont dans [NOTICE](NOTICE).
 
 ---

@@ -11,8 +11,8 @@ pub use commands::Command;
 pub use dto::{
     ActionCardDto, ActionStateDto, AiSettingsDto, ApiKey, AudioAppDto, AudioAppsDto,
     AudioSettingsDto, AudioSourceDto, CaptureDto, CitationDto, DeletionSummaryDto, MeetingDto,
-    MeetingStatusDto, MeetingSummaryDto, NoteDto, PermissionDto, PermissionKindDto,
-    PermissionStatusDto, SearchHitDto, SegmentDto, SummaryItemDto, Warning,
+    MeetingStatusDto, MeetingSummaryDto, ModelDto, ModelStateDto, NoteDto, PermissionDto,
+    PermissionKindDto, PermissionStatusDto, SearchHitDto, SegmentDto, SummaryItemDto, Warning,
 };
 pub use events::{AudioLevelEvent, Event, TranscriptDeltaEvent};
 pub use reply::CommandReply;

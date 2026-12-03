@@ -278,7 +278,7 @@ fn network_mode_reflects_local_strict() {
 fn a_model_folder_the_daemon_cannot_verify_does_not_count() {
     let f = fixture();
     f.paths.ensure_dirs().unwrap();
-    fs::create_dir(f.paths.models_dir().join("stt")).unwrap();
+    fs::create_dir(f.paths.models_dir().join("parakeet-tdt-0.6b-v3-int8")).unwrap();
     let report = run_with(
         &f,
         Options::default(),

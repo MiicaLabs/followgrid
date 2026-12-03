@@ -242,6 +242,10 @@ fn all_commands() -> Vec<Command> {
         },
         Command::AiKeyClear,
         Command::AiModelsList,
+        Command::ModelsList,
+        Command::ModelInstall { id: "m".into() },
+        Command::ModelCancel { id: "m".into() },
+        Command::ModelDelete { id: "m".into() },
         Command::PermissionsGet,
         Command::PermissionSettingsOpen {
             kind: PermissionKindDto::Microphone,
@@ -279,6 +283,10 @@ fn expected(command: &Command) -> (bool, bool) {
         | Command::AiKeySet { .. }
         | Command::AiKeyClear
         | Command::AiModelsList
+        | Command::ModelsList
+        | Command::ModelInstall { .. }
+        | Command::ModelCancel { .. }
+        | Command::ModelDelete { .. }
         | Command::PermissionsGet
         | Command::PermissionSettingsOpen { .. } => (true, false),
     }

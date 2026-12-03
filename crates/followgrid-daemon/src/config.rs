@@ -1,8 +1,6 @@
 //! Configuration and the injectable adapters the daemon is wired from.
 
-use followgrid_ai::{
-    E5EmbeddingProvider, SherpaSttConfig, SherpaSttProvider, TrustAnchor, VerifiedModel,
-};
+use crate::models::ModelSetup;
 use followgrid_audio::capture::mock::Signal;
 use followgrid_audio::{
     AudioApp, AudioCapture, CaptureConfig, CaptureMode, default_capture, default_capture_for,
@@ -192,6 +190,36 @@ impl NetworkTransport for LazyTlsTransport {
             Err(message) => Err(DomainError::Network(message.clone())),
         }
     }
+
+    fn get(
+        &self,
+        url: &str,
+        headers: &[(String, String)],
+    ) -> followgrid_domain::Result<HttpResponse> {
+        match self.built() {
+            Ok(transport) => transport.get(url, headers),
+            Err(message) => Err(DomainError::Network(message.clone())),
+        }
+    }
+
+    fn download(
+        &self,
+        url: &str,
+        start: u64,
+        sink: &mut dyn FnMut(u64, &[u8]) -> followgrid_domain::Result<()>,
+    ) -> followgrid_domain::Result<u16> {
+        match self.built() {
+            Ok(transport) => transport.download(url, start, sink),
+            Err(message) => Err(DomainError::Network(message.clone())),
+        }
+    }
+}
+
+impl LazyTlsTransport {
+    fn built(&self) -> &Result<SystemTlsTransport, String> {
+        self.inner
+            .get_or_init(|| SystemTlsTransport::new().map_err(|err| err.to_string()))
+    }
 }
 
 pub type OpenUrl = Arc<dyn Fn(&str) -> std::io::Result<()> + Send + Sync>;
@@ -206,6 +234,9 @@ pub struct Adapters {
     pub stt: Option<Arc<dyn SttProvider>>,
     /// Embeds a finished call's passages and search queries; `None` until a model is installed.
     pub embedder: Option<Arc<dyn EmbeddingProvider>>,
+    /// Catalog, trust and install directory behind the model commands; an install or a delete
+    /// reloads `stt` and `embedder` from it.
+    pub models: ModelSetup,
     pub power_watcher: Arc<dyn PowerWatcher>,
     pub network_watcher: Arc<dyn NetworkWatcher>,
     pub permissions: Arc<dyn PermissionChecker>,
@@ -218,31 +249,13 @@ pub struct Adapters {
 }
 
 impl Adapters {
-    /// Production wiring: OS capture, system TLS, platform watchers, and the local
-    /// speech model when one is installed under `<models>/stt`.
+    /// Production wiring: OS capture, system TLS, platform watchers, and the speech and
+    /// embedding models installed under `<models>/<id>/` that verify against the production key.
     #[must_use]
     pub fn production(paths: &AppPaths) -> Self {
-        let stt_dir = paths.models_dir().join("stt");
-        let stt: Option<Arc<dyn SttProvider>> = if stt_dir.is_dir() {
-            // Only a model signed with the production key verifies; otherwise STT stays `None`.
-            VerifiedModel::load_dir(&stt_dir, &TrustAnchor::production())
-                .ok()
-                .and_then(|model| {
-                    let config = SherpaSttConfig::new(&model);
-                    SherpaSttProvider::new(model, config).ok()
-                })
-                .map(|p| Arc::new(p) as Arc<dyn SttProvider>)
-        } else {
-            None
-        };
-        // Same as the speech model: it stays `None` unless the installed model verifies.
-        let embedder: Option<Arc<dyn EmbeddingProvider>> = VerifiedModel::load_dir(
-            &paths.models_dir().join("embeddings"),
-            &TrustAnchor::production(),
-        )
-        .ok()
-        .and_then(|model| E5EmbeddingProvider::new(&model).ok())
-        .map(|p| Arc::new(p) as Arc<dyn EmbeddingProvider>);
+        let models = ModelSetup::production(paths.models_dir());
+        let stt = models.load_stt();
+        let embedder = models.load_embedder();
         Self {
             clock: Arc::new(SystemClock),
             capture: Arc::new(PlatformCaptureFactory),
@@ -251,6 +264,7 @@ impl Adapters {
             }),
             stt,
             embedder,
+            models,
             power_watcher: Arc::new(PlatformPowerWatcher),
             network_watcher: Arc::new(PlatformNetworkWatcher),
             permissions: Arc::new(PlatformPermissionChecker),

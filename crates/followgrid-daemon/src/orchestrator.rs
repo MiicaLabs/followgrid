@@ -7,6 +7,7 @@ use crate::event_loop::{EventHub, Warnings};
 use crate::index_job::IndexJob;
 use crate::lifecycle::CaptureGate;
 use crate::llm::ProfileStt;
+use crate::models::ModelService;
 use crate::postcall::PostCall;
 use crate::recorder::Recorder;
 use crate::spool::{Spool, SpoolStt};
@@ -17,8 +18,8 @@ use followgrid_audio::{
 };
 use followgrid_domain::{
     ActionCardId, AiProfile, ApprovalSource, AudioSource, Citation, CitationKind, Clock,
-    DomainError, EmbeddingProvider, HybridNote, LlmProvider, Meeting, MeetingId, MeetingSummary,
-    RetentionPolicy, SttProvider, SttRequest, SummaryItem, validate_base_url, validate_model,
+    DomainError, HybridNote, LlmProvider, Meeting, MeetingId, MeetingSummary, RetentionPolicy,
+    SttProvider, SttRequest, SummaryItem, validate_base_url, validate_model,
 };
 use followgrid_os::{
     BYOK_LLM_KEY_ACCOUNT, NetworkEvent, PermissionChecker, PermissionKind, PermissionStatus,
@@ -469,8 +470,7 @@ pub(crate) struct Orchestrator {
     blobs: Arc<FsBlobStore>,
     clock: Arc<dyn Clock>,
     factory: Arc<dyn CaptureFactory>,
-    stt: Option<Arc<dyn SttProvider>>,
-    embedder: Option<Arc<dyn EmbeddingProvider>>,
+    models: Arc<ModelService>,
     byok_stt: Arc<ProfileStt>,
     llm: Arc<dyn LlmProvider>,
     spool: Arc<Spool>,
@@ -493,8 +493,7 @@ impl Orchestrator {
         blobs: Arc<FsBlobStore>,
         clock: Arc<dyn Clock>,
         factory: Arc<dyn CaptureFactory>,
-        stt: Option<Arc<dyn SttProvider>>,
-        embedder: Option<Arc<dyn EmbeddingProvider>>,
+        models: Arc<ModelService>,
         byok_stt: Arc<ProfileStt>,
         llm: Arc<dyn LlmProvider>,
         spool: Arc<Spool>,
@@ -510,8 +509,7 @@ impl Orchestrator {
             gc,
             blobs,
             factory,
-            stt,
-            embedder,
+            models,
             byok_stt,
             llm,
             spool,
@@ -578,7 +576,7 @@ impl Orchestrator {
             Command::ActionApprove { action_id } => self.approve_action(&action_id, origin),
             Command::ActionReject { action_id } => self.reject_action(&action_id),
             Command::SearchMeetings { query, limit } => {
-                crate::search::search(&self.store, self.embedder.as_ref(), &query, limit)
+                crate::search::search(&self.store, self.models.embedder().as_ref(), &query, limit)
             }
             Command::DeleteMeeting { meeting_id } => self.delete_meeting(&meeting_id),
             Command::ListMeetings { limit, offset } => {
@@ -641,6 +639,10 @@ impl Orchestrator {
             Command::AiKeySet { api_key } => self.set_ai_key(&api_key),
             Command::AiKeyClear => self.clear_ai_key(),
             Command::AiModelsList => Ok(CommandReply::AiModels(self.byok_stt.list_models()?)),
+            Command::ModelsList => Ok(CommandReply::Models(self.models.list())),
+            Command::ModelInstall { id } => self.models.install(&id).map(|()| CommandReply::Ack),
+            Command::ModelCancel { id } => self.models.cancel(&id).map(|()| CommandReply::Ack),
+            Command::ModelDelete { id } => self.models.delete(&id).map(|()| CommandReply::Ack),
             Command::AudioTestStart { source } => self.start_audio_test(source.map(Into::into)),
             Command::PermissionsGet => Ok(CommandReply::Permissions(self.permission_states())),
             Command::PermissionSettingsOpen { kind } => self.open_permission_settings(kind),
@@ -712,8 +714,8 @@ impl Orchestrator {
         }
         // A local model wins; otherwise a BYOK profile with a speech model gets its audio kept
         // per channel for an upload after the call.
-        let (provider, post_call) = match &self.stt {
-            Some(local) => (Some(Arc::clone(local)), false),
+        let (provider, post_call) = match self.models.stt() {
+            Some(local) => (Some(local), false),
             None if self.byok_stt.available() => (
                 Some(Arc::new(SpoolStt(Arc::clone(&self.spool))) as Arc<dyn SttProvider>),
                 true,
@@ -862,9 +864,9 @@ impl Orchestrator {
     }
 
     fn index_job(&self) -> Option<IndexJob> {
-        self.embedder.as_ref().map(|embedder| IndexJob {
+        self.models.embedder().map(|embedder| IndexJob {
             store: self.store.clone(),
-            embedder: Arc::clone(embedder),
+            embedder,
             hub: self.hub.clone(),
             warnings: self.warnings.clone(),
         })

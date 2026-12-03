@@ -88,6 +88,37 @@ pub struct AiSettingsDto {
     pub key_stored: bool,
 }
 
+/// Un modèle du catalogue et son état sur ce poste.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
+pub struct ModelDto {
+    pub id: String,
+    /// `stt`, `embeddings` ou `llm`.
+    pub family: String,
+    pub name: String,
+    #[ts(type = "number")]
+    pub size_bytes: u64,
+    pub min_ram_gb: u32,
+    pub license: String,
+    /// Installé et vérifié : sa signature et ses empreintes ont été contrôlées.
+    pub installed: bool,
+    /// Un téléchargement de ce modèle est en cours.
+    pub installing: bool,
+    /// Octets déjà reçus d'une installation interrompue, repris au prochain essai.
+    #[ts(type = "number")]
+    pub downloaded_bytes: u64,
+}
+
+/// Étape d'une installation de modèle.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[serde(rename_all = "snake_case")]
+pub enum ModelStateDto {
+    Downloading,
+    Verifying,
+    Installed,
+    Failed,
+    Cancelled,
+}
+
 /// Clé d'API envoyée par l'interface. `Command` dérive `Debug` : le masquage ici empêche
 /// la clé d'atteindre un journal par un `{:?}`.
 #[derive(Clone, PartialEq, Eq, Serialize, Deserialize)]

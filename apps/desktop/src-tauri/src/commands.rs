@@ -48,6 +48,10 @@ fn main_may_send(command: &Command) -> bool {
         | Command::AiKeySet { .. }
         | Command::AiKeyClear
         | Command::AiModelsList
+        | Command::ModelsList
+        | Command::ModelInstall { .. }
+        | Command::ModelCancel { .. }
+        | Command::ModelDelete { .. }
         | Command::PermissionsGet
         | Command::PermissionSettingsOpen { .. } => true,
     }
@@ -83,6 +87,10 @@ fn popover_may_send(command: &Command) -> bool {
         | Command::AiKeySet { .. }
         | Command::AiKeyClear
         | Command::AiModelsList
+        | Command::ModelsList
+        | Command::ModelInstall { .. }
+        | Command::ModelCancel { .. }
+        | Command::ModelDelete { .. }
         | Command::PermissionsGet
         | Command::PermissionSettingsOpen { .. } => false,
     }

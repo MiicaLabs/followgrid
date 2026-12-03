@@ -12,6 +12,7 @@ mod index_job;
 pub mod lifecycle;
 mod llm;
 pub mod mcp;
+pub mod models;
 mod playback;
 mod postcall;
 mod search;
@@ -38,6 +39,7 @@ use followgrid_protocol::{Command, Event};
 use followgrid_store::{FsBlobStore, Gc, ReadOnlyStore, StoreHandle, StoreOptions};
 use llm::{ProfileLlm, ProfileStt};
 use mcp::StoreProposalSink;
+use models::ModelService;
 use orchestrator::{Orchestrator, Status};
 pub use playback::{MeetingAudio, WAV_MIME};
 use spool::Spool;
@@ -59,7 +61,7 @@ struct Shared {
     store: StoreHandle,
     blobs: Arc<FsBlobStore>,
     read_store: ReadOnlyStore,
-    embedder: Option<Arc<dyn followgrid_domain::EmbeddingProvider>>,
+    models: Arc<ModelService>,
     mcp_allow_transcripts: bool,
     clock: Arc<dyn followgrid_domain::Clock>,
     power: Arc<PowerHub>,
@@ -93,7 +95,7 @@ impl DaemonHandle {
         if let Command::SearchMeetings { query, limit } = &cmd {
             return search::search(
                 &self.shared.store,
-                self.shared.embedder.as_ref(),
+                self.shared.models.embedder().as_ref(),
                 query,
                 *limit,
             );
@@ -267,7 +269,7 @@ impl Daemon {
         let read_store = ReadOnlyStore::open_default(config.paths.db_path())?;
         let guarded = Arc::new(GuardedTransport::new(
             Arc::clone(&policy) as Arc<dyn PolicyProvider>,
-            adapters.transport,
+            Arc::clone(&adapters.transport),
         ));
         let llm: Arc<dyn LlmProvider> = Arc::new(ProfileLlm::new(
             store.clone(),
@@ -307,15 +309,20 @@ impl Daemon {
             warnings.push(DaemonWarning::Maintenance(err.to_string()));
         }
 
-        let embedder = adapters.embedder.clone();
+        let models = ModelService::new(
+            adapters.models,
+            adapters.transport,
+            hub.clone(),
+            adapters.stt,
+            adapters.embedder,
+        );
         let mut orchestrator = Orchestrator::new(
             store.clone(),
             gc,
             Arc::clone(&blobs),
             Arc::clone(&adapters.clock),
             adapters.capture,
-            adapters.stt,
-            adapters.embedder,
+            Arc::clone(&models),
             byok_stt,
             Arc::clone(&llm),
             spool,
@@ -355,7 +362,7 @@ impl Daemon {
             store: store.clone(),
             blobs,
             read_store,
-            embedder,
+            models,
             mcp_allow_transcripts: config.mcp_allow_transcripts,
             clock: adapters.clock,
             power,
@@ -406,6 +413,8 @@ impl Drop for Daemon {
 
 #[cfg(test)]
 mod ai_tests;
+#[cfg(test)]
+mod models_tests;
 #[cfg(test)]
 mod postcall_tests;
 #[cfg(test)]

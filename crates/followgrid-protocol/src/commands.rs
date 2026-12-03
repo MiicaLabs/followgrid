@@ -112,4 +112,19 @@ pub enum Command {
     /// Modèles proposés par l'adresse BYOK enregistrée (`GET /models`), avec la clé rangée.
     /// L'adresse saisie mais non enregistrée n'est jamais interrogée.
     AiModelsList,
+    /// Catalogue des modèles installables, avec l'état de chacun sur ce poste.
+    ModelsList,
+    /// Télécharge et installe un modèle du catalogue, un seul à la fois. L'avancement arrive par
+    /// l'événement `model_progress`. Seul un identifiant du catalogue est accepté, jamais une adresse.
+    ModelInstall {
+        id: String,
+    },
+    /// Arrête le téléchargement en cours de ce modèle ; les fichiers reçus sont gardés pour le reprendre.
+    ModelCancel {
+        id: String,
+    },
+    /// Supprime le modèle installé et ses fichiers à moitié reçus.
+    ModelDelete {
+        id: String,
+    },
 }

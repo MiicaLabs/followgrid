@@ -1,4 +1,4 @@
-use crate::dto::{AudioSourceDto, Warning};
+use crate::dto::{AudioSourceDto, ModelStateDto, Warning};
 use serde::{Deserialize, Serialize};
 use ts_rs::TS;
 
@@ -43,6 +43,17 @@ pub enum Event {
     },
     ActionStateChanged {
         action_id: String,
+    },
+    /// Avancement de l'installation d'un modèle. Aucune adresse ni aucun chemin local n'y figure.
+    ModelProgress {
+        id: String,
+        #[ts(type = "number")]
+        done: u64,
+        #[ts(type = "number")]
+        total: u64,
+        state: ModelStateDto,
+        /// Présent pour `failed`.
+        error: Option<String>,
     },
     /// Le daemon fonctionne en mode dégradé ; voir [`Warning`].
     Warning(Warning),

@@ -12,11 +12,12 @@
 //! The client is blocking: do not call it, or drop it, from inside an async
 //! runtime thread. Use a blocking worker instead.
 
+use std::io::Read;
 use std::time::Duration;
 
 use followgrid_domain::{DomainError, HttpResponse, NetworkTransport, Result};
-use reqwest::blocking::{Client, RequestBuilder};
-use reqwest::header::{CONTENT_TYPE, HeaderMap, HeaderName, HeaderValue};
+use reqwest::blocking::{Client, ClientBuilder, RequestBuilder};
+use reqwest::header::{CONTENT_TYPE, HeaderMap, HeaderName, HeaderValue, RANGE};
 use reqwest::redirect::Policy;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -43,8 +44,11 @@ impl Default for HttpConfig {
 pub struct SystemTlsTransport {
     proxied: Client,
     direct: Client,
+    /// Follows `https` redirects and has no whole-request deadline, for large files.
+    download: Client,
 }
 
+#[derive(Clone)]
 enum Proxying {
     System,
     Off,
@@ -68,8 +72,9 @@ impl SystemTlsTransport {
 
     fn build(config: HttpConfig, proxying: Proxying) -> Result<Self> {
         Ok(Self {
-            proxied: client(config, proxying)?,
+            proxied: client(config, proxying.clone())?,
             direct: client(config, Proxying::Off)?,
+            download: download_client(config, proxying)?,
         })
     }
 
@@ -82,21 +87,52 @@ impl SystemTlsTransport {
     }
 }
 
-fn client(config: HttpConfig, proxying: Proxying) -> Result<Client> {
+fn builder(config: HttpConfig, proxying: Proxying) -> ClientBuilder {
     let builder = Client::builder()
         .tls_backend_rustls()
         .connect_timeout(config.connect_timeout)
-        .timeout(config.request_timeout)
-        // A redirect would replay the POST body, and the headers, on another host.
-        .redirect(Policy::none())
         .user_agent(concat!("followgrid/", env!("CARGO_PKG_VERSION")));
-    let builder = match proxying {
+    match proxying {
         Proxying::System => builder,
         Proxying::Off => builder.no_proxy(),
         #[cfg(test)]
         Proxying::Fixed(proxy) => builder.proxy(*proxy),
-    };
-    builder.build().map_err(network_error)
+    }
+}
+
+fn client(config: HttpConfig, proxying: Proxying) -> Result<Client> {
+    builder(config, proxying)
+        .timeout(config.request_timeout)
+        // A redirect would replay the POST body, and the headers, on another host.
+        .redirect(Policy::none())
+        .build()
+        .map_err(network_error)
+}
+
+const MAX_REDIRECTS: usize = 5;
+
+/// Whether a download may follow a redirect to `next` after `hops` earlier ones. A download
+/// sends only a GET with no credentials, so a redirect leaks nothing; `https` keeps the
+/// bytes from being swapped on the way.
+fn may_follow(next: &reqwest::Url, hops: usize) -> bool {
+    next.scheme() == "https" && hops < MAX_REDIRECTS
+}
+
+/// No whole-request deadline, since a model is gigabytes. TCP keepalive ends a connection
+/// whose peer is gone; a peer that stays connected and silent is not detected.
+fn download_client(config: HttpConfig, proxying: Proxying) -> Result<Client> {
+    builder(config, proxying)
+        .timeout(None)
+        .tcp_keepalive(Duration::from_secs(30))
+        .redirect(Policy::custom(|attempt| {
+            if may_follow(attempt.url(), attempt.previous().len()) {
+                attempt.follow()
+            } else {
+                attempt.stop()
+            }
+        }))
+        .build()
+        .map_err(network_error)
 }
 
 /// `localhost`, `127.0.0.1` or `[::1]`, the hosts Local Strict treats as this machine.
@@ -173,6 +209,36 @@ impl NetworkTransport for SystemTlsTransport {
 
     fn get(&self, url: &str, headers: &[(String, String)]) -> Result<HttpResponse> {
         Self::send(self.client_for(url).get(url), headers)
+    }
+
+    fn download(
+        &self,
+        url: &str,
+        start: u64,
+        sink: &mut dyn FnMut(u64, &[u8]) -> Result<()>,
+    ) -> Result<u16> {
+        let mut request = self.download.get(url);
+        if start > 0 {
+            request = request.header(RANGE, format!("bytes={start}-"));
+        }
+        let mut response = request.send().map_err(network_error)?;
+        let status = response.status().as_u16();
+        let mut offset = match status {
+            200 => 0,
+            206 => start,
+            _ => return Ok(status),
+        };
+        let mut chunk = vec![0u8; 64 * 1024];
+        loop {
+            let read = response
+                .read(&mut chunk)
+                .map_err(|err| DomainError::Network(err.to_string()))?;
+            if read == 0 {
+                return Ok(status);
+            }
+            sink(offset, &chunk[..read])?;
+            offset += read as u64;
+        }
     }
 }
 
@@ -355,5 +421,103 @@ mod tests {
             .unwrap_err();
         assert!(matches!(err, DomainError::InvalidValue { .. }));
         assert!(!format!("{err}").contains("bad"));
+    }
+
+    /// Serves one request and answers with whatever `reply` builds from its raw head.
+    fn serve_with(reply: impl FnOnce(&str) -> String + Send + 'static) -> String {
+        let listener = TcpListener::bind("127.0.0.1:0").unwrap();
+        let url = format!("http://{}/model.bin", listener.local_addr().unwrap());
+        thread::spawn(move || {
+            let (mut stream, _) = listener.accept().unwrap();
+            let mut raw = Vec::new();
+            let mut buf = [0u8; 1024];
+            while !raw.windows(4).any(|w| w == b"\r\n\r\n") {
+                let n = stream.read(&mut buf).unwrap();
+                if n == 0 {
+                    break;
+                }
+                raw.extend_from_slice(&buf[..n]);
+            }
+            let response = reply(&String::from_utf8_lossy(&raw));
+            stream.write_all(response.as_bytes()).unwrap();
+        });
+        url
+    }
+
+    fn reply(status: &str, extra: &str, body: &str) -> String {
+        format!(
+            "HTTP/1.1 {status}\r\nContent-Length: {}\r\nConnection: close\r\n{extra}\r\n{body}",
+            body.len()
+        )
+    }
+
+    /// Status, offset of the first chunk and every byte received.
+    fn fetch(url: &str, start: u64) -> (u16, Option<u64>, Vec<u8>) {
+        let (mut first, mut bytes) = (None, Vec::new());
+        let status = direct()
+            .download(url, start, &mut |offset, chunk| {
+                first.get_or_insert(offset);
+                bytes.extend_from_slice(chunk);
+                Ok(())
+            })
+            .unwrap();
+        (status, first, bytes)
+    }
+
+    #[test]
+    fn download_streams_the_whole_body_from_offset_zero() {
+        let url = serve_with(|head| {
+            assert!(!head.to_ascii_lowercase().contains("range:"));
+            reply("200 OK", "", "0123456789")
+        });
+        assert_eq!(fetch(&url, 0), (200, Some(0), b"0123456789".to_vec()));
+    }
+
+    #[test]
+    fn download_resumes_with_a_range_header() {
+        let url = serve_with(|head| {
+            assert!(head.to_ascii_lowercase().contains("range: bytes=4-"));
+            reply("206 Partial Content", "", "456789")
+        });
+        assert_eq!(fetch(&url, 4), (206, Some(4), b"456789".to_vec()));
+    }
+
+    #[test]
+    fn a_server_that_ignores_range_restarts_at_offset_zero() {
+        let url = serve_with(|_| reply("200 OK", "", "0123456789"));
+        assert_eq!(fetch(&url, 4), (200, Some(0), b"0123456789".to_vec()));
+    }
+
+    #[test]
+    fn download_returns_an_error_status_without_calling_the_sink() {
+        let url = serve_with(|_| reply("404 Not Found", "", "nope"));
+        assert_eq!(fetch(&url, 0), (404, None, Vec::new()));
+    }
+
+    #[test]
+    fn download_does_not_follow_a_redirect_to_http() {
+        let url = serve_with(|_| reply("302 Found", "Location: http://127.0.0.1:1/x\r\n", ""));
+        assert_eq!(fetch(&url, 0), (302, None, Vec::new()));
+    }
+
+    #[test]
+    fn a_failing_sink_stops_the_download() {
+        let url = serve_with(|_| reply("200 OK", "", "0123456789"));
+        let err = direct()
+            .download(&url, 0, &mut |_, _| {
+                Err(DomainError::Network("disk full".to_owned()))
+            })
+            .unwrap_err();
+        assert!(matches!(err, DomainError::Network(m) if m == "disk full"));
+    }
+
+    #[test]
+    fn only_https_redirects_within_the_limit_are_followed() {
+        let https = reqwest::Url::parse("https://cdn.example.test/x").unwrap();
+        let http = reqwest::Url::parse("http://cdn.example.test/x").unwrap();
+        assert!(may_follow(&https, 0));
+        assert!(may_follow(&https, MAX_REDIRECTS - 1));
+        assert!(!may_follow(&https, MAX_REDIRECTS));
+        assert!(!may_follow(&http, 0));
     }
 }

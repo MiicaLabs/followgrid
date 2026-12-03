@@ -119,6 +119,22 @@ pub trait NetworkTransport: Send + Sync {
             "this transport cannot send GET requests".to_owned(),
         ))
     }
+
+    /// GET en flux d'un gros fichier, à partir de l'octet `start` (en-tête `Range`).
+    /// `sink` reçoit chaque morceau avec le décalage de son premier octet dans le fichier :
+    /// un serveur qui ignore `Range` répond 200 et le décalage repart de 0. Renvoie le statut
+    /// HTTP ; `sink` n'est appelé que pour un statut 200 ou 206. Refuse par défaut, pour la
+    /// même raison que `post_bytes`.
+    fn download(
+        &self,
+        _url: &str,
+        _start: u64,
+        _sink: &mut dyn FnMut(u64, &[u8]) -> Result<()>,
+    ) -> Result<u16> {
+        Err(crate::error::DomainError::Network(
+            "this transport cannot download files".to_owned(),
+        ))
+    }
 }
 
 /// Chiffrement neutre : renvoie les données telles quelles.

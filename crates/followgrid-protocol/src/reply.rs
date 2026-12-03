@@ -1,6 +1,6 @@
 use crate::dto::{
     ActionCardDto, AiSettingsDto, AudioAppsDto, AudioSettingsDto, CaptureDto, DeletionSummaryDto,
-    MeetingDto, MeetingSummaryDto, NoteDto, PermissionDto, SearchHitDto, SegmentDto,
+    MeetingDto, MeetingSummaryDto, ModelDto, NoteDto, PermissionDto, SearchHitDto, SegmentDto,
 };
 use serde::{Deserialize, Serialize};
 use ts_rs::TS;
@@ -28,5 +28,6 @@ pub enum CommandReply {
     AudioApps(AudioAppsDto),
     AiSettings(AiSettingsDto),
     AiModels(Vec<String>),
+    Models(Vec<ModelDto>),
     Permissions(Vec<PermissionDto>),
 }

@@ -21,7 +21,9 @@ pub fn recipients(event: &Event) -> &'static [&'static str] {
         | Event::MeetingStopped { .. }
         | Event::MeetingPaused { .. }
         | Event::Warning(_) => &[MAIN, POPOVER],
-        Event::TranscriptDelta(_) | Event::ActionStateChanged { .. } => &[MAIN],
+        Event::TranscriptDelta(_)
+        | Event::ActionStateChanged { .. }
+        | Event::ModelProgress { .. } => &[MAIN],
     }
 }
 
@@ -66,6 +68,18 @@ mod tests {
             action_id: "a1".into(),
         };
         assert_eq!(recipients(&changed), [MAIN]);
+    }
+
+    #[test]
+    fn model_progress_goes_to_main_only() {
+        let progress = Event::ModelProgress {
+            id: "m".into(),
+            done: 1,
+            total: 2,
+            state: followgrid_protocol::ModelStateDto::Downloading,
+            error: None,
+        };
+        assert_eq!(recipients(&progress), [MAIN]);
     }
 
     #[test]

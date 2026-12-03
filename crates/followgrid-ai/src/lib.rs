@@ -8,6 +8,7 @@ pub mod catalog;
 pub mod e5;
 pub mod embeddings;
 pub mod error;
+pub mod install;
 pub mod models;
 pub mod router;
 pub mod stt;
@@ -19,6 +20,7 @@ pub use catalog::{Catalog, CatalogEntry, CatalogFile, Family};
 pub use e5::E5EmbeddingProvider;
 pub use embeddings::MockEmbeddingProvider;
 pub use error::AiError;
+pub use install::{InstallError, STAGING_DIR, Step, install_model, remove_model};
 pub use models::{ModelError, ModelFile, ModelManifest, TrustAnchor, TrustedKey, VerifiedModel};
 pub use router::{
     GuardedTransport, LlmRouter, NetworkGuard, ProviderRouter, Route, is_loopback_url,

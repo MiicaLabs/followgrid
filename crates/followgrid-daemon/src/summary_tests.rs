@@ -727,7 +727,7 @@ fn an_embedding_model_directory_that_does_not_verify_leaves_semantic_search_off(
     let dir = tempfile::tempdir().unwrap();
     let paths = followgrid_os::AppPaths::with_root(dir.path().join("Followgrid"));
     assert!(crate::Adapters::production(&paths).embedder.is_none());
-    let models = paths.models_dir().join("embeddings");
+    let models = paths.models_dir().join("multilingual-e5-small");
     std::fs::create_dir_all(&models).unwrap();
     std::fs::write(models.join("manifest.json"), "{}").unwrap();
     std::fs::write(models.join("model.onnx"), "not signed").unwrap();
