@@ -20,6 +20,26 @@ export const modelSize = (bytes: number) =>
     ? `${(bytes / 1e9).toLocaleString(language(), { maximumFractionDigits: 1 })} ${t().models.gb}`
     : `${Math.round(bytes / 1e6)} ${t().models.mb}`;
 
+/** Why a model of this family is worth downloading, in plain words. */
+export const whyOf = (model: ModelDto) => t().models.why[model.family as (typeof families)[number]];
+
+/** A full-width progress bar; `waiting` shimmers while the size of the work is not known yet. */
+export function DownloadBar(props: { percent: number; label: string; waiting?: boolean }) {
+  return (
+    <div
+      class="download-bar"
+      role="progressbar"
+      aria-label={props.label}
+      aria-valuemin={0}
+      aria-valuemax={100}
+      aria-valuenow={props.percent}
+      data-waiting={props.waiting ? "true" : undefined}
+    >
+      <span style={{ width: `${props.percent}%` }} />
+    </div>
+  );
+}
+
 export function Models() {
   const [loaded, setLoaded] = createSignal(false);
   const [models, setModels] = createSignal<ModelDto[]>([]);
@@ -113,14 +133,15 @@ export function Models() {
                             </span>
                           </Show>
                         </div>
+                        <p>{whyOf(model)}</p>
                         <p class="hint">
                           {modelSize(model.size_bytes)} · {t().models.ram(model.min_ram_gb)} · {model.license}
                         </p>
                         <Show when={busy(model)}>
-                          <progress
-                            value={percent(model)}
-                            max="100"
-                            aria-label={t().models.progressOf(model.name)}
+                          <DownloadBar
+                            percent={percent(model)}
+                            label={t().models.progressOf(model.name)}
+                            waiting={live()[model.id]?.state === "verifying"}
                           />
                           <p class="hint" role="status">
                             {status(model)}

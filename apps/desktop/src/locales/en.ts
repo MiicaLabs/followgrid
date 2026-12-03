@@ -23,17 +23,28 @@ export const en = {
     models: "Models",
   },
   suggestion: {
-    title: "Get the models for this computer",
-    body: (names: string, size: string) =>
-      `Followgrid transcribes and searches your meetings on this computer with: ${names} (${size} in total). Nothing is downloaded until you choose Download.`,
+    title: "Let's get Followgrid ready for this computer",
+    lead: (size: string) =>
+      `Followgrid works entirely on this computer: your audio never leaves it. To do that it needs the models below (${size} in total, downloaded once). Nothing is downloaded without your go-ahead.`,
     download: "Download",
     notNow: "Not now",
+    waiting: "Waiting",
+    ready: "Ready",
+    overall: (done: string, total: string) => `${done} of ${total}`,
+    doneTitle: "All set",
+    doneBody: "You can record your first meeting now. Everything stays on this computer.",
+    close: "Done",
   },
   models: {
     title: "Models",
     loading: "Loading models…",
     intro: "Models run on this computer. Pick the ones that suit it and download them when you want; nothing is downloaded without your action.",
     groups: { stt: "Transcription", embeddings: "Search", llm: "Summary" },
+    why: {
+      stt: "Turns your voice into text during the meeting. It all happens here: your audio never leaves this computer.",
+      embeddings: "Lets you find a meeting by what it was about, not only by the exact words.",
+      llm: "Writes the summary, decisions and actions to review for each meeting.",
+    },
     llmNote: "Summaries on this device arrive in a later version. You can already download these models.",
     recommended: "Recommended for this machine",
     installed: "Installed",

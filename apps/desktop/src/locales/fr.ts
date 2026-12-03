@@ -25,17 +25,28 @@ export const fr: Messages = {
     models: "Modèles",
   },
   suggestion: {
-    title: "Obtenir les modèles pour cet ordinateur",
-    body: (names: string, size: string) =>
-      `Followgrid transcrit et recherche vos réunions sur cet ordinateur avec : ${names} (${size} au total). Rien n'est téléchargé tant que vous n'avez pas choisi Télécharger.`,
+    title: "Préparons Followgrid pour cet ordinateur",
+    lead: (size: string) =>
+      `Followgrid travaille entièrement sur cet ordinateur : votre audio ne part nulle part. Pour cela, il lui faut les modèles ci-dessous (${size} au total, téléchargés une seule fois). Rien n'est téléchargé sans votre accord.`,
     download: "Télécharger",
     notNow: "Pas maintenant",
+    waiting: "En attente",
+    ready: "Prêt",
+    overall: (done: string, total: string) => `${done} sur ${total}`,
+    doneTitle: "Tout est prêt",
+    doneBody: "Vous pouvez enregistrer votre première réunion. Tout reste sur cet ordinateur.",
+    close: "Terminé",
   },
   models: {
     title: "Modèles",
     loading: "Chargement des modèles…",
     intro: "Les modèles s'exécutent sur cet ordinateur. Choisissez ceux qui lui conviennent et téléchargez-les quand vous le souhaitez : rien n'est téléchargé sans votre action.",
     groups: { stt: "Transcription", embeddings: "Recherche", llm: "Résumé" },
+    why: {
+      stt: "Transforme votre voix en texte pendant la réunion. Tout se passe ici : votre audio ne quitte jamais cet ordinateur.",
+      embeddings: "Vous permet de retrouver une réunion par son sujet, pas seulement par les mots exacts.",
+      llm: "Rédige le résumé, les décisions et les actions à valider de chaque réunion.",
+    },
     llmNote: "Les résumés sur cet appareil arriveront dans une prochaine version. Vous pouvez déjà télécharger ces modèles.",
     recommended: "Recommandé pour cet ordinateur",
     installed: "Installé",

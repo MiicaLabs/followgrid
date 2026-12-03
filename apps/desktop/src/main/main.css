@@ -462,12 +462,101 @@
 .model-suggestion {
   display: flex;
   flex-direction: column;
-  gap: var(--spacing-8);
-  max-width: 30rem;
-  padding: var(--spacing-12);
+  gap: var(--spacing-12);
+  max-width: 36rem;
+  padding: var(--spacing-16);
   border-radius: var(--radius-cards);
   background: var(--color-eggshell);
   box-shadow: var(--shadow-subtle);
+}
+
+.model-suggestion[data-finished] {
+  background: color-mix(in srgb, var(--color-success) 10%, var(--color-eggshell));
+}
+
+.suggestion-models {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-8);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.suggestion-model {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-4);
+  padding: var(--spacing-12);
+  border: 1px solid transparent;
+  border-radius: var(--radius-cards);
+  background: color-mix(in srgb, var(--color-smoke-strong) 6%, transparent);
+  transition: border-color 200ms ease, background 200ms ease;
+}
+
+.suggestion-model[data-state="active"] {
+  border-color: var(--color-ember-orange);
+}
+
+.suggestion-model[data-state="ready"] {
+  background: color-mix(in srgb, var(--color-success) 12%, transparent);
+}
+
+.suggestion-model p {
+  margin: 0;
+}
+
+.download-bar {
+  width: 100%;
+  height: 8px;
+  overflow: hidden;
+  border-radius: var(--radius-full);
+  background: color-mix(in srgb, var(--color-smoke-strong) 18%, transparent);
+}
+
+.download-bar span {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: var(--color-ember-orange);
+  transition: width 300ms ease;
+}
+
+.download-bar[data-waiting] span {
+  background-image: linear-gradient(
+    90deg,
+    transparent,
+    color-mix(in srgb, white 45%, transparent),
+    transparent
+  );
+  background-size: 200% 100%;
+  animation: download-shimmer 1.2s linear infinite;
+}
+
+.suggestion-overall {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-4);
+}
+
+@keyframes download-shimmer {
+  from {
+    background-position: 200% 0;
+  }
+  to {
+    background-position: -200% 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .download-bar span,
+  .suggestion-model {
+    transition: none;
+  }
+
+  .download-bar[data-waiting] span {
+    animation: none;
+  }
 }
 
 .model-suggestion h2 {
