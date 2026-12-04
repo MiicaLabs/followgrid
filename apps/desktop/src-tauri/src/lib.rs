@@ -47,6 +47,7 @@ pub fn run() {
     let app = tauri::Builder::default()
         .plugin(tauri_plugin_deep_link::init())
         .plugin(tauri_plugin_dialog::init())
+        .plugin(tauri_plugin_os::init())
         .register_asynchronous_uri_scheme_protocol(audio_scheme::SCHEME, serve_audio)
         .invoke_handler(tauri::generate_handler![
             commands::dispatch,
