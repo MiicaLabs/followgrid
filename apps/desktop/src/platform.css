@@ -1,0 +1,92 @@
+/* Native surfaces per OS. Imported last (see platform.ts) so it wins the cascade.
+   Colors come from the shared design tokens; dark mode follows them automatically. */
+
+:root {
+  /* Default (Linux): opaque token surfaces and no backdrop blur, which is slow on WebKitGTK. */
+  --surface-sidebar: var(--color-warm-taupe);
+  --surface-sidebar-elevated: var(--color-eggshell);
+  --glass-hairline: var(--color-stone);
+  --backdrop-glass: none;
+  --titlebar-inset: 0px;
+}
+
+:root[data-os="macos"] {
+  --surface-sidebar: color-mix(in srgb, var(--color-warm-taupe) 55%, transparent);
+  --surface-sidebar-elevated: color-mix(in srgb, var(--color-eggshell) 72%, transparent);
+  --glass-hairline: var(--color-ink-hairline);
+  --backdrop-glass: blur(26px) saturate(185%);
+  /* Clears the native traffic lights of the overlay title bar. */
+  --titlebar-inset: 40px;
+}
+
+:root[data-os="windows"] {
+  --surface-sidebar: color-mix(in srgb, var(--color-warm-taupe) 70%, transparent);
+  --surface-sidebar-elevated: color-mix(in srgb, var(--color-eggshell) 85%, transparent);
+  --glass-hairline: var(--color-ink-hairline);
+  --backdrop-glass: blur(20px);
+  --ui-radius: 4px;
+}
+
+/* Let the window material show through: macOS, and Windows 11 where Mica exists. */
+:root:is([data-os="macos"], [data-os="windows"][data-mica]),
+:root:is([data-os="macos"], [data-os="windows"][data-mica]) :is(body, #root) {
+  background: transparent !important;
+}
+
+/* The popover has no sidebar of its own, so its body carries the tint. */
+:root:is([data-os="macos"], [data-os="windows"][data-mica]).popover-window body {
+  background: var(--surface-sidebar) !important;
+}
+
+.sidebar {
+  background: var(--surface-sidebar);
+  border-right-color: var(--glass-hairline);
+  padding-top: calc(var(--spacing-12) + var(--titlebar-inset));
+  -webkit-backdrop-filter: var(--backdrop-glass);
+  backdrop-filter: var(--backdrop-glass);
+}
+
+/* The reading and editing area stays opaque for legibility. */
+.detail,
+.onboarding {
+  background: var(--color-eggshell);
+}
+
+/* Keeps the content clear of the drag strip. */
+.detail {
+  padding-top: calc(24px + var(--titlebar-inset));
+}
+
+:root:is([data-os="macos"], [data-os="windows"]) :is(
+    [data-slot="popover-content"],
+    [data-slot="select-content"],
+    [data-slot="menu-content"],
+    [data-slot="dialog-content"],
+    [data-slot="alert-dialog-content"]
+  ) {
+  background: var(--surface-sidebar-elevated);
+  border-color: var(--glass-hairline);
+  -webkit-backdrop-filter: var(--backdrop-glass);
+  backdrop-filter: var(--backdrop-glass);
+}
+
+/* Window dragging through the overlay title bar (macOS only; zero height elsewhere). */
+.titlebar-drag {
+  position: absolute;
+  inset: 0 0 auto 0;
+  height: var(--titlebar-inset);
+}
+
+/* Desktop feel for controls. */
+:is(
+    [data-slot="button"],
+    [data-slot="tabs-tab"],
+    [data-slot="switch"],
+    [data-slot="select-trigger"],
+    [data-slot="select-item"],
+    [data-slot="menu-item"]
+  ) {
+  cursor: default;
+  -webkit-user-select: none;
+  user-select: none;
+}

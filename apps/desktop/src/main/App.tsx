@@ -237,6 +237,7 @@ export function App() {
       <Show when={onboarding() !== null}>
         <Show when={!onboarding()} fallback={<Onboarding onDone={() => setOnboarding(false)} />}>
           <div class="layout">
+            <div class="titlebar-drag" data-tauri-drag-region />
             <Sidebar
               query={query()}
               onQuery={onQuery}
