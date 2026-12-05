@@ -8,9 +8,57 @@ use followgrid_domain::{
     AiProfile, LlmProvider, Result, SttProvider, SttRequest, TranscriptSegment, validate_base_url,
     validate_model,
 };
-use followgrid_os::{BYOK_LLM_KEY_ACCOUNT, SecretStore};
+use followgrid_os::{BYOK_LLM_KEY_ACCOUNT, Secret, SecretError, SecretStore};
 use followgrid_store::StoreHandle;
 use std::sync::Arc;
+
+/// Base URLs of the desktop presets. Each gets its own keychain account, so switching provider
+/// never sends one provider's key to another. Keep in step with `presets` in `AiSettings.tsx`.
+const PRESET_URLS: [(&str, &str); 6] = [
+    ("mistral", "https://api.eu.mistral.ai/v1"),
+    ("scaleway", "https://api.scaleway.ai/v1"),
+    (
+        "ovhcloud",
+        "https://oai.endpoints.kepler.ai.cloud.ovh.net/v1",
+    ),
+    ("openai", "https://api.openai.com/v1"),
+    (
+        "google",
+        "https://generativelanguage.googleapis.com/v1beta/openai",
+    ),
+    ("anthropic", "https://api.anthropic.com/v1"),
+];
+
+/// The keychain account of the key for this endpoint: one per preset, and `custom` for any
+/// other URL (or none saved).
+pub(crate) fn key_account(url: Option<&str>) -> String {
+    let url = url.map(|u| u.trim_end_matches('/'));
+    let id = PRESET_URLS
+        .iter()
+        .find(|(_, preset)| Some(*preset) == url)
+        .map_or("custom", |(id, _)| id);
+    format!("{BYOK_LLM_KEY_ACCOUNT}.{id}")
+}
+
+/// The stored key for this endpoint. Before per-provider accounts the one key lived in
+/// `BYOK_LLM_KEY_ACCOUNT`: the first read moves it to the account of the endpoint saved at that
+/// time (write, then delete), so it stays with the provider it was saved for. Every endpoint
+/// change reads first (see `set_ai_settings`), so the key is settled before the endpoint moves.
+pub(crate) fn read_key(
+    secrets: &dyn SecretStore,
+    url: Option<&str>,
+) -> std::result::Result<Option<Secret>, SecretError> {
+    let account = key_account(url);
+    if let Some(key) = secrets.get(&account)? {
+        return Ok(Some(key));
+    }
+    let Some(old) = secrets.get(BYOK_LLM_KEY_ACCOUNT)? else {
+        return Ok(None);
+    };
+    secrets.set(&account, old.expose())?;
+    secrets.delete(BYOK_LLM_KEY_ACCOUNT)?;
+    secrets.get(&account)
+}
 
 /// The saved endpoint, checked again because stored rows are not trusted: they are validated
 /// like the settings command does.
@@ -48,7 +96,8 @@ impl Profile {
     fn key(&self, url: &str) -> Arc<dyn SecretProvider> {
         let secrets = Arc::clone(&self.secrets);
         let local = is_loopback_url(url);
-        Arc::new(move || match secrets.get(BYOK_LLM_KEY_ACCOUNT) {
+        let url = url.to_owned();
+        Arc::new(move || match read_key(secrets.as_ref(), Some(&url)) {
             Ok(Some(secret)) => Ok(secret.expose().to_owned()),
             Ok(None) if local => Ok("local".to_owned()),
             Ok(None) => Err(AiError::MissingSecret("no API key is stored".to_owned())),
@@ -120,7 +169,7 @@ impl ProfileStt {
         self.0.endpoint().is_ok_and(|e| {
             e.stt_model.is_some()
                 && (is_loopback_url(&e.url)
-                    || matches!(self.0.secrets.get(BYOK_LLM_KEY_ACCOUNT), Ok(Some(_))))
+                    || matches!(read_key(self.0.secrets.as_ref(), Some(&e.url)), Ok(Some(_))))
         })
     }
 }

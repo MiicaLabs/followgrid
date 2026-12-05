@@ -1,5 +1,6 @@
 //! AI profile and BYOK key commands.
 
+use crate::llm::key_account;
 use crate::testutil::{Harness, harness};
 use crate::{CommandReply, DaemonError};
 use followgrid_os::{BYOK_LLM_KEY_ACCOUNT, InMemorySecretStore, Secret, SecretError, SecretStore};
@@ -73,15 +74,71 @@ fn key_is_stored_trimmed_reported_and_cleared() {
             .key_stored
     );
     assert_eq!(
-        store.get(BYOK_LLM_KEY_ACCOUNT).unwrap().unwrap().expose(),
+        store.get(&key_account(None)).unwrap().unwrap().expose(),
         KEY
     );
     assert!(settings(&h, Command::AiSettingsGet).unwrap().key_stored);
 
     assert!(!settings(&h, Command::AiKeyClear).unwrap().key_stored);
-    assert_eq!(store.get(BYOK_LLM_KEY_ACCOUNT).unwrap(), None);
+    assert_eq!(store.get(&key_account(None)).unwrap(), None);
     // Clearing again is a no-op, not an error.
     assert!(!settings(&h, Command::AiKeyClear).unwrap().key_stored);
+}
+
+const GOOGLE: &str = "https://generativelanguage.googleapis.com/v1beta/openai";
+const CLAUDE: &str = "https://api.anthropic.com/v1";
+
+#[test]
+fn each_preset_keeps_its_own_key() {
+    let (h, store) = with_store();
+    settings(&h, byok(GOOGLE, "gemini-a")).unwrap();
+    assert!(settings(&h, set_key("google-key")).unwrap().key_stored);
+
+    // Another provider sees no key, and saving one there leaves the first untouched.
+    assert!(!settings(&h, byok(CLAUDE, "claude-a")).unwrap().key_stored);
+    assert!(settings(&h, set_key("claude-key")).unwrap().key_stored);
+    assert!(!settings(&h, Command::AiKeyClear).unwrap().key_stored);
+
+    assert!(settings(&h, byok(GOOGLE, "gemini-a")).unwrap().key_stored);
+    let key = |url| store.get(&key_account(Some(url))).unwrap();
+    assert_eq!(key(GOOGLE).unwrap().expose(), "google-key");
+    assert_eq!(key(CLAUDE), None);
+}
+
+#[test]
+fn a_key_saved_before_presets_stays_with_its_provider() {
+    let (h, store) = with_store();
+    settings(&h, byok(GOOGLE, "gemini-a")).unwrap();
+    store.set(BYOK_LLM_KEY_ACCOUNT, "old-key").unwrap();
+
+    // Reading settings settles the old key under the saved endpoint.
+    assert!(settings(&h, Command::AiSettingsGet).unwrap().key_stored);
+    assert_eq!(store.get(BYOK_LLM_KEY_ACCOUNT).unwrap(), None);
+    assert_eq!(
+        store
+            .get(&key_account(Some(GOOGLE)))
+            .unwrap()
+            .unwrap()
+            .expose(),
+        "old-key"
+    );
+    assert!(!settings(&h, byok(CLAUDE, "claude-a")).unwrap().key_stored);
+}
+
+#[test]
+fn an_old_key_of_a_custom_endpoint_is_not_adopted_by_a_preset() {
+    let (h, store) = with_store();
+    settings(&h, byok("https://llm.example.test/v1", "m")).unwrap();
+    store.set(BYOK_LLM_KEY_ACCOUNT, "old-key").unwrap();
+
+    // The change of endpoint settles the old key under the custom account first.
+    assert!(!settings(&h, byok(GOOGLE, "gemini-a")).unwrap().key_stored);
+    assert_eq!(store.get(&key_account(Some(GOOGLE))).unwrap(), None);
+    assert!(
+        settings(&h, byok("https://llm.example.test/v1", "m"))
+            .unwrap()
+            .key_stored
+    );
 }
 
 #[test]
@@ -148,7 +205,7 @@ fn empty_or_oversized_keys_are_rejected() {
     for bad in ["", "   \n", &"k".repeat(4097)] {
         assert!(settings(&h, set_key(bad)).is_err());
     }
-    assert_eq!(store.get(BYOK_LLM_KEY_ACCOUNT).unwrap(), None);
+    assert_eq!(store.get(&key_account(None)).unwrap(), None);
 }
 
 #[test]
