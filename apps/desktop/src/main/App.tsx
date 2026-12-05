@@ -260,7 +260,10 @@ export function App() {
             />
 
             <main class="detail">
-              <ModelSuggestion />
+              {/* Hidden, not unmounted, off the home screen: unmounting would drop its download queue. */}
+              <div hidden={settingsOpen() || selected() !== null}>
+                <ModelSuggestion />
+              </div>
               <Show
                 when={!settingsOpen()}
                 fallback={<Settings meetingLive={liveMeeting() !== null} initialTab={settingsTab()} />}
