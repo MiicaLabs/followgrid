@@ -49,14 +49,17 @@ impl SummaryJob {
         if segments.is_empty() && notes.iter().all(|n| n.content_md.trim().is_empty()) {
             return Err(Failure::Skipped(SummaryState::Empty));
         }
-        let prompt = build_prompt(&segments, &notes);
+        let prompt = build_prompt(&segments, &notes, settings.summary_language);
         let attempt = || -> Result<_, Failure> {
-            let reply = self.llm.complete(&prompt.text).map_err(Failure::from)?;
+            let reply = self
+                .llm
+                .complete(&prompt.system, &prompt.user)
+                .map_err(Failure::from)?;
             parse_reply(&reply, &prompt).map_err(Failure::from)
         };
         let began = Instant::now();
         // One retry: a provider hiccup or a malformed reply often passes the second time.
-        let summary = match attempt() {
+        let (summary, title) = match attempt() {
             Err(Failure::Reported(_)) if began.elapsed() < RETRY_WITHIN => attempt()?,
             other => other?,
         };
@@ -66,6 +69,12 @@ impl SummaryJob {
         self.store
             .insert_summary(meeting_id, &model, prompt.truncated, &content)
             .map_err(Failure::from)?;
+        // The summary is kept even if its title cannot be.
+        if let Some(title) = title
+            && let Err(err) = self.store.suggest_title(meeting_id, &title)
+        {
+            self.warn(err.to_string());
+        }
         Ok(())
     }
 

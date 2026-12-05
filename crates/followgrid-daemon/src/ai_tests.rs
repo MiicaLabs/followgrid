@@ -555,7 +555,7 @@ mod llm {
     #[test]
     fn a_byok_profile_sends_the_prompt_with_the_saved_model_and_key() {
         let (h, recorder) = configured(false);
-        assert_eq!(h.handle.llm().complete("hello").unwrap(), "summary");
+        assert_eq!(h.handle.llm().complete("s", "hello").unwrap(), "summary");
 
         let seen = recorder.0.lock().unwrap();
         assert_eq!(seen.len(), 1);
@@ -568,9 +568,9 @@ mod llm {
     #[test]
     fn a_profile_change_applies_to_the_next_request() {
         let (h, recorder) = configured(false);
-        h.handle.llm().complete("one").unwrap();
+        h.handle.llm().complete("s", "one").unwrap();
         settings(&h, byok("https://other.example.test/v1", "model-b")).unwrap();
-        h.handle.llm().complete("two").unwrap();
+        h.handle.llm().complete("s", "two").unwrap();
         assert_eq!(
             recorder.urls(),
             [
@@ -585,7 +585,7 @@ mod llm {
         let (h, recorder) = llm_harness(false);
         settings(&h, set_key(KEY)).unwrap();
         assert!(matches!(
-            h.handle.llm().complete("hello"),
+            h.handle.llm().complete("s", "hello"),
             Err(DomainError::Provider(m)) if m.contains("no provider")
         ));
 
@@ -604,7 +604,7 @@ mod llm {
             row(Some("https://api.example.test/v1"), Some("")),
         ] {
             store.set_ai_settings(stored).unwrap();
-            assert!(h.handle.llm().complete("hello").is_err());
+            assert!(h.handle.llm().complete("s", "hello").is_err());
         }
         assert!(recorder.urls().is_empty());
     }
@@ -613,7 +613,7 @@ mod llm {
     fn a_missing_or_unreachable_key_makes_no_request() {
         let (h, recorder) = llm_harness(false);
         settings(&h, byok("https://api.example.test/v1", "model-a")).unwrap();
-        assert!(h.handle.llm().complete("hello").is_err());
+        assert!(h.handle.llm().complete("s", "hello").is_err());
 
         let recorder2 = Arc::new(Recorder::default());
         let transport = Arc::clone(&recorder2);
@@ -631,7 +631,7 @@ mod llm {
                 ..AiSettings::default()
             })
             .unwrap();
-        let err = h2.handle.llm().complete("hello").unwrap_err();
+        let err = h2.handle.llm().complete("s", "hello").unwrap_err();
         assert!(err.to_string().contains("locked"));
         assert!(recorder.urls().is_empty() && recorder2.urls().is_empty());
     }
@@ -641,15 +641,15 @@ mod llm {
         let (h, recorder) = llm_harness(false);
         settings(&h, byok(GOOGLE, "gemini-a")).unwrap();
         settings(&h, set_key("google-key")).unwrap();
-        h.handle.llm().complete("hello").unwrap();
+        h.handle.llm().complete("s", "hello").unwrap();
 
         // Another provider has no key yet: nothing is sent, and certainly not the first key.
         settings(&h, byok(CLAUDE, "claude-a")).unwrap();
-        assert!(h.handle.llm().complete("hello").is_err());
+        assert!(h.handle.llm().complete("s", "hello").is_err());
         assert_eq!(recorder.urls().len(), 1);
 
         settings(&h, set_key("claude-key")).unwrap();
-        h.handle.llm().complete("hello").unwrap();
+        h.handle.llm().complete("s", "hello").unwrap();
         let seen = recorder.0.lock().unwrap();
         let bearer = |i: usize| {
             seen[i]
@@ -717,7 +717,7 @@ mod llm {
         store.set(BYOK_LLM_KEY_ACCOUNT, "old-key").unwrap();
         let (h, recorder) = preset_harness(Arc::clone(&store) as Arc<dyn SecretStore>);
 
-        h.handle.llm().complete("hello").unwrap();
+        h.handle.llm().complete("s", "hello").unwrap();
         let seen = recorder.0.lock().unwrap();
         assert!(seen[0].1.iter().any(|(_, v)| v == "Bearer old-key"));
         assert_eq!(store.get(BYOK_LLM_KEY_ACCOUNT).unwrap(), None);
@@ -764,7 +764,7 @@ mod llm {
         let (h, recorder) = preset_harness(Arc::clone(&store) as Arc<dyn SecretStore>);
 
         for _ in 0..3 {
-            h.handle.llm().complete("hello").unwrap();
+            h.handle.llm().complete("s", "hello").unwrap();
         }
         models(&h).unwrap();
         assert_eq!(store.reads(), 1);
@@ -778,16 +778,16 @@ mod llm {
         let (h, recorder) = llm_harness(false);
         settings(&h, byok(GOOGLE, "gemini-a")).unwrap();
         settings(&h, set_key("first-key")).unwrap();
-        h.handle.llm().complete("hello").unwrap();
+        h.handle.llm().complete("s", "hello").unwrap();
         settings(&h, set_key("second-key")).unwrap();
-        h.handle.llm().complete("hello").unwrap();
+        h.handle.llm().complete("s", "hello").unwrap();
         assert_eq!(
             bearers(&recorder),
             ["Bearer first-key", "Bearer second-key"]
         );
 
         settings(&h, Command::AiKeyClear).unwrap();
-        assert!(h.handle.llm().complete("hello").is_err());
+        assert!(h.handle.llm().complete("s", "hello").is_err());
         assert_eq!(recorder.urls().len(), 2);
     }
 
@@ -800,13 +800,13 @@ mod llm {
         store.set(&key_account(Some(GOOGLE)), "google-key").unwrap();
         let (h, recorder) = preset_harness(Arc::clone(&store) as Arc<dyn SecretStore>);
 
-        let err = h.handle.llm().complete("hello").unwrap_err();
+        let err = h.handle.llm().complete("s", "hello").unwrap_err();
         assert!(err.to_string().contains("locked"), "{err}");
         assert!(recorder.urls().is_empty());
         // The failure said nothing about the key: the panel does not claim there is none.
         assert!(!settings(&h, Command::AiSettingsGet).unwrap().key_stored);
 
-        h.handle.llm().complete("hello").unwrap();
+        h.handle.llm().complete("s", "hello").unwrap();
         assert!(settings(&h, Command::AiSettingsGet).unwrap().key_stored);
     }
 
@@ -815,15 +815,15 @@ mod llm {
         let store = Arc::new(Counting::default());
         let (h, recorder) = preset_harness(Arc::clone(&store) as Arc<dyn SecretStore>);
 
-        assert!(h.handle.llm().complete("hello").is_err());
+        assert!(h.handle.llm().complete("s", "hello").is_err());
         let after_first = store.reads();
-        assert!(h.handle.llm().complete("hello").is_err());
+        assert!(h.handle.llm().complete("s", "hello").is_err());
         assert_eq!(store.reads(), after_first);
         assert!(recorder.urls().is_empty());
 
         // Saving a key lifts the record.
         settings(&h, set_key("google-key")).unwrap();
-        h.handle.llm().complete("hello").unwrap();
+        h.handle.llm().complete("s", "hello").unwrap();
         assert_eq!(bearers(&recorder), ["Bearer google-key"]);
     }
 
@@ -833,12 +833,12 @@ mod llm {
         let (h, recorder) = preset_harness(Arc::clone(&store) as Arc<dyn SecretStore>);
         save_endpoint(&h, "http://localhost:11434/v1");
 
-        h.handle.llm().complete("hello").unwrap();
+        h.handle.llm().complete("s", "hello").unwrap();
         assert_eq!(store.reads(), 0);
         assert_eq!(bearers(&recorder), ["Bearer local"]);
 
         settings(&h, set_key("local-key")).unwrap();
-        h.handle.llm().complete("hello").unwrap();
+        h.handle.llm().complete("s", "hello").unwrap();
         assert_eq!(bearers(&recorder)[1], "Bearer local-key");
     }
 
@@ -850,9 +850,9 @@ mod llm {
         let (h, recorder) = preset_harness(Arc::clone(&store) as Arc<dyn SecretStore>);
 
         // The refused prompt comes after the account was found empty and recorded as such.
-        let err = h.handle.llm().complete("hello").unwrap_err();
+        let err = h.handle.llm().complete("s", "hello").unwrap_err();
         assert!(err.to_string().contains("locked"), "{err}");
-        h.handle.llm().complete("hello").unwrap();
+        h.handle.llm().complete("s", "hello").unwrap();
         assert_eq!(bearers(&recorder), ["Bearer old-key"]);
     }
 
@@ -866,7 +866,7 @@ mod llm {
 
         let ask = |url: &str| {
             settings(&h, byok(url, "model-a")).unwrap();
-            h.handle.llm().complete("hello").unwrap();
+            h.handle.llm().complete("s", "hello").unwrap();
         };
         ask(GOOGLE);
         ask(OPENAI);
@@ -897,7 +897,7 @@ mod llm {
         store.1.store(true, Ordering::SeqCst);
         assert!(settings(&h, Command::AiKeyClear).is_err());
         assert!(settings(&h, Command::AiSettingsGet).unwrap().key_stored);
-        h.handle.llm().complete("hello").unwrap();
+        h.handle.llm().complete("s", "hello").unwrap();
         assert_eq!(bearers(&recorder), ["Bearer google-key"]);
 
         assert!(!settings(&h, Command::AiKeyClear).unwrap().key_stored);
@@ -919,7 +919,7 @@ mod llm {
     fn a_server_on_this_machine_needs_no_key_and_passes_local_strict() {
         let (h, recorder) = llm_harness(true);
         settings(&h, byok("http://localhost:11434/v1", "local-model")).unwrap();
-        assert_eq!(h.handle.llm().complete("hello").unwrap(), "summary");
+        assert_eq!(h.handle.llm().complete("s", "hello").unwrap(), "summary");
         assert_eq!(
             recorder.urls(),
             ["http://localhost:11434/v1/chat/completions"]
@@ -928,7 +928,7 @@ mod llm {
         // The same missing key stops a request that would leave the machine.
         settings(&h, byok("https://api.example.test/v1", "model-a")).unwrap();
         h.handle.set_local_strict(false).unwrap();
-        assert!(h.handle.llm().complete("hello").is_err());
+        assert!(h.handle.llm().complete("s", "hello").is_err());
         assert_eq!(recorder.urls().len(), 1);
     }
 
@@ -936,12 +936,12 @@ mod llm {
     fn local_strict_blocks_the_request_and_lifting_it_lets_it_through() {
         let (h, recorder) = configured(true);
         assert_eq!(
-            h.handle.llm().complete("hello").unwrap_err(),
+            h.handle.llm().complete("s", "hello").unwrap_err(),
             DomainError::LocalStrictViolation
         );
         assert!(recorder.urls().is_empty());
         h.handle.set_local_strict(false).unwrap();
-        h.handle.llm().complete("hello").unwrap();
+        h.handle.llm().complete("s", "hello").unwrap();
         assert_eq!(recorder.urls().len(), 1);
     }
 }

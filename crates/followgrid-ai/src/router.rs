@@ -175,9 +175,9 @@ impl LlmProvider for ProviderRouter<dyn LlmProvider> {
         "router"
     }
 
-    fn complete(&self, prompt: &str) -> Result<String> {
+    fn complete(&self, system: &str, user: &str) -> Result<String> {
         let (_, provider) = self.select()?;
-        provider.complete(prompt)
+        provider.complete(system, user)
     }
 }
 
@@ -241,7 +241,7 @@ mod tests {
         fn name(&self) -> &'static str {
             self.0
         }
-        fn complete(&self, _: &str) -> Result<String> {
+        fn complete(&self, _: &str, _: &str) -> Result<String> {
             self.1.fetch_add(1, Ordering::SeqCst);
             Ok(self.0.to_owned())
         }
@@ -349,7 +349,7 @@ mod tests {
         let remote = FixedLlm::new("remote");
 
         let both = LlmRouter::new(policy.clone(), Some(local.clone()), Some(remote.clone()));
-        assert_eq!(both.complete("p").unwrap(), "local");
+        assert_eq!(both.complete("s", "p").unwrap(), "local");
 
         let remote_only = LlmRouter::new(policy.clone(), None, Some(remote.clone()));
         assert_eq!(remote_only.select().unwrap().0, Route::Remote);
@@ -371,11 +371,11 @@ mod tests {
         // Even when remote is preferred, strict mode wins.
         let router = LlmRouter::new(policy.clone(), Some(local.clone()), Some(remote.clone()))
             .prefer_remote();
-        assert_eq!(router.complete("p").unwrap(), "local");
+        assert_eq!(router.complete("s", "p").unwrap(), "local");
 
         let remote_only = LlmRouter::new(policy, None, Some(remote.clone()));
         assert_eq!(
-            remote_only.complete("p"),
+            remote_only.complete("s", "p"),
             Err(DomainError::LocalStrictViolation)
         );
         assert_eq!(remote.calls(), 0);
@@ -388,10 +388,10 @@ mod tests {
         let remote = FixedLlm::new("remote");
         let router = LlmRouter::new(policy.clone(), Some(local), Some(remote)).prefer_remote();
 
-        assert_eq!(router.complete("p").unwrap(), "remote");
+        assert_eq!(router.complete("s", "p").unwrap(), "remote");
         policy.set(true);
-        assert_eq!(router.complete("p").unwrap(), "local");
+        assert_eq!(router.complete("s", "p").unwrap(), "local");
         policy.set(false);
-        assert_eq!(router.complete("p").unwrap(), "remote");
+        assert_eq!(router.complete("s", "p").unwrap(), "remote");
     }
 }

@@ -61,6 +61,7 @@ fn summary_dto(stored: &StoredSummary) -> Result<MeetingSummaryDto, DaemonError>
             .map(|item| SummaryItemDto {
                 text: item.text,
                 citations: item.citations.iter().map(citation_dto).collect(),
+                noted: item.noted,
             })
             .collect()
     };

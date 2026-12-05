@@ -240,7 +240,7 @@ impl LlmProvider for ProfileLlm {
         "byok-profile"
     }
 
-    fn complete(&self, prompt: &str) -> Result<String> {
+    fn complete(&self, system: &str, user: &str) -> Result<String> {
         let endpoint = self.0.endpoint()?;
         let key = self.0.key(&endpoint.url);
         OpenAiCompatProvider::new(
@@ -249,7 +249,7 @@ impl LlmProvider for ProfileLlm {
             key,
             Arc::clone(&self.0.transport),
         )
-        .complete(prompt)
+        .complete(system, user)
     }
 }
 

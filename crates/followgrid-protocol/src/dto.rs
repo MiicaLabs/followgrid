@@ -433,6 +433,8 @@ pub struct CitationDto {
 pub struct SummaryItemDto {
     pub text: String,
     pub citations: Vec<CitationDto>,
+    /// Written by the user as a marker in their notes, not by the model.
+    pub noted: bool,
 }
 
 /// The latest version of a meeting's post-call summary.

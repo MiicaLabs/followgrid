@@ -29,7 +29,7 @@ where
 #[derive(Serialize)]
 struct ChatRequest<'a> {
     model: &'a str,
-    messages: [ChatMessage<'a>; 1],
+    messages: [ChatMessage<'a>; 2],
     #[serde(skip_serializing_if = "Option::is_none")]
     temperature: Option<f32>,
     #[serde(skip_serializing_if = "Option::is_none")]
@@ -107,13 +107,19 @@ impl OpenAiCompatProvider {
         self
     }
 
-    fn request_body(&self, prompt: &str) -> Result<String> {
+    fn request_body(&self, system: &str, user: &str) -> Result<String> {
         let body = ChatRequest {
             model: &self.model,
-            messages: [ChatMessage {
-                role: "user",
-                content: prompt,
-            }],
+            messages: [
+                ChatMessage {
+                    role: "system",
+                    content: system,
+                },
+                ChatMessage {
+                    role: "user",
+                    content: user,
+                },
+            ],
             temperature: self.temperature,
             max_tokens: self.max_tokens,
         };
@@ -199,8 +205,8 @@ impl LlmProvider for OpenAiCompatProvider {
         "openai-compatible"
     }
 
-    fn complete(&self, prompt: &str) -> Result<String> {
-        let body = self.request_body(prompt)?;
+    fn complete(&self, system: &str, user: &str) -> Result<String> {
+        let body = self.request_body(system, user)?;
         let key = self.secrets.api_key()?;
         let headers = [
             ("Authorization".to_owned(), format!("Bearer {key}")),
@@ -306,7 +312,7 @@ mod tests {
         let p = provider(t.clone())
             .with_temperature(0.2)
             .with_max_tokens(64);
-        assert_eq!(p.complete("hello").unwrap(), "hi there");
+        assert_eq!(p.complete("be brief", "hello").unwrap(), "hi there");
 
         let seen = t.seen.lock().unwrap();
         let (url, headers, body) = &seen[0];
@@ -314,8 +320,10 @@ mod tests {
         assert!(headers.contains(&("Authorization".into(), "Bearer sk-super-secret".into())));
         let v: serde_json::Value = serde_json::from_str(body).unwrap();
         assert_eq!(v["model"], "test-model");
-        assert_eq!(v["messages"][0]["role"], "user");
-        assert_eq!(v["messages"][0]["content"], "hello");
+        assert_eq!(v["messages"][0]["role"], "system");
+        assert_eq!(v["messages"][0]["content"], "be brief");
+        assert_eq!(v["messages"][1]["role"], "user");
+        assert_eq!(v["messages"][1]["content"], "hello");
         assert_eq!(v["max_tokens"], 64);
         assert!(v["temperature"].is_number());
     }
@@ -323,7 +331,7 @@ mod tests {
     #[test]
     fn optional_fields_are_omitted_by_default() {
         let t = FakeTransport::replying(200, r#"{"choices":[{"message":{"content":"x"}}]}"#);
-        provider(t.clone()).complete("p").unwrap();
+        provider(t.clone()).complete("s", "p").unwrap();
         let body = t.seen.lock().unwrap()[0].2.clone();
         assert!(!body.contains("temperature") && !body.contains("max_tokens"));
     }
@@ -338,7 +346,7 @@ mod tests {
         ];
         for (status, body, expected) in cases {
             let err = provider(FakeTransport::replying(status, body))
-                .complete("p")
+                .complete("s", "p")
                 .unwrap_err();
             let DomainError::Provider(msg) = err else {
                 panic!("unexpected error kind");
@@ -357,7 +365,7 @@ mod tests {
         ] {
             assert!(
                 provider(FakeTransport::replying(200, body))
-                    .complete("p")
+                    .complete("s", "p")
                     .is_err(),
                 "{body}"
             );
@@ -373,7 +381,7 @@ mod tests {
             Arc::new(|| Err(AiError::MissingSecret("keychain locked".into()))),
             guarded(t.clone(), false),
         );
-        assert!(p.complete("p").is_err());
+        assert!(p.complete("s", "p").is_err());
         assert!(t.seen.lock().unwrap().is_empty());
     }
 
@@ -386,7 +394,7 @@ mod tests {
             Arc::new(|| Ok("sk-super-secret".to_owned())),
             guarded(t.clone(), true),
         );
-        assert_eq!(p.complete("p"), Err(DomainError::LocalStrictViolation));
+        assert_eq!(p.complete("s", "p"), Err(DomainError::LocalStrictViolation));
         assert!(t.seen.lock().unwrap().is_empty());
     }
 

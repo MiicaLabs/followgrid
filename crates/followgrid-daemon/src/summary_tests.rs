@@ -14,7 +14,7 @@ use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
 
 const TRANSCRIPTION: &str = r#"{"segments":[{"start":0.0,"end":1.5,"text":"we ship friday"}]}"#;
-const GOOD: &str = r#"{"overview":"Ship on Friday.","decisions":[{"text":"Ship","citations":["S1"]}],
+const GOOD: &str = r#"{"title":"Friday launch","overview":"Ship on Friday.","decisions":[{"text":"Ship","citations":["S1"]}],
     "action_items":[{"text":"Nobody cited","citations":["S99"]}],"open_questions":[]}"#;
 
 /// Answers chat requests with `chat` and uploads with a transcript; keeps the chat prompts.
@@ -170,7 +170,23 @@ fn a_live_transcript_is_summarized_with_valid_citations_only() {
     assert_eq!(stored.decisions[0].citations[0].kind, "segment");
     // The entry citing a reference nobody listed is dropped.
     assert!(stored.action_items.is_empty());
-    assert!(models.prompts.lock().unwrap()[0].contains("we ship friday"));
+    let request: serde_json::Value =
+        serde_json::from_str(&models.prompts.lock().unwrap()[0]).unwrap();
+    assert!(
+        request["messages"][0]["content"]
+            .as_str()
+            .unwrap()
+            .ends_with("Write in the language of the meeting.")
+    );
+    assert!(
+        request["messages"][1]["content"]
+            .as_str()
+            .unwrap()
+            .contains("we ship friday")
+    );
+    // The suggested title replaces the one the call started with.
+    let meeting = h.handle.shared.store.get_meeting(&id).unwrap().unwrap();
+    assert_eq!(meeting.title, "Friday launch");
 }
 
 #[test]
