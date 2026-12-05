@@ -104,6 +104,8 @@ export const en = {
     newRecording: "New recording",
     search: "Search meetings",
     recordingInProgress: "Recording in progress",
+    pause: "Pause",
+    resume: "Resume",
     noneFound: "No meetings found",
     none: "No meetings yet",
     settings: "Settings",

@@ -106,6 +106,8 @@ export const fr: Messages = {
     newRecording: "Nouvel enregistrement",
     search: "Rechercher dans les réunions",
     recordingInProgress: "Enregistrement en cours",
+    pause: "Pause",
+    resume: "Reprendre",
     noneFound: "Aucune réunion trouvée",
     none: "Aucune réunion pour l'instant",
     settings: "Réglages",
