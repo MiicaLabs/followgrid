@@ -21,9 +21,9 @@ pub use markdown::{export_file_name, render_markdown};
 pub use meeting::{AudioSource, HybridNote, Meeting, MeetingStatus, TranscriptSegment};
 pub use passages::{MAX_GAP_MS, MAX_PASSAGE_CHARS, Passage, passages};
 pub use ports::{
-    BlobCipher, BlobStore, Clock, DbOpener, EmbeddingProvider, HttpResponse, LlmProvider,
-    NetworkTransport, NoopBlobCipher, PolicyProvider, SttProvider, SttRequest, SyncTransport,
-    SystemClock,
+    BlobCipher, BlobStore, Chunk, Chunker, Clock, DbOpener, EmbeddingProvider, HttpResponse,
+    LlmProvider, NetworkTransport, NoopBlobCipher, PolicyProvider, SampleReader, SttProvider,
+    SttRequest, SyncTransport, SystemClock,
 };
 pub use retention::RetentionPolicy;
 pub use summary::{Citation, CitationKind, MeetingSummary, SummaryItem};
