@@ -268,6 +268,43 @@ fn a_bad_reply_leaves_a_warning_and_no_summary() {
         states(&h, &id),
         (TranscriptState::Done, SummaryState::Failed)
     );
+    // Asked twice: the first answer may have been a hiccup.
+    assert_eq!(models.requests(), 2);
+}
+
+#[test]
+fn a_call_without_a_transcript_is_summarized_from_its_notes() {
+    let models = Models::replying(GOOD);
+    let h = daemon(&models, false);
+    configure(&h, "byok", "https://api.example.test/v1", None);
+    let CommandReply::Meeting(m) = h
+        .handle
+        .dispatch(Command::MeetingStart {
+            title: "notes only".into(),
+        })
+        .unwrap()
+    else {
+        panic!("expected a meeting");
+    };
+    h.handle
+        .dispatch(Command::NoteUpsert {
+            meeting_id: m.id.clone(),
+            timestamp_ms: Some(0),
+            tag: None,
+            doc_json: "{\"type\":\"doc\"}".into(),
+            content_md: "Ship the beta on Friday".into(),
+        })
+        .unwrap();
+    h.handle.dispatch(Command::MeetingStop).unwrap();
+    crate::testutil::wait_ready(&h, &m.id);
+    let id = MeetingId::new(m.id).unwrap();
+    assert_eq!(models.requests(), 1);
+    assert!(models.prompts.lock().unwrap()[0].contains("Ship the beta on Friday"));
+    assert!(summary(&h, &id).is_some());
+    assert_eq!(
+        states(&h, &id),
+        (TranscriptState::Unavailable, SummaryState::Done)
+    );
 }
 
 #[test]

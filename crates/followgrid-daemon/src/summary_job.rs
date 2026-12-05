@@ -1,4 +1,4 @@
-//! The post-call summary: one request to the user's model once a transcript is complete.
+//! The post-call summary: one request to the user's model, from the transcript and the notes.
 
 use crate::error::DaemonWarning;
 use crate::event_loop::{EventHub, Warnings};
@@ -7,6 +7,11 @@ use followgrid_domain::{AiProfile, DomainError, LlmProvider, MeetingId, SummaryS
 use followgrid_protocol::{Event, Warning};
 use followgrid_store::{StoreError, StoreHandle};
 use std::sync::Arc;
+use std::time::{Duration, Instant};
+
+/// A first attempt that took longer than this is not retried, so a summary ends in bounded time
+/// (each request is also capped by the HTTP timeout).
+const RETRY_WITHIN: Duration = Duration::from_secs(45);
 
 #[derive(Clone)]
 pub(crate) struct SummaryJob {
@@ -40,13 +45,21 @@ impl SummaryJob {
             .store
             .list_segments(meeting_id)
             .map_err(Failure::from)?;
-        if segments.is_empty() {
+        let notes = self.store.list_notes(meeting_id).map_err(Failure::from)?;
+        if segments.is_empty() && notes.iter().all(|n| n.content_md.trim().is_empty()) {
             return Err(Failure::Skipped(SummaryState::Empty));
         }
-        let notes = self.store.list_notes(meeting_id).map_err(Failure::from)?;
         let prompt = build_prompt(&segments, &notes);
-        let reply = self.llm.complete(&prompt.text).map_err(Failure::from)?;
-        let summary = parse_reply(&reply, &prompt).map_err(Failure::from)?;
+        let attempt = || -> Result<_, Failure> {
+            let reply = self.llm.complete(&prompt.text).map_err(Failure::from)?;
+            parse_reply(&reply, &prompt).map_err(Failure::from)
+        };
+        let began = Instant::now();
+        // One retry: a provider hiccup or a malformed reply often passes the second time.
+        let summary = match attempt() {
+            Err(Failure::Reported(_)) if began.elapsed() < RETRY_WITHIN => attempt()?,
+            other => other?,
+        };
         let content =
             serde_json::to_string(&summary).map_err(|e| Failure::Reported(e.to_string()))?;
         let model = settings.model.unwrap_or_default();
