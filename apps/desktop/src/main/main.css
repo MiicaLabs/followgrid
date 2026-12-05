@@ -420,6 +420,26 @@
   font-size: 12px;
 }
 
+.ai-settings label[data-slot="label"] {
+  flex-direction: row;
+  align-items: center;
+  gap: var(--spacing-8);
+}
+
+.ai-engine {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-8);
+  border: 0;
+  margin: 0;
+  padding: 0;
+}
+
+.ai-engine legend,
+.ai-settings h3 {
+  font-weight: var(--font-weight-medium);
+}
+
 .ai-provider {
   display: flex;
   flex-direction: column;
