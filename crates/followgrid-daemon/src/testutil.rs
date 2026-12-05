@@ -57,6 +57,8 @@ pub(crate) fn harness(local_strict: bool, tweak: impl FnOnce(&mut Adapters)) -> 
         mic: Signal::Silence,
         system: Signal::Silence,
     });
+    // Never touch the user's keychain from a test: macOS asks them to confirm each access.
+    adapters.secrets = Arc::new(followgrid_os::InMemorySecretStore::new());
     tweak(&mut adapters);
     let mut config = DaemonConfig::new(paths);
     config.local_strict = local_strict;
