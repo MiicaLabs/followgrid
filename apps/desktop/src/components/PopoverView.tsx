@@ -195,9 +195,12 @@ export function PopoverView(props: PopoverViewProps) {
         </div>
       </Show>
 
-      <p class="status" role="status">
-        {props.status}
-      </p>
+      {/* Routine states are already visible in the controls; only feedback and errors get a line. */}
+      <Show when={![t().popover.ready, t().popover.paused, t().popover.recording].includes(props.status)}>
+        <p class="status" role="status">
+          {props.status}
+        </p>
+      </Show>
     </main>
   );
 }
