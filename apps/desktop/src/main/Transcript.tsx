@@ -1,6 +1,6 @@
 import { t } from "../i18n";
 import { For, Show } from "solid-js";
-import type { MeetingStatusDto, SegmentDto } from "@followgrid/protocol-ts";
+import type { MeetingDto, SegmentDto } from "@followgrid/protocol-ts";
 import { Citation } from "./Citation";
 import { EmptyState } from "./EmptyState";
 
@@ -8,7 +8,8 @@ interface TranscriptProps {
   segments: SegmentDto[];
   /** Index of the line being played, or -1. */
   active: number;
-  status: MeetingStatusDto | null;
+  /** `null` when the meeting is not in the recent list. */
+  meeting: MeetingDto | null;
   onSeek: (ms: number) => void;
   onOpenSettings: () => void;
 }
@@ -18,7 +19,7 @@ export function Transcript(props: TranscriptProps) {
     <section class="transcript" aria-label={t().transcript.label}>
       <Show
         when={props.segments.length > 0}
-        fallback={<EmptyState what="transcript" status={props.status} onOpenSettings={props.onOpenSettings} />}
+        fallback={<EmptyState what="transcript" meeting={props.meeting} onOpenSettings={props.onOpenSettings} />}
       >
         <ol>
           <For each={props.segments}>

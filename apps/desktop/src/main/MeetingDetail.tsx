@@ -80,9 +80,10 @@ export function MeetingDetail(props: MeetingDetailProps) {
     setError(failed?.status === "rejected" ? errorMessage(failed.reason) : null);
   };
 
-  // Loads on open and again when post-call processing moves the meeting to a new status.
+  // Loads on open and again when the post-call work moves the meeting on: the transcript shows
+  // as soon as it is published, while the summary is still being written.
   createEffect(
-    () => status(),
+    () => `${status()}/${props.meeting?.transcript_state}/${props.meeting?.summary_state}`,
     () => void load(),
   );
 
@@ -206,7 +207,7 @@ export function MeetingDetail(props: MeetingDetailProps) {
         </TabsList>
         <TabsPanel value="notes">
           <div class="column">
-            <Summary summary={summary()} status={status()} onSeek={seek} onOpenSettings={props.onOpenSettings} />
+            <Summary summary={summary()} meeting={props.meeting} onSeek={seek} onOpenSettings={props.onOpenSettings} />
             <Moments notes={notes()} onSeek={seek} />
             <NoteEditor meetingId={props.meetingId} />
             <ActionCards cards={props.cards} onCard={props.onCard} />
@@ -216,7 +217,7 @@ export function MeetingDetail(props: MeetingDetailProps) {
           <Transcript
             segments={segments()}
             active={active()}
-            status={status()}
+            meeting={props.meeting}
             onSeek={seek}
             onOpenSettings={props.onOpenSettings}
           />

@@ -1,7 +1,7 @@
 import { t } from "../i18n";
 import { getCurrentWindow } from "@tauri-apps/api/window";
 import { OverlayHost } from "@ui-sdk/solid/overlays";
-import { createEffect, createMemo, createSignal, onSettled, Show } from "solid-js";
+import { createMemo, createSignal, onSettled, Show } from "solid-js";
 import type { ActionCardDto, Event, MeetingDto, SearchHitDto, Warning } from "@followgrid/protocol-ts";
 import { useDaemonEvents } from "../events";
 import { dayLabel, defaultMeetingTitle, timeAndDuration } from "../format";
@@ -25,7 +25,6 @@ import "./main.css";
 const SEARCH_LIMIT = 50;
 const MEETINGS_LIMIT = 100;
 const SEARCH_DEBOUNCE_MS = 250;
-const PROCESSING_POLL_MS = 3000;
 
 export function App() {
   const [hits, setHits] = createSignal<SearchHitDto[]>([]);
@@ -92,16 +91,6 @@ export function App() {
       setError(errorMessage(failure));
     }
   };
-
-  // No event announces the end of post-call processing, so poll the list while a meeting is in it.
-  createEffect(
-    () => recent().some((meeting) => meeting.status === "processing" || meeting.status === "preparing"),
-    (processing) => {
-      if (!processing) return;
-      const id = setInterval(() => void refreshMeetings(), PROCESSING_POLL_MS);
-      return () => clearInterval(id);
-    },
-  );
 
   const loadCards = async (id: string) => {
     try {
@@ -227,6 +216,7 @@ export function App() {
       setWarning(null);
       void runSearch(query());
     }
+    if (event.type === "meeting_updated") void refreshMeetings();
     if (event.type === "action_state_changed") {
       const open = selected();
       if (open !== null) void loadCards(open);

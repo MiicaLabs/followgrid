@@ -1,13 +1,14 @@
 import { t } from "../i18n";
 import { For, Show } from "solid-js";
-import type { MeetingStatusDto, MeetingSummaryDto, SummaryItemDto } from "@followgrid/protocol-ts";
+import type { MeetingDto, MeetingSummaryDto, SummaryItemDto } from "@followgrid/protocol-ts";
 import { Citation } from "./Citation";
 import { EmptyState } from "./EmptyState";
 
 interface SummaryProps {
   /** `null` while no summary has been stored. */
   summary: MeetingSummaryDto | null;
-  status: MeetingStatusDto | null;
+  /** `null` when the meeting is not in the recent list. */
+  meeting: MeetingDto | null;
   onSeek: (ms: number) => void;
   onOpenSettings: () => void;
 }
@@ -45,7 +46,7 @@ export function Summary(props: SummaryProps) {
       <h2>{t().summary.title}</h2>
       <Show
         when={props.summary}
-        fallback={<EmptyState what="summary" status={props.status} onOpenSettings={props.onOpenSettings} />}
+        fallback={<EmptyState what="summary" meeting={props.meeting} onOpenSettings={props.onOpenSettings} />}
       >
         {(summary) => (
           <>
