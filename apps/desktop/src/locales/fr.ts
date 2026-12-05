@@ -169,7 +169,12 @@ export const fr: Messages = {
     openQuestions: "Questions ouvertes",
     truncated: "La transcription était trop longue pour une seule requête : sa partie centrale a été laissée de côté.",
   },
-  transcript: { label: "Transcription", you: "Vous", others: "Les autres" },
+  transcript: {
+    label: "Transcription",
+    you: "Vous",
+    others: "Les autres",
+    mixed: "Voix non séparées : transcrit depuis l'enregistrement, qui mêle votre voix et celles des autres.",
+  },
   notes: { label: "Notes" },
   ai: {
     title: "Profil d'IA",

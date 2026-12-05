@@ -21,12 +21,17 @@ export function Transcript(props: TranscriptProps) {
         when={props.segments.length > 0}
         fallback={<EmptyState what="transcript" meeting={props.meeting} onOpenSettings={props.onOpenSettings} />}
       >
+        <Show when={props.meeting?.voices_mixed}>
+          <p class="hint">{t().transcript.mixed}</p>
+        </Show>
         <ol>
           <For each={props.segments}>
             {(segment, index) => (
               <li class="line" data-active={index() === props.active ? "" : undefined}>
                 <Citation atMs={segment.start_ms} kind="transcript" onSeek={props.onSeek} />
-                <span class="speaker">{segment.source === "mic" ? t().transcript.you : t().transcript.others}</span>
+                <Show when={!props.meeting?.voices_mixed}>
+                  <span class="speaker">{segment.source === "mic" ? t().transcript.you : t().transcript.others}</span>
+                </Show>
                 <span>{segment.text}</span>
               </li>
             )}

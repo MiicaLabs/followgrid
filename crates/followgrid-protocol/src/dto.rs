@@ -259,6 +259,8 @@ pub struct MeetingDto {
     pub ended_at_ms: Option<i64>,
     pub transcript_state: TranscriptStateDto,
     pub summary_state: SummaryStateDto,
+    /// The transcript was made from the recorded track: its lines are not told apart by speaker.
+    pub voices_mixed: bool,
     /// Where the post-call work stands, for a meeting being prepared; `None` otherwise.
     pub preparation: Option<PreparationDto>,
 }
@@ -297,6 +299,7 @@ impl From<&Meeting> for MeetingDto {
             ended_at_ms: m.ended_at_ms,
             transcript_state: m.transcript_state.into(),
             summary_state: m.summary_state.into(),
+            voices_mixed: m.voices_mixed,
             preparation: None,
         }
     }

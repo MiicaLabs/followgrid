@@ -161,6 +161,8 @@ pub struct Meeting {
     pub retention: RetentionPolicy,
     pub transcript_state: TranscriptState,
     pub summary_state: SummaryState,
+    /// The transcript was made from the recorded track, so it cannot tell who spoke.
+    pub voices_mixed: bool,
 }
 
 impl Meeting {
@@ -180,6 +182,7 @@ impl Meeting {
             retention,
             transcript_state: TranscriptState::Pending,
             summary_state: SummaryState::Pending,
+            voices_mixed: false,
         }
     }
 

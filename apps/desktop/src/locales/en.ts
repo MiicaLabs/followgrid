@@ -167,7 +167,12 @@ export const en = {
     openQuestions: "Open questions",
     truncated: "The transcript was too long for one request; its middle was left out.",
   },
-  transcript: { label: "Transcript", you: "You", others: "Others" },
+  transcript: {
+    label: "Transcript",
+    you: "You",
+    others: "Others",
+    mixed: "Voices not separated: transcribed from the recording, which mixes your voice with the others'.",
+  },
   notes: { label: "Notes" },
   ai: {
     title: "AI profile",

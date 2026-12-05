@@ -25,11 +25,12 @@ struct MeetingRow {
     retention: String,
     transcript_state: String,
     summary_state: String,
+    voices_mixed: bool,
 }
 
 impl MeetingRow {
     const COLUMNS: &'static str = "id, title, status, started_at_ms, ended_at_ms, retention, \
-                                   transcript_state, summary_state";
+                                   transcript_state, summary_state, voices_mixed";
 
     fn read(row: &Row<'_>) -> rusqlite::Result<Self> {
         Ok(Self {
@@ -41,6 +42,7 @@ impl MeetingRow {
             retention: row.get(5)?,
             transcript_state: row.get(6)?,
             summary_state: row.get(7)?,
+            voices_mixed: row.get(8)?,
         })
     }
 
@@ -54,6 +56,7 @@ impl MeetingRow {
             retention: RetentionPolicy::from_db_string(&self.retention)?,
             transcript_state: TranscriptState::parse(&self.transcript_state)?,
             summary_state: SummaryState::parse(&self.summary_state)?,
+            voices_mixed: self.voices_mixed,
         })
     }
 }
@@ -62,8 +65,8 @@ fn upsert_meeting(conn: &Connection, m: &Meeting, now_ms: i64) -> Result<()> {
     conn.prepare_cached(
         "INSERT INTO meetings
             (id, title, status, started_at_ms, ended_at_ms, retention, transcript_state,
-             summary_state, created_at_ms, updated_at_ms)
-         VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?9)
+             summary_state, voices_mixed, created_at_ms, updated_at_ms)
+         VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?10)
          ON CONFLICT (id) DO UPDATE SET
             title = excluded.title,
             status = excluded.status,
@@ -72,6 +75,7 @@ fn upsert_meeting(conn: &Connection, m: &Meeting, now_ms: i64) -> Result<()> {
             retention = excluded.retention,
             transcript_state = excluded.transcript_state,
             summary_state = excluded.summary_state,
+            voices_mixed = excluded.voices_mixed,
             version = version + 1,
             updated_at_ms = excluded.updated_at_ms",
     )?
@@ -84,6 +88,7 @@ fn upsert_meeting(conn: &Connection, m: &Meeting, now_ms: i64) -> Result<()> {
         m.retention.to_db_string(),
         m.transcript_state.as_str(),
         m.summary_state.as_str(),
+        m.voices_mixed,
         now_ms,
     ])?;
     Ok(())

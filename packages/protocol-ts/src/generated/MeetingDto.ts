@@ -14,6 +14,10 @@ started_at_ms: number,
  */
 ended_at_ms: number | null, transcript_state: TranscriptStateDto, summary_state: SummaryStateDto, 
 /**
+ * The transcript was made from the recorded track: its lines are not told apart by speaker.
+ */
+voices_mixed: boolean, 
+/**
  * Where the post-call work stands, for a meeting being prepared; `None` otherwise.
  */
 preparation: PreparationDto | null, };
