@@ -17,6 +17,7 @@
     "@followgrid/protocol-ts": "workspace:*",
     "@solidjs/web": "2.0.4",
     "@tauri-apps/api": "2.12.5",
+    "@tauri-apps/plugin-os": "^2.4.0",
     "@ui-sdk/core": "0.1.0-beta.17",
     "@ui-sdk/solid": "0.1.0-beta.17",
     "solid-js": "2.0.4"
