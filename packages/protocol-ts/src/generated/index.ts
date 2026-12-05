@@ -22,6 +22,7 @@ export type { NoteDto } from "./NoteDto";
 export type { PermissionDto } from "./PermissionDto";
 export type { PermissionKindDto } from "./PermissionKindDto";
 export type { PermissionStatusDto } from "./PermissionStatusDto";
+export type { PreparationDto } from "./PreparationDto";
 export type { SearchHitDto } from "./SearchHitDto";
 export type { SegmentDto } from "./SegmentDto";
 export type { SummaryItemDto } from "./SummaryItemDto";

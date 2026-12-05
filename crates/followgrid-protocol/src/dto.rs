@@ -152,6 +152,7 @@ impl std::fmt::Debug for ApiKey {
 pub enum MeetingStatusDto {
     Recording,
     Processing,
+    Preparing,
     Ready,
     Failed,
 }
@@ -161,6 +162,7 @@ impl From<MeetingStatus> for MeetingStatusDto {
         match value {
             MeetingStatus::Recording => Self::Recording,
             MeetingStatus::Processing => Self::Processing,
+            MeetingStatus::Preparing => Self::Preparing,
             MeetingStatus::Ready => Self::Ready,
             MeetingStatus::Failed => Self::Failed,
         }
@@ -212,6 +214,21 @@ pub struct MeetingDto {
     /// Millisecondes epoch Unix.
     #[ts(type = "number | null")]
     pub ended_at_ms: Option<i64>,
+    /// How far the transcript is, for a meeting being prepared; `None` otherwise.
+    pub preparation: Option<PreparationDto>,
+}
+
+/// Progress of a transcription run, over both channels, in milliseconds of recorded audio.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, TS)]
+pub struct PreparationDto {
+    #[ts(type = "number")]
+    pub done_ms: i64,
+    #[ts(type = "number")]
+    pub total_ms: i64,
+    /// Estimated time left, from the rate of the current run; `None` until its first chunk is
+    /// decoded.
+    #[ts(type = "number | null")]
+    pub eta_ms: Option<i64>,
 }
 
 impl From<&Meeting> for MeetingDto {
@@ -222,6 +239,7 @@ impl From<&Meeting> for MeetingDto {
             status: m.status.into(),
             started_at_ms: m.started_at_ms,
             ended_at_ms: m.ended_at_ms,
+            preparation: None,
         }
     }
 }
