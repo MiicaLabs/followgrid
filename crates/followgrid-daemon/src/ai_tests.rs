@@ -779,6 +779,68 @@ mod llm {
     }
 
     #[test]
+    fn a_server_on_this_machine_is_not_asked_for_a_key_unless_one_was_saved() {
+        let store = Arc::new(Counting::default());
+        let (h, recorder) = preset_harness(Arc::clone(&store) as Arc<dyn SecretStore>);
+        save_endpoint(&h, "http://localhost:11434/v1");
+
+        h.handle.llm().complete("hello").unwrap();
+        assert_eq!(store.reads(), 0);
+        assert_eq!(bearers(&recorder), ["Bearer local"]);
+
+        settings(&h, set_key("local-key")).unwrap();
+        h.handle.llm().complete("hello").unwrap();
+        assert_eq!(bearers(&recorder)[1], "Bearer local-key");
+    }
+
+    #[test]
+    fn each_preset_keeps_its_own_cached_key() {
+        const OPENAI: &str = "https://api.openai.com/v1";
+        let store = Arc::new(Counting::default());
+        store.set(&key_account(Some(GOOGLE)), "google-key").unwrap();
+        store.set(&key_account(Some(OPENAI)), "openai-key").unwrap();
+        let (h, recorder) = preset_harness(Arc::clone(&store) as Arc<dyn SecretStore>);
+
+        let ask = |url: &str| {
+            settings(&h, byok(url, "model-a")).unwrap();
+            h.handle.llm().complete("hello").unwrap();
+        };
+        ask(GOOGLE);
+        ask(OPENAI);
+        let reads = store.reads();
+        ask(GOOGLE);
+        ask(OPENAI);
+        assert_eq!(store.reads(), reads);
+        assert_eq!(
+            bearers(&recorder),
+            [
+                "Bearer google-key",
+                "Bearer openai-key",
+                "Bearer google-key",
+                "Bearer openai-key"
+            ]
+        );
+    }
+
+    #[test]
+    fn a_failed_key_removal_leaves_the_marker_and_the_key_in_place() {
+        let store = Arc::new(FailsDeleteOnce(
+            InMemorySecretStore::new(),
+            AtomicBool::new(false),
+        ));
+        let (h, recorder) = preset_harness(Arc::clone(&store) as Arc<dyn SecretStore>);
+        assert!(settings(&h, set_key("google-key")).unwrap().key_stored);
+
+        store.1.store(true, Ordering::SeqCst);
+        assert!(settings(&h, Command::AiKeyClear).is_err());
+        assert!(settings(&h, Command::AiSettingsGet).unwrap().key_stored);
+        h.handle.llm().complete("hello").unwrap();
+        assert_eq!(bearers(&recorder), ["Bearer google-key"]);
+
+        assert!(!settings(&h, Command::AiKeyClear).unwrap().key_stored);
+    }
+
+    #[test]
     fn the_model_list_carries_the_key_of_the_saved_preset() {
         let store = Arc::new(InMemorySecretStore::new());
         let (h, recorder) = preset_harness(Arc::clone(&store) as Arc<dyn SecretStore>);
