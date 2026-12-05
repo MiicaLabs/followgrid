@@ -6,6 +6,7 @@ use crate::{CommandReply, DaemonError};
 use followgrid_os::{BYOK_LLM_KEY_ACCOUNT, InMemorySecretStore, Secret, SecretError, SecretStore};
 use followgrid_protocol::{AiSettingsDto, ApiKey, Command};
 use std::sync::Arc;
+use std::sync::atomic::{AtomicBool, Ordering};
 
 const KEY: &str = "sk-secret-123";
 
@@ -39,6 +40,26 @@ impl SecretStore for NoWrites {
     }
 
     fn delete(&self, key: &str) -> Result<(), SecretError> {
+        self.0.delete(key)
+    }
+}
+
+/// A credential store whose first delete fails (the move wrote the new entry, then lost the old).
+struct FailsDeleteOnce(InMemorySecretStore, AtomicBool);
+
+impl SecretStore for FailsDeleteOnce {
+    fn get(&self, key: &str) -> Result<Option<Secret>, SecretError> {
+        self.0.get(key)
+    }
+
+    fn set(&self, key: &str, value: &str) -> Result<(), SecretError> {
+        self.0.set(key, value)
+    }
+
+    fn delete(&self, key: &str) -> Result<(), SecretError> {
+        if self.1.swap(false, Ordering::SeqCst) {
+            return Err(SecretError::Unavailable("locked".to_owned()));
+        }
         self.0.delete(key)
     }
 }
@@ -193,13 +214,15 @@ fn an_old_key_left_beside_a_stored_one_is_dropped_not_adopted() {
 fn the_preset_table_matches_the_desktop_presets() {
     let panel = include_str!("../../../apps/desktop/src/main/AiSettings.tsx");
     for (id, url) in PRESET_URLS {
+        // The first `url:` after a preset's `id:` is that preset's own.
+        let from = panel
+            .find(&format!("id: \"{id}\""))
+            .unwrap_or_else(|| panic!("{id} is not in the panel"));
+        let rest = &panel[from..];
+        let own = rest.find("url: \"").unwrap();
         assert!(
-            panel.contains(&format!("id: \"{id}\"")),
-            "{id} is not in the panel"
-        );
-        assert!(
-            panel.contains(&format!("url: \"{url}\"")),
-            "{url} is not in the panel"
+            rest[own..].starts_with(&format!("url: \"{url}\"")),
+            "{id} has another URL in the panel"
         );
     }
     assert_eq!(panel.matches("url: \"https://").count(), PRESET_URLS.len());
@@ -527,6 +550,74 @@ mod llm {
             store.get(BYOK_LLM_KEY_ACCOUNT).unwrap().unwrap().expose(),
             "old-key"
         );
+    }
+
+    /// A harness over the given store and a recorder, with a preset saved and no key stored.
+    fn preset_harness(store: Arc<dyn SecretStore>) -> (Harness, Arc<Recorder>) {
+        let recorder = Arc::new(Recorder::default());
+        let transport = Arc::clone(&recorder);
+        let h = harness(false, move |a| {
+            a.transport = transport;
+            a.secrets = store;
+        });
+        h.handle
+            .shared
+            .store
+            .set_ai_settings(AiSettings {
+                profile: AiProfile::Byok,
+                base_url: Some(GOOGLE.into()),
+                model: Some("gemini-a".into()),
+                ..AiSettings::default()
+            })
+            .unwrap();
+        (h, recorder)
+    }
+
+    #[test]
+    fn a_request_made_before_the_settings_were_opened_finds_the_old_key() {
+        let store = Arc::new(InMemorySecretStore::new());
+        store.set(BYOK_LLM_KEY_ACCOUNT, "old-key").unwrap();
+        let (h, recorder) = preset_harness(Arc::clone(&store) as Arc<dyn SecretStore>);
+
+        h.handle.llm().complete("hello").unwrap();
+        let seen = recorder.0.lock().unwrap();
+        assert!(seen[0].1.iter().any(|(_, v)| v == "Bearer old-key"));
+        assert_eq!(store.get(BYOK_LLM_KEY_ACCOUNT).unwrap(), None);
+        assert_eq!(
+            store
+                .get(&key_account(Some(GOOGLE)))
+                .unwrap()
+                .unwrap()
+                .expose(),
+            "old-key"
+        );
+    }
+
+    #[test]
+    fn a_lost_delete_after_the_move_is_retried_by_the_next_settle() {
+        let inner = InMemorySecretStore::new();
+        inner.set(BYOK_LLM_KEY_ACCOUNT, "old-key").unwrap();
+        let store = Arc::new(FailsDeleteOnce(inner, AtomicBool::new(true)));
+        let (h, _) = preset_harness(Arc::clone(&store) as Arc<dyn SecretStore>);
+
+        assert!(settings(&h, Command::AiSettingsGet).is_err());
+        assert!(store.get(&key_account(Some(GOOGLE))).unwrap().is_some());
+        assert!(store.get(BYOK_LLM_KEY_ACCOUNT).unwrap().is_some());
+
+        assert!(settings(&h, Command::AiSettingsGet).unwrap().key_stored);
+        assert_eq!(store.get(BYOK_LLM_KEY_ACCOUNT).unwrap(), None);
+    }
+
+    #[test]
+    fn the_model_list_carries_the_key_of_the_saved_preset() {
+        let store = Arc::new(InMemorySecretStore::new());
+        let (h, recorder) = preset_harness(Arc::clone(&store) as Arc<dyn SecretStore>);
+        store.set(&key_account(Some(GOOGLE)), "google-key").unwrap();
+
+        models(&h).unwrap();
+        let seen = recorder.0.lock().unwrap();
+        assert_eq!(seen[0].0, format!("{GOOGLE}/models"));
+        assert!(seen[0].1.iter().any(|(_, v)| v == "Bearer google-key"));
     }
 
     #[test]
