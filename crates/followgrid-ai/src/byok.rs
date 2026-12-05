@@ -186,6 +186,7 @@ pub fn list_models(
             m.id.strip_prefix("models/")
                 .map_or(m.id.clone(), str::to_owned)
         })
+        .filter(|id| !id.is_empty())
         .collect();
     ids.sort();
     ids.dedup();
@@ -420,7 +421,7 @@ mod tests {
     fn list_models_drops_the_models_prefix() {
         let t = FakeTransport::replying(
             200,
-            r#"{"data":[{"id":"models/gemini-a"},{"id":"gemini-a"},{"id":"models/gemini-b"}]}"#,
+            r#"{"data":[{"id":"models/gemini-a"},{"id":"gemini-a"},{"id":"models/gemini-b"},{"id":"models/"}]}"#,
         );
         let ids = list_models("https://api.example.test/v1", &key(), &guarded(t, false));
         assert_eq!(ids.unwrap(), ["gemini-a", "gemini-b"]);
