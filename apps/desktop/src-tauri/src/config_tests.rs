@@ -272,6 +272,10 @@ fn all_commands() -> Vec<Command> {
         Command::MeetingSummarize {
             meeting_id: "m".into(),
         },
+        Command::MeetingRename {
+            meeting_id: "m".into(),
+            title: "t".into(),
+        },
     ]
 }
 
@@ -313,7 +317,8 @@ fn expected(command: &Command) -> (bool, bool) {
         | Command::PermissionsGet
         | Command::PermissionSettingsOpen { .. }
         | Command::MeetingTranscribe { .. }
-        | Command::MeetingSummarize { .. } => (true, false),
+        | Command::MeetingSummarize { .. }
+        | Command::MeetingRename { .. } => (true, false),
     }
 }
 

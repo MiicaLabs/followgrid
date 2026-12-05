@@ -46,6 +46,18 @@ const MAX_API_KEY_BYTES: usize = 4096;
 const BYTES_PER_GB: u64 = 1_000_000_000;
 const MAINTENANCE_EVERY_MS: i64 = 3_600_000;
 
+/// A meeting title, trimmed: 1 to [`MAX_TITLE_CHARS`] characters.
+fn valid_title(title: &str) -> Result<&str, DaemonError> {
+    let title = title.trim();
+    if title.is_empty() || title.chars().count() > MAX_TITLE_CHARS {
+        return Err(DaemonError::InvalidArgument {
+            field: "title",
+            reason: format!("must be 1 to {MAX_TITLE_CHARS} characters"),
+        });
+    }
+    Ok(title)
+}
+
 fn settings_dto(settings: AudioSettings) -> AudioSettingsDto {
     AudioSettingsDto {
         retention: settings.retention.to_db_string(),
@@ -586,6 +598,9 @@ impl Orchestrator {
             Command::DeleteMeeting { meeting_id } => self.delete_meeting(&meeting_id),
             Command::MeetingTranscribe { meeting_id } => self.transcribe_again(&meeting_id),
             Command::MeetingSummarize { meeting_id } => self.summarize_again(&meeting_id),
+            Command::MeetingRename { meeting_id, title } => {
+                self.rename_meeting(&meeting_id, &title)
+            }
             Command::ListMeetings { limit, offset } => {
                 let meetings = self.store.list_meetings_page(limit, offset)?;
                 Ok(CommandReply::Meetings(
@@ -716,13 +731,7 @@ impl Orchestrator {
                 active.meeting.id.to_string(),
             ));
         }
-        let title = title.trim();
-        if title.is_empty() || title.chars().count() > MAX_TITLE_CHARS {
-            return Err(DaemonError::InvalidArgument {
-                field: "title",
-                reason: format!("must be 1 to {MAX_TITLE_CHARS} characters"),
-            });
-        }
+        let title = valid_title(title)?;
         self.stop_audio_test();
         let now = self.clock.now_ms();
         let id = MeetingId::new(new_id("m", now))?;
@@ -1032,6 +1041,31 @@ impl Orchestrator {
     }
 
     /// Writes the summary again, from the transcript or from the notes alone.
+    fn rename_meeting(
+        &mut self,
+        meeting_id: &str,
+        title: &str,
+    ) -> Result<CommandReply, DaemonError> {
+        let id = MeetingId::new(meeting_id)?;
+        let title = valid_title(title)?;
+        let not_found = || DaemonError::NotFound {
+            entity: "meeting",
+            id: id.to_string(),
+        };
+        if !self.store.rename_meeting(&id, title)? {
+            return Err(not_found());
+        }
+        // The recording copy is what the popover shows.
+        if let Some(session) = self.session.as_mut().filter(|s| s.meeting.id == id) {
+            session.meeting.title = title.to_owned();
+        }
+        self.hub.publish(&Event::MeetingUpdated {
+            meeting_id: id.to_string(),
+        });
+        let meeting = self.store.get_meeting(&id)?.ok_or_else(not_found)?;
+        Ok(CommandReply::Meeting(MeetingDto::from(&meeting)))
+    }
+
     fn summarize_again(&self, meeting_id: &str) -> Result<CommandReply, DaemonError> {
         let mut meeting = self.settled_meeting(meeting_id)?;
         meeting.summary_state = followgrid_domain::SummaryState::Pending;

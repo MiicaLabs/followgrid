@@ -49,6 +49,12 @@ pub enum Command {
     MeetingSummarize {
         meeting_id: String,
     },
+    /// Renomme une réunion ; ce titre n'est plus remplacé par celui que propose le compte rendu.
+    /// Réponse : la réunion.
+    MeetingRename {
+        meeting_id: String,
+        title: String,
+    },
     /// Efface définitivement la réunion et tout ce qui en dépend (audio compris).
     DeleteMeeting {
         meeting_id: String,

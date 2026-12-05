@@ -56,7 +56,8 @@ fn main_may_send(command: &Command) -> bool {
         | Command::PermissionsGet
         | Command::PermissionSettingsOpen { .. }
         | Command::MeetingTranscribe { .. }
-        | Command::MeetingSummarize { .. } => true,
+        | Command::MeetingSummarize { .. }
+        | Command::MeetingRename { .. } => true,
     }
 }
 
@@ -98,7 +99,8 @@ fn popover_may_send(command: &Command) -> bool {
         | Command::PermissionsGet
         | Command::PermissionSettingsOpen { .. }
         | Command::MeetingTranscribe { .. }
-        | Command::MeetingSummarize { .. } => false,
+        | Command::MeetingSummarize { .. }
+        | Command::MeetingRename { .. } => false,
     }
 }
 

@@ -871,3 +871,36 @@ fn an_embedding_model_directory_that_does_not_verify_leaves_semantic_search_off(
     // The default trust anchor trusts no key, so nothing in the directory is ever loaded.
     assert!(crate::Adapters::production(&paths).embedder.is_none());
 }
+
+#[test]
+fn a_typed_title_survives_a_new_summary() {
+    let models = Models::replying(GOOD);
+    let h = daemon(&models, true);
+    configure(&h, "cloud", "https://api.example.test/v1", None);
+    let id = live_call(&h);
+    wait_until("the summary", || summary(&h, &id).is_some());
+
+    let rename = |title: &str| {
+        h.handle.dispatch(Command::MeetingRename {
+            meeting_id: id.to_string(),
+            title: title.into(),
+        })
+    };
+    assert!(rename("   ").is_err());
+    let CommandReply::Meeting(renamed) = rename("  Board review ").unwrap() else {
+        panic!("expected the meeting");
+    };
+    assert_eq!(renamed.title, "Board review");
+
+    h.handle
+        .dispatch(Command::MeetingSummarize {
+            meeting_id: id.to_string(),
+        })
+        .unwrap();
+    wait_until("the second summary", || {
+        summary(&h, &id).is_some_and(|s| s.version == 2)
+    });
+    crate::testutil::wait_ready(&h, &id.to_string());
+    let meeting = h.handle.shared.store.get_meeting(&id).unwrap().unwrap();
+    assert_eq!(meeting.title, "Board review");
+}
