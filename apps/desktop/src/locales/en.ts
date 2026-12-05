@@ -267,6 +267,7 @@ export const en = {
     cancel: "Cancel",
     sections: "Meeting sections",
     notes: "Notes",
+    titleLabel: "Meeting title",
     transcription: "Transcription",
   },
   captureApp: {

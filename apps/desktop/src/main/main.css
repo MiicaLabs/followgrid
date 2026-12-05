@@ -345,6 +345,19 @@
   line-height: var(--leading-body-lg);
 }
 
+/* Reads as the heading until hovered or focused. */
+.meeting-detail .title-input {
+  width: 100%;
+  font: inherit;
+  border-color: transparent;
+  background: transparent;
+}
+
+.meeting-detail .title-input:hover,
+.meeting-detail .title-input:focus-visible {
+  border-color: var(--color-smoke-strong);
+}
+
 .editor {
   min-height: 12rem;
   padding: var(--spacing-12) var(--spacing-16);

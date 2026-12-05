@@ -1,5 +1,6 @@
 import { t } from "../i18n";
 import { confirm } from "@ui-sdk/solid/alert-dialog";
+import { Input } from "@ui-sdk/solid/input";
 import { Menu, MenuContent, MenuItem, MenuSeparator, MenuTrigger } from "@ui-sdk/solid/menu";
 import { Tabs, TabsList, TabsPanel, TabsTab } from "@ui-sdk/solid/tabs";
 import { createEffect, createMemo, createSignal, onCleanup, Show } from "solid-js";
@@ -13,6 +14,7 @@ import {
   getMeetingSummary,
   listNotes,
   listSegments,
+  renameMeeting,
 } from "../ipc";
 import { meetingMeta } from "../format";
 import { ActionCards } from "./ActionCards";
@@ -165,6 +167,28 @@ export function MeetingDetail(props: MeetingDetailProps) {
     }
   };
 
+  // The title is edited in place; the list refreshes once the daemon announces the change.
+  const [draft, setDraft] = createSignal(props.title);
+  createEffect(
+    () => props.title,
+    (title) => {
+      setDraft(title);
+    },
+  );
+  const rename = async () => {
+    const title = draft().trim();
+    if (title === "" || title === props.title) {
+      setDraft(props.title);
+      return;
+    }
+    try {
+      await renameMeeting(props.meetingId, title);
+    } catch (failure) {
+      setDraft(props.title);
+      setError(errorMessage(failure));
+    }
+  };
+
   const onMenu = (value: unknown) => {
     if (value === "copy") void copyMarkdown();
     if (value === "export") void saveMarkdown();
@@ -176,7 +200,24 @@ export function MeetingDetail(props: MeetingDetailProps) {
       <article class="meeting-detail">
         <header class="meeting-head">
           <div class="meeting-title">
-            <h1>{props.title}</h1>
+            <h1>
+              <Input
+                class="title-input"
+                type="text"
+                aria-label={t().meeting.titleLabel}
+                value={draft()}
+                maxlength={200}
+                onValueChange={setDraft}
+                onBlur={() => void rename()}
+                onKeyDown={(event) => {
+                  if (event.key === "Enter") event.currentTarget.blur();
+                  if (event.key === "Escape") {
+                    setDraft(props.title);
+                    event.currentTarget.blur();
+                  }
+                }}
+              />
+            </h1>
             <Show when={props.meeting}>{(meeting) => <p class="meeting-meta">{meetingMeta(meeting())}</p>}</Show>
           </div>
           <span class="head-actions">

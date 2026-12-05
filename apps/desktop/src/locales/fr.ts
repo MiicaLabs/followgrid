@@ -269,6 +269,7 @@ export const fr: Messages = {
     cancel: "Annuler",
     sections: "Sections de la réunion",
     notes: "Notes",
+    titleLabel: "Titre de la réunion",
     transcription: "Transcription",
   },
   captureApp: {

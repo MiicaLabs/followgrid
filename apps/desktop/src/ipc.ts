@@ -108,6 +108,10 @@ export function audioUrl(meetingId: string): string {
   return convertFileSrc(meetingId, "followgrid-audio");
 }
 
+export async function renameMeeting(meetingId: string, title: string): Promise<void> {
+  await dispatchExpecting({ type: "meeting_rename", meeting_id: meetingId, title }, "meeting");
+}
+
 export async function deleteMeeting(meetingId: string): Promise<DeletionSummaryDto> {
   const reply = await dispatchExpecting(
     { type: "delete_meeting", meeting_id: meetingId },
