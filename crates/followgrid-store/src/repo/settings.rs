@@ -12,6 +12,10 @@ const BYOK_URL_KEY: &str = "byok_base_url";
 const BYOK_MODEL_KEY: &str = "byok_model";
 const BYOK_STT_MODEL_KEY: &str = "byok_stt_model";
 const CAPTURE_APP_KEY: &str = "capture_app";
+/// One row per keychain account: `1` when a key is stored, `0` when none is. The row only says
+/// whether a key exists, so the settings panel never has to read the keychain.
+const KEY_STORED_PREFIX: &str = "byok_key_stored.";
+const LEGACY_KEY_SETTLED_KEY: &str = "byok_legacy_settled";
 
 /// Audio retention default and optional disk budget (whole GB; `None` means no eviction).
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -88,6 +92,26 @@ impl StoreHandle {
 
     pub fn ai_settings(&self) -> Result<AiSettings> {
         self.read(read_ai)
+    }
+
+    /// Whether a key is stored under this keychain account; `None` when it was never recorded.
+    pub fn key_stored(&self, account: &str) -> Result<Option<bool>> {
+        let row = format!("{KEY_STORED_PREFIX}{account}");
+        Ok(self.read(move |c| get(c, &row))?.map(|v| v == "1"))
+    }
+
+    pub fn set_key_stored(&self, account: &str, stored: bool) -> Result<()> {
+        let row = format!("{KEY_STORED_PREFIX}{account}");
+        self.write(move |c| put(c, &row, if stored { "1" } else { "0" }))
+    }
+
+    /// Whether the key kept before per-provider accounts was settled (moved, dropped or absent).
+    pub fn legacy_key_settled(&self) -> Result<bool> {
+        Ok(self.read(|c| get(c, LEGACY_KEY_SETTLED_KEY))?.is_some())
+    }
+
+    pub fn set_legacy_key_settled(&self) -> Result<()> {
+        self.write(|c| put(c, LEGACY_KEY_SETTLED_KEY, "1"))
     }
 
     /// The app whose sound is recorded (bundle id or executable name), or `None` for the
@@ -225,6 +249,25 @@ mod tests {
         assert_eq!(kept.model, byok.model);
         // The speech model is optional, so an absent one is removed rather than kept.
         assert_eq!(kept.stt_model, None);
+    }
+
+    #[test]
+    fn key_markers_are_unknown_until_recorded_and_kept_per_account() {
+        let (_dir, store) = store_with_clock(FakeClock::new(0));
+        assert_eq!(store.key_stored("a").unwrap(), None);
+        store.set_key_stored("a", true).unwrap();
+        assert_eq!(store.key_stored("a").unwrap(), Some(true));
+        assert_eq!(store.key_stored("b").unwrap(), None);
+        store.set_key_stored("a", false).unwrap();
+        assert_eq!(store.key_stored("a").unwrap(), Some(false));
+    }
+
+    #[test]
+    fn the_legacy_key_settles_once() {
+        let (_dir, store) = store_with_clock(FakeClock::new(0));
+        assert!(!store.legacy_key_settled().unwrap());
+        store.set_legacy_key_settled().unwrap();
+        assert!(store.legacy_key_settled().unwrap());
     }
 
     #[test]
