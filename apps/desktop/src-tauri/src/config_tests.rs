@@ -273,9 +273,9 @@ fn expected(command: &Command) -> (bool, bool) {
         Command::MeetingStart { .. }
         | Command::MeetingPause
         | Command::MeetingStop
-        | Command::CaptureGet
-        | Command::NoteUpsert { .. } => (true, true),
-        Command::ActionApprove { .. }
+        | Command::CaptureGet => (true, true),
+        Command::NoteUpsert { .. }
+        | Command::ActionApprove { .. }
         | Command::ActionReject { .. }
         | Command::SearchMeetings { .. }
         | Command::DeleteMeeting { .. }

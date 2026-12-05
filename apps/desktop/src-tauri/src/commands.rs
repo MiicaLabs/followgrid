@@ -57,16 +57,16 @@ fn main_may_send(command: &Command) -> bool {
     }
 }
 
-/// The popover only drives capture and quick notes: it never reads past meetings,
+/// The popover only drives capture: it never writes notes, reads past meetings,
 /// reviews actions or deletes anything.
 fn popover_may_send(command: &Command) -> bool {
     match command {
         Command::MeetingStart { .. }
         | Command::MeetingPause
         | Command::MeetingStop
-        | Command::CaptureGet
-        | Command::NoteUpsert { .. } => true,
-        Command::ActionApprove { .. }
+        | Command::CaptureGet => true,
+        Command::NoteUpsert { .. }
+        | Command::ActionApprove { .. }
         | Command::ActionReject { .. }
         | Command::SearchMeetings { .. }
         | Command::DeleteMeeting { .. }
