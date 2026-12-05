@@ -12,6 +12,7 @@ interface TranscriptProps {
   meeting: MeetingDto | null;
   onSeek: (ms: number) => void;
   onOpenSettings: () => void;
+  onTranscribe: () => void;
 }
 
 export function Transcript(props: TranscriptProps) {
@@ -19,7 +20,14 @@ export function Transcript(props: TranscriptProps) {
     <section class="transcript" aria-label={t().transcript.label}>
       <Show
         when={props.segments.length > 0}
-        fallback={<EmptyState what="transcript" meeting={props.meeting} onOpenSettings={props.onOpenSettings} />}
+        fallback={(
+          <EmptyState
+            what="transcript"
+            meeting={props.meeting}
+            onOpenSettings={props.onOpenSettings}
+            onRetry={props.onTranscribe}
+          />
+        )}
       >
         <Show when={props.meeting?.voices_mixed}>
           <p class="hint">{t().transcript.mixed}</p>

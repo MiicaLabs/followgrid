@@ -8,6 +8,8 @@ interface EmptyStateProps {
   /** `null` when the meeting is not in the recent list. */
   meeting: MeetingDto | null;
   onOpenSettings: () => void;
+  /** Transcribes or summarizes the meeting again. */
+  onRetry: () => void;
 }
 
 /** Why a part is missing, from what was recorded for this meeting. */
@@ -46,13 +48,17 @@ function reason(what: EmptyStateProps["what"], meeting: MeetingDto | null): stri
 
 /** Says why a part of the meeting is empty, with a way to fix it when settings could be the cause. */
 export function EmptyState(props: EmptyStateProps) {
-  const fixable = () => {
-    const state = props.what === "transcript" ? props.meeting?.transcript_state : props.meeting?.summary_state;
-    return props.meeting?.status === "ready" && (state === "failed" || state === "unavailable");
-  };
+  const state = () => (props.what === "transcript" ? props.meeting?.transcript_state : props.meeting?.summary_state);
+  const fixable = () =>
+    props.meeting?.status === "ready" && (state() === "failed" || state() === "unavailable");
+  // Notes written since may give an empty summary something to say.
+  const retryable = () => fixable() || (props.what === "summary" && props.meeting?.status === "ready" && state() === "empty");
   return (
     <div class="empty-state">
       <p class="empty">{reason(props.what, props.meeting)}</p>
+      <Show when={retryable()}>
+        <Button onClick={props.onRetry}>{props.what === "transcript" ? t().empty.transcribe : t().empty.summarize}</Button>
+      </Show>
       <Show when={fixable()}>
         <Button data-variant="ghost" onClick={props.onOpenSettings}>
           {t().empty.openSettings}

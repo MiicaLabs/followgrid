@@ -1,4 +1,5 @@
 import { t } from "../i18n";
+import { Button } from "@ui-sdk/solid/button";
 import { For, Show } from "solid-js";
 import type { MeetingDto, MeetingSummaryDto, SummaryItemDto } from "@followgrid/protocol-ts";
 import { Citation } from "./Citation";
@@ -11,6 +12,7 @@ interface SummaryProps {
   meeting: MeetingDto | null;
   onSeek: (ms: number) => void;
   onOpenSettings: () => void;
+  onSummarize: () => void;
 }
 
 function Section(props: { title: string; items: SummaryItemDto[]; onSeek: (ms: number) => void }) {
@@ -46,10 +48,24 @@ function Section(props: { title: string; items: SummaryItemDto[]; onSeek: (ms: n
 export function Summary(props: SummaryProps) {
   return (
     <section class="summary surface" aria-label={t().summary.title}>
-      <h2>{t().summary.title}</h2>
+      <div class="summary-head">
+        <h2>{t().summary.title}</h2>
+        <Show when={props.summary && props.meeting?.status === "ready"}>
+          <Button data-variant="ghost" data-size="sm" onClick={props.onSummarize}>
+            {t().summary.regenerate}
+          </Button>
+        </Show>
+      </div>
       <Show
         when={props.summary}
-        fallback={<EmptyState what="summary" meeting={props.meeting} onOpenSettings={props.onOpenSettings} />}
+        fallback={
+          <EmptyState
+            what="summary"
+            meeting={props.meeting}
+            onOpenSettings={props.onOpenSettings}
+            onRetry={props.onSummarize}
+          />
+        }
       >
         {(summary) => (
           <>

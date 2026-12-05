@@ -8,6 +8,7 @@ import type { ActionCardDto, MeetingDto, MeetingSummaryDto, NoteDto, SegmentDto 
 import {
   audioUrl,
   deleteMeeting,
+  dispatchExpecting,
   errorMessage,
   exportMarkdown,
   exportToFolder,
@@ -16,8 +17,9 @@ import {
   listSegments,
   renameMeeting,
 } from "../ipc";
-import { meetingMeta } from "../format";
+import { meetingMeta, preparationLabel } from "../format";
 import { ActionCards } from "./ActionCards";
+import { DownloadBar } from "./Models";
 import { Moments } from "./Moments";
 import { NoteEditor } from "./NoteEditor";
 import { PlayerBar } from "./PlayerBar";
@@ -189,6 +191,16 @@ export function MeetingDetail(props: MeetingDetailProps) {
     }
   };
 
+  /** Puts the meeting back in the post-call work; the list refreshes on the daemon's event. */
+  const again = async (type: "meeting_transcribe" | "meeting_summarize") => {
+    setError(null);
+    try {
+      await dispatchExpecting({ type, meeting_id: props.meetingId }, "meeting");
+    } catch (failure) {
+      setError(errorMessage(failure));
+    }
+  };
+
   const onMenu = (value: unknown) => {
     if (value === "copy") void copyMarkdown();
     if (value === "export") void saveMarkdown();
@@ -242,6 +254,22 @@ export function MeetingDetail(props: MeetingDetailProps) {
             </p>
           )}
         </Show>
+        <Show when={props.meeting?.preparation}>
+          {(preparation) => (
+            <div class="preparation">
+              <p role="status">{preparationLabel(preparation())}</p>
+              <DownloadBar
+                percent={
+                  preparation().total_ms > 0
+                    ? Math.min(100, Math.floor((preparation().done_ms / preparation().total_ms) * 100))
+                    : 0
+                }
+                label={preparationLabel(preparation())}
+                waiting={preparation().stage !== "transcribing"}
+              />
+            </div>
+          )}
+        </Show>
         <Tabs defaultValue="notes">
           <TabsList aria-label={t().meeting.sections}>
             <TabsTab value="notes">{t().meeting.notes}</TabsTab>
@@ -249,7 +277,13 @@ export function MeetingDetail(props: MeetingDetailProps) {
           </TabsList>
           <TabsPanel value="notes">
             <div class="column">
-              <Summary summary={summary()} meeting={props.meeting} onSeek={seek} onOpenSettings={props.onOpenSettings} />
+              <Summary
+                summary={summary()}
+                meeting={props.meeting}
+                onSeek={seek}
+                onOpenSettings={props.onOpenSettings}
+                onSummarize={() => void again("meeting_summarize")}
+              />
               <Moments notes={notes()} onSeek={seek} />
               <NoteEditor meetingId={props.meetingId} />
               <ActionCards cards={props.cards} onCard={props.onCard} />
@@ -262,6 +296,7 @@ export function MeetingDetail(props: MeetingDetailProps) {
               meeting={props.meeting}
               onSeek={seek}
               onOpenSettings={props.onOpenSettings}
+              onTranscribe={() => void again("meeting_transcribe")}
             />
           </TabsPanel>
         </Tabs>

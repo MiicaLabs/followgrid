@@ -252,6 +252,19 @@
   gap: var(--spacing-8);
 }
 
+.summary-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--spacing-8);
+}
+
+.preparation {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-8);
+}
+
 .summary .noted {
   margin-inline-start: var(--spacing-8);
   color: var(--color-graphite);
