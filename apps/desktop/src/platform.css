@@ -33,9 +33,12 @@
   background: transparent !important;
 }
 
-/* The popover has no sidebar of its own, so its body carries the tint. */
-:root:is([data-os="macos"], [data-os="windows"][data-mica]).popover-window body {
+/* The popover has no sidebar of its own, so #root carries the tint. It is clipped to the
+   window's effect radius; a body background would propagate to the canvas and show square corners. */
+:root:is([data-os="macos"], [data-os="windows"][data-mica]).popover-window #root {
   background: var(--surface-sidebar) !important;
+  border-radius: 16px;
+  overflow: hidden;
 }
 
 .sidebar {
