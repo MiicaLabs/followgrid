@@ -24,8 +24,7 @@
         "shadow": false,
         "transparent": true,
         "windowEffects": {
-          "effects": ["liquidGlassRegular", "sidebar", "mica"],
-          "radius": 16
+          "effects": ["liquidGlassRegular", "sidebar", "mica"]
         },
         "alwaysOnTop": true,
         "skipTaskbar": true,
