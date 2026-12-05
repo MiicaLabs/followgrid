@@ -114,6 +114,26 @@ impl SecretStore for FailsGetOnce {
     }
 }
 
+/// A credential store whose second read fails, like a refused prompt after the first one.
+struct FailsSecondGet(InMemorySecretStore, AtomicUsize);
+
+impl SecretStore for FailsSecondGet {
+    fn get(&self, key: &str) -> Result<Option<Secret>, SecretError> {
+        if self.1.fetch_add(1, Ordering::SeqCst) == 1 {
+            return Err(SecretError::Unavailable("locked".to_owned()));
+        }
+        self.0.get(key)
+    }
+
+    fn set(&self, key: &str, value: &str) -> Result<(), SecretError> {
+        self.0.set(key, value)
+    }
+
+    fn delete(&self, key: &str) -> Result<(), SecretError> {
+        self.0.delete(key)
+    }
+}
+
 /// Saves a BYOK endpoint the way an older build did, without settling any old key.
 fn save_endpoint(h: &Harness, url: &str) {
     h.handle
@@ -791,6 +811,20 @@ mod llm {
         settings(&h, set_key("local-key")).unwrap();
         h.handle.llm().complete("hello").unwrap();
         assert_eq!(bearers(&recorder)[1], "Bearer local-key");
+    }
+
+    #[test]
+    fn an_interrupted_settle_does_not_hide_the_old_key() {
+        let inner = InMemorySecretStore::new();
+        inner.set(BYOK_LLM_KEY_ACCOUNT, "old-key").unwrap();
+        let store = Arc::new(FailsSecondGet(inner, AtomicUsize::new(0)));
+        let (h, recorder) = preset_harness(Arc::clone(&store) as Arc<dyn SecretStore>);
+
+        // The refused prompt comes after the account was found empty and recorded as such.
+        let err = h.handle.llm().complete("hello").unwrap_err();
+        assert!(err.to_string().contains("locked"), "{err}");
+        h.handle.llm().complete("hello").unwrap();
+        assert_eq!(bearers(&recorder), ["Bearer old-key"]);
     }
 
     #[test]
