@@ -53,7 +53,9 @@ fn main_may_send(command: &Command) -> bool {
         | Command::ModelCancel { .. }
         | Command::ModelDelete { .. }
         | Command::PermissionsGet
-        | Command::PermissionSettingsOpen { .. } => true,
+        | Command::PermissionSettingsOpen { .. }
+        | Command::MeetingTranscribe { .. }
+        | Command::MeetingSummarize { .. } => true,
     }
 }
 
@@ -92,7 +94,9 @@ fn popover_may_send(command: &Command) -> bool {
         | Command::ModelCancel { .. }
         | Command::ModelDelete { .. }
         | Command::PermissionsGet
-        | Command::PermissionSettingsOpen { .. } => false,
+        | Command::PermissionSettingsOpen { .. }
+        | Command::MeetingTranscribe { .. }
+        | Command::MeetingSummarize { .. } => false,
     }
 }
 

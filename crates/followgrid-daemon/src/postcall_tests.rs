@@ -239,6 +239,64 @@ fn a_kept_spool_goes_with_the_audio_retention_and_with_the_meeting() {
 }
 
 #[test]
+fn a_call_recorded_without_a_speech_model_is_transcribed_once_one_is_set_up() {
+    use followgrid_domain::TranscriptState;
+    let uploads = Uploads::replying(200);
+    let h = byok_harness(&uploads);
+    configure(&h, None);
+    let transcribe = |id: &MeetingId| {
+        h.handle.dispatch(Command::MeetingTranscribe {
+            meeting_id: id.to_string(),
+        })
+    };
+    let separated = record_and_stop(&h);
+    crate::testutil::wait_ready(&h, separated.as_str());
+    let mixed = record_and_stop(&h);
+    crate::testutil::wait_ready(&h, mixed.as_str());
+    // Still no engine: refused, and the audio stays.
+    assert!(transcribe(&separated).is_err());
+    assert!(spool_dir(&h).join(separated.as_str()).exists());
+
+    configure(&h, Some("whisper-1"));
+    transcribe(&separated).unwrap();
+    crate::testutil::wait_ready(&h, separated.as_str());
+    let meeting = h
+        .handle
+        .shared
+        .store
+        .get_meeting(&separated)
+        .unwrap()
+        .unwrap();
+    assert_eq!(meeting.transcript_state, TranscriptState::Done);
+    assert!(!meeting.voices_mixed);
+    let mut sources: Vec<_> = h
+        .handle
+        .shared
+        .store
+        .list_segments(&separated)
+        .unwrap()
+        .iter()
+        .map(|s| s.source)
+        .collect();
+    sources.dedup();
+    assert_eq!(sources.len(), 2);
+    assert!(!spool_dir(&h).join(separated.as_str()).exists());
+    // A transcript is never made twice.
+    assert!(transcribe(&separated).is_err());
+
+    // Without its spool, the call is transcribed from the recording, voices mixed.
+    std::fs::remove_dir_all(spool_dir(&h).join(mixed.as_str())).unwrap();
+    transcribe(&mixed).unwrap();
+    crate::testutil::wait_ready(&h, mixed.as_str());
+    let meeting = h.handle.shared.store.get_meeting(&mixed).unwrap().unwrap();
+    assert_eq!(meeting.transcript_state, TranscriptState::Done);
+    assert!(meeting.voices_mixed);
+    let segments = h.handle.shared.store.list_segments(&mixed).unwrap();
+    assert!(!segments.is_empty());
+    assert!(segments.iter().all(|s| s.source == AudioSource::System));
+}
+
+#[test]
 fn a_local_model_wins_and_nothing_is_uploaded() {
     let uploads = Uploads::replying(200);
     let transport = Arc::clone(&uploads);

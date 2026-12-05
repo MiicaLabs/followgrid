@@ -166,6 +166,34 @@ fn a_live_transcript_is_summarized_with_valid_citations_only() {
 }
 
 #[test]
+fn a_summary_is_written_again_on_request_once_the_call_is_ready() {
+    let models = Models::replying(GOOD);
+    let h = daemon(&models, true);
+    configure(&h, "byok", "https://api.example.test/v1", None);
+    let id = live_call(&h);
+    crate::testutil::wait_ready(&h, id.as_str());
+    let again = || {
+        h.handle.dispatch(Command::MeetingSummarize {
+            meeting_id: id.to_string(),
+        })
+    };
+    let CommandReply::Meeting(m) = again().unwrap() else {
+        panic!("expected a meeting");
+    };
+    assert_eq!(m.status, followgrid_protocol::MeetingStatusDto::Preparing);
+    crate::testutil::wait_ready(&h, id.as_str());
+    assert_eq!(summary(&h, &id).unwrap().version, 2);
+    assert_eq!(states(&h, &id).1, SummaryState::Done);
+    assert!(
+        h.handle
+            .dispatch(Command::MeetingSummarize {
+                meeting_id: "m-unknown".into(),
+            })
+            .is_err()
+    );
+}
+
+#[test]
 fn an_uploaded_call_is_summarized_once_its_transcript_is_stored() {
     let models = Models::replying(GOOD);
     let h = daemon(&models, false);

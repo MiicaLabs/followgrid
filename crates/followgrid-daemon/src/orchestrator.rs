@@ -7,6 +7,7 @@ use crate::event_loop::{EventHub, Warnings};
 use crate::lifecycle::CaptureGate;
 use crate::llm::{ProfileStt, key_account, settle_legacy_key};
 use crate::models::ModelService;
+use crate::playback::{HEADER_BYTES, MeetingAudio};
 use crate::postcall::{Preparation, Progress, SpeechProviders, Worker};
 use crate::recorder::Recorder;
 use crate::spool::Spool;
@@ -581,6 +582,8 @@ impl Orchestrator {
                 crate::search::search(&self.store, self.models.embedder().as_ref(), &query, limit)
             }
             Command::DeleteMeeting { meeting_id } => self.delete_meeting(&meeting_id),
+            Command::MeetingTranscribe { meeting_id } => self.transcribe_again(&meeting_id),
+            Command::MeetingSummarize { meeting_id } => self.summarize_again(&meeting_id),
             Command::ListMeetings { limit, offset } => {
                 let meetings = self.store.list_meetings_page(limit, offset)?;
                 Ok(CommandReply::Meetings(
@@ -944,6 +947,124 @@ impl Orchestrator {
     }
 
     /// Permanent erasure; the meeting being recorded cannot be deleted.
+    /// A meeting that is neither recorded nor prepared, to run part of its post-call work again.
+    fn settled_meeting(&self, meeting_id: &str) -> Result<followgrid_domain::Meeting, DaemonError> {
+        use followgrid_domain::MeetingStatus;
+        let id = MeetingId::new(meeting_id)?;
+        let meeting = self
+            .store
+            .get_meeting(&id)?
+            .ok_or_else(|| DaemonError::NotFound {
+                entity: "meeting",
+                id: id.to_string(),
+            })?;
+        if !matches!(meeting.status, MeetingStatus::Ready | MeetingStatus::Failed) {
+            return Err(DaemonError::InvalidArgument {
+                field: "meeting_id",
+                reason: "the meeting is still being recorded or prepared".to_owned(),
+            });
+        }
+        Ok(meeting)
+    }
+
+    /// Hands `meeting`, its pending steps set, to the post-call worker.
+    fn prepare_again(
+        &self,
+        mut meeting: followgrid_domain::Meeting,
+    ) -> Result<CommandReply, DaemonError> {
+        let previous = meeting.status;
+        meeting.status = followgrid_domain::MeetingStatus::Preparing;
+        self.store.upsert_meeting(&meeting)?;
+        if !self.preparation.enqueue(meeting.id.clone()) {
+            meeting.status = previous;
+            self.store.upsert_meeting(&meeting)?;
+            return Err(DaemonError::InvalidArgument {
+                field: "meeting_id",
+                reason: "the post-call worker is not running".to_owned(),
+            });
+        }
+        self.hub.publish(&Event::MeetingUpdated {
+            meeting_id: meeting.id.to_string(),
+        });
+        Ok(CommandReply::Meeting(MeetingDto::from(&meeting)))
+    }
+
+    /// Transcribes a call whose transcript failed or could not be made, then summarizes it again.
+    fn transcribe_again(&self, meeting_id: &str) -> Result<CommandReply, DaemonError> {
+        use followgrid_domain::{SummaryState, TranscriptState};
+        let mut meeting = self.settled_meeting(meeting_id)?;
+        let invalid = |reason: &str| DaemonError::InvalidArgument {
+            field: "meeting_id",
+            reason: reason.to_owned(),
+        };
+        if !matches!(
+            meeting.transcript_state,
+            TranscriptState::Failed | TranscriptState::Unavailable
+        ) {
+            return Err(invalid("the meeting already has a transcript"));
+        }
+        if !self.speech.available() {
+            return Err(invalid("no speech engine is available"));
+        }
+        self.store.discard_transcription(&meeting.id)?;
+        if self.spool.channels(&meeting.id).is_empty() {
+            if !self.spool_recording(&meeting.id)? {
+                return Err(invalid("no audio is left to transcribe"));
+            }
+            meeting.voices_mixed = true;
+        }
+        meeting.transcript_state = TranscriptState::Pending;
+        meeting.summary_state = SummaryState::Pending;
+        self.prepare_again(meeting)
+    }
+
+    /// Writes the summary again, from the transcript or from the notes alone.
+    fn summarize_again(&self, meeting_id: &str) -> Result<CommandReply, DaemonError> {
+        let mut meeting = self.settled_meeting(meeting_id)?;
+        meeting.summary_state = followgrid_domain::SummaryState::Pending;
+        self.prepare_again(meeting)
+    }
+
+    /// Spools the recorded track, where both voices are mixed, as one channel; `false` when no
+    /// recording is left.
+    // shortcut: runs on the command thread (a few seconds for an hour of audio); move it to the
+    // worker if long recordings make the app stall.
+    fn spool_recording(&self, id: &MeetingId) -> Result<bool, DaemonError> {
+        let Some(audio) = MeetingAudio::open(&self.store, Arc::clone(&self.blobs), id)? else {
+            return Ok(false);
+        };
+        let step = (audio.rate_hz() / STT_RATE_HZ) as usize;
+        if step == 0 || !audio.rate_hz().is_multiple_of(STT_RATE_HZ) {
+            return Ok(false);
+        }
+        let block_bytes = (STT_CHUNK_SAMPLES * step * 2) as u64;
+        let mut at = HEADER_BYTES;
+        let mut offset_ms = 0;
+        while at < audio.len() {
+            let end = (at + block_bytes).min(audio.len());
+            let bytes = audio.read(at, end)?;
+            // Averaging each group is a crude low-pass, as for the live channels.
+            let block: Vec<f32> = bytes
+                .chunks_exact(2 * step)
+                .map(|group| {
+                    group
+                        .chunks_exact(2)
+                        .map(|b| f32::from(i16::from_le_bytes([b[0], b[1]])) / 32_768.0)
+                        .sum::<f32>()
+                        / step as f32
+                })
+                .collect();
+            if let Err(err) = self.spool.write(id, AudioSource::System, offset_ms, &block) {
+                let _ = self.spool.remove(id);
+                return Err(err.into());
+            }
+            offset_ms +=
+                i64::try_from(block.len() as u64 * 1_000 / u64::from(STT_RATE_HZ)).unwrap_or(0);
+            at = end;
+        }
+        Ok(true)
+    }
+
     fn delete_meeting(&self, meeting_id: &str) -> Result<CommandReply, DaemonError> {
         let id = MeetingId::new(meeting_id)?;
         if self.session.as_ref().is_some_and(|s| s.meeting.id == id) {

@@ -263,6 +263,12 @@ fn all_commands() -> Vec<Command> {
         Command::PermissionSettingsOpen {
             kind: PermissionKindDto::Microphone,
         },
+        Command::MeetingTranscribe {
+            meeting_id: "m".into(),
+        },
+        Command::MeetingSummarize {
+            meeting_id: "m".into(),
+        },
     ]
 }
 
@@ -301,7 +307,9 @@ fn expected(command: &Command) -> (bool, bool) {
         | Command::ModelCancel { .. }
         | Command::ModelDelete { .. }
         | Command::PermissionsGet
-        | Command::PermissionSettingsOpen { .. } => (true, false),
+        | Command::PermissionSettingsOpen { .. }
+        | Command::MeetingTranscribe { .. }
+        | Command::MeetingSummarize { .. } => (true, false),
     }
 }
 

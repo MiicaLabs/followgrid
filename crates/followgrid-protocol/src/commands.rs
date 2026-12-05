@@ -38,6 +38,17 @@ pub enum Command {
         query: String,
         limit: u32,
     },
+    /// Transcrit à nouveau une réunion terminée dont la transcription a échoué ou était
+    /// impossible : depuis son audio par canal, ou à défaut depuis l'enregistrement, aux voix
+    /// non séparées. Réponse : la réunion, en préparation.
+    MeetingTranscribe {
+        meeting_id: String,
+    },
+    /// Génère à nouveau le compte rendu d'une réunion terminée, depuis sa transcription ou ses
+    /// seules notes. Réponse : la réunion, en préparation.
+    MeetingSummarize {
+        meeting_id: String,
+    },
     /// Efface définitivement la réunion et tout ce qui en dépend (audio compris).
     DeleteMeeting {
         meeting_id: String,
