@@ -212,14 +212,14 @@ fn model<'a>(models: &'a [ModelDto], id: &str) -> &'a ModelDto {
 }
 
 /// The ids flagged as recommended on a machine with `ram_gb`, for a catalog that adds three
-/// summary models (8, 8 and 16 GB) to the speech and embedding entries of 1 GB each.
+/// speech models (8, 8 and 16 GB) to the speech and embedding entries of 1 GB each.
 fn recommended_on(ram_gb: Option<u32>) -> Vec<String> {
     let dir = tempfile::tempdir().unwrap();
     let mut setup = setup(&dir);
-    for (id, ram) in [("llm-8", 8), ("llm-8b", 8), ("llm-16", 16)] {
-        let mut llm = entry(id, Family::Llm);
-        llm.min_ram_gb = ram;
-        setup.catalog.entries.push(llm);
+    for (id, ram) in [("stt-8", 8), ("stt-8b", 8), ("stt-16", 16)] {
+        let mut stt = entry(id, Family::Stt);
+        stt.min_ram_gb = ram;
+        setup.catalog.entries.push(stt);
     }
     setup.ram_gb = ram_gb;
     let service = ModelService::new(setup, Fake::new(false), EventHub::new(), None, None);
@@ -233,11 +233,32 @@ fn recommended_on(ram_gb: Option<u32>) -> Vec<String> {
 
 #[test]
 fn each_family_recommends_its_largest_model_the_memory_allows() {
-    assert_eq!(recommended_on(Some(16)), ["test-stt", "test-emb", "llm-16"]);
-    assert_eq!(recommended_on(Some(64)), ["test-stt", "test-emb", "llm-16"]);
+    assert_eq!(recommended_on(Some(16)), ["test-emb", "stt-16"]);
+    assert_eq!(recommended_on(Some(64)), ["test-emb", "stt-16"]);
     // The first listed wins when two models need the same memory.
-    assert_eq!(recommended_on(Some(8)), ["test-stt", "test-emb", "llm-8"]);
+    assert_eq!(recommended_on(Some(8)), ["test-emb", "stt-8"]);
     assert_eq!(recommended_on(Some(4)), ["test-stt", "test-emb"]);
+}
+
+#[test]
+fn a_language_model_is_listed_only_once_downloaded_and_never_recommended_or_installed() {
+    let dir = tempfile::tempdir().unwrap();
+    let mut setup = setup(&dir);
+    setup.catalog.entries.push(entry("llm", Family::Llm));
+    setup.ram_gb = Some(64);
+    let llm_dir = setup.dir.join("llm");
+    let service = ModelService::new(setup, Fake::new(false), EventHub::new(), None, None);
+    assert!(service.list().iter().all(|m| m.id != "llm"));
+    assert!(matches!(
+        service.install("llm"),
+        Err(DaemonError::InvalidArgument { field: "id", .. })
+    ));
+
+    // One downloaded by an earlier version stays listed, so it can be deleted.
+    std::fs::create_dir_all(&llm_dir).unwrap();
+    let listed = service.list();
+    let llm = model(&listed, "llm");
+    assert!(llm.installed && !llm.recommended && !llm.load_failed);
 }
 
 #[test]

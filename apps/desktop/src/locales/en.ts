@@ -47,7 +47,7 @@ export const en = {
       embeddings: "Lets you find a meeting by what it was about, not only by the exact words.",
       llm: "Writes the summary, decisions and actions to review for each meeting.",
     },
-    llmNote: "Summaries on this device arrive in a later version. You can already download these models.",
+    llmNote: "Followgrid does not use these models yet. Delete them to free up space.",
     recommended: "Recommended for this machine",
     installed: "Installed",
     loadFailed: "Installed, but it could not be loaded. Delete it, then download it again.",

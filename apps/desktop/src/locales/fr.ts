@@ -49,7 +49,7 @@ export const fr: Messages = {
       embeddings: "Vous permet de retrouver une réunion par son sujet, pas seulement par les mots exacts.",
       llm: "Rédige le résumé, les décisions et les actions à valider de chaque réunion.",
     },
-    llmNote: "Les résumés sur cet appareil arriveront dans une prochaine version. Vous pouvez déjà télécharger ces modèles.",
+    llmNote: "Followgrid n'utilise pas encore ces modèles. Supprimez-les pour libérer de l'espace.",
     recommended: "Recommandé pour cet ordinateur",
     installed: "Installé",
     loadFailed: "Installé, mais il n'a pas pu être chargé. Supprimez-le, puis téléchargez-le à nouveau.",

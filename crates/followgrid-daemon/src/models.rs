@@ -67,9 +67,13 @@ impl ModelSetup {
     }
 
     /// The model of its family with the largest memory need this machine meets; the first
-    /// listed wins a tie. None of them is recommended when the memory is unknown.
+    /// listed wins a tie. None of them is recommended when the memory is unknown, and a language
+    /// model never is: nothing runs one yet.
     fn recommended(&self, entry: &CatalogEntry) -> bool {
         let Some(ram) = self.ram_gb else { return false };
+        if entry.family == Family::Llm {
+            return false;
+        }
         self.catalog
             .entries
             .iter()
@@ -186,6 +190,8 @@ impl ModelService {
             .catalog
             .entries
             .iter()
+            // Nothing runs a language model yet: one is listed only once downloaded, to delete it.
+            .filter(|entry| entry.family != Family::Llm || self.setup.dir.join(&entry.id).is_dir())
             .map(|entry| {
                 let installed = self.setup.dir.join(&entry.id).is_dir();
                 ModelDto {
@@ -230,6 +236,12 @@ impl ModelService {
     /// Starts the download on a worker thread; progress and the outcome arrive as events.
     pub(crate) fn install(self: &Arc<Self>, id: &str) -> Result<(), DaemonError> {
         let entry = self.entry(id)?.clone();
+        if entry.family == Family::Llm {
+            return Err(DaemonError::InvalidArgument {
+                field: "id",
+                reason: "nothing runs a language model yet".to_owned(),
+            });
+        }
         let cancel = Arc::new(AtomicBool::new(false));
         {
             let mut running = lock(&self.running);
