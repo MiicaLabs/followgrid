@@ -1,6 +1,6 @@
 //! AI profile and BYOK key commands.
 
-use crate::llm::key_account;
+use crate::llm::{PRESET_URLS, key_account};
 use crate::testutil::{Harness, harness};
 use crate::{CommandReply, DaemonError};
 use followgrid_os::{BYOK_LLM_KEY_ACCOUNT, InMemorySecretStore, Secret, SecretError, SecretStore};
@@ -23,6 +23,23 @@ impl SecretStore for UnavailableStore {
 
     fn delete(&self, _: &str) -> Result<(), SecretError> {
         Err(SecretError::Unavailable("locked".to_owned()))
+    }
+}
+
+/// A credential store that reads but cannot write (a keychain that refuses the new entry).
+struct NoWrites(InMemorySecretStore);
+
+impl SecretStore for NoWrites {
+    fn get(&self, key: &str) -> Result<Option<Secret>, SecretError> {
+        self.0.get(key)
+    }
+
+    fn set(&self, _: &str, _: &str) -> Result<(), SecretError> {
+        Err(SecretError::Unavailable("locked".to_owned()))
+    }
+
+    fn delete(&self, key: &str) -> Result<(), SecretError> {
+        self.0.delete(key)
     }
 }
 
@@ -139,6 +156,53 @@ fn an_old_key_of_a_custom_endpoint_is_not_adopted_by_a_preset() {
             .unwrap()
             .key_stored
     );
+}
+
+#[test]
+fn storing_or_clearing_a_key_settles_an_old_key_first() {
+    let (h, store) = with_store();
+    settings(&h, byok(GOOGLE, "gemini-a")).unwrap();
+    let account = key_account(Some(GOOGLE));
+
+    store.set(BYOK_LLM_KEY_ACCOUNT, "old-key").unwrap();
+    assert!(settings(&h, set_key("new-key")).unwrap().key_stored);
+    assert_eq!(store.get(&account).unwrap().unwrap().expose(), "new-key");
+    assert_eq!(store.get(BYOK_LLM_KEY_ACCOUNT).unwrap(), None);
+
+    // A clear with an old key left behind must not leave it for the next provider to adopt.
+    store.set(BYOK_LLM_KEY_ACCOUNT, "stale-key").unwrap();
+    assert!(!settings(&h, Command::AiKeyClear).unwrap().key_stored);
+    assert_eq!(store.get(&account).unwrap(), None);
+    assert_eq!(store.get(BYOK_LLM_KEY_ACCOUNT).unwrap(), None);
+}
+
+#[test]
+fn an_old_key_left_beside_a_stored_one_is_dropped_not_adopted() {
+    let (h, store) = with_store();
+    settings(&h, byok(GOOGLE, "gemini-a")).unwrap();
+    settings(&h, set_key("google-key")).unwrap();
+    store.set(BYOK_LLM_KEY_ACCOUNT, "stale-key").unwrap();
+
+    assert!(settings(&h, Command::AiSettingsGet).unwrap().key_stored);
+    assert_eq!(store.get(BYOK_LLM_KEY_ACCOUNT).unwrap(), None);
+    assert!(!settings(&h, byok(CLAUDE, "claude-a")).unwrap().key_stored);
+    assert_eq!(store.get(&key_account(Some(CLAUDE))).unwrap(), None);
+}
+
+#[test]
+fn the_preset_table_matches_the_desktop_presets() {
+    let panel = include_str!("../../../apps/desktop/src/main/AiSettings.tsx");
+    for (id, url) in PRESET_URLS {
+        assert!(
+            panel.contains(&format!("id: \"{id}\"")),
+            "{id} is not in the panel"
+        );
+        assert!(
+            panel.contains(&format!("url: \"{url}\"")),
+            "{url} is not in the panel"
+        );
+    }
+    assert_eq!(panel.matches("url: \"https://").count(), PRESET_URLS.len());
 }
 
 #[test]
@@ -409,6 +473,60 @@ mod llm {
         let err = h2.handle.llm().complete("hello").unwrap_err();
         assert!(err.to_string().contains("locked"));
         assert!(recorder.urls().is_empty() && recorder2.urls().is_empty());
+    }
+
+    #[test]
+    fn a_request_carries_only_the_key_of_the_saved_provider() {
+        let (h, recorder) = llm_harness(false);
+        settings(&h, byok(GOOGLE, "gemini-a")).unwrap();
+        settings(&h, set_key("google-key")).unwrap();
+        h.handle.llm().complete("hello").unwrap();
+
+        // Another provider has no key yet: nothing is sent, and certainly not the first key.
+        settings(&h, byok(CLAUDE, "claude-a")).unwrap();
+        assert!(h.handle.llm().complete("hello").is_err());
+        assert_eq!(recorder.urls().len(), 1);
+
+        settings(&h, set_key("claude-key")).unwrap();
+        h.handle.llm().complete("hello").unwrap();
+        let seen = recorder.0.lock().unwrap();
+        let bearer = |i: usize| {
+            seen[i]
+                .1
+                .iter()
+                .find(|(k, _)| k == "Authorization")
+                .unwrap()
+                .1
+                .clone()
+        };
+        assert!(seen[0].0.starts_with(GOOGLE) && bearer(0) == "Bearer google-key");
+        assert!(seen[1].0.starts_with(CLAUDE) && bearer(1) == "Bearer claude-key");
+    }
+
+    #[test]
+    fn a_failed_move_keeps_the_old_key_and_reports_an_error() {
+        let inner = InMemorySecretStore::new();
+        inner.set(BYOK_LLM_KEY_ACCOUNT, "old-key").unwrap();
+        let store = Arc::new(NoWrites(inner));
+        let shared = Arc::clone(&store);
+        let h = harness(false, move |a| a.secrets = shared);
+        h.handle
+            .shared
+            .store
+            .set_ai_settings(AiSettings {
+                profile: AiProfile::Byok,
+                base_url: Some(GOOGLE.into()),
+                model: Some("gemini-a".into()),
+                ..AiSettings::default()
+            })
+            .unwrap();
+
+        let err = settings(&h, Command::AiSettingsGet).unwrap_err();
+        assert!(!err.to_string().contains("old-key"));
+        assert_eq!(
+            store.get(BYOK_LLM_KEY_ACCOUNT).unwrap().unwrap().expose(),
+            "old-key"
+        );
     }
 
     #[test]
