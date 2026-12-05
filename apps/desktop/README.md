@@ -210,7 +210,8 @@ You need a key for one of the listed providers, for example Scaleway.
 2. Store the key: the key form is disabled until the provider is saved. Once the key is
    stored, the provider's own model list is added to the select with no button. Models from
    Google appear without a `models/` prefix.
-3. Pick another provider without saving: the key form is disabled again, so a key is never
+3. Every other URL (Custom) shares one key, so editing a Custom URL keeps its key. Pick
+   another provider without saving: the key form is disabled again, so a key is never
    stored for an unsaved provider. Save it, store a key, then switch back: the first
    provider still reports its key, and the second one's key is not shown for it.
 4. Turn on Local Strict and reopen the panel: the list note says the provider's list could

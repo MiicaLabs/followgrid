@@ -109,7 +109,8 @@ export function AiSettings() {
     setSavedUrl(settings.base_url ?? "");
     setProvider(presetFor(settings.base_url ?? ""));
     setKeyStored(settings.key_stored);
-    // The live list needs the saved endpoint and its stored key.
+    // The live list needs the saved endpoint and its stored key; without a key it is dropped.
+    if (!settings.key_stored) setModels([]);
     if (settings.profile === "byok" && settings.key_stored && settings.base_url) void loadModels();
   };
 
@@ -177,8 +178,12 @@ export function AiSettings() {
   // Only the saved URL is queried, so the stored key never goes to an address typed but not saved.
   // A failure keeps the compiled-in list and shows its text next to it, not as a panel error.
   const loadModels = async () => {
+    const url = savedUrl();
     try {
-      setModels(await listAiModels());
+      const ids = await listAiModels();
+      // A reply that lands after another provider was saved is not that provider's list.
+      if (url !== savedUrl()) return;
+      setModels(ids);
       setModelsNote(null);
     } catch (failure) {
       setModelsNote(errorMessage(failure));
