@@ -10,7 +10,59 @@ use followgrid_domain::{
 };
 use followgrid_os::{BYOK_LLM_KEY_ACCOUNT, Secret, SecretError, SecretStore};
 use followgrid_store::StoreHandle;
+use std::collections::HashMap;
 use std::sync::{Arc, Mutex, PoisonError};
+
+/// Remembers each secret the keychain returned or accepted until the process ends, so the
+/// keychain is read once per key and not once per request (an unsigned macOS build asks the user
+/// to unlock it at every read). Values stay in zeroizing [`Secret`]s and a removal drops them.
+/// The lock is held across the inner call, so two first requests cause one read and a save
+/// cannot be overwritten by a read that started before it.
+pub(crate) struct CachedSecrets {
+    inner: Arc<dyn SecretStore>,
+    keys: Mutex<HashMap<String, Secret>>,
+}
+
+impl CachedSecrets {
+    pub(crate) fn new(inner: Arc<dyn SecretStore>) -> Self {
+        Self {
+            inner,
+            keys: Mutex::new(HashMap::new()),
+        }
+    }
+
+    fn keys(&self) -> std::sync::MutexGuard<'_, HashMap<String, Secret>> {
+        self.keys.lock().unwrap_or_else(PoisonError::into_inner)
+    }
+}
+
+impl SecretStore for CachedSecrets {
+    fn get(&self, key: &str) -> std::result::Result<Option<Secret>, SecretError> {
+        let mut keys = self.keys();
+        if let Some(cached) = keys.get(key) {
+            return Ok(Some(cached.clone()));
+        }
+        let found = self.inner.get(key)?;
+        if let Some(secret) = &found {
+            keys.insert(key.to_owned(), secret.clone());
+        }
+        Ok(found)
+    }
+
+    fn set(&self, key: &str, value: &str) -> std::result::Result<(), SecretError> {
+        let mut keys = self.keys();
+        self.inner.set(key, value)?;
+        keys.insert(key.to_owned(), Secret::new(value));
+        Ok(())
+    }
+
+    fn delete(&self, key: &str) -> std::result::Result<(), SecretError> {
+        let mut keys = self.keys();
+        self.inner.delete(key)?;
+        keys.remove(key);
+        Ok(())
+    }
+}
 
 /// Base URLs of the desktop presets. Each gets its own keychain account, so switching between
 /// presets never sends one preset's key to another. Every other URL shares the `custom` account,
@@ -44,38 +96,56 @@ pub(crate) fn key_account(url: Option<&str>) -> String {
 /// Settles a key left in `BYOK_LLM_KEY_ACCOUNT`, where the one key lived before per-provider
 /// accounts: it is moved to the account of this endpoint when that holds none (write, then
 /// delete), and dropped when it already holds one, so no other endpoint can ever adopt it.
-/// Every path that reads the settings, changes the endpoint or stores or clears a key calls this
-/// first, under the endpoint saved at that time.
+/// Key saves, key removals, endpoint changes and the first request call this first, under the
+/// endpoint saved at that time. Once it succeeded it is recorded and the keychain is not asked
+/// again.
 pub(crate) fn settle_legacy_key(
+    store: &StoreHandle,
     secrets: &dyn SecretStore,
     url: Option<&str>,
-) -> std::result::Result<(), SecretError> {
+) -> Result<()> {
     // Workers settle on a request and the command thread on a key save: one at a time, so a late
     // move cannot overwrite a key stored in between.
     static SETTLING: Mutex<()> = Mutex::new(());
     let _one_at_a_time = SETTLING.lock().unwrap_or_else(PoisonError::into_inner);
-    let Some(old) = secrets.get(BYOK_LLM_KEY_ACCOUNT)? else {
+    if store.legacy_key_settled()? {
         return Ok(());
-    };
-    let account = key_account(url);
-    if secrets.get(&account)?.is_none() {
-        secrets.set(&account, old.expose())?;
     }
-    secrets.delete(BYOK_LLM_KEY_ACCOUNT)
+    if let Some(old) = secrets.get(BYOK_LLM_KEY_ACCOUNT)? {
+        let account = key_account(url);
+        if secrets.get(&account)?.is_none() {
+            secrets.set(&account, old.expose())?;
+        }
+        secrets.delete(BYOK_LLM_KEY_ACCOUNT)?;
+        store.set_key_stored(&account, true)?;
+    }
+    Ok(store.set_legacy_key_settled()?)
 }
 
-/// The stored key for this endpoint. A miss settles an old key first, so a request made before
-/// the settings were opened still finds it; a hit reads nothing else.
+/// The stored key for this endpoint, read from the keychain at most once per process. A miss
+/// settles an old key first, so a request made before the settings were opened still finds it.
+/// The outcome is recorded for the settings panel, and an account recorded as empty is not looked
+/// up again until a key is saved.
 pub(crate) fn read_key(
+    store: &StoreHandle,
     secrets: &dyn SecretStore,
     url: Option<&str>,
-) -> std::result::Result<Option<Secret>, SecretError> {
+) -> Result<Option<Secret>> {
     let account = key_account(url);
-    if let Some(key) = secrets.get(&account)? {
-        return Ok(Some(key));
+    let known = store.key_stored(&account)?;
+    if known == Some(false) {
+        return Ok(None);
     }
-    settle_legacy_key(secrets, url)?;
-    secrets.get(&account)
+    let mut key = secrets.get(&account)?;
+    if key.is_none() {
+        settle_legacy_key(store, secrets, url)?;
+        key = secrets.get(&account)?;
+    }
+    let stored = key.is_some();
+    if known != Some(stored) {
+        store.set_key_stored(&account, stored)?;
+    }
+    Ok(key)
 }
 
 /// The saved endpoint, checked again because stored rows are not trusted: they are validated
@@ -112,15 +182,17 @@ impl Profile {
     /// A server on this machine usually runs without a key, so it gets a placeholder when none
     /// is stored; any other endpoint needs the stored key.
     fn key(&self, url: &str) -> Arc<dyn SecretProvider> {
-        let secrets = Arc::clone(&self.secrets);
+        let (store, secrets) = (self.store.clone(), Arc::clone(&self.secrets));
         let local = is_loopback_url(url);
         let url = url.to_owned();
-        Arc::new(move || match read_key(secrets.as_ref(), Some(&url)) {
-            Ok(Some(secret)) => Ok(secret.expose().to_owned()),
-            Ok(None) if local => Ok("local".to_owned()),
-            Ok(None) => Err(AiError::MissingSecret("no API key is stored".to_owned())),
-            Err(err) => Err(AiError::MissingSecret(err.to_string())),
-        })
+        Arc::new(
+            move || match read_key(&store, secrets.as_ref(), Some(&url)) {
+                Ok(Some(secret)) => Ok(secret.expose().to_owned()),
+                Ok(None) if local => Ok("local".to_owned()),
+                Ok(None) => Err(AiError::MissingSecret("no API key is stored".to_owned())),
+                Err(err) => Err(AiError::MissingSecret(err.to_string())),
+            },
+        )
     }
 }
 
@@ -182,12 +254,21 @@ impl ProfileStt {
 
     /// Whether a transcription started now could be sent: a BYOK profile with a speech model
     /// and a stored key (not needed for a server on this machine). Local Strict is left to the
-    /// guard, which reads it per request.
+    /// guard, which reads it per request. The recorded marker answers, and the keychain is asked
+    /// only for a key that was never recorded.
     pub(crate) fn available(&self) -> bool {
         self.0.endpoint().is_ok_and(|e| {
             e.stt_model.is_some()
-                && (is_loopback_url(&e.url)
-                    || matches!(read_key(self.0.secrets.as_ref(), Some(&e.url)), Ok(Some(_))))
+                && (is_loopback_url(&e.url) || {
+                    let url = Some(e.url.as_str());
+                    match self.0.store.key_stored(&key_account(url)) {
+                        Ok(Some(stored)) => stored,
+                        _ => matches!(
+                            read_key(&self.0.store, self.0.secrets.as_ref(), url),
+                            Ok(Some(_))
+                        ),
+                    }
+                })
         })
     }
 }

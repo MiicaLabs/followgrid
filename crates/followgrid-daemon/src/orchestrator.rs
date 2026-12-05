@@ -1045,17 +1045,14 @@ impl Orchestrator {
         Ok(CommandReply::AudioSettings(settings_dto(settings)))
     }
 
-    /// A keychain failure is an error, never `key_stored: false`: the panel must not offer to
-    /// "add" a key it could not look for.
+    /// Answered from the marker saved with the key, never from the keychain: opening the panel
+    /// must not make the system ask to unlock it.
     fn ai_settings_reply(&self) -> Result<CommandReply, DaemonError> {
         let settings = self.store.ai_settings()?;
-        let url = settings.base_url.as_deref();
-        settle_legacy_key(self.secrets.as_ref(), url).map_err(DomainError::from)?;
         let key_stored = self
-            .secrets
-            .get(&key_account(url))
-            .map_err(DomainError::from)?
-            .is_some();
+            .store
+            .key_stored(&key_account(settings.base_url.as_deref()))?
+            .unwrap_or(false);
         Ok(CommandReply::AiSettings(AiSettingsDto {
             profile: settings.profile.to_db_string().to_owned(),
             base_url: settings.base_url,
@@ -1113,10 +1110,10 @@ impl Orchestrator {
         // Settle a key saved before presets had accounts under the endpoint it belongs to, before
         // the endpoint changes.
         settle_legacy_key(
+            &self.store,
             self.secrets.as_ref(),
             self.store.ai_settings()?.base_url.as_deref(),
-        )
-        .map_err(DomainError::from)?;
+        )?;
         self.store.set_ai_settings(AiSettings {
             profile,
             base_url,
@@ -1136,19 +1133,19 @@ impl Orchestrator {
             });
         }
         let url = self.store.ai_settings()?.base_url;
-        settle_legacy_key(self.secrets.as_ref(), url.as_deref()).map_err(DomainError::from)?;
-        self.secrets
-            .set(&key_account(url.as_deref()), key)
-            .map_err(DomainError::from)?;
+        settle_legacy_key(&self.store, self.secrets.as_ref(), url.as_deref())?;
+        let account = key_account(url.as_deref());
+        self.secrets.set(&account, key).map_err(DomainError::from)?;
+        self.store.set_key_stored(&account, true)?;
         self.ai_settings_reply()
     }
 
     fn clear_ai_key(&self) -> Result<CommandReply, DaemonError> {
         let url = self.store.ai_settings()?.base_url;
-        settle_legacy_key(self.secrets.as_ref(), url.as_deref()).map_err(DomainError::from)?;
-        self.secrets
-            .delete(&key_account(url.as_deref()))
-            .map_err(DomainError::from)?;
+        settle_legacy_key(&self.store, self.secrets.as_ref(), url.as_deref())?;
+        let account = key_account(url.as_deref());
+        self.secrets.delete(&account).map_err(DomainError::from)?;
+        self.store.set_key_stored(&account, false)?;
         self.ai_settings_reply()
     }
 
