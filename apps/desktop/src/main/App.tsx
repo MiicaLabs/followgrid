@@ -95,7 +95,7 @@ export function App() {
 
   // No event announces the end of post-call processing, so poll the list while a meeting is in it.
   createEffect(
-    () => recent().some((meeting) => meeting.status === "processing"),
+    () => recent().some((meeting) => meeting.status === "processing" || meeting.status === "preparing"),
     (processing) => {
       if (!processing) return;
       const id = setInterval(() => void refreshMeetings(), PROCESSING_POLL_MS);
