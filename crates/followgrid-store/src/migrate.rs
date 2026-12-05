@@ -69,10 +69,15 @@ const MIGRATIONS: &[Migration] = &[
         sql: include_str!("migrations/0011_voices_mixed.sql"),
         rebuilds_table: false,
     },
+    Migration {
+        version: 12,
+        sql: include_str!("migrations/0012_title_custom.sql"),
+        rebuilds_table: false,
+    },
 ];
 
 /// Highest schema version this build understands.
-pub const LATEST_VERSION: u32 = 11;
+pub const LATEST_VERSION: u32 = 12;
 
 /// Reads the database's current schema version.
 pub fn schema_version(conn: &Connection) -> Result<u32> {

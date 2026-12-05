@@ -408,7 +408,8 @@ mod tests {
             ids(&store.search("kickoff", 5).unwrap()),
             [("a", HitSource::Title)]
         );
-        titled(&store, "a", "Retrospective");
+        let id = MeetingId::new("a").unwrap();
+        assert!(store.rename_meeting(&id, "Retrospective").unwrap());
         assert!(store.search("kickoff", 5).unwrap().is_empty());
         assert_eq!(
             ids(&store.search("retrospective", 5).unwrap()),
