@@ -271,7 +271,8 @@ impl Daemon {
             Arc::clone(&policy) as Arc<dyn PolicyProvider>,
             Arc::clone(&adapters.transport),
         ));
-        let secrets: Arc<dyn SecretStore> = Arc::new(CachedSecrets::new(adapters.secrets));
+        let secrets: Arc<dyn SecretStore> =
+            Arc::new(CachedSecrets::new(adapters.secrets, store.clone()));
         let llm: Arc<dyn LlmProvider> = Arc::new(ProfileLlm::new(
             store.clone(),
             Arc::clone(&secrets),

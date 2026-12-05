@@ -1136,7 +1136,6 @@ impl Orchestrator {
         settle_legacy_key(&self.store, self.secrets.as_ref(), url.as_deref())?;
         let account = key_account(url.as_deref());
         self.secrets.set(&account, key).map_err(DomainError::from)?;
-        self.store.set_key_stored(&account, true)?;
         self.ai_settings_reply()
     }
 
@@ -1145,7 +1144,6 @@ impl Orchestrator {
         settle_legacy_key(&self.store, self.secrets.as_ref(), url.as_deref())?;
         let account = key_account(url.as_deref());
         self.secrets.delete(&account).map_err(DomainError::from)?;
-        self.store.set_key_stored(&account, false)?;
         self.ai_settings_reply()
     }
 

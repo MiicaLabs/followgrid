@@ -16,51 +16,70 @@ use std::sync::{Arc, Mutex, PoisonError};
 /// Remembers each secret the keychain returned or accepted until the process ends, so the
 /// keychain is read once per key and not once per request (an unsigned macOS build asks the user
 /// to unlock it at every read). Values stay in zeroizing [`Secret`]s and a removal drops them.
-/// The lock is held across the inner call, so two first requests cause one read and a save
-/// cannot be overwritten by a read that started before it.
+/// Each account has its own lock, held across the inner call and the marker write: two first
+/// requests for one account cause one read, a save cannot be overwritten by a read that started
+/// before it, and the "key stored" marker always matches the last keychain outcome. A prompt
+/// on one account never blocks another.
 pub(crate) struct CachedSecrets {
     inner: Arc<dyn SecretStore>,
-    keys: Mutex<HashMap<String, Secret>>,
+    store: StoreHandle,
+    slots: Mutex<HashMap<String, Arc<Mutex<Option<Secret>>>>>,
 }
 
 impl CachedSecrets {
-    pub(crate) fn new(inner: Arc<dyn SecretStore>) -> Self {
+    pub(crate) fn new(inner: Arc<dyn SecretStore>, store: StoreHandle) -> Self {
         Self {
             inner,
-            keys: Mutex::new(HashMap::new()),
+            store,
+            slots: Mutex::new(HashMap::new()),
         }
     }
 
-    fn keys(&self) -> std::sync::MutexGuard<'_, HashMap<String, Secret>> {
-        self.keys.lock().unwrap_or_else(PoisonError::into_inner)
+    fn slot(&self, key: &str) -> Arc<Mutex<Option<Secret>>> {
+        let mut slots = self.slots.lock().unwrap_or_else(PoisonError::into_inner);
+        Arc::clone(slots.entry(key.to_owned()).or_default())
+    }
+
+    /// Records for the settings panel whether this account holds a key. The account of the key
+    /// kept before per-provider accounts has no marker.
+    fn record(&self, key: &str, stored: bool) -> std::result::Result<(), SecretError> {
+        let backend = |e: followgrid_store::StoreError| SecretError::Backend(e.to_string());
+        if key != BYOK_LLM_KEY_ACCOUNT
+            && self.store.key_stored(key).map_err(backend)? != Some(stored)
+        {
+            self.store.set_key_stored(key, stored).map_err(backend)?;
+        }
+        Ok(())
     }
 }
 
 impl SecretStore for CachedSecrets {
     fn get(&self, key: &str) -> std::result::Result<Option<Secret>, SecretError> {
-        let mut keys = self.keys();
-        if let Some(cached) = keys.get(key) {
-            return Ok(Some(cached.clone()));
+        let slot = self.slot(key);
+        let mut cached = slot.lock().unwrap_or_else(PoisonError::into_inner);
+        if let Some(secret) = cached.as_ref() {
+            return Ok(Some(secret.clone()));
         }
         let found = self.inner.get(key)?;
-        if let Some(secret) = &found {
-            keys.insert(key.to_owned(), secret.clone());
-        }
+        self.record(key, found.is_some())?;
+        cached.clone_from(&found);
         Ok(found)
     }
 
     fn set(&self, key: &str, value: &str) -> std::result::Result<(), SecretError> {
-        let mut keys = self.keys();
+        let slot = self.slot(key);
+        let mut cached = slot.lock().unwrap_or_else(PoisonError::into_inner);
         self.inner.set(key, value)?;
-        keys.insert(key.to_owned(), Secret::new(value));
-        Ok(())
+        *cached = Some(Secret::new(value));
+        self.record(key, true)
     }
 
     fn delete(&self, key: &str) -> std::result::Result<(), SecretError> {
-        let mut keys = self.keys();
+        let slot = self.slot(key);
+        let mut cached = slot.lock().unwrap_or_else(PoisonError::into_inner);
         self.inner.delete(key)?;
-        keys.remove(key);
-        Ok(())
+        *cached = None;
+        self.record(key, false)
     }
 }
 
@@ -117,33 +136,27 @@ pub(crate) fn settle_legacy_key(
             secrets.set(&account, old.expose())?;
         }
         secrets.delete(BYOK_LLM_KEY_ACCOUNT)?;
-        store.set_key_stored(&account, true)?;
     }
     Ok(store.set_legacy_key_settled()?)
 }
 
 /// The stored key for this endpoint, read from the keychain at most once per process. A miss
 /// settles an old key first, so a request made before the settings were opened still finds it.
-/// The outcome is recorded for the settings panel, and an account recorded as empty is not looked
-/// up again until a key is saved.
+/// `CachedSecrets` records the outcome for the settings panel, and an account recorded as empty
+/// is not looked up again until a key is saved.
 pub(crate) fn read_key(
     store: &StoreHandle,
     secrets: &dyn SecretStore,
     url: Option<&str>,
 ) -> Result<Option<Secret>> {
     let account = key_account(url);
-    let known = store.key_stored(&account)?;
-    if known == Some(false) {
+    if store.key_stored(&account)? == Some(false) {
         return Ok(None);
     }
     let mut key = secrets.get(&account)?;
     if key.is_none() {
         settle_legacy_key(store, secrets, url)?;
         key = secrets.get(&account)?;
-    }
-    let stored = key.is_some();
-    if known != Some(stored) {
-        store.set_key_stored(&account, stored)?;
     }
     Ok(key)
 }
