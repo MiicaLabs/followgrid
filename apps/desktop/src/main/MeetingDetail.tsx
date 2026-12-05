@@ -172,57 +172,60 @@ export function MeetingDetail(props: MeetingDetailProps) {
   };
 
   return (
-    <article class="meeting-detail">
-      <header class="meeting-head">
-        <div class="meeting-title">
-          <h1>{props.title}</h1>
-          <Show when={props.meeting}>{(meeting) => <p class="meeting-meta">{meetingMeta(meeting())}</p>}</Show>
-        </div>
-        <span class="head-actions">
-          <span class="hint" role="status">
-            {done() === "copied" ? t().meeting.copied : done() === "saved" ? t().meeting.saved : ""}
-          </span>
-          <Menu onAction={onMenu}>
-            <MenuTrigger aria-label={t().meeting.actions}>…</MenuTrigger>
-            <MenuContent>
-              <MenuItem value="copy">{t().meeting.copy}</MenuItem>
-              <MenuItem value="export">{t().meeting.export}</MenuItem>
-              <MenuSeparator />
-              <MenuItem value="delete">{t().meeting.delete}</MenuItem>
-            </MenuContent>
-          </Menu>
-        </span>
-      </header>
-      <Show when={error()}>
-        {(message) => (
-          <p class="notice" role="alert">
-            {message()}
-          </p>
-        )}
-      </Show>
-      <Tabs defaultValue="notes">
-        <TabsList aria-label={t().meeting.sections}>
-          <TabsTab value="notes">{t().meeting.notes}</TabsTab>
-          <TabsTab value="transcription">{t().meeting.transcription}</TabsTab>
-        </TabsList>
-        <TabsPanel value="notes">
-          <div class="column">
-            <Summary summary={summary()} meeting={props.meeting} onSeek={seek} onOpenSettings={props.onOpenSettings} />
-            <Moments notes={notes()} onSeek={seek} />
-            <NoteEditor meetingId={props.meetingId} />
-            <ActionCards cards={props.cards} onCard={props.onCard} />
+    <>
+      <article class="meeting-detail">
+        <header class="meeting-head">
+          <div class="meeting-title">
+            <h1>{props.title}</h1>
+            <Show when={props.meeting}>{(meeting) => <p class="meeting-meta">{meetingMeta(meeting())}</p>}</Show>
           </div>
-        </TabsPanel>
-        <TabsPanel value="transcription">
-          <Transcript
-            segments={segments()}
-            active={active()}
-            meeting={props.meeting}
-            onSeek={seek}
-            onOpenSettings={props.onOpenSettings}
-          />
-        </TabsPanel>
-      </Tabs>
+          <span class="head-actions">
+            <span class="hint" role="status">
+              {done() === "copied" ? t().meeting.copied : done() === "saved" ? t().meeting.saved : ""}
+            </span>
+            <Menu onAction={onMenu}>
+              <MenuTrigger aria-label={t().meeting.actions}>…</MenuTrigger>
+              <MenuContent>
+                <MenuItem value="copy">{t().meeting.copy}</MenuItem>
+                <MenuItem value="export">{t().meeting.export}</MenuItem>
+                <MenuSeparator />
+                <MenuItem value="delete">{t().meeting.delete}</MenuItem>
+              </MenuContent>
+            </Menu>
+          </span>
+        </header>
+        <Show when={error()}>
+          {(message) => (
+            <p class="notice" role="alert">
+              {message()}
+            </p>
+          )}
+        </Show>
+        <Tabs defaultValue="notes">
+          <TabsList aria-label={t().meeting.sections}>
+            <TabsTab value="notes">{t().meeting.notes}</TabsTab>
+            <TabsTab value="transcription">{t().meeting.transcription}</TabsTab>
+          </TabsList>
+          <TabsPanel value="notes">
+            <div class="column">
+              <Summary summary={summary()} meeting={props.meeting} onSeek={seek} onOpenSettings={props.onOpenSettings} />
+              <Moments notes={notes()} onSeek={seek} />
+              <NoteEditor meetingId={props.meetingId} />
+              <ActionCards cards={props.cards} onCard={props.onCard} />
+            </div>
+          </TabsPanel>
+          <TabsPanel value="transcription">
+            <Transcript
+              segments={segments()}
+              active={active()}
+              meeting={props.meeting}
+              onSeek={seek}
+              onOpenSettings={props.onOpenSettings}
+            />
+          </TabsPanel>
+        </Tabs>
+      </article>
+      {/* Outside the article, so it pins to the bottom of the whole pane. */}
       <Show when={playable()}>
         <audio
           hidden
@@ -249,6 +252,6 @@ export function MeetingDetail(props: MeetingDetailProps) {
         onToggle={toggle}
         onSeek={seekQuietly}
       />
-    </article>
+    </>
   );
 }

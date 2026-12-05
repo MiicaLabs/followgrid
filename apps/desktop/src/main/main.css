@@ -1,6 +1,7 @@
 .layout {
   display: grid;
-  grid-template-columns: 18rem 1fr;
+  /* minmax lets the detail shrink below its content's width instead of overflowing. */
+  grid-template-columns: 18rem minmax(0, 1fr);
   height: 100vh;
 }
 
@@ -145,6 +146,7 @@
   display: flex;
   flex-direction: column;
   gap: var(--spacing-24);
+  min-width: 0;
   padding: var(--spacing-24) var(--spacing-32);
   overflow-y: auto;
 }
@@ -191,14 +193,17 @@
   padding-top: var(--spacing-16);
 }
 
-/* Pinned to the bottom of the scrolling detail pane, full width. */
+/* Pinned to the bottom of the scrolling detail pane, full width, even when the meeting is short. */
 .player-bar {
   position: sticky;
+  margin-top: auto;
   bottom: calc(-1 * var(--spacing-24));
   display: flex;
   align-items: center;
   gap: var(--spacing-12);
-  margin: 0 calc(-1 * var(--spacing-32)) calc(-1 * var(--spacing-24));
+  margin-right: calc(-1 * var(--spacing-32));
+  margin-bottom: calc(-1 * var(--spacing-24));
+  margin-left: calc(-1 * var(--spacing-32));
   padding: var(--spacing-12) var(--spacing-32);
   border-top: 1px solid var(--color-stone);
   background: var(--color-eggshell);
