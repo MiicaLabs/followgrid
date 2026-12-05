@@ -29,14 +29,14 @@ export const en = {
   suggestion: {
     title: "Let's get Followgrid ready for this computer",
     lead: (size: string) =>
-      `Followgrid works entirely on this computer: your audio never leaves it. To do that it needs the models below (${size} in total, downloaded once). Nothing is downloaded without your go-ahead.`,
+      `Transcription is set to run on this computer: your audio does not leave it. It needs the model below (${size}, downloaded once). Nothing is downloaded without your go-ahead.`,
     download: "Download",
     notNow: "Not now",
     waiting: "Waiting",
     ready: "Ready",
     overall: (done: string, total: string) => `${done} of ${total}`,
     doneTitle: "All set",
-    doneBody: "You can record your first meeting now. Everything stays on this computer.",
+    doneBody: "You can record your first meeting now: it is transcribed on this computer after the call.",
     close: "Done",
   },
   models: {

@@ -31,14 +31,14 @@ export const fr: Messages = {
   suggestion: {
     title: "Préparons Followgrid pour cet ordinateur",
     lead: (size: string) =>
-      `Followgrid travaille entièrement sur cet ordinateur : votre audio ne part nulle part. Pour cela, il lui faut les modèles ci-dessous (${size} au total, téléchargés une seule fois). Rien n'est téléchargé sans votre accord.`,
+      `La transcription est réglée sur cet ordinateur : votre audio n'en sort pas. Il lui faut le modèle ci-dessous (${size}, téléchargé une seule fois). Rien n'est téléchargé sans votre accord.`,
     download: "Télécharger",
     notNow: "Pas maintenant",
     waiting: "En attente",
     ready: "Prêt",
     overall: (done: string, total: string) => `${done} sur ${total}`,
     doneTitle: "Tout est prêt",
-    doneBody: "Vous pouvez enregistrer votre première réunion. Tout reste sur cet ordinateur.",
+    doneBody: "Vous pouvez enregistrer votre première réunion : elle sera transcrite sur cet ordinateur après l'appel.",
     close: "Terminé",
   },
   models: {

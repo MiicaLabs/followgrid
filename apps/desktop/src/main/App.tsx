@@ -260,7 +260,7 @@ export function App() {
             <main class="detail">
               {/* Hidden, not unmounted, off the home screen: unmounting would drop its download queue. */}
               <div hidden={settingsOpen() || selected() !== null}>
-                <ModelSuggestion />
+                <ModelSuggestion shown={!settingsOpen() && selected() === null} />
               </div>
               <Show
                 when={!settingsOpen()}
