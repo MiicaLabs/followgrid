@@ -13,7 +13,9 @@ interface Live {
   state: ModelStateDto;
 }
 
-const families = ["stt", "embeddings", "llm"] as const;
+const allFamilies = ["stt", "embeddings", "llm"] as const;
+
+type Family = (typeof allFamilies)[number];
 
 export const modelSize = (bytes: number) =>
   bytes >= 1e9
@@ -21,7 +23,7 @@ export const modelSize = (bytes: number) =>
     : `${Math.round(bytes / 1e6)} ${t().models.mb}`;
 
 /** Why a model of this family is worth downloading, in plain words. */
-export const whyOf = (model: ModelDto) => t().models.why[model.family as (typeof families)[number]];
+export const whyOf = (model: ModelDto) => t().models.why[model.family as Family];
 
 /** A full-width progress bar; `waiting` shimmers while the size of the work is not known yet. */
 export function DownloadBar(props: { percent: number; label: string; waiting?: boolean }) {
@@ -40,7 +42,8 @@ export function DownloadBar(props: { percent: number; label: string; waiting?: b
   );
 }
 
-export function Models() {
+/** The models on this computer; `families` limits the groups shown and `title` replaces the heading. */
+export function Models(props: { families?: readonly Family[]; title?: string }) {
   const [loaded, setLoaded] = createSignal(false);
   const [models, setModels] = createSignal<ModelDto[]>([]);
   const [live, setLive] = createSignal<Record<string, Live>>({});
@@ -107,10 +110,10 @@ export function Models() {
 
   return (
     <section class="models" aria-labelledby="models-title">
-      <h2 id="models-title">{t().models.title}</h2>
+      <h2 id="models-title">{props.title ?? t().models.title}</h2>
       <Show when={loaded()} fallback={<p role="status">{t().models.loading}</p>}>
         <p class="hint">{t().models.intro}</p>
-        <For each={families}>
+        <For each={props.families ?? allFamilies}>
           {(family) => (
             <Show when={models().some((m) => m.family === family)}>
               <div class="model-group">

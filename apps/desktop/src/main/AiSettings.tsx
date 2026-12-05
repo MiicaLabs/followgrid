@@ -4,6 +4,7 @@ import { Field, FieldLabel } from "@ui-sdk/solid/field";
 import { Input } from "@ui-sdk/solid/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@ui-sdk/solid/select";
 import { createSignal, For, onSettled, Show } from "solid-js";
+import { Models } from "./Models";
 import type { AiSettingsDto } from "@followgrid/protocol-ts";
 import { clearAiKey, errorMessage, getAiSettings, listAiModels, setAiKey, setAiSettings } from "../ipc";
 
@@ -86,85 +87,107 @@ const profiles = () => [
   { value: "byok", label: t().ai.byok },
 ];
 
+/** Where AI runs, and under it either the local models or the cloud provider, its model and its key. Choices save on change. */
 export function AiSettings() {
   const [loaded, setLoaded] = createSignal(false);
-  const [profile, setProfile] = createSignal<Profile>("local");
+  // The branch shown: "byok" without a saved endpoint only asks for a provider.
+  const [view, setView] = createSignal<Profile>("local");
+  const [saved, setSaved] = createSignal({ url: "", model: "", stt: "" });
+  const [provider, setProvider] = createSignal("");
+  // Drafts of the Custom fields; they are sent when a field loses focus or Enter is pressed.
   const [baseUrl, setBaseUrl] = createSignal("");
   const [model, setModel] = createSignal("");
   const [sttModel, setSttModel] = createSignal("");
-  const [provider, setProvider] = createSignal("custom");
-  const [savedUrl, setSavedUrl] = createSignal("");
   const [models, setModels] = createSignal<string[]>([]);
   const [modelsNote, setModelsNote] = createSignal<string | null>(null);
   const [keyStored, setKeyStored] = createSignal(false);
   const [apiKey, setApiKey] = createSignal("");
-  const [error, setError] = createSignal<string | null>(null);
-  const [saved, setSaved] = createSignal<string | null>(null);
+  const [busy, setBusy] = createSignal(false);
+  const [error, setError] = createSignal<{ target: "key" | "settings"; message: string } | null>(null);
+  const [note, setNote] = createSignal<string | null>(null);
+  // The endpoint whose model list was requested, so a save that keeps it does not read the keychain again.
+  let listedFor = "";
 
   const show = (settings: AiSettingsDto) => {
-    setProfile(settings.profile === "byok" ? "byok" : "local");
-    setBaseUrl(settings.base_url ?? "");
+    const url = settings.base_url ?? "";
+    // The live list belongs to one endpoint and needs its stored key.
+    if (url !== saved().url || !settings.key_stored) {
+      setModels([]);
+      setModelsNote(null);
+      listedFor = "";
+    }
+    setView(settings.profile === "byok" ? "byok" : "local");
+    setSaved({ url, model: settings.model ?? "", stt: settings.stt_model ?? "" });
+    setBaseUrl(url);
     setModel(settings.model ?? "");
     setSttModel(settings.stt_model ?? "");
-    setSavedUrl(settings.base_url ?? "");
-    setProvider(presetFor(settings.base_url ?? ""));
+    setProvider(url ? presetFor(url) : "");
     setKeyStored(settings.key_stored);
-    // The live list needs the saved endpoint and its stored key; without a key it is dropped.
-    if (!settings.key_stored) setModels([]);
-    if (settings.profile === "byok" && settings.key_stored && settings.base_url) void loadModels();
+    if (settings.profile === "byok" && settings.key_stored && url && listedFor !== url) {
+      listedFor = url;
+      void loadModels(url);
+    }
   };
 
   onSettled(() => {
     getAiSettings()
       .then(show)
-      .catch((failure) => setError(errorMessage(failure)))
+      .catch((failure) => setError({ target: "settings", message: errorMessage(failure) }))
       .finally(() => setLoaded(true));
   });
 
-  const run = async (action: () => Promise<AiSettingsDto>, done: string) => {
-    setSaved(null);
+  const run = async (action: () => Promise<AiSettingsDto>, target: "key" | "settings", done?: string) => {
+    setBusy(true);
+    setNote(null);
     try {
       show(await action());
       setError(null);
-      setSaved(done);
+      setNote(done ?? null);
     } catch (failure) {
-      setError(errorMessage(failure));
+      setError({ target, message: errorMessage(failure) });
+    } finally {
+      setBusy(false);
     }
   };
 
-  const save = (event: SubmitEvent) => {
-    event.preventDefault();
-    const byok = profile() === "byok";
-    void run(
-      () =>
-        setAiSettings(
-          profile(),
-          byok ? baseUrl() : null,
-          byok ? model() : null,
-          byok ? sttModel() : null,
-        ),
-      t().ai.saved,
-    );
+  const commit = (url: string, chat: string, stt: string) => run(() => setAiSettings("byok", url, chat, stt), "settings");
+
+  const pickWhere = (value: Profile) => {
+    if (value === "local") return void run(() => setAiSettings("local", null, null, null), "settings");
+    const { url, model: chat, stt } = saved();
+    if (url) void commit(url, chat, stt);
+    else setView("byok");
+  };
+
+  const pickProvider = (id: string) => {
+    if (id === provider()) return;
+    const p = presets.find((item) => item.id === id);
+    if (p) return void commit(p.url, p.model, p.stt);
+    // Custom starts empty and is saved once its URL and model are filled in.
+    setProvider(id);
+    setBaseUrl("");
+    setModel("");
+    setSttModel("");
+  };
+
+  const commitCustom = () => {
+    const s = saved();
+    const same = baseUrl() === s.url && model() === s.model && sttModel() === s.stt;
+    if (busy() || same || !baseUrl() || !model()) return;
+    void commit(baseUrl(), model(), sttModel());
   };
 
   const saveKey = (event: SubmitEvent) => {
     event.preventDefault();
-    void run(async () => {
-      const settings = await setAiKey(apiKey());
-      setApiKey("");
-      return settings;
-    }, t().ai.keySaved);
-  };
-
-  const pickProvider = (id: string) => {
-    setProvider(id);
-    const preset = presets.find((p) => p.id === id);
-    if (!preset) return;
-    setBaseUrl(preset.url);
-    setModel(preset.model);
-    setSttModel(preset.stt);
-    setModels([]);
-    setModelsNote(null);
+    void run(
+      async () => {
+        const settings = await setAiKey(apiKey());
+        setApiKey("");
+        return settings;
+      },
+      "key",
+      t().ai.keySaved,
+    );
   };
 
   const preset = () => presets.find((p) => p.id === provider());
@@ -177,12 +200,11 @@ export function AiSettings() {
 
   // Only the saved URL is queried, so the stored key never goes to an address typed but not saved.
   // A failure keeps the compiled-in list and shows its text next to it, not as a panel error.
-  const loadModels = async () => {
-    const url = savedUrl();
+  const loadModels = async (url: string) => {
     try {
       const ids = await listAiModels();
       // A reply that lands after another provider was saved is not that provider's list.
-      if (url !== savedUrl()) return;
+      if (url !== saved().url) return;
       setModels(ids);
       setModelsNote(null);
     } catch (failure) {
@@ -190,21 +212,26 @@ export function AiSettings() {
     }
   };
 
-  const invalid = () => (error() ? "true" : undefined);
-  const describedBy = () => (error() ? "ai-error" : undefined);
+  const settingsError = () => (error()?.target === "settings" ? error()?.message : undefined);
+  const keyError = () => (error()?.target === "key" ? error()?.message : undefined);
+  const invalid = () => (settingsError() ? "true" : undefined);
+  const describedBy = () => (settingsError() ? "ai-error" : undefined);
+  // The key is stored for the saved endpoint, so it waits for a saved provider and an unsaved Custom URL.
+  const keyLocked = () => !saved().url || baseUrl() !== saved().url;
 
   return (
-    <section class="ai-settings" aria-labelledby="ai-title">
-      <h2 id="ai-title">{t().ai.title}</h2>
-      <Show when={loaded()} fallback={<p role="status">{t().ai.loading}</p>}>
-        <form onSubmit={save}>
+    <>
+      <section class="ai-settings" aria-labelledby="ai-title">
+        <h2 id="ai-title">{t().ai.title}</h2>
+        <Show when={loaded()} fallback={<p role="status">{t().ai.loading}</p>}>
           <Field>
             <FieldLabel>{t().ai.whereLabel}</FieldLabel>
             <Select
-              value={profile()}
+              value={view()}
               items={profiles()}
+              disabled={busy()}
               aria-describedby="ai-help"
-              onValueChange={(value) => value !== null && setProfile(value as Profile)}
+              onValueChange={(value) => value !== null && pickWhere(value as Profile)}
             >
               <SelectTrigger>
                 <SelectValue />
@@ -214,17 +241,21 @@ export function AiSettings() {
               </SelectContent>
             </Select>
           </Field>
-          <Show when={profile() === "byok"}>
+          <p id="ai-help" class="hint">
+            {view() === "local" ? t().ai.helpLocal : t().ai.help}
+          </p>
+          <Show when={view() === "byok"}>
             <Field>
               <FieldLabel>{t().ai.provider}</FieldLabel>
               <Select
                 value={provider()}
                 items={providers()}
+                disabled={busy()}
                 aria-describedby={preset() ? "ai-provider-help" : undefined}
                 onValueChange={(value) => value !== null && pickProvider(value)}
               >
                 <SelectTrigger>
-                  <SelectValue />
+                  <SelectValue placeholder={t().ai.pickProvider} />
                 </SelectTrigger>
                 <SelectContent>
                   <For each={providers()}>{(item) => <SelectItem value={item.value}>{item.label}</SelectItem>}</For>
@@ -238,44 +269,49 @@ export function AiSettings() {
                     {p().eu ? t().ai.regionEu : t().ai.regionUs}
                   </span>
                   <p class="hint">{t().ai.checked(p().checked ?? "2026-11")}</p>
-                  <Show when={p().note}>{(note) => <p class="hint">{t().ai[note()]}</p>}</Show>
+                  <Show when={p().note}>{(n) => <p class="hint">{t().ai[n()]}</p>}</Show>
                 </div>
               )}
             </Show>
-            <Show when={!preset()}>
+            <Show when={provider() === "custom"}>
               <label>
                 {t().ai.baseUrl}
                 <Input
                   type="text"
                   value={baseUrl()}
+                  disabled={busy()}
                   aria-invalid={invalid()}
                   aria-describedby={describedBy()}
                   onValueChange={setBaseUrl}
+                  onBlur={commitCustom}
+                  onKeyDown={(event) => event.key === "Enter" && commitCustom()}
+                />
+              </label>
+              <label>
+                {t().ai.model}
+                <Input
+                  type="text"
+                  value={model()}
+                  list="ai-models"
+                  disabled={busy()}
+                  aria-invalid={invalid()}
+                  aria-describedby={describedBy()}
+                  onValueChange={setModel}
+                  onBlur={commitCustom}
+                  onKeyDown={(event) => event.key === "Enter" && commitCustom()}
                 />
               </label>
             </Show>
-            <Show
-              when={preset()}
-              fallback={
-                <label>
-                  {t().ai.model}
-                  <Input
-                    type="text"
-                    value={model()}
-                    list="ai-models"
-                    aria-invalid={invalid()}
-                    aria-describedby={describedBy()}
-                    onValueChange={setModel}
-                  />
-                </label>
-              }
-            >
+            <Show when={preset()}>
               <Field>
                 <FieldLabel>{t().ai.model}</FieldLabel>
                 <Select
-                  value={model()}
+                  value={saved().model}
                   items={modelItems()}
-                  onValueChange={(value) => value !== null && setModel(value)}
+                  disabled={busy()}
+                  aria-invalid={invalid()}
+                  aria-describedby={describedBy()}
+                  onValueChange={(value) => value !== null && void commit(saved().url, value, saved().stt)}
                 >
                   <SelectTrigger>
                     <SelectValue />
@@ -286,65 +322,76 @@ export function AiSettings() {
                 </Select>
               </Field>
             </Show>
-            <Show when={!preset() || preset()?.stt}>
+            <Show when={provider() === "custom" || preset()?.stt}>
               <label>
                 {t().ai.sttModel}
                 <Input
                   type="text"
                   value={sttModel()}
                   list="ai-models"
+                  disabled={busy()}
                   aria-invalid={invalid()}
                   aria-describedby={describedBy()}
                   onValueChange={setSttModel}
+                  onBlur={commitCustom}
+                  onKeyDown={(event) => event.key === "Enter" && commitCustom()}
                 />
               </label>
             </Show>
             <datalist id="ai-models">
               <For each={models()}>{(id) => <option value={id} />}</For>
             </datalist>
-            <Show when={modelsNote()}>{(note) => <p class="hint">{t().ai.modelsFailed(note())}</p>}</Show>
+            <Show when={modelsNote()}>{(n) => <p class="hint">{t().ai.modelsFailed(n())}</p>}</Show>
           </Show>
-          <p id="ai-help" class="hint">
-            {t().ai.help}
-          </p>
-          <Button type="submit">{t().ai.save}</Button>
-        </form>
-        <form onSubmit={saveKey}>
-          <label>
-            {t().ai.apiKey}
-            <Input
-              type="password"
-              autocomplete="off"
-              value={apiKey()}
-              aria-invalid={invalid()}
-              aria-describedby="ai-key-status"
-              disabled={baseUrl() !== savedUrl()}
-              onValueChange={setApiKey}
-            />
-          </label>
-          <p id="ai-key-status" class="hint">
-            {baseUrl() !== savedUrl() ? t().ai.saveFirst : keyStored() ? t().ai.keyStored : t().ai.noKey}
-          </p>
-          <Button type="submit" disabled={baseUrl() !== savedUrl()}>
-            {keyStored() ? t().ai.replaceKey : t().ai.saveKey}
-          </Button>
-          <Show when={keyStored()}>
-            <Button type="button" onClick={() => void run(clearAiKey, t().ai.keyRemoved)}>
-              {t().ai.removeKey}
-            </Button>
+          <Show when={settingsError()}>
+            {(message) => (
+              <p id="ai-error" role="alert">
+                {message()}
+              </p>
+            )}
           </Show>
-        </form>
-        <Show when={error()}>
-          {(message) => (
-            <p id="ai-error" role="alert">
-              {message()}
-            </p>
-          )}
+          <Show when={view() === "byok"}>
+            <form onSubmit={saveKey}>
+              <label>
+                {t().ai.apiKey}
+                <Input
+                  type="password"
+                  autocomplete="off"
+                  value={apiKey()}
+                  disabled={keyLocked() || busy()}
+                  aria-invalid={keyError() ? "true" : undefined}
+                  aria-describedby={keyError() ? "ai-key-status ai-key-error" : "ai-key-status"}
+                  onValueChange={setApiKey}
+                />
+              </label>
+              <p id="ai-key-status" class="hint">
+                {keyLocked() ? t().ai.keyLocked : keyStored() ? t().ai.keyStored : t().ai.noKey}
+              </p>
+              <Button type="submit" disabled={keyLocked() || busy()}>
+                {keyStored() ? t().ai.replaceKey : t().ai.saveKey}
+              </Button>
+              <Show when={keyStored()}>
+                <Button type="button" disabled={busy()} onClick={() => void run(clearAiKey, "key", t().ai.keyRemoved)}>
+                  {t().ai.removeKey}
+                </Button>
+              </Show>
+            </form>
+            <Show when={keyError()}>
+              {(message) => (
+                <p id="ai-key-error" role="alert">
+                  {message()}
+                </p>
+              )}
+            </Show>
+          </Show>
+          <Show when={note()}>{(message) => <p role="status">{message()}</p>}</Show>
         </Show>
-        <Show when={saved()}>
-          {(message) => <p role="status">{message()}</p>}
+      </section>
+      <Show when={loaded()}>
+        <Show when={view() === "local"} fallback={<Models families={["stt", "embeddings"]} title={t().ai.onDevice} />}>
+          <Models />
         </Show>
       </Show>
-    </section>
+    </>
   );
 }

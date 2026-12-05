@@ -202,18 +202,21 @@ has been run against a real call app yet.
 
 You need a key for one of the listed providers, for example Scaleway.
 
-1. Open Settings > AI and choose "With my own key (BYOK)". Pick Scaleway under "Provider": the
-   URL field disappears, the model is a select that already lists the built-in models, and
+1. Open Settings > AI. "On this device" shows only the local models: no key, URL or Save
+   control. Choose "Cloud provider" and pick Scaleway under "Provider": it saves at once, the
+   URL field is absent, the model is a select that already lists the built-in models, and
    the badge says the provider is in the EU. Mistral shows the training reminder; OpenAI,
    Google Gemini and Claude show the US badge, Gemini the free-tier data warning and Claude
-   the compatibility-layer note.
-2. Store the key: the key form is disabled until the provider is saved. Once the key is
-   stored, the provider's own model list is added to the select with no button. Models from
-   Google appear without a `models/` prefix.
-3. Every other URL (Custom) shares one key, so editing a Custom URL keeps its key. Pick
-   another provider without saving: the key form is disabled again, so a key is never
-   stored for an unsaved provider. Save it, store a key, then switch back: the first
-   provider still reports its key, and the second one's key is not shown for it.
+   the compatibility-layer note. The speech and search models stay listed under "On this
+   device".
+2. Pick another model: it persists after closing and reopening Settings. Store the key: once
+   it is stored, the provider's own model list is added to the select with no button.
+   Models from Google appear without a `models/` prefix. Replace and Remove key work, and a
+   wrong key shows its error under the key field only.
+3. Pick "Other (enter the URL)": the key form stays disabled until the URL and model are
+   filled in and the field loses focus, so a key is never stored for an unsaved provider. An
+   invalid URL shows its error under the URL field only. Every Custom URL shares one key.
+   Switch back to a provider saved earlier: it still reports its own key.
 4. Turn on Local Strict and reopen the panel: the list note says the provider's list could
    not be loaded and the built-in models stay. Nothing is sent.
 5. A wrong key gives the "unauthorized" note, never the key itself.
