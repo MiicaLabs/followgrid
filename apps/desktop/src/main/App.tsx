@@ -204,10 +204,16 @@ export function App() {
     };
   });
 
+  // A call started or stopped anywhere, the popover included, opens here unless Settings are open.
+  const focus = (id: string) => {
+    if (!settingsOpen()) select(id);
+  };
+
   useDaemonEvents((event: Event) => {
     if (event.type === "meeting_started") {
       setLiveMeeting(event.meeting_id);
       void refreshMeetings();
+      focus(event.meeting_id);
     }
     if (event.type === "meeting_paused") setLivePaused(event.paused);
     if (event.type === "meeting_stopped") {
@@ -215,6 +221,7 @@ export function App() {
       setLivePaused(false);
       setWarning(null);
       void runSearch(query());
+      focus(event.meeting_id);
     }
     if (event.type === "meeting_updated") void refreshMeetings();
     if (event.type === "action_state_changed") {
