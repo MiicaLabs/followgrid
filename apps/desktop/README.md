@@ -40,18 +40,7 @@ Older versions, and platforms without a backend, record silence and show the
    `audio_blobs` query returns no rows and the `blobs/` files are gone. Set "For a number of
    days" to 1 and record another: its audio stays until a day after it ended, then is removed
    by the hourly pass (or at the next start).
-7. Note offsets: during a recording, pause for 20 s, resume, then save a note from the
-   popover about 30 s of recorded audio in. Run
-   `SELECT timestamp_ms FROM notes ORDER BY timestamp_ms;`. The note sits near 30000 (an
-   offset in ms from the recording start, the paused time not counted), not a 13-digit
-   epoch value.
-8. Markers: during a recording, click the flag button ("Add marker") in the popover about 30 s in, and press
-   Cmd+Shift+M (Ctrl+Shift+M on Windows) with the popover focused. The status line reads
-   "Marker added" each time, and the round buttons are not shown when no meeting is recording. Run
-   `SELECT timestamp_ms, tag, content_md FROM notes ORDER BY timestamp_ms;`. The markers
-   have tag `marker`, content `Marker` and offsets near 30000 (not epoch values). Check that
-   the shortcut does not clash with the system or with typing in the note field.
-9. Permission panel: open Settings > Permissions in the main window. The microphone row reads Granted, Denied or Not asked yet to match System Settings >
+7. Permission panel: open Settings > Permissions in the main window. The microphone row reads Granted, Denied or Not asked yet to match System Settings >
    Privacy & Security > Microphone; the system audio row reads "Confirmed by the test below"
    (macOS has no public query for it). Click "Start test" while audio plays and you talk: both
    meters move and each gains "Working". Turn the microphone off in System Settings, come back
@@ -89,20 +78,15 @@ Compare with the popover on the site (`http://localhost:1420/gallery.html` shows
 sample data).
 
 1. Idle: the header reads "Followgrid", a card says what is recorded (my voice, system audio),
-   a list explains Decision, Action and Question, and a full-width Start
-   capture button ends the window. No note field is shown and nothing scrolls.
+   and a full-width Start capture button ends the window. Nothing scrolls.
 2. Start a capture from the popover: a pulsing REC pill, the meeting title and a timer that
    counts seconds. Start one from the main window instead: the popover shows that meeting's
    title too.
 3. Play audio and talk: my voice draws violet bars above the line, system audio orange bars
    below, newest on the right.
-4. Add a marker, a Decision marker and a note: the list keeps the last three, each with its
-   time on the timer and its kind. The kind chips sit on their own row and the Marker, pause
-   and Stop buttons on the row below, all inside the window; each has a tooltip and is
-   reachable with Tab.
-5. Pause: the pill reads "Paused" without pulsing, the timer stops and the waveform is flat.
+4. Pause: the pill reads "Paused" without pulsing, the timer stops and the waveform is flat.
    Resume: the timer goes on from where it stopped.
-6. Pause, click outside the popover so it hides, then reload it (right click > Reload in a dev
+5. Pause, click outside the popover so it hides, then reload it (right click > Reload in a dev
    build) and open it from the tray: it still shows the meeting, "Paused" and the timer, and
    Resume and Stop work. The sidebar of the main window shows the same state with Pause or
    Resume and Stop buttons.
@@ -118,25 +102,14 @@ sample data).
    computer again.
 3. Error texts that come from the recording engine stay in English.
 
-## Check marker kinds by hand
-
-1. During a recording pick "Decision" in the popover and click the flag button: the status reads
-   "Decision noted" and the chip clears. Type "/question budget?" in the quick note and press
-   Enter: it is saved as a question without the "/question" prefix. A typed kind wins over the
-   chip.
-2. Open the meeting: under Moments each of the two shows a "/decision" or "/question" chip
-   beside its time, and the chip alone when there is no text.
-3. Copy as Markdown: the lines read `- [1:40](followgrid://play/...) #decision` and
-   `- [1:50](...) #question budget?`.
-
 ## Check pause and resume by hand
 
 1. Start a capture from the popover. The round pause button is shown; Cmd/Ctrl+Shift+P with the
    popover focused does the same, and holding the keys toggles once.
 2. Pause: the pill reads "Paused", the button turns into "Resume capture" (a play icon) and the waveform goes
-   flat. Wait 20 s, resume, then speak for a few seconds and add a marker and a note.
-3. Stop and open the meeting. The audio has no 20 s hole, and the marker and the note sit on
-   the sound they were taken at: the paused time is not part of the timeline.
+   flat. Wait 20 s, resume, then speak for a few seconds.
+3. Stop and open the meeting. The audio has no 20 s hole: the paused time is not part of the
+   timeline.
 4. With no recording the pause button is not shown and the shortcut does nothing.
 
 ## Check the meeting view by hand
