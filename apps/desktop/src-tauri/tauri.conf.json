@@ -24,7 +24,7 @@
         "shadow": false,
         "transparent": true,
         "windowEffects": {
-          "effects": ["liquidGlassRegular", "sidebar", "mica"],
+          "effects": ["popover", "mica"],
           "radius": 16
         },
         "alwaysOnTop": true,
