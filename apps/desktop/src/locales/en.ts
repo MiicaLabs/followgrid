@@ -199,11 +199,13 @@ export const en = {
     custom: "Other (enter the URL)",
     regionEu: "EU provider, outside the US CLOUD Act",
     regionUs: "US provider, subject to the US CLOUD Act",
-    checked: "Recommended models checked in November 2026. Load models shows what the provider offers today.",
+    checked: (month: string) =>
+      `Recommended models checked in ${month}. Once a key is stored, the provider's current list is added.`,
     mistralTraining: "Mistral may train its models on your API data unless you turn this off in its admin console.",
-    loadModels: "Load models",
-    saveFirst: "Save first: models are loaded from the saved URL with the stored key.",
-    modelsFound: (count: number) => `${count} models found. They are suggested in the model fields.`,
+    googleFree: "With a free Gemini API key, Google may use your prompts and responses to improve its products, and people may review them. Use a paid tier for confidential meetings.",
+    anthropicCompat: "Anthropic offers this OpenAI-compatible endpoint mainly to try Claude out, not as a long-term production route.",
+    saveFirst: "Save the provider first: the key is stored for the saved provider.",
+    modelsFailed: (reason: string) => `The provider's own model list could not be loaded (${reason}). The list above is the one built into the app.`,
   },
   retention: {
     title: "Audio retention",

@@ -203,16 +203,22 @@ has been run against a real call app yet.
 You need a key for one of the listed providers, for example Scaleway.
 
 1. Open Settings > AI and choose "With my own key (BYOK)". Pick Scaleway under "Provider": the
-   URL and both model fields fill in, and the badge says the provider is in the EU. Mistral
-   also shows the training reminder; OpenAI shows the US badge.
-2. "Load models" is disabled and the panel says to save first. Save, store the key, then
-   press "Load models": the status gives the number of models, and typing in a model field
-   suggests them.
-3. Change the URL without saving: "Load models" is disabled again, so the key is never sent
-   to an unsaved address.
-4. Turn on Local Strict and press "Load models": it fails with the Local Strict error and
-   nothing is sent.
-5. A wrong key gives the "unauthorized" error, never the key itself.
+   URL field disappears, the model is a select that already lists the built-in models, and
+   the badge says the provider is in the EU. Mistral shows the training reminder; OpenAI,
+   Google Gemini and Claude show the US badge, Gemini the free-tier data warning and Claude
+   the compatibility-layer note.
+2. Store the key: the key form is disabled until the provider is saved. Once the key is
+   stored, the provider's own model list is added to the select with no button. Models from
+   Google appear without a `models/` prefix.
+3. Pick another provider without saving: the key form is disabled again, so a key is never
+   stored for an unsaved provider. Save it, store a key, then switch back: the first
+   provider still reports its key, and the second one's key is not shown for it.
+4. Turn on Local Strict and reopen the panel: the list note says the provider's list could
+   not be loaded and the built-in models stay. Nothing is sent.
+5. A wrong key gives the "unauthorized" note, never the key itself.
+6. With your own AI Studio key (and optionally an Anthropic key), run a summary on a short
+   meeting and note whether the live model list loaded: the documents do not say whether
+   Anthropic's compatibility layer answers `GET /models`.
 
 ## Design system
 

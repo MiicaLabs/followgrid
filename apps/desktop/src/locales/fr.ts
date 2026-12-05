@@ -201,11 +201,13 @@ export const fr: Messages = {
     custom: "Autre (saisir l'URL)",
     regionEu: "Fournisseur européen, hors du CLOUD Act américain",
     regionUs: "Fournisseur américain, soumis au CLOUD Act",
-    checked: "Modèles recommandés vérifiés en novembre 2026. Charger les modèles affiche l'offre actuelle du fournisseur.",
+    checked: (month: string) =>
+      `Modèles recommandés vérifiés en ${month}. Une fois la clé enregistrée, la liste actuelle du fournisseur s'y ajoute.`,
     mistralTraining: "Mistral peut entraîner ses modèles sur vos données d'API, sauf si vous le désactivez dans sa console d'administration.",
-    loadModels: "Charger les modèles",
-    saveFirst: "Enregistrez d'abord : les modèles sont chargés depuis l'URL enregistrée, avec la clé conservée.",
-    modelsFound: (count: number) => `${count} modèles trouvés. Ils sont proposés dans les champs de modèle.`,
+    googleFree: "Avec une clé Gemini gratuite, Google peut utiliser vos requêtes et réponses pour améliorer ses produits, et des personnes peuvent les relire. Prenez une offre payante pour des réunions confidentielles.",
+    anthropicCompat: "Anthropic propose ce point d'accès compatible OpenAI surtout pour essayer Claude, pas comme voie de production à long terme.",
+    saveFirst: "Enregistrez d'abord le fournisseur : la clé est conservée pour le fournisseur enregistré.",
+    modelsFailed: (reason: string) => `La liste des modèles du fournisseur n'a pas pu être chargée (${reason}). La liste ci-dessus est celle intégrée à l'application.`,
   },
   retention: {
     title: "Conservation de l'audio",
