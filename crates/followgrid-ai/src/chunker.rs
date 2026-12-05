@@ -3,7 +3,7 @@
 //! chunker for tests.
 
 use crate::error::AiError;
-use crate::stt::{VAD_BUFFER_SECONDS, VadConfig, probe_vad, vad_model_config};
+use crate::stt::{VAD_BUFFER_SECONDS, VadConfig, in_windows, probe_vad, vad_model_config};
 use followgrid_domain::{Chunk, Chunker, Result as DomainResult, SampleReader};
 use sherpa_onnx::{VadModelConfig, VoiceActivityDetector};
 use std::fs;
@@ -119,7 +119,7 @@ impl Chunker for SherpaChunker {
                 vad.flush();
             } else {
                 position += block.len() as u64;
-                vad.accept_waveform(&block);
+                in_windows(&block, |window| vad.accept_waveform(window));
             }
             // Popping what is finished keeps the detector's queue short for any length.
             while let Some(run) = vad.front() {

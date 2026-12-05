@@ -56,6 +56,15 @@ impl VadConfig {
     }
 }
 
+/// Hands `samples` to `accept` one VAD window at a time. Given a long block in one call, sherpa's
+/// detector keeps only the last few seconds before the block's end, so a speech run that began
+/// earlier in the block loses its start, or all of it.
+pub(crate) fn in_windows(samples: &[f32], mut accept: impl FnMut(&[f32])) {
+    for window in samples.chunks(VAD_WINDOW_SAMPLES as usize) {
+        accept(window);
+    }
+}
+
 /// The sherpa VAD configuration for a Silero model file.
 pub(crate) fn vad_model_config(file: &Path, cfg: &VadConfig) -> Result<VadModelConfig, AiError> {
     Ok(VadModelConfig {
@@ -216,7 +225,7 @@ impl SttProvider for SherpaSttProvider {
         // A fresh detector per block: its state never carries speech across lanes or blocks.
         let vad = VoiceActivityDetector::create(&self.vad, VAD_BUFFER_SECONDS)
             .ok_or(AiError::Runtime("the VAD rejected its model file"))?;
-        vad.accept_waveform(request.samples);
+        in_windows(request.samples, |window| vad.accept_waveform(window));
         vad.flush();
         let mut segments = Vec::new();
         while let Some(run) = vad.front() {
@@ -327,6 +336,19 @@ mod tests {
         let mut cfg = SherpaSttConfig::new(&model);
         mutate(&mut cfg);
         SherpaSttProvider::new(model, cfg)
+    }
+
+    #[test]
+    fn the_detector_is_fed_one_window_at_a_time_and_misses_no_sample() {
+        let samples: Vec<f32> = (0..1_300).map(|i| i as f32).collect();
+        let mut seen = Vec::new();
+        let mut sizes = Vec::new();
+        in_windows(&samples, |window| {
+            sizes.push(window.len());
+            seen.extend_from_slice(window);
+        });
+        assert_eq!(sizes, [512, 512, 276]);
+        assert_eq!(seen, samples);
     }
 
     #[test]
