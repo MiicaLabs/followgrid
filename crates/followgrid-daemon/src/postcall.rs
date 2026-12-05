@@ -247,7 +247,7 @@ impl Worker {
             return;
         }
         let mut transcript = meeting.transcript_state;
-        if transcript != TranscriptState::Done {
+        if transcript == TranscriptState::Pending {
             transcript = match self.transcribe(id, stop) {
                 Ok(Outcome::Interrupted) => {
                     self.progress.end();
@@ -270,43 +270,44 @@ impl Worker {
                     TranscriptState::Failed
                 }
             };
-            if let Err(err) = self.spool.remove(id) {
+            // A failed run keeps its audio, so it can be transcribed again.
+            if transcript == TranscriptState::Done
+                && let Err(err) = self.spool.remove(id)
+            {
                 self.warn(DaemonWarning::Maintenance(err.to_string()));
             }
             // Announced with the summary under way, so the transcript shows at once.
             self.progress.enter(id, PreparationStageDto::Summarizing);
             self.update(id, |m| m.transcript_state = transcript);
         }
-        let summary = if transcript != TranscriptState::Done {
-            SummaryState::Empty
-        } else {
-            let summary = if meeting.summary_state == SummaryState::Pending {
-                self.summarize(id, stop)
-            } else {
-                // A resumed run whose summary was already written only indexes again.
-                Some(meeting.summary_state)
-            };
-            let Some(summary) = summary else {
+        let summary = if meeting.summary_state == SummaryState::Pending {
+            let Some(summary) = self.summarize(id, stop) else {
                 self.progress.end();
                 return;
             };
-            if let Some(embedder) = self.models.embedder() {
-                self.progress.enter(id, PreparationStageDto::Indexing);
-                self.updated(id);
-                let job = IndexJob {
-                    store: self.store.clone(),
-                    embedder,
-                    hub: self.hub.clone(),
-                    warnings: self.warnings.clone(),
-                };
-                let meeting_id = id.clone();
-                if until_stopped(stop, move || job.run(&meeting_id)).is_none() {
-                    self.progress.end();
-                    return;
-                }
-            }
             summary
+        } else {
+            // A resumed run whose summary was already written only indexes again.
+            meeting.summary_state
         };
+        let embedder = (transcript == TranscriptState::Done)
+            .then(|| self.models.embedder())
+            .flatten();
+        if let Some(embedder) = embedder {
+            self.progress.enter(id, PreparationStageDto::Indexing);
+            self.updated(id);
+            let job = IndexJob {
+                store: self.store.clone(),
+                embedder,
+                hub: self.hub.clone(),
+                warnings: self.warnings.clone(),
+            };
+            let meeting_id = id.clone();
+            if until_stopped(stop, move || job.run(&meeting_id)).is_none() {
+                self.progress.end();
+                return;
+            }
+        }
         self.progress.end();
         self.update(id, |m| {
             m.summary_state = summary;

@@ -187,7 +187,8 @@ fn meeting_lifecycle_commands() {
         panic!("expected a meeting");
     };
     assert_eq!(done.id, id);
-    assert_eq!(done.status, MeetingStatusDto::Ready);
+    // The worker takes every call, if only to summarize its notes.
+    assert_eq!(done.status, MeetingStatusDto::Preparing);
     assert_eq!(done.ended_at_ms.unwrap() - done.started_at_ms, 5_000);
     assert!(!h.handle.is_capturing());
     wait_for(&events, |e| {

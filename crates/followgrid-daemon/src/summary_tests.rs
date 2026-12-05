@@ -241,7 +241,7 @@ fn nothing_is_requested_for_the_local_profile_or_an_empty_meeting() {
         panic!("expected a meeting");
     };
     h.handle.dispatch(Command::MeetingStop).unwrap();
-    std::thread::sleep(Duration::from_millis(200));
+    crate::testutil::wait_ready(&h, &m.id);
     assert_eq!(models.requests(), 0);
     let id = MeetingId::new(m.id).unwrap();
     assert_eq!(summary(&h, &id), None);

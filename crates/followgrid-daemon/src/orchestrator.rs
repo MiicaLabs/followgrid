@@ -721,14 +721,12 @@ impl Orchestrator {
             return Err(err.into());
         }
         // Each channel is kept in the spool and transcribed after the call, by the local model
-        // when one is installed and otherwise by a BYOK profile with a speech model.
-        let has_provider = self.speech.available();
-        if !has_provider {
+        // when one is installed and otherwise by a BYOK profile with a speech model. It is kept
+        // without either, so the call can be transcribed once one is set up.
+        if !self.speech.available() {
             self.warn(DaemonWarning::NoSttProvider);
         }
-        let writer = has_provider
-            .then(|| ChannelWriter::new(Arc::clone(&self.spool), id.clone(), config.sample_rate_hz))
-            .flatten();
+        let writer = ChannelWriter::new(Arc::clone(&self.spool), id.clone(), config.sample_rate_hz);
         let recorder = Recorder::new(
             config,
             Arc::clone(&self.blobs),
@@ -825,41 +823,37 @@ impl Orchestrator {
         let _ = session.capture.stop();
         self.refresh_status();
 
-        let writer_ok = session.writer.as_ref().is_some_and(|w| !w.failed);
+        use followgrid_domain::{MeetingStatus, SummaryState, TranscriptState};
         let mut meeting = session.meeting;
-        // Settled here unless the worker takes the call: no provider, or the spool broke.
-        meeting.transcript_state = if session.writer.is_some() {
-            followgrid_domain::TranscriptState::Failed
-        } else {
-            followgrid_domain::TranscriptState::Unavailable
-        };
-        meeting.summary_state = followgrid_domain::SummaryState::Empty;
         meeting.stop(self.clock.now_ms())?;
-        self.store.upsert_meeting(&meeting)?;
-        if writer_ok {
-            meeting.status = followgrid_domain::MeetingStatus::Preparing;
-            meeting.transcript_state = followgrid_domain::TranscriptState::Pending;
-            meeting.summary_state = followgrid_domain::SummaryState::Pending;
-            self.store.upsert_meeting(&meeting)?;
-            if self.preparation.enqueue(meeting.id.clone()) {
-                self.maintain();
-                self.hub.publish(&Event::MeetingStopped {
-                    meeting_id: meeting.id.to_string(),
-                });
-                return Ok(CommandReply::Meeting(MeetingDto::from(&meeting)));
+        meeting.transcript_state = match &session.writer {
+            Some(writer) if !writer.failed && self.speech.available() => TranscriptState::Pending,
+            Some(writer) if !writer.failed => TranscriptState::Unavailable,
+            broken => {
+                // A spool missing blocks would transcribe as gaps; the recording replaces it.
+                if broken.is_some()
+                    && let Err(err) = self.spool.remove(&meeting.id)
+                {
+                    self.warn(DaemonWarning::Maintenance(err.to_string()));
+                }
+                TranscriptState::Failed
             }
+        };
+        // The notes alone can be summarized, so the worker takes every call.
+        meeting.summary_state = SummaryState::Pending;
+        meeting.status = MeetingStatus::Preparing;
+        self.store.upsert_meeting(&meeting)?;
+        if !self.preparation.enqueue(meeting.id.clone()) {
             self.warn(DaemonWarning::Transcription(
                 "the transcription worker is not running".to_owned(),
             ));
-            meeting.transcript_state = followgrid_domain::TranscriptState::Failed;
-            meeting.summary_state = followgrid_domain::SummaryState::Empty;
+            if meeting.transcript_state == TranscriptState::Pending {
+                meeting.transcript_state = TranscriptState::Failed;
+            }
+            meeting.summary_state = SummaryState::Empty;
+            meeting.status = MeetingStatus::Ready;
+            self.store.upsert_meeting(&meeting)?;
         }
-        // Nothing will transcribe this audio, so it must not stay on disk.
-        if let Err(err) = self.spool.remove(&meeting.id) {
-            self.warn(DaemonWarning::Maintenance(err.to_string()));
-        }
-        meeting.status = followgrid_domain::MeetingStatus::Ready;
-        self.store.upsert_meeting(&meeting)?;
         self.maintain();
         self.hub.publish(&Event::MeetingStopped {
             meeting_id: meeting.id.to_string(),
@@ -1118,6 +1112,27 @@ impl Orchestrator {
         if let Err(err) = result {
             self.warn(DaemonWarning::Maintenance(err.to_string()));
         }
+        self.sweep_spools();
+    }
+
+    /// Drops the spool of a meeting that is gone, transcribed, or whose audio retention ran out.
+    fn sweep_spools(&self) {
+        let now = self.clock.now_ms();
+        let result = self.spool.retain(|id| match self.store.get_meeting(id) {
+            Ok(Some(m)) => {
+                m.transcript_state != followgrid_domain::TranscriptState::Done
+                    && !m.ended_at_ms.is_some_and(|end| {
+                        m.retention
+                            .should_purge_audio(now.saturating_sub(end), false)
+                    })
+            }
+            Ok(None) => false,
+            // Unsure: keep it, the next sweep decides.
+            Err(_) => true,
+        });
+        if let Err(err) = result {
+            self.warn(DaemonWarning::Maintenance(err.to_string()));
+        }
     }
 
     /// Runs [`maintain`](Self::maintain) when an hour passed, so `days:<n>` fires in a long-lived app.
@@ -1245,9 +1260,10 @@ impl Orchestrator {
         self.preparation.stop();
     }
 
-    /// At startup: a meeting left being transcribed resumes when its audio is still spooled and
-    /// is failed otherwise; the spool of anything else goes.
+    /// At startup: a meeting left being prepared resumes at the step it was at. One whose
+    /// audio was still to be transcribed but is no longer spooled keeps a failed transcript.
     pub(crate) fn resume_transcriptions(&mut self) {
+        use followgrid_domain::{MeetingStatus, TranscriptState};
         let unfinished = self
             .store
             .unfinished_transcriptions()
@@ -1255,33 +1271,22 @@ impl Orchestrator {
                 self.warn(DaemonWarning::Maintenance(err.to_string()));
                 Vec::new()
             });
-        let mut keep = Vec::new();
         for mut meeting in unfinished {
-            // A transcript already published needs no audio: only its summary or index is left.
-            let resumable = !self.spool.channels(&meeting.id).is_empty()
-                || meeting.transcript_state == followgrid_domain::TranscriptState::Done;
-            if resumable {
-                meeting.status = followgrid_domain::MeetingStatus::Preparing;
-            } else {
-                meeting.status = followgrid_domain::MeetingStatus::Failed;
-                meeting.transcript_state = followgrid_domain::TranscriptState::Failed;
-                meeting.summary_state = followgrid_domain::SummaryState::Empty;
-            }
-            let saved = self.store.upsert_meeting(&meeting);
-            if !resumable {
+            if meeting.transcript_state == TranscriptState::Pending
+                && self.spool.channels(&meeting.id).is_empty()
+            {
+                meeting.transcript_state = TranscriptState::Failed;
                 let _ = self.store.discard_transcription(&meeting.id);
             }
-            match saved {
-                Ok(()) if resumable && self.preparation.enqueue(meeting.id.clone()) => {
-                    keep.push(meeting.id);
+            meeting.status = MeetingStatus::Preparing;
+            match self.store.upsert_meeting(&meeting) {
+                Ok(()) => {
+                    self.preparation.enqueue(meeting.id);
                 }
-                Ok(()) => {}
                 Err(err) => self.warn(DaemonWarning::Maintenance(err.to_string())),
             }
         }
-        if let Err(err) = self.spool.sweep_except(&keep) {
-            self.warn(DaemonWarning::Maintenance(err.to_string()));
-        }
+        self.sweep_spools();
     }
 }
 
