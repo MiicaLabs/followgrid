@@ -7,7 +7,7 @@ use followgrid_audio::{
     list_audio_apps,
 };
 use followgrid_domain::{
-    Clock, DomainError, EmbeddingProvider, HttpResponse, NetworkTransport, PolicyProvider,
+    Chunker, Clock, DomainError, EmbeddingProvider, HttpResponse, NetworkTransport, PolicyProvider,
     RetentionPolicy, SttProvider, SystemClock,
 };
 use followgrid_os::{
@@ -222,6 +222,33 @@ impl LazyTlsTransport {
     }
 }
 
+/// The Silero chunker, built on first use so that creating the adapters touches no file.
+struct LazyChunker {
+    dir: std::path::PathBuf,
+    inner: OnceLock<Result<followgrid_ai::SherpaChunker, String>>,
+}
+
+impl Chunker for LazyChunker {
+    fn run(
+        &self,
+        reader: &mut dyn followgrid_domain::SampleReader,
+        from: u64,
+        emit: &mut dyn FnMut(
+            followgrid_domain::Chunk,
+        ) -> followgrid_domain::Result<std::ops::ControlFlow<()>>,
+    ) -> followgrid_domain::Result<()> {
+        let built = self.inner.get_or_init(|| {
+            let file = followgrid_ai::ensure_vad_file(&self.dir).map_err(|e| e.to_string())?;
+            followgrid_ai::SherpaChunker::new(&file, &followgrid_ai::VadConfig::default())
+                .map_err(|e| e.to_string())
+        });
+        match built {
+            Ok(chunker) => chunker.run(reader, from, emit),
+            Err(message) => Err(DomainError::Provider(message.clone())),
+        }
+    }
+}
+
 pub type OpenUrl = Arc<dyn Fn(&str) -> std::io::Result<()> + Send + Sync>;
 
 /// Everything the daemon talks to the outside world through.
@@ -232,6 +259,8 @@ pub struct Adapters {
     /// Raw transport; the daemon always wraps it in the Local Strict guard.
     pub transport: Arc<dyn NetworkTransport>,
     pub stt: Option<Arc<dyn SttProvider>>,
+    /// Cuts each spooled channel at its pauses before it is transcribed.
+    pub chunker: Arc<dyn Chunker>,
     /// Embeds a finished call's passages and search queries; `None` until a model is installed.
     pub embedder: Option<Arc<dyn EmbeddingProvider>>,
     /// Catalog, trust and install directory behind the model commands; an install or a delete
@@ -256,6 +285,10 @@ impl Adapters {
         let models = ModelSetup::production(paths.models_dir());
         let stt = models.load_stt();
         let embedder = models.load_embedder();
+        let chunker = Arc::new(LazyChunker {
+            dir: paths.root().join("vad"),
+            inner: OnceLock::new(),
+        });
         Self {
             clock: Arc::new(SystemClock),
             capture: Arc::new(PlatformCaptureFactory),
@@ -263,6 +296,7 @@ impl Adapters {
                 inner: OnceLock::new(),
             }),
             stt,
+            chunker,
             embedder,
             models,
             power_watcher: Arc::new(PlatformPowerWatcher),

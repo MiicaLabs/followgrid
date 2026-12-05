@@ -1,11 +1,12 @@
 //! BYOK transcription after the call, from per-channel spooled audio.
 
 use crate::config::MockCaptureFactory;
-use crate::testutil::{Harness, harness, wait_for};
+use crate::testutil::{Harness, harness, harness_in, wait_for};
 use crate::{CommandReply, Daemon, DaemonConfig};
 use followgrid_audio::capture::mock::Signal;
 use followgrid_domain::{
     AudioSource, DomainError, HttpResponse, MeetingId, MeetingStatus, NetworkTransport, Result,
+    SttProvider, SttRequest, TranscriptSegment,
 };
 use followgrid_os::{AppPaths, InMemorySecretStore};
 use followgrid_protocol::{ApiKey, Command, Event};
@@ -200,7 +201,7 @@ fn a_failed_upload_leaves_no_transcript_no_spool_and_a_warning() {
 }
 
 #[test]
-fn a_local_model_wins_and_nothing_is_spooled_or_uploaded() {
+fn a_local_model_wins_and_nothing_is_uploaded() {
     let uploads = Uploads::replying(200);
     let transport = Arc::clone(&uploads);
     let h = harness(false, move |a| {
@@ -212,17 +213,16 @@ fn a_local_model_wins_and_nothing_is_spooled_or_uploaded() {
         a.stt = Some(Arc::new(followgrid_ai::MockSttProvider::new("local words")));
     });
     configure(&h, Some("whisper-1"));
-    let events = h.handle.subscribe();
-    let id = start(&h);
-    wait_for(&events, |e| match e {
-        Event::TranscriptDelta(d) => Some(d.text.clone()),
-        _ => None,
-    });
-    h.handle.dispatch(Command::MeetingStop).unwrap();
+    let id = record_and_stop(&h);
 
-    assert_eq!(status(&h, &id), MeetingStatus::Ready);
-    assert!(!spool_dir(&h).exists());
+    wait_until("the meeting to be ready", || {
+        status(&h, &id) == MeetingStatus::Ready
+    });
+    let segments = h.handle.shared.store.list_segments(&id).unwrap();
+    assert!(!segments.is_empty());
+    assert!(segments.iter().all(|s| s.text == "local words"));
     assert_eq!(uploads.count(), 0);
+    assert!(!spool_dir(&h).join(id.as_str()).exists());
 }
 
 #[test]
@@ -253,8 +253,8 @@ fn a_meeting_being_transcribed_cannot_be_deleted_and_a_ready_one_can() {
             meeting_id: id.to_string(),
         })
     };
-    // The worker may already be done; only a refusal while `processing` is guaranteed.
-    if status(&h, &id) == MeetingStatus::Processing {
+    // The worker may already be done; only a refusal while `preparing` is guaranteed.
+    if status(&h, &id) == MeetingStatus::Preparing {
         assert!(delete().is_err());
     }
     wait_until("the meeting to be ready", || {
@@ -280,4 +280,228 @@ fn leftover_spool_files_are_removed_at_startup() {
     let restarted = Daemon::start_with(DaemonConfig::new(paths), adapters).unwrap();
     assert!(!leftover.exists());
     restarted.shutdown().unwrap();
+}
+
+/// Decodes each chunk after a pause and logs what it was asked for, across daemons.
+struct Logging {
+    calls: Arc<Mutex<Vec<(String, AudioSource, i64)>>>,
+    delay: Duration,
+}
+
+impl SttProvider for Logging {
+    fn name(&self) -> &'static str {
+        "logging"
+    }
+
+    fn transcribe(&self, request: &SttRequest<'_>) -> Result<Vec<TranscriptSegment>> {
+        std::thread::sleep(self.delay);
+        self.calls.lock().unwrap().push((
+            request.meeting_id.to_string(),
+            request.source,
+            request.offset_ms,
+        ));
+        Ok(vec![TranscriptSegment::new(
+            request.meeting_id.clone(),
+            request.source,
+            request.offset_ms,
+            request.offset_ms + 500,
+            "words".to_owned(),
+            None,
+        )?])
+    }
+}
+
+type Calls = Arc<Mutex<Vec<(String, AudioSource, i64)>>>;
+
+/// A daemon over `dir` whose local model logs into `calls`, with one-second chunks.
+fn logging_harness(dir: tempfile::TempDir, calls: &Calls, delay_ms: u64) -> Harness {
+    let calls = Arc::clone(calls);
+    harness_in(dir, false, move |a| {
+        a.capture = Arc::new(MockCaptureFactory {
+            mic: tone(),
+            system: tone(),
+        });
+        a.stt = Some(Arc::new(Logging {
+            calls,
+            delay: Duration::from_millis(delay_ms),
+        }));
+        a.chunker = Arc::new(followgrid_ai::FakeChunker {
+            chunk_samples: 16_000,
+        });
+    })
+}
+
+/// Waits until the mic channel of a meeting holds `seconds` of audio in the spool.
+fn wait_for_spool_seconds(h: &Harness, id: &MeetingId, seconds: u64) {
+    let file = spool_dir(h).join(id.as_str()).join("mic.pcm");
+    wait_until("spooled seconds", || {
+        std::fs::metadata(&file).is_ok_and(|m| m.len() >= seconds * 32_000)
+    });
+}
+
+fn progress(h: &Harness, id: &MeetingId) -> usize {
+    h.handle
+        .shared
+        .store
+        .transcription_progress(id)
+        .unwrap()
+        .len()
+}
+
+#[test]
+fn decoded_text_stays_hidden_until_the_whole_run_is_published() {
+    let calls = Calls::default();
+    let h = logging_harness(tempfile::tempdir().unwrap(), &calls, 20);
+    let id = start(&h);
+    wait_for_spool_seconds(&h, &id, 10);
+    h.handle.dispatch(Command::MeetingStop).unwrap();
+
+    wait_until("a first decoded chunk", || progress(&h, &id) > 0);
+    assert_eq!(status(&h, &id), MeetingStatus::Preparing);
+    assert!(h.handle.shared.store.list_segments(&id).unwrap().is_empty());
+    // The list says how far the run is while it goes, and nothing once it is over.
+    let row = listed(&h, &id);
+    if row.status == followgrid_protocol::MeetingStatusDto::Preparing {
+        let report = row.preparation.expect("a run in flight reports");
+        assert!(report.total_ms > 0 && report.done_ms <= report.total_ms);
+    }
+
+    wait_until("the meeting to be ready", || {
+        status(&h, &id) == MeetingStatus::Ready
+    });
+    assert!(!h.handle.shared.store.list_segments(&id).unwrap().is_empty());
+    assert_eq!(progress(&h, &id), 0);
+    assert!(listed(&h, &id).preparation.is_none());
+}
+
+fn listed(h: &Harness, id: &MeetingId) -> followgrid_protocol::MeetingDto {
+    let CommandReply::Meetings(meetings) = h
+        .handle
+        .dispatch(Command::ListMeetings {
+            limit: 10,
+            offset: 0,
+        })
+        .unwrap()
+    else {
+        panic!("expected meetings");
+    };
+    meetings.into_iter().find(|m| m.id == id.as_str()).unwrap()
+}
+
+#[test]
+fn a_quit_mid_run_resumes_at_the_next_launch_without_redoing_a_chunk() {
+    let calls = Calls::default();
+    let h = logging_harness(tempfile::tempdir().unwrap(), &calls, 30);
+    let id = start(&h);
+    wait_for_spool_seconds(&h, &id, 20);
+    h.handle.dispatch(Command::MeetingStop).unwrap();
+    wait_until("a first decoded chunk", || progress(&h, &id) > 0);
+
+    let Harness { daemon, dir, .. } = h;
+    daemon.shutdown().unwrap();
+    let after_quit = calls.lock().unwrap().len();
+
+    let store = followgrid_store::StoreHandle::open_default(
+        AppPaths::with_root(dir.path().join("Followgrid")).db_path(),
+    )
+    .unwrap();
+    assert_eq!(
+        store.get_meeting(&id).unwrap().unwrap().status,
+        MeetingStatus::Preparing
+    );
+    assert!(store.list_segments(&id).unwrap().is_empty());
+    store.shutdown().unwrap();
+
+    let h = logging_harness(dir, &calls, 1);
+    wait_until("the meeting to be ready", || {
+        status(&h, &id) == MeetingStatus::Ready
+    });
+    let log = calls.lock().unwrap().clone();
+    assert!(log.len() > after_quit, "the run went on after the restart");
+    // Every chunk of every channel was decoded exactly once, across both launches.
+    let mut seen: Vec<_> = log
+        .iter()
+        .map(|(id, source, offset)| format!("{id}/{}/{offset}", source.as_str()))
+        .collect();
+    seen.sort();
+    seen.dedup();
+    assert_eq!(seen.len(), log.len());
+    let segments = h.handle.shared.store.list_segments(&id).unwrap();
+    assert_eq!(segments.len(), log.len());
+    assert!(!spool_dir(&h).join(id.as_str()).exists());
+}
+
+#[test]
+fn a_preparing_meeting_without_its_audio_is_failed_at_launch_and_a_spooled_one_resumes() {
+    let calls = Calls::default();
+    let h = logging_harness(tempfile::tempdir().unwrap(), &calls, 1);
+    let Harness { daemon, dir, .. } = h;
+    daemon.shutdown().unwrap();
+
+    let paths = AppPaths::with_root(dir.path().join("Followgrid"));
+    let store = followgrid_store::StoreHandle::open_default(paths.db_path()).unwrap();
+    let meeting = |id: &str, started: i64| {
+        let mut m = followgrid_domain::Meeting::start(
+            MeetingId::new(id).unwrap(),
+            id.to_owned(),
+            started,
+            followgrid_domain::RetentionPolicy::Keep,
+        );
+        m.stop(started + 1_000).unwrap();
+        m.status = MeetingStatus::Preparing;
+        m
+    };
+    store.upsert_meeting(&meeting("lost", 1_000)).unwrap();
+    store.upsert_meeting(&meeting("kept", 2_000)).unwrap();
+    store.shutdown().unwrap();
+    let spooled = paths.spool_dir().join("kept");
+    std::fs::create_dir_all(&spooled).unwrap();
+    std::fs::write(spooled.join("mic.pcm"), vec![1u8; 64_000]).unwrap();
+
+    let h = logging_harness(dir, &calls, 1);
+    let lost = MeetingId::new("lost").unwrap();
+    let kept = MeetingId::new("kept").unwrap();
+    assert_eq!(status(&h, &lost), MeetingStatus::Failed);
+    wait_until("the spooled meeting to be ready", || {
+        status(&h, &kept) == MeetingStatus::Ready
+    });
+    assert!(
+        !h.handle
+            .shared
+            .store
+            .list_segments(&kept)
+            .unwrap()
+            .is_empty()
+    );
+}
+
+#[test]
+fn decoding_waits_while_a_meeting_is_recorded_and_calls_run_in_order() {
+    let calls = Calls::default();
+    let h = logging_harness(tempfile::tempdir().unwrap(), &calls, 20);
+    let first = start(&h);
+    wait_for_spool_seconds(&h, &first, 20);
+    h.handle.dispatch(Command::MeetingStop).unwrap();
+    wait_until("a decoded chunk", || !calls.lock().unwrap().is_empty());
+
+    let second = start(&h);
+    // A decode already under way may finish; after that nothing advances while recording.
+    std::thread::sleep(Duration::from_millis(200));
+    let before = calls.lock().unwrap().len();
+    std::thread::sleep(Duration::from_millis(400));
+    assert_eq!(calls.lock().unwrap().len(), before);
+    assert_eq!(status(&h, &first), MeetingStatus::Preparing);
+
+    wait_for_spool_seconds(&h, &second, 5);
+    h.handle.dispatch(Command::MeetingStop).unwrap();
+    wait_until("both meetings to be ready", || {
+        status(&h, &first) == MeetingStatus::Ready && status(&h, &second) == MeetingStatus::Ready
+    });
+    let log = calls.lock().unwrap().clone();
+    let last_first = log.iter().rposition(|c| c.0 == first.as_str()).unwrap();
+    let first_second = log.iter().position(|c| c.0 == second.as_str()).unwrap();
+    assert!(
+        last_first < first_second,
+        "the first call finishes before the second starts"
+    );
 }

@@ -1,49 +1,241 @@
-//! Transcription of a finished call from its spooled channels, on a thread of its own.
+//! Transcription of a stopped call, on one worker thread: each spooled channel is cut at its
+//! pauses by the chunker and each chunk goes to the speech provider. Decoded text stays hidden
+//! until the whole run is published, and a resume point is saved with every chunk, so a quit
+//! or a crash costs at most the chunk being decoded.
 
 use crate::error::DaemonWarning;
 use crate::event_loop::{EventHub, Warnings};
 use crate::index_job::IndexJob;
-use crate::spool::Spool;
+use crate::llm::ProfileStt;
+use crate::models::ModelService;
+use crate::orchestrator::Status;
+use crate::spool::{Spool, SpoolReader};
 use crate::summary_job::SummaryJob;
-use followgrid_domain::{Meeting, MeetingStatus, SttProvider, SttRequest};
-use followgrid_protocol::{Event, Warning};
+use followgrid_domain::{
+    Chunker, DomainError, LlmProvider, MeetingId, MeetingStatus, SttProvider, SttRequest,
+};
+use followgrid_protocol::{Event, PreparationDto, Warning};
 use followgrid_store::{Gc, StoreHandle};
-use std::sync::Arc;
+use std::io;
+use std::ops::ControlFlow;
+use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::mpsc::{Receiver, Sender, channel};
+use std::sync::{Arc, Mutex, PoisonError};
+use std::thread::JoinHandle;
+use std::time::{Duration, Instant};
 
-/// Audio sent per request: 10 minutes at 16 kHz, a 19.2 MB WAV, under common 25 MB limits.
-const CHUNK_SAMPLES: usize = 10 * 60 * 16_000;
-/// A chunk whose every sample is quieter than this is silence and is not sent.
-const SILENCE: f32 = 1e-4;
+/// Spool samples per millisecond (16 kHz).
+const SAMPLES_PER_MS: u64 = 16;
+/// How often a paused run checks whether it may go on.
+const RECORDING_POLL: Duration = Duration::from_millis(100);
 
-pub(crate) struct PostCall {
+/// The speech provider in force: an installed local model, else a BYOK profile with a speech
+/// model. Read when a call starts and again when its transcription runs.
+pub(crate) struct SpeechProviders {
+    pub(crate) models: Arc<ModelService>,
+    pub(crate) byok: Arc<ProfileStt>,
+}
+
+impl SpeechProviders {
+    pub(crate) fn current(&self) -> Option<Arc<dyn SttProvider>> {
+        self.models.stt().or_else(|| {
+            self.byok
+                .available()
+                .then(|| Arc::clone(&self.byok) as Arc<dyn SttProvider>)
+        })
+    }
+}
+
+/// Where the run being decoded stands, in samples of the spooled 16 kHz audio over every channel.
+struct Run {
+    id: MeetingId,
+    total: u64,
+    done: u64,
+    /// `done` when this run began: audio decoded by an earlier launch says nothing about speed.
+    base: u64,
+    started: Instant,
+    /// Time spent waiting for a recording to end, which is not decoding speed.
+    waited: Duration,
+}
+
+/// Progress of the run in flight, read by the orchestrator and written by the worker. In memory
+/// only: a resumed run measures its own speed from scratch.
+#[derive(Default)]
+pub(crate) struct Progress(Mutex<Option<Run>>);
+
+impl Progress {
+    fn with<T>(&self, f: impl FnOnce(&mut Option<Run>) -> T) -> T {
+        f(&mut self.0.lock().unwrap_or_else(PoisonError::into_inner))
+    }
+
+    fn begin(&self, id: &MeetingId, total: u64, done: u64) {
+        let run = Run {
+            id: id.clone(),
+            total,
+            done,
+            base: done,
+            started: Instant::now(),
+            waited: Duration::ZERO,
+        };
+        self.with(|slot| *slot = Some(run));
+    }
+
+    fn advance(&self, samples: u64) {
+        self.with(|slot| {
+            if let Some(run) = slot {
+                run.done = (run.done + samples).min(run.total);
+            }
+        });
+    }
+
+    fn wait(&self, spent: Duration) {
+        self.with(|slot| {
+            if let Some(run) = slot {
+                run.waited += spent;
+            }
+        });
+    }
+
+    fn end(&self) {
+        self.with(|slot| *slot = None);
+    }
+
+    /// The progress of `id` when it is the run in flight.
+    pub(crate) fn of(&self, id: &MeetingId) -> Option<PreparationDto> {
+        self.with(|slot| {
+            slot.as_ref()
+                .filter(|run| run.id == *id)
+                .map(|run| run.report(Instant::now()))
+        })
+    }
+}
+
+impl Run {
+    fn report(&self, now: Instant) -> PreparationDto {
+        let ms = |samples: u64| i64::try_from(samples / SAMPLES_PER_MS).unwrap_or(i64::MAX);
+        let decoded = self.done.saturating_sub(self.base);
+        let working = now
+            .saturating_duration_since(self.started)
+            .saturating_sub(self.waited)
+            .as_secs_f64();
+        // No estimate until a chunk of this run is decoded: before that there is no speed.
+        let eta_ms = (decoded > 0 && working > 0.0).then(|| {
+            let left = self.total.saturating_sub(self.done) as f64;
+            (left / (decoded as f64 / working) * 1_000.0).round() as i64
+        });
+        PreparationDto {
+            done_ms: ms(self.done),
+            total_ms: ms(self.total),
+            eta_ms,
+        }
+    }
+}
+
+/// How a run ended without failing.
+enum Outcome {
+    Done,
+    /// The daemon is shutting down; the state is saved and the next launch resumes.
+    Interrupted,
+}
+
+pub(crate) struct Worker {
     pub(crate) store: StoreHandle,
     pub(crate) gc: Gc,
     pub(crate) spool: Arc<Spool>,
-    pub(crate) stt: Arc<dyn SttProvider>,
+    pub(crate) chunker: Arc<dyn Chunker>,
+    pub(crate) providers: Arc<SpeechProviders>,
+    pub(crate) models: Arc<ModelService>,
+    pub(crate) llm: Arc<dyn LlmProvider>,
     pub(crate) hub: EventHub,
     pub(crate) warnings: Warnings,
-    pub(crate) summary: SummaryJob,
-    pub(crate) index: Option<IndexJob>,
+    pub(crate) status: Arc<Status>,
+    pub(crate) progress: Arc<Progress>,
 }
 
-impl PostCall {
-    /// Uploads each channel, stores the segments, then marks the meeting ready. The spooled audio
-    /// is removed whatever the outcome, so a failed upload leaves a meeting without a transcript
-    /// (and, under `zero_audio`, with its audio kept) rather than raw channels on disk.
-    pub(crate) fn run(self, mut meeting: Meeting) {
-        let transcribed = match self.transcribe(&meeting) {
-            Ok(()) => {
-                if let Err(err) = self.gc.complete_transcription(&meeting.id) {
-                    self.warn(DaemonWarning::Maintenance(err.to_string()));
-                }
-                true
+/// Handle on the worker thread. Calls queue in order; stopping it leaves the call being decoded,
+/// and every call still queued, `preparing` with their state saved.
+pub(crate) struct Preparation {
+    jobs: Option<Sender<MeetingId>>,
+    stop: Arc<AtomicBool>,
+    thread: Option<JoinHandle<()>>,
+}
+
+impl Preparation {
+    pub(crate) fn start(worker: Worker) -> io::Result<Self> {
+        let (jobs, queue) = channel();
+        let stop = Arc::new(AtomicBool::new(false));
+        let flag = Arc::clone(&stop);
+        let thread = std::thread::Builder::new()
+            .name("followgrid-postcall".into())
+            .spawn(move || worker.run_queue(&queue, &flag))?;
+        Ok(Self {
+            jobs: Some(jobs),
+            stop,
+            thread: Some(thread),
+        })
+    }
+
+    /// `false` when the worker is gone.
+    pub(crate) fn enqueue(&self, id: MeetingId) -> bool {
+        self.jobs.as_ref().is_some_and(|jobs| jobs.send(id).is_ok())
+    }
+
+    /// Stops after the chunk being decoded and waits for the thread.
+    pub(crate) fn stop(&mut self) {
+        self.stop.store(true, Ordering::SeqCst);
+        self.jobs.take();
+        if let Some(thread) = self.thread.take() {
+            let _ = thread.join();
+        }
+    }
+}
+
+impl Drop for Preparation {
+    fn drop(&mut self) {
+        self.stop();
+    }
+}
+
+impl Worker {
+    fn run_queue(&self, queue: &Receiver<MeetingId>, stop: &AtomicBool) {
+        while let Ok(id) = queue.recv() {
+            if stop.load(Ordering::SeqCst) {
+                break;
             }
+            self.run(&id, stop);
+        }
+    }
+
+    /// Transcribes one meeting and ends it `ready`, unless the daemon is stopping.
+    fn run(&self, id: &MeetingId, stop: &AtomicBool) {
+        let Ok(Some(mut meeting)) = self.store.get_meeting(id) else {
+            return;
+        };
+        if meeting.status != MeetingStatus::Preparing {
+            return;
+        }
+        let outcome = self.transcribe(id, stop);
+        self.progress.end();
+        let transcribed = match outcome {
+            Ok(Outcome::Interrupted) => return,
+            Ok(Outcome::Done) => match self.store.publish_transcript(id) {
+                Ok(_) => {
+                    if let Err(err) = self.gc.complete_transcription(id) {
+                        self.warn(DaemonWarning::Maintenance(err.to_string()));
+                    }
+                    true
+                }
+                Err(err) => {
+                    self.fail(id, err.to_string());
+                    false
+                }
+            },
             Err(message) => {
-                self.warn(DaemonWarning::Transcription(message));
+                self.fail(id, message);
                 false
             }
         };
-        if let Err(err) = self.spool.remove(&meeting.id) {
+        if let Err(err) = self.spool.remove(id) {
             self.warn(DaemonWarning::Maintenance(err.to_string()));
         }
         meeting.status = MeetingStatus::Ready;
@@ -51,51 +243,189 @@ impl PostCall {
             self.warn(DaemonWarning::Maintenance(err.to_string()));
         }
         if transcribed {
-            if let Some(index) = &self.index {
-                index.spawn(meeting.id.clone());
+            if let Some(embedder) = self.models.embedder() {
+                IndexJob {
+                    store: self.store.clone(),
+                    embedder,
+                    hub: self.hub.clone(),
+                    warnings: self.warnings.clone(),
+                }
+                .spawn(id.clone());
             }
-            self.summary.spawn(meeting.id);
+            SummaryJob {
+                store: self.store.clone(),
+                llm: Arc::clone(&self.llm),
+                hub: self.hub.clone(),
+                warnings: self.warnings.clone(),
+            }
+            .spawn(id.clone());
         }
     }
 
-    fn transcribe(&self, meeting: &Meeting) -> Result<(), String> {
-        let id = &meeting.id;
+    /// Decodes every channel from its resume point. A failure is the caller's to report.
+    fn transcribe(&self, id: &MeetingId, stop: &AtomicBool) -> Result<Outcome, String> {
+        let provider = self
+            .providers
+            .current()
+            .ok_or("no speech provider is available")?;
+        let saved = self
+            .store
+            .transcription_progress(id)
+            .map_err(|e| e.to_string())?;
+        let mut channels = Vec::new();
         for source in self.spool.channels(id) {
             let total = self
                 .spool
                 .len_samples(id, source)
                 .map_err(|e| e.to_string())?;
-            let mut start = 0;
-            while start < total {
-                let samples = self
-                    .spool
-                    .read(id, source, start, CHUNK_SAMPLES)
-                    .map_err(|e| e.to_string())?;
-                if samples.is_empty() {
-                    break;
-                }
-                if samples.iter().any(|s| s.abs() >= SILENCE) {
+            let from = saved
+                .iter()
+                .find(|p| p.source == source)
+                .map_or(0, |p| p.next_sample.min(total));
+            channels.push((source, from, total));
+        }
+        self.progress.begin(
+            id,
+            channels.iter().map(|c| c.2).sum(),
+            channels.iter().map(|c| c.1).sum(),
+        );
+        for (source, from, total) in channels {
+            if from >= total {
+                continue;
+            }
+            let mut position = from;
+            let mut reader = SpoolReader {
+                spool: &self.spool,
+                id,
+                source,
+            };
+            let mut interrupted = false;
+            self.chunker
+                .run(&mut reader, from, &mut |chunk| {
+                    if !self.wait_turn(stop) {
+                        interrupted = true;
+                        return Ok(ControlFlow::Break(()));
+                    }
+                    let end = chunk.start_sample + chunk.samples.len() as u64;
                     let request = SttRequest {
                         meeting_id: id,
                         source,
-                        offset_ms: i64::try_from(start / 16).unwrap_or(i64::MAX),
-                        samples: &samples,
+                        offset_ms: i64::try_from(chunk.start_sample / SAMPLES_PER_MS)
+                            .unwrap_or(i64::MAX),
+                        samples: &chunk.samples,
                     };
-                    let segments = self.stt.transcribe(&request).map_err(|e| e.to_string())?;
-                    if !segments.is_empty() {
-                        self.store
-                            .insert_segments(segments)
-                            .map_err(|e| e.to_string())?;
-                    }
-                }
-                start += samples.len() as u64;
+                    let segments = provider.transcribe(&request)?;
+                    self.store
+                        .save_chunk(id, source, segments, end, total)
+                        .map_err(|e| DomainError::Storage(e.to_string()))?;
+                    self.progress.advance(end.saturating_sub(position));
+                    position = end;
+                    Ok(ControlFlow::Continue(()))
+                })
+                .map_err(|e| e.to_string())?;
+            if interrupted {
+                return Ok(Outcome::Interrupted);
             }
+            // The channel is finished even when its tail held no speech.
+            self.store
+                .save_chunk(id, source, Vec::new(), total, total)
+                .map_err(|e| e.to_string())?;
+            self.progress.advance(total.saturating_sub(position));
         }
-        Ok(())
+        Ok(Outcome::Done)
+    }
+
+    /// Waits while a meeting is being recorded, so a decode never competes with the capture.
+    /// `false` when the daemon is stopping.
+    fn wait_turn(&self, stop: &AtomicBool) -> bool {
+        let began = Instant::now();
+        while self.status.is_recording() && !stop.load(Ordering::SeqCst) {
+            std::thread::sleep(RECORDING_POLL);
+        }
+        self.progress.wait(began.elapsed());
+        !stop.load(Ordering::SeqCst)
+    }
+
+    /// Forgets what a failed run decoded and reports it once.
+    fn fail(&self, id: &MeetingId, message: String) {
+        if let Err(err) = self.store.discard_transcription(id) {
+            self.warn(DaemonWarning::Maintenance(err.to_string()));
+        }
+        self.warn(DaemonWarning::Transcription(message));
     }
 
     fn warn(&self, warning: DaemonWarning) {
         self.hub.publish(&Event::Warning(Warning::from(&warning)));
         self.warnings.push(warning);
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    const SECOND: u64 = 16_000;
+
+    fn run(total: u64, done: u64, base: u64, working_s: u64, waited_s: u64) -> Run {
+        let now = Instant::now();
+        Run {
+            id: MeetingId::new("m1").unwrap(),
+            total,
+            done,
+            base,
+            started: now - Duration::from_secs(working_s + waited_s),
+            waited: Duration::from_secs(waited_s),
+        }
+    }
+
+    #[test]
+    fn done_and_total_are_milliseconds_of_audio_over_both_channels() {
+        // Two channels of 10 s each, 5 s decoded on one of them.
+        let report = run(20 * SECOND, 5 * SECOND, 0, 10, 0).report(Instant::now());
+        assert_eq!((report.done_ms, report.total_ms), (5_000, 20_000));
+    }
+
+    #[test]
+    fn there_is_no_estimate_before_the_first_chunk_of_the_run() {
+        let report = run(20 * SECOND, 0, 0, 30, 0).report(Instant::now());
+        assert_eq!(report.eta_ms, None);
+    }
+
+    #[test]
+    fn the_estimate_follows_the_speed_of_this_run() {
+        // 5 s of audio in 10 s of work: 15 s left takes 30 s.
+        let report = run(20 * SECOND, 5 * SECOND, 0, 10, 0).report(Instant::now());
+        let eta = report.eta_ms.unwrap();
+        assert!((29_900..=30_100).contains(&eta), "{eta}");
+    }
+
+    #[test]
+    fn audio_decoded_by_an_earlier_launch_does_not_count_in_the_speed() {
+        // 8 s were already done at the start; 2 more in 4 s of work: 10 s left takes 20 s.
+        let report = run(20 * SECOND, 10 * SECOND, 8 * SECOND, 4, 0).report(Instant::now());
+        let eta = report.eta_ms.unwrap();
+        assert!((19_900..=20_100).contains(&eta), "{eta}");
+    }
+
+    #[test]
+    fn time_spent_waiting_for_a_recording_is_not_decoding_time() {
+        // 10 s of wall time, 6 of them waiting: the speed is 5 s of audio per 4 s of work.
+        let report = run(20 * SECOND, 5 * SECOND, 0, 4, 6).report(Instant::now());
+        let eta = report.eta_ms.unwrap();
+        assert!((11_900..=12_100).contains(&eta), "{eta}");
+    }
+
+    #[test]
+    fn only_the_run_in_flight_reports_and_it_is_gone_once_it_ends() {
+        let progress = Progress::default();
+        let id = MeetingId::new("m1").unwrap();
+        let other = MeetingId::new("m2").unwrap();
+        assert!(progress.of(&id).is_none());
+        progress.begin(&id, 10 * SECOND, 0);
+        progress.advance(3 * SECOND);
+        assert_eq!(progress.of(&id).unwrap().done_ms, 3_000);
+        assert!(progress.of(&other).is_none());
+        progress.end();
+        assert!(progress.of(&id).is_none());
     }
 }

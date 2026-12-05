@@ -4,22 +4,20 @@ use crate::CommandReply;
 use crate::config::{CaptureFactory, OpenUrl};
 use crate::error::{DaemonError, DaemonWarning};
 use crate::event_loop::{EventHub, Warnings};
-use crate::index_job::IndexJob;
 use crate::lifecycle::CaptureGate;
 use crate::llm::{ProfileStt, key_account, settle_legacy_key};
 use crate::models::ModelService;
-use crate::postcall::PostCall;
+use crate::postcall::{Preparation, Progress, SpeechProviders, Worker};
 use crate::recorder::Recorder;
-use crate::spool::{Spool, SpoolStt};
-use crate::summary_job::SummaryJob;
+use crate::spool::Spool;
 use followgrid_audio::capture::mock::{MockCapture, Signal};
 use followgrid_audio::{
     AudioCapture, CaptureConfig, CaptureError, CaptureKind, CaptureMode, Level, level::LevelMeter,
 };
 use followgrid_domain::{
-    ActionCardId, AiProfile, ApprovalSource, AudioSource, Citation, CitationKind, Clock,
+    ActionCardId, AiProfile, ApprovalSource, AudioSource, Chunker, Citation, CitationKind, Clock,
     DomainError, HybridNote, LlmProvider, Meeting, MeetingId, MeetingSummary, RetentionPolicy,
-    SttProvider, SttRequest, SummaryItem, validate_base_url, validate_model,
+    SummaryItem, validate_base_url, validate_model,
 };
 use followgrid_os::{
     NetworkEvent, PermissionChecker, PermissionKind, PermissionStatus, Platform, PowerEvent,
@@ -29,7 +27,7 @@ use followgrid_protocol::{
     ActionCardDto, AiSettingsDto, ApiKey, AudioLevelEvent, AudioSettingsDto, CaptureDto,
     CitationDto, Command, DeletionSummaryDto, Event, MeetingDto, MeetingSummaryDto, NoteDto,
     PermissionDto, PermissionKindDto, PermissionStatusDto, SegmentDto, SummaryItemDto,
-    SyncEnvelope, SyncKind, TranscriptDeltaEvent, Warning,
+    SyncEnvelope, SyncKind, Warning,
 };
 use followgrid_store::{
     ActionTransition, AiSettings, AudioSettings, ErasureReport, FsBlobStore, Gc, MAX_PAGE_LIMIT,
@@ -91,7 +89,7 @@ fn citation_dto(citation: &Citation) -> CitationDto {
 /// Bounds the work of one pump so a backend that never reports "empty" cannot stall commands.
 const MAX_FRAMES_PER_PUMP: usize = 8;
 const STT_RATE_HZ: u32 = 16_000;
-/// Audio gathered per recognition request.
+/// Audio gathered per write to the spool.
 const STT_CHUNK_SAMPLES: usize = 3 * STT_RATE_HZ as usize;
 /// A hole in the capture shorter than this (one 20 ms frame) is not worth splitting a block for.
 const STT_GAP_SAMPLES: u64 = (STT_RATE_HZ / 50) as u64;
@@ -151,12 +149,18 @@ fn erasure_summary(report: &ErasureReport) -> DeletionSummaryDto {
 #[derive(Default)]
 pub(crate) struct Status {
     capturing: AtomicBool,
+    /// A meeting is open (recording or paused); transcription waits while it is.
+    recording: AtomicBool,
     network: AtomicU8,
 }
 
 impl Status {
     pub(crate) fn is_capturing(&self) -> bool {
         self.capturing.load(Ordering::SeqCst)
+    }
+
+    pub(crate) fn is_recording(&self) -> bool {
+        self.recording.load(Ordering::SeqCst)
     }
 
     /// `None` until the first network event.
@@ -170,7 +174,6 @@ impl Status {
 }
 
 struct Sink<'a> {
-    store: &'a StoreHandle,
     hub: &'a EventHub,
     warnings: &'a Warnings,
 }
@@ -240,9 +243,10 @@ fn drain(capture: &mut dyn AudioCapture) -> Vec<(AudioSource, u64, Vec<f32>)> {
     out
 }
 
-/// Feeds 16 kHz mono blocks to the speech provider and stores what it returns.
-struct SttPump {
-    provider: Arc<dyn SttProvider>,
+/// Decimates each channel to 16 kHz mono and keeps it in the spool, block by block, for the
+/// transcription that runs after the call.
+struct ChannelWriter {
+    spool: Arc<Spool>,
     meeting_id: MeetingId,
     decimation: usize,
     lanes: Vec<Lane>,
@@ -259,18 +263,14 @@ struct Lane {
     next_start: u64,
 }
 
-impl SttPump {
-    /// `None` when the capture rate is not an integer multiple of the recognizer's rate.
-    fn new(
-        provider: Arc<dyn SttProvider>,
-        meeting_id: MeetingId,
-        capture_rate_hz: u32,
-    ) -> Option<Self> {
+impl ChannelWriter {
+    /// `None` when the capture rate is not an integer multiple of the speech rate.
+    fn new(spool: Arc<Spool>, meeting_id: MeetingId, capture_rate_hz: u32) -> Option<Self> {
         if capture_rate_hz < STT_RATE_HZ || !capture_rate_hz.is_multiple_of(STT_RATE_HZ) {
             return None;
         }
         Some(Self {
-            provider,
+            spool,
             meeting_id,
             decimation: (capture_rate_hz / STT_RATE_HZ) as usize,
             lanes: Vec::new(),
@@ -299,10 +299,10 @@ impl SttPump {
         let gap = start_sample.saturating_sub(lane.next_start) / decimation as u64;
         lane.next_start = start_sample + samples.len() as u64;
         if gap > STT_GAP_SAMPLES {
-            // Audio before the hole must not be transcribed together with audio after it.
+            // Audio before the hole must not be written together with audio after it.
             lane.carry.clear();
             if !lane.block.is_empty() {
-                self.transcribe(index, sink);
+                self.write_block(index, sink);
             }
             self.lanes[index].emitted += gap;
         }
@@ -317,54 +317,32 @@ impl SttPump {
         );
         lane.carry.drain(..whole);
         if lane.block.len() >= STT_CHUNK_SAMPLES {
-            self.transcribe(index, sink);
+            self.write_block(index, sink);
         }
     }
 
     fn flush(&mut self, sink: &Sink<'_>) {
         for index in 0..self.lanes.len() {
             if !self.failed && !self.lanes[index].block.is_empty() {
-                self.transcribe(index, sink);
+                self.write_block(index, sink);
             }
         }
     }
 
-    fn transcribe(&mut self, index: usize, sink: &Sink<'_>) {
+    fn write_block(&mut self, index: usize, sink: &Sink<'_>) {
         let lane = &mut self.lanes[index];
         let block = std::mem::take(&mut lane.block);
         let offset_ms = i64::try_from(lane.emitted * 1_000 / u64::from(STT_RATE_HZ)).unwrap_or(0);
         lane.emitted += block.len() as u64;
-        let request = SttRequest {
-            meeting_id: &self.meeting_id,
-            source: lane.source,
-            offset_ms,
-            samples: &block,
-        };
-        match self.provider.transcribe(&request) {
-            Ok(segments) if segments.is_empty() => {}
-            Ok(segments) => {
-                if let Err(err) = sink.store.insert_segments(segments.clone()) {
-                    self.failed = true;
-                    sink.warn(DaemonWarning::Transcription(err.to_string()));
-                    return;
-                }
-                for segment in segments {
-                    sink.hub
-                        .publish(&Event::TranscriptDelta(TranscriptDeltaEvent {
-                            meeting_id: segment.meeting_id.to_string(),
-                            source: segment.source.into(),
-                            start_ms: segment.start_ms,
-                            end_ms: segment.end_ms,
-                            text: segment.text,
-                            is_final: true,
-                        }));
-                }
-            }
-            Err(err) => {
-                // One report is enough; retrying every block would only repeat it.
-                self.failed = true;
-                sink.warn(DaemonWarning::Transcription(err.to_string()));
-            }
+        if let Err(err) = self
+            .spool
+            .write(&self.meeting_id, lane.source, offset_ms, &block)
+        {
+            // One report is enough; every later block would fail the same way.
+            self.failed = true;
+            sink.warn(DaemonWarning::Transcription(format!(
+                "spool write failed: {err}"
+            )));
         }
     }
 }
@@ -374,9 +352,8 @@ pub(crate) struct Session {
     capture: Box<dyn AudioCapture>,
     gate: CaptureGate,
     meters: Meters,
-    stt: Option<SttPump>,
-    /// The audio is spooled for an upload after the call instead of transcribed live.
-    post_call: bool,
+    /// Keeps the audio for the transcription after the call; `None` without a speech provider.
+    writer: Option<ChannelWriter>,
     recorder: Option<Recorder>,
     position: Position,
 }
@@ -415,8 +392,8 @@ impl Session {
         for (source, start_sample, samples) in drain(self.capture.as_mut()) {
             emit_level(sink.hub, source, self.meters.push(source, &samples));
             self.position.push(source, samples.len());
-            if let Some(stt) = &mut self.stt {
-                stt.push(source, start_sample, &samples, sink);
+            if let Some(writer) = &mut self.writer {
+                writer.push(source, start_sample, &samples, sink);
             }
             self.record(sink, |r| r.push(source, start_sample, &samples));
         }
@@ -438,8 +415,8 @@ impl Session {
     }
 
     fn flush(&mut self, sink: &Sink<'_>) {
-        if let Some(stt) = &mut self.stt {
-            stt.flush(sink);
+        if let Some(writer) = &mut self.writer {
+            writer.flush(sink);
         }
         self.record(sink, Recorder::flush);
     }
@@ -472,7 +449,9 @@ pub(crate) struct Orchestrator {
     factory: Arc<dyn CaptureFactory>,
     models: Arc<ModelService>,
     byok_stt: Arc<ProfileStt>,
-    llm: Arc<dyn LlmProvider>,
+    speech: Arc<SpeechProviders>,
+    preparation: Preparation,
+    progress: Arc<Progress>,
     spool: Arc<Spool>,
     permissions: Arc<dyn PermissionChecker>,
     secrets: Arc<dyn SecretStore>,
@@ -495,6 +474,7 @@ impl Orchestrator {
         factory: Arc<dyn CaptureFactory>,
         models: Arc<ModelService>,
         byok_stt: Arc<ProfileStt>,
+        chunker: Arc<dyn Chunker>,
         llm: Arc<dyn LlmProvider>,
         spool: Arc<Spool>,
         permissions: Arc<dyn PermissionChecker>,
@@ -503,15 +483,35 @@ impl Orchestrator {
         hub: EventHub,
         warnings: Warnings,
         status: Arc<Status>,
-    ) -> Self {
-        Self {
+    ) -> std::io::Result<Self> {
+        let speech = Arc::new(SpeechProviders {
+            models: Arc::clone(&models),
+            byok: Arc::clone(&byok_stt),
+        });
+        let progress = Arc::new(Progress::default());
+        let preparation = Preparation::start(Worker {
+            store: store.clone(),
+            gc: Gc::new(store.clone(), Arc::clone(&blobs), Arc::clone(&clock)),
+            spool: Arc::clone(&spool),
+            chunker,
+            providers: Arc::clone(&speech),
+            models: Arc::clone(&models),
+            llm,
+            hub: hub.clone(),
+            warnings: warnings.clone(),
+            status: Arc::clone(&status),
+            progress: Arc::clone(&progress),
+        })?;
+        Ok(Self {
             store,
             gc,
             blobs,
             factory,
             models,
             byok_stt,
-            llm,
+            speech,
+            preparation,
+            progress,
             spool,
             permissions,
             secrets,
@@ -523,12 +523,11 @@ impl Orchestrator {
             clock,
             session: None,
             test: None,
-        }
+        })
     }
 
     fn sink(&self) -> Sink<'_> {
         Sink {
-            store: &self.store,
             hub: &self.hub,
             warnings: &self.warnings,
         }
@@ -548,6 +547,9 @@ impl Orchestrator {
             .as_ref()
             .is_some_and(|s| s.capture.is_running() && s.gate.should_capture());
         self.status.capturing.store(capturing, Ordering::SeqCst);
+        self.status
+            .recording
+            .store(self.session.is_some(), Ordering::SeqCst);
     }
 
     pub(crate) fn handle_command(
@@ -582,7 +584,13 @@ impl Orchestrator {
             Command::ListMeetings { limit, offset } => {
                 let meetings = self.store.list_meetings_page(limit, offset)?;
                 Ok(CommandReply::Meetings(
-                    meetings.iter().map(MeetingDto::from).collect(),
+                    meetings
+                        .iter()
+                        .map(|m| MeetingDto {
+                            preparation: self.progress.of(&m.id),
+                            ..MeetingDto::from(m)
+                        })
+                        .collect(),
                 ))
             }
             Command::ListActionCards { meeting_id } => {
@@ -712,20 +720,15 @@ impl Orchestrator {
             let _ = capture.stop();
             return Err(err.into());
         }
-        // A local model wins; otherwise a BYOK profile with a speech model gets its audio kept
-        // per channel for an upload after the call.
-        let (provider, post_call) = match self.models.stt() {
-            Some(local) => (Some(local), false),
-            None if self.byok_stt.available() => (
-                Some(Arc::new(SpoolStt(Arc::clone(&self.spool))) as Arc<dyn SttProvider>),
-                true,
-            ),
-            None => (None, false),
-        };
-        if provider.is_none() {
+        // Each channel is kept in the spool and transcribed after the call, by the local model
+        // when one is installed and otherwise by a BYOK profile with a speech model.
+        let has_provider = self.speech.current().is_some();
+        if !has_provider {
             self.warn(DaemonWarning::NoSttProvider);
         }
-        let stt = provider.and_then(|p| SttPump::new(p, id.clone(), config.sample_rate_hz));
+        let writer = has_provider
+            .then(|| ChannelWriter::new(Arc::clone(&self.spool), id.clone(), config.sample_rate_hz))
+            .flatten();
         let recorder = Recorder::new(
             config,
             Arc::clone(&self.blobs),
@@ -741,8 +744,7 @@ impl Orchestrator {
             capture,
             gate: CaptureGate::default(),
             meters: Meters::default(),
-            stt,
-            post_call,
+            writer,
             recorder,
             position: Position::new(rate_hz),
         });
@@ -788,7 +790,6 @@ impl Orchestrator {
     /// Pauses a running meeting, or resumes one the user paused.
     fn toggle_pause(&mut self) -> Result<CommandReply, DaemonError> {
         let sink = Sink {
-            store: &self.store,
             hub: &self.hub,
             warnings: &self.warnings,
         };
@@ -824,88 +825,35 @@ impl Orchestrator {
         let _ = session.capture.stop();
         self.refresh_status();
 
-        let pump_ok = session.stt.as_ref().is_some_and(|stt| !stt.failed);
-        let spooled = session.post_call;
-        // Purging audio (zero_audio) is only safe once a transcript replaces it; a spooled call
-        // gets its transcript after the upload.
-        let transcribed = pump_ok && !spooled;
+        let writer_ok = session.writer.as_ref().is_some_and(|w| !w.failed);
         let mut meeting = session.meeting;
         meeting.stop(self.clock.now_ms())?;
         self.store.upsert_meeting(&meeting)?;
-        if spooled {
-            if pump_ok && self.start_post_call(&meeting) {
+        if writer_ok {
+            meeting.status = followgrid_domain::MeetingStatus::Preparing;
+            self.store.upsert_meeting(&meeting)?;
+            if self.preparation.enqueue(meeting.id.clone()) {
                 self.maintain();
                 self.hub.publish(&Event::MeetingStopped {
                     meeting_id: meeting.id.to_string(),
                 });
                 return Ok(CommandReply::Meeting(MeetingDto::from(&meeting)));
             }
-            // Nothing will upload this audio, so it must not stay on disk.
-            if let Err(err) = self.spool.remove(&meeting.id) {
-                self.warn(DaemonWarning::Maintenance(err.to_string()));
-            }
+            self.warn(DaemonWarning::Transcription(
+                "the transcription worker is not running".to_owned(),
+            ));
         }
-        if transcribed && let Err(err) = self.gc.complete_transcription(&meeting.id) {
+        // Nothing will transcribe this audio, so it must not stay on disk.
+        if let Err(err) = self.spool.remove(&meeting.id) {
             self.warn(DaemonWarning::Maintenance(err.to_string()));
         }
         meeting.status = followgrid_domain::MeetingStatus::Ready;
         self.store.upsert_meeting(&meeting)?;
-        if transcribed {
-            if let Some(index) = self.index_job() {
-                index.spawn(meeting.id.clone());
-            }
-            self.summary_job().spawn(meeting.id.clone());
-        }
         self.maintain();
         self.hub.publish(&Event::MeetingStopped {
             meeting_id: meeting.id.to_string(),
         });
         Ok(CommandReply::Meeting(MeetingDto::from(&meeting)))
-    }
-
-    fn index_job(&self) -> Option<IndexJob> {
-        self.models.embedder().map(|embedder| IndexJob {
-            store: self.store.clone(),
-            embedder,
-            hub: self.hub.clone(),
-            warnings: self.warnings.clone(),
-        })
-    }
-
-    fn summary_job(&self) -> SummaryJob {
-        SummaryJob {
-            store: self.store.clone(),
-            llm: Arc::clone(&self.llm),
-            hub: self.hub.clone(),
-            warnings: self.warnings.clone(),
-        }
-    }
-
-    /// Hands a stopped call to a worker that uploads its spooled channels; `false` when the
-    /// worker could not start.
-    fn start_post_call(&self, meeting: &Meeting) -> bool {
-        let worker = PostCall {
-            store: self.store.clone(),
-            gc: Gc::new(
-                self.store.clone(),
-                Arc::clone(&self.blobs),
-                Arc::clone(&self.clock),
-            ),
-            spool: Arc::clone(&self.spool),
-            stt: Arc::clone(&self.byok_stt) as Arc<dyn SttProvider>,
-            hub: self.hub.clone(),
-            warnings: self.warnings.clone(),
-            summary: self.summary_job(),
-            index: self.index_job(),
-        };
-        let meeting = meeting.clone();
-        let spawned = std::thread::Builder::new()
-            .name("followgrid-postcall".into())
-            .spawn(move || worker.run(meeting));
-        if let Err(err) = &spawned {
-            self.warn(DaemonWarning::Transcription(err.to_string()));
-        }
-        spawned.is_ok()
     }
 
     fn upsert_note(
@@ -1000,11 +948,13 @@ impl Orchestrator {
             });
         }
         // The upload after a call writes the meeting back when it ends.
-        if self
-            .store
-            .get_meeting(&id)?
-            .is_some_and(|m| m.status == followgrid_domain::MeetingStatus::Processing)
-        {
+        if self.store.get_meeting(&id)?.is_some_and(|m| {
+            matches!(
+                m.status,
+                followgrid_domain::MeetingStatus::Processing
+                    | followgrid_domain::MeetingStatus::Preparing
+            )
+        }) {
             return Err(DaemonError::InvalidArgument {
                 field: "meeting_id",
                 reason: "the meeting is still being transcribed".to_owned(),
@@ -1229,7 +1179,6 @@ impl Orchestrator {
     /// One capture cycle: levels for the UI and, in a meeting, audio for recognition.
     pub(crate) fn pump(&mut self) {
         let sink = Sink {
-            store: &self.store,
             hub: &self.hub,
             warnings: &self.warnings,
         };
@@ -1254,7 +1203,6 @@ impl Orchestrator {
             self.stop_audio_test();
         }
         let sink = Sink {
-            store: &self.store,
             hub: &self.hub,
             warnings: &self.warnings,
         };
@@ -1282,6 +1230,43 @@ impl Orchestrator {
             let _ = self.stop_meeting();
         }
         self.refresh_status();
+        // After the call just stopped is queued: it resumes at the next launch.
+        self.preparation.stop();
+    }
+
+    /// At startup: a meeting left being transcribed resumes when its audio is still spooled and
+    /// is failed otherwise; the spool of anything else goes.
+    pub(crate) fn resume_transcriptions(&mut self) {
+        let unfinished = self
+            .store
+            .unfinished_transcriptions()
+            .unwrap_or_else(|err| {
+                self.warn(DaemonWarning::Maintenance(err.to_string()));
+                Vec::new()
+            });
+        let mut keep = Vec::new();
+        for mut meeting in unfinished {
+            let resumable = !self.spool.channels(&meeting.id).is_empty();
+            meeting.status = if resumable {
+                followgrid_domain::MeetingStatus::Preparing
+            } else {
+                followgrid_domain::MeetingStatus::Failed
+            };
+            let saved = self.store.upsert_meeting(&meeting);
+            if !resumable {
+                let _ = self.store.discard_transcription(&meeting.id);
+            }
+            match saved {
+                Ok(()) if resumable && self.preparation.enqueue(meeting.id.clone()) => {
+                    keep.push(meeting.id);
+                }
+                Ok(()) => {}
+                Err(err) => self.warn(DaemonWarning::Maintenance(err.to_string())),
+            }
+        }
+        if let Err(err) = self.spool.sweep_except(&keep) {
+            self.warn(DaemonWarning::Maintenance(err.to_string()));
+        }
     }
 }
 

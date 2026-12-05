@@ -7,14 +7,12 @@
 //! meeting.
 
 use followgrid_domain::{
-    AudioSource, DomainError, MeetingId, Result as DomainResult, SttProvider, SttRequest,
-    TranscriptSegment,
+    AudioSource, DomainError, MeetingId, Result as DomainResult, SampleReader,
 };
 use followgrid_os::create_private_dir;
 use std::fs::{self, File, OpenOptions};
 use std::io::{self, Read, Seek, SeekFrom, Write};
 use std::path::PathBuf;
-use std::sync::Arc;
 
 /// Samples per millisecond at the speech rate (16 kHz).
 const SAMPLES_PER_MS: u64 = 16;
@@ -117,34 +115,44 @@ impl Spool {
         }
     }
 
-    /// Removes everything. Run at startup, before any call can be recording: whatever is here
-    /// belongs to a call that never reached its upload.
-    pub(crate) fn sweep(&self) -> io::Result<()> {
-        match fs::remove_dir_all(&self.root) {
-            Err(err) if err.kind() == io::ErrorKind::NotFound => Ok(()),
-            other => other,
+    /// Removes every meeting's files except those of `keep`. Run at startup, before any call can
+    /// be recording: what is left belongs to a call that will not be transcribed.
+    pub(crate) fn sweep_except(&self, keep: &[MeetingId]) -> io::Result<()> {
+        let entries = match fs::read_dir(&self.root) {
+            Err(err) if err.kind() == io::ErrorKind::NotFound => return Ok(()),
+            other => other?,
+        };
+        for entry in entries {
+            let entry = entry?;
+            let kept = entry
+                .file_name()
+                .to_str()
+                .is_some_and(|name| keep.iter().any(|id| id.as_str() == name));
+            if !kept {
+                let path = entry.path();
+                if path.is_dir() {
+                    fs::remove_dir_all(path)?;
+                } else {
+                    fs::remove_file(path)?;
+                }
+            }
         }
+        Ok(())
     }
 }
 
-/// Speech provider that keeps the audio for later and returns no text.
-pub(crate) struct SpoolStt(pub(crate) Arc<Spool>);
+/// One spooled channel as a pull source for the chunker.
+pub(crate) struct SpoolReader<'a> {
+    pub(crate) spool: &'a Spool,
+    pub(crate) id: &'a MeetingId,
+    pub(crate) source: AudioSource,
+}
 
-impl SttProvider for SpoolStt {
-    fn name(&self) -> &'static str {
-        "spool"
-    }
-
-    fn transcribe(&self, request: &SttRequest<'_>) -> DomainResult<Vec<TranscriptSegment>> {
-        self.0
-            .write(
-                request.meeting_id,
-                request.source,
-                request.offset_ms,
-                request.samples,
-            )
-            .map_err(|err| DomainError::Storage(format!("spool write failed: {err}")))?;
-        Ok(Vec::new())
+impl SampleReader for SpoolReader<'_> {
+    fn read(&mut self, start: u64, max: usize) -> DomainResult<Vec<f32>> {
+        self.spool
+            .read(self.id, self.source, start, max)
+            .map_err(|err| DomainError::Storage(format!("spool read failed: {err}")))
     }
 }
 
@@ -210,7 +218,7 @@ mod tests {
     fn remove_and_sweep_delete_the_files_and_tolerate_none() {
         let (_dir, spool, id) = spool();
         spool.remove(&id).unwrap();
-        spool.sweep().unwrap();
+        spool.sweep_except(&[]).unwrap();
 
         let other = MeetingId::new("m2").unwrap();
         spool.write(&id, AudioSource::Mic, 0, &[0.1; 16]).unwrap();
@@ -220,21 +228,25 @@ mod tests {
         spool.remove(&id).unwrap();
         assert!(spool.channels(&id).is_empty());
         assert_eq!(spool.channels(&other), [AudioSource::Mic]);
-        spool.sweep().unwrap();
+        spool.sweep_except(std::slice::from_ref(&other)).unwrap();
+        assert_eq!(spool.channels(&other), [AudioSource::Mic]);
+        spool.sweep_except(&[]).unwrap();
         assert!(spool.channels(&other).is_empty());
     }
 
     #[test]
-    fn the_spooling_provider_stores_audio_and_returns_no_text() {
+    fn the_reader_returns_what_the_spool_holds_from_any_position() {
         let (_dir, spool, id) = spool();
-        let stt = SpoolStt(Arc::new(spool));
-        let request = SttRequest {
-            meeting_id: &id,
+        spool
+            .write(&id, AudioSource::System, 0, &[0.5; 320])
+            .unwrap();
+        let mut reader = SpoolReader {
+            spool: &spool,
+            id: &id,
             source: AudioSource::System,
-            offset_ms: 0,
-            samples: &[0.5; 320],
         };
-        assert!(stt.transcribe(&request).unwrap().is_empty());
-        assert_eq!(stt.0.len_samples(&id, AudioSource::System).unwrap(), 320);
+        assert_eq!(reader.read(0, 100).unwrap().len(), 100);
+        assert_eq!(reader.read(300, 100).unwrap().len(), 20);
+        assert!(reader.read(320, 100).unwrap().is_empty());
     }
 }

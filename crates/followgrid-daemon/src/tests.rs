@@ -922,16 +922,21 @@ fn transcribes_captured_audio_when_a_provider_is_configured() {
         });
         a.stt = Some(Arc::new(followgrid_ai::MockSttProvider::new("hello world")));
     });
-    let events = h.handle.subscribe();
     let id = start(&h, "stt");
-    let delta = wait_for(&events, |e| match e {
-        Event::TranscriptDelta(d) if d.source == AudioSourceDto::Mic => Some(d.clone()),
-        _ => None,
-    });
-    assert_eq!(delta.text, "hello world");
-    assert_eq!(delta.meeting_id, id);
-    assert!(delta.is_final);
+    crate::testutil::wait_for_spool(&h, &id);
     h.handle.dispatch(Command::MeetingStop).unwrap();
+    crate::testutil::wait_ready(&h, &id);
+    let segments = h
+        .handle
+        .shared
+        .store
+        .list_segments(&followgrid_domain::MeetingId::new(&id).unwrap())
+        .unwrap();
+    assert!(
+        segments
+            .iter()
+            .any(|s| s.source == AudioSource::Mic && s.text == "hello world")
+    );
 
     let CommandReply::SearchHits(hits) = h
         .handle
@@ -1425,17 +1430,22 @@ fn a_gap_in_the_capture_moves_later_transcript_segments_forward() {
     let h = harness(false, |a| {
         a.capture = Arc::new(FramedFactory);
         a.stt = Some(Arc::new(followgrid_ai::MockSttProvider::new("hello")));
+        a.chunker = Arc::new(crate::testutil::NonSilentChunker);
     });
-    let events = h.handle.subscribe();
-    start(&h, "gap");
-    let start_ms = |e: &Event| match e {
-        Event::TranscriptDelta(d) => Some(d.start_ms),
-        _ => None,
-    };
-    let before = wait_for(&events, start_ms);
+    let id = start(&h, "gap");
+    crate::testutil::wait_for_spool(&h, &id);
     h.handle.dispatch(Command::MeetingStop).unwrap();
-    let after = wait_for(&events, start_ms);
-    assert_eq!((before, after), (0, 30_020));
+    crate::testutil::wait_ready(&h, &id);
+    let starts: Vec<i64> = h
+        .handle
+        .shared
+        .store
+        .list_segments(&followgrid_domain::MeetingId::new(&id).unwrap())
+        .unwrap()
+        .iter()
+        .map(|s| s.start_ms)
+        .collect();
+    assert_eq!(starts, [0, 30_020]);
 }
 
 fn audio_rows(h: &Harness, id: &str) -> Vec<followgrid_store::AudioBlob> {
@@ -1633,7 +1643,11 @@ fn zero_audio_removes_the_audio_once_it_is_transcribed() {
     let id = start(&h, "ephemeral");
     wait_for_audio(&h, &id);
     h.handle.dispatch(Command::MeetingStop).unwrap();
-    assert!(audio_rows(&h, &id).is_empty());
+    let deadline = Instant::now() + std::time::Duration::from_secs(10);
+    while !audio_rows(&h, &id).is_empty() {
+        assert!(Instant::now() < deadline, "the audio was never purged");
+        std::thread::sleep(std::time::Duration::from_millis(10));
+    }
 }
 
 #[test]
