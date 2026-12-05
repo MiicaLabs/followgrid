@@ -10,10 +10,11 @@ use followgrid_domain::{
 };
 use followgrid_os::{BYOK_LLM_KEY_ACCOUNT, Secret, SecretError, SecretStore};
 use followgrid_store::StoreHandle;
-use std::sync::Arc;
+use std::sync::{Arc, Mutex, PoisonError};
 
-/// Base URLs of the desktop presets. Each gets its own keychain account, so switching provider
-/// never sends one provider's key to another. Keep in step with `presets` in `AiSettings.tsx`.
+/// Base URLs of the desktop presets. Each gets its own keychain account, so switching between
+/// presets never sends one preset's key to another. Every other URL shares the `custom` account,
+/// so editing a custom URL keeps its key. A test ties this table to `presets` in `AiSettings.tsx`.
 pub(crate) const PRESET_URLS: [(&str, &str); 6] = [
     ("mistral", "https://api.eu.mistral.ai/v1"),
     ("scaleway", "https://api.scaleway.ai/v1"),
@@ -49,6 +50,10 @@ pub(crate) fn settle_legacy_key(
     secrets: &dyn SecretStore,
     url: Option<&str>,
 ) -> std::result::Result<(), SecretError> {
+    // Workers settle on a request and the command thread on a key save: one at a time, so a late
+    // move cannot overwrite a key stored in between.
+    static SETTLING: Mutex<()> = Mutex::new(());
+    let _one_at_a_time = SETTLING.lock().unwrap_or_else(PoisonError::into_inner);
     let Some(old) = secrets.get(BYOK_LLM_KEY_ACCOUNT)? else {
         return Ok(());
     };
