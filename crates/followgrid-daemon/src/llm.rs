@@ -192,20 +192,30 @@ impl Profile {
         })
     }
 
-    /// A server on this machine usually runs without a key, so it gets a placeholder when none
-    /// is stored; any other endpoint needs the stored key.
+    /// A server on this machine usually runs without a key, so it gets a placeholder and no
+    /// keychain read unless a key was saved for it; any other endpoint needs the stored key.
     fn key(&self, url: &str) -> Arc<dyn SecretProvider> {
         let (store, secrets) = (self.store.clone(), Arc::clone(&self.secrets));
         let local = is_loopback_url(url);
         let url = url.to_owned();
-        Arc::new(
-            move || match read_key(&store, secrets.as_ref(), Some(&url)) {
+        Arc::new(move || {
+            let missing =
+                |err: followgrid_domain::DomainError| AiError::MissingSecret(err.to_string());
+            if local
+                && store
+                    .key_stored(&key_account(Some(&url)))
+                    .map_err(|e| missing(e.into()))?
+                    != Some(true)
+            {
+                return Ok("local".to_owned());
+            }
+            match read_key(&store, secrets.as_ref(), Some(&url)) {
                 Ok(Some(secret)) => Ok(secret.expose().to_owned()),
                 Ok(None) if local => Ok("local".to_owned()),
                 Ok(None) => Err(AiError::MissingSecret("no API key is stored".to_owned())),
-                Err(err) => Err(AiError::MissingSecret(err.to_string())),
-            },
-        )
+                Err(err) => Err(missing(err)),
+            }
+        })
     }
 }
 
