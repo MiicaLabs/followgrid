@@ -189,9 +189,9 @@ fn an_uploaded_call_is_summarized_once_its_transcript_is_stored() {
     wait_until("spooled audio", || spooled.join("mic.pcm").is_file());
     h.handle.dispatch(Command::MeetingStop).unwrap();
 
-    wait_until("the summary", || summary(&h, &id).is_some());
-    let meeting = h.handle.shared.store.get_meeting(&id).unwrap().unwrap();
-    assert_eq!(meeting.status, MeetingStatus::Ready);
+    // `ready` comes once the summary is stored.
+    crate::testutil::wait_ready(&h, id.as_str());
+    assert!(summary(&h, &id).is_some());
     assert!(models.prompts.lock().unwrap()[0].contains("we ship friday"));
 }
 
