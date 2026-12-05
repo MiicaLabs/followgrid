@@ -9,7 +9,7 @@ use sherpa_onnx::{
     VadModelConfig, VoiceActivityDetector,
 };
 use std::fmt;
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 
 /// Sample rate the STT port expects (mono).
 pub const STT_SAMPLE_RATE_HZ: u32 = 16_000;
@@ -24,7 +24,9 @@ const VAD_FILE: &str = "silero_vad.onnx";
 /// Longest speech run the VAD emits in one piece, in seconds.
 const MAX_SPEECH_SECONDS: f32 = 30.0;
 /// Seconds of audio the VAD can queue; a block is a few seconds, far below this.
-const VAD_BUFFER_SECONDS: f32 = 60.0;
+pub(crate) const VAD_BUFFER_SECONDS: f32 = 60.0;
+/// Samples per VAD window: the only size Silero supports at 16 kHz.
+const VAD_WINDOW_SAMPLES: i32 = 512;
 
 /// Silero VAD parameters.
 #[derive(Debug, Clone, PartialEq)]
@@ -33,8 +35,6 @@ pub struct VadConfig {
     pub threshold: f32,
     pub min_silence_ms: u32,
     pub min_speech_ms: u32,
-    /// Samples per VAD window (512 at 16 kHz for Silero).
-    pub window_samples: usize,
 }
 
 impl Default for VadConfig {
@@ -43,7 +43,6 @@ impl Default for VadConfig {
             threshold: 0.5,
             min_silence_ms: 500,
             min_speech_ms: 250,
-            window_samples: 512,
         }
     }
 }
@@ -53,11 +52,45 @@ impl VadConfig {
         if !(0.0..=1.0).contains(&self.threshold) {
             return Err(AiError::InvalidConfig("VAD threshold must be in [0, 1]"));
         }
-        if self.window_samples == 0 || i32::try_from(self.window_samples).is_err() {
-            return Err(AiError::InvalidConfig("VAD window must be a positive i32"));
-        }
         Ok(())
     }
+}
+
+/// The sherpa VAD configuration for a Silero model file.
+pub(crate) fn vad_model_config(file: &Path, cfg: &VadConfig) -> Result<VadModelConfig, AiError> {
+    Ok(VadModelConfig {
+        silero_vad: SileroVadModelConfig {
+            model: Some(
+                file.to_str()
+                    .ok_or(AiError::InvalidConfig("VAD path is not UTF-8"))?
+                    .to_owned(),
+            ),
+            threshold: cfg.threshold,
+            min_silence_duration: cfg.min_silence_ms as f32 / 1_000.0,
+            min_speech_duration: cfg.min_speech_ms as f32 / 1_000.0,
+            window_size: VAD_WINDOW_SAMPLES,
+            max_speech_duration: MAX_SPEECH_SECONDS,
+        },
+        sample_rate: STT_SAMPLE_RATE_HZ as i32,
+        num_threads: 1,
+        ..VadModelConfig::default()
+    })
+}
+
+/// Fails now, rather than at the first call, when the runtime cannot load the VAD file.
+pub(crate) fn probe_vad(vad: &VadModelConfig) -> Result<(), AiError> {
+    let readable = vad
+        .silero_vad
+        .model
+        .as_deref()
+        .is_some_and(|path| std::fs::metadata(path).is_ok_and(|m| m.is_file()));
+    if !readable {
+        return Err(AiError::Runtime("the VAD model file is missing"));
+    }
+    if VoiceActivityDetector::create(vad, 1.0).is_none() {
+        return Err(AiError::Runtime("the VAD rejected its model file"));
+    }
+    Ok(())
 }
 
 #[derive(Debug, Clone, PartialEq)]
@@ -127,7 +160,8 @@ impl SherpaSttProvider {
             ));
         }
         let threads = i32::try_from(config.num_threads).unwrap_or(1);
-        let vad_model = model_file(&model, VAD_FILE)?;
+        let vad = vad_model_config(Path::new(&model_file(&model, VAD_FILE)?), &config.vad)?;
+        probe_vad(&vad)?;
 
         let mut recognizer_config = OfflineRecognizerConfig::default();
         recognizer_config.model_config.transducer = OfflineTransducerModelConfig {
@@ -141,19 +175,6 @@ impl SherpaSttProvider {
         let recognizer = OfflineRecognizer::create(&recognizer_config)
             .ok_or(AiError::Runtime("the recognizer rejected the model files"))?;
 
-        let vad = VadModelConfig {
-            silero_vad: SileroVadModelConfig {
-                model: Some(vad_model),
-                threshold: config.vad.threshold,
-                min_silence_duration: config.vad.min_silence_ms as f32 / 1_000.0,
-                min_speech_duration: config.vad.min_speech_ms as f32 / 1_000.0,
-                window_size: i32::try_from(config.vad.window_samples).unwrap_or(512),
-                max_speech_duration: MAX_SPEECH_SECONDS,
-            },
-            sample_rate: STT_SAMPLE_RATE_HZ as i32,
-            num_threads: 1,
-            ..VadModelConfig::default()
-        };
         Ok(Self {
             config,
             model,
@@ -367,14 +388,9 @@ mod tests {
         assert!(p.transcribe(&request(&id, &[])).unwrap().is_empty());
     }
 
-    /// Needs a Parakeet TDT int8 model directory and a 16 kHz mono WAV with speech:
-    /// `FOLLOWGRID_TEST_STT_DIR=<dir> FOLLOWGRID_TEST_STT_WAV=<file> cargo test -p
-    /// followgrid-ai -- --ignored real_model`.
-    #[test]
-    #[ignore = "needs model weights and a WAV on disk"]
-    fn real_model_transcribes_a_recording() {
+    /// The provider over the model directory in `FOLLOWGRID_TEST_STT_DIR`.
+    fn real_provider() -> SherpaSttProvider {
         let dir = std::env::var("FOLLOWGRID_TEST_STT_DIR").unwrap();
-        let wav_path = std::env::var("FOLLOWGRID_TEST_STT_WAV").unwrap();
         let bytes: Vec<Vec<u8>> = MODEL_FILES
             .iter()
             .map(|n| std::fs::read(std::path::Path::new(&dir).join(n)).unwrap())
@@ -386,8 +402,17 @@ mod tests {
             .collect();
         let (_dir, model) = verified(&files);
         let cfg = SherpaSttConfig::new(&model);
-        let provider = SherpaSttProvider::new(model, cfg).unwrap();
+        SherpaSttProvider::new(model, cfg).unwrap()
+    }
 
+    /// Needs a Parakeet TDT int8 model directory and a 16 kHz mono WAV with speech:
+    /// `FOLLOWGRID_TEST_STT_DIR=<dir> FOLLOWGRID_TEST_STT_WAV=<file> cargo test -p
+    /// followgrid-ai -- --ignored real_model`.
+    #[test]
+    #[ignore = "needs model weights and a WAV on disk"]
+    fn real_model_transcribes_a_recording() {
+        let provider = real_provider();
+        let wav_path = std::env::var("FOLLOWGRID_TEST_STT_WAV").unwrap();
         let wave = sherpa_onnx::Wave::read(&wav_path).unwrap();
         assert_eq!(wave.sample_rate(), STT_SAMPLE_RATE_HZ as i32);
         let id = MeetingId::new("m1").unwrap();
@@ -399,5 +424,32 @@ mod tests {
                 .all(|s| s.start_ms >= 2_000 && s.end_ms >= s.start_ms)
         );
         assert!(provider.transcribe(&request(&id, &[])).unwrap().is_empty());
+    }
+
+    /// Real-time factor of the installed model, in 30 s blocks like the chunker will cut them.
+    /// One 16 kHz mono WAV per channel, comma separated:
+    /// `FOLLOWGRID_TEST_STT_DIR=<dir> FOLLOWGRID_TEST_STT_WAVS=<mic.wav>,<system.wav> cargo test
+    /// -p followgrid-ai -- --ignored --nocapture real_time_factor`.
+    #[test]
+    #[ignore = "needs model weights and WAV files on disk"]
+    fn real_time_factor_of_the_installed_model() {
+        const BLOCK: usize = 30 * STT_SAMPLE_RATE_HZ as usize;
+        let provider = real_provider();
+        let wavs = std::env::var("FOLLOWGRID_TEST_STT_WAVS").unwrap();
+        let id = MeetingId::new("m1").unwrap();
+        for path in wavs.split(',') {
+            let wave = sherpa_onnx::Wave::read(path).unwrap();
+            assert_eq!(wave.sample_rate(), STT_SAMPLE_RATE_HZ as i32);
+            let started = std::time::Instant::now();
+            for block in wave.samples().chunks(BLOCK) {
+                provider.transcribe(&request(&id, block)).unwrap();
+            }
+            let decode = started.elapsed().as_secs_f64();
+            let audio = wave.samples().len() as f64 / f64::from(STT_SAMPLE_RATE_HZ);
+            println!(
+                "{path}: audio {audio:.1} s, decode {decode:.1} s, real-time factor {:.3}",
+                decode / audio
+            );
+        }
     }
 }
