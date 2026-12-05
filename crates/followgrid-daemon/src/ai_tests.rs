@@ -3,10 +3,12 @@
 use crate::llm::{PRESET_URLS, key_account};
 use crate::testutil::{Harness, harness};
 use crate::{CommandReply, DaemonError};
+use followgrid_domain::AiProfile;
 use followgrid_os::{BYOK_LLM_KEY_ACCOUNT, InMemorySecretStore, Secret, SecretError, SecretStore};
 use followgrid_protocol::{AiSettingsDto, ApiKey, Command};
+use followgrid_store::AiSettings;
 use std::sync::Arc;
-use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
 
 const KEY: &str = "sk-secret-123";
 
@@ -62,6 +64,68 @@ impl SecretStore for FailsDeleteOnce {
         }
         self.0.delete(key)
     }
+}
+
+/// A credential store that counts the calls that reach it, to show when the keychain is asked.
+#[derive(Default)]
+struct Counting {
+    inner: InMemorySecretStore,
+    reads: AtomicUsize,
+}
+
+impl Counting {
+    fn reads(&self) -> usize {
+        self.reads.load(Ordering::SeqCst)
+    }
+}
+
+impl SecretStore for Counting {
+    fn get(&self, key: &str) -> Result<Option<Secret>, SecretError> {
+        self.reads.fetch_add(1, Ordering::SeqCst);
+        self.inner.get(key)
+    }
+
+    fn set(&self, key: &str, value: &str) -> Result<(), SecretError> {
+        self.inner.set(key, value)
+    }
+
+    fn delete(&self, key: &str) -> Result<(), SecretError> {
+        self.inner.delete(key)
+    }
+}
+
+/// A credential store whose first read fails, like a keychain prompt that was refused.
+struct FailsGetOnce(InMemorySecretStore, AtomicBool);
+
+impl SecretStore for FailsGetOnce {
+    fn get(&self, key: &str) -> Result<Option<Secret>, SecretError> {
+        if self.1.swap(false, Ordering::SeqCst) {
+            return Err(SecretError::Unavailable("locked".to_owned()));
+        }
+        self.0.get(key)
+    }
+
+    fn set(&self, key: &str, value: &str) -> Result<(), SecretError> {
+        self.0.set(key, value)
+    }
+
+    fn delete(&self, key: &str) -> Result<(), SecretError> {
+        self.0.delete(key)
+    }
+}
+
+/// Saves a BYOK endpoint the way an older build did, without settling any old key.
+fn save_endpoint(h: &Harness, url: &str) {
+    h.handle
+        .shared
+        .store
+        .set_ai_settings(AiSettings {
+            profile: AiProfile::Byok,
+            base_url: Some(url.into()),
+            model: Some("model-a".into()),
+            ..AiSettings::default()
+        })
+        .unwrap();
 }
 
 fn with_store() -> (Harness, Arc<InMemorySecretStore>) {
@@ -146,10 +210,11 @@ fn each_preset_keeps_its_own_key() {
 #[test]
 fn a_key_saved_before_presets_stays_with_its_provider() {
     let (h, store) = with_store();
-    settings(&h, byok(GOOGLE, "gemini-a")).unwrap();
+    save_endpoint(&h, GOOGLE);
     store.set(BYOK_LLM_KEY_ACCOUNT, "old-key").unwrap();
 
-    // Reading settings settles the old key under the saved endpoint.
+    // Saving the settings settles the old key under the saved endpoint.
+    assert!(settings(&h, byok(GOOGLE, "gemini-a")).unwrap().key_stored);
     assert!(settings(&h, Command::AiSettingsGet).unwrap().key_stored);
     assert_eq!(store.get(BYOK_LLM_KEY_ACCOUNT).unwrap(), None);
     assert_eq!(
@@ -166,7 +231,7 @@ fn a_key_saved_before_presets_stays_with_its_provider() {
 #[test]
 fn an_old_key_of_a_custom_endpoint_is_not_adopted_by_a_preset() {
     let (h, store) = with_store();
-    settings(&h, byok("https://llm.example.test/v1", "m")).unwrap();
+    save_endpoint(&h, "https://llm.example.test/v1");
     store.set(BYOK_LLM_KEY_ACCOUNT, "old-key").unwrap();
 
     // The change of endpoint settles the old key under the custom account first.
@@ -180,34 +245,57 @@ fn an_old_key_of_a_custom_endpoint_is_not_adopted_by_a_preset() {
 }
 
 #[test]
-fn storing_or_clearing_a_key_settles_an_old_key_first() {
+fn storing_a_key_settles_an_old_key_first() {
     let (h, store) = with_store();
-    settings(&h, byok(GOOGLE, "gemini-a")).unwrap();
+    save_endpoint(&h, GOOGLE);
     let account = key_account(Some(GOOGLE));
 
     store.set(BYOK_LLM_KEY_ACCOUNT, "old-key").unwrap();
     assert!(settings(&h, set_key("new-key")).unwrap().key_stored);
     assert_eq!(store.get(&account).unwrap().unwrap().expose(), "new-key");
     assert_eq!(store.get(BYOK_LLM_KEY_ACCOUNT).unwrap(), None);
+}
 
+#[test]
+fn clearing_a_key_settles_an_old_key_first() {
     // A clear with an old key left behind must not leave it for the next provider to adopt.
+    let (h, store) = with_store();
+    save_endpoint(&h, GOOGLE);
     store.set(BYOK_LLM_KEY_ACCOUNT, "stale-key").unwrap();
     assert!(!settings(&h, Command::AiKeyClear).unwrap().key_stored);
-    assert_eq!(store.get(&account).unwrap(), None);
+    assert_eq!(store.get(&key_account(Some(GOOGLE))).unwrap(), None);
     assert_eq!(store.get(BYOK_LLM_KEY_ACCOUNT).unwrap(), None);
 }
 
 #[test]
 fn an_old_key_left_beside_a_stored_one_is_dropped_not_adopted() {
     let (h, store) = with_store();
-    settings(&h, byok(GOOGLE, "gemini-a")).unwrap();
-    settings(&h, set_key("google-key")).unwrap();
+    save_endpoint(&h, GOOGLE);
+    store.set(&key_account(Some(GOOGLE)), "google-key").unwrap();
     store.set(BYOK_LLM_KEY_ACCOUNT, "stale-key").unwrap();
 
-    assert!(settings(&h, Command::AiSettingsGet).unwrap().key_stored);
+    assert!(settings(&h, byok(GOOGLE, "gemini-a")).unwrap().key_stored);
     assert_eq!(store.get(BYOK_LLM_KEY_ACCOUNT).unwrap(), None);
     assert!(!settings(&h, byok(CLAUDE, "claude-a")).unwrap().key_stored);
     assert_eq!(store.get(&key_account(Some(CLAUDE))).unwrap(), None);
+}
+
+#[test]
+fn opening_and_saving_the_settings_and_the_key_replies_never_read_the_keychain() {
+    let store = Arc::new(Counting::default());
+    let shared = Arc::clone(&store);
+    let h = harness(false, move |a| a.secrets = shared);
+    // The first save settles an old key once; nothing after it asks the keychain.
+    settings(&h, byok(GOOGLE, "gemini-a")).unwrap();
+    let before = store.reads();
+
+    assert!(!settings(&h, Command::AiSettingsGet).unwrap().key_stored);
+    assert!(settings(&h, set_key("google-key")).unwrap().key_stored);
+    assert!(settings(&h, Command::AiSettingsGet).unwrap().key_stored);
+    assert!(settings(&h, byok(GOOGLE, "gemini-b")).unwrap().key_stored);
+    assert!(!settings(&h, Command::AiKeyClear).unwrap().key_stored);
+    assert!(!settings(&h, Command::AiSettingsGet).unwrap().key_stored);
+    assert_eq!(store.reads(), before);
 }
 
 #[test]
@@ -298,7 +386,9 @@ fn empty_or_oversized_keys_are_rejected() {
 #[test]
 fn an_unreachable_keychain_is_an_error_not_a_missing_key() {
     let h = harness(false, |a| a.secrets = Arc::new(UnavailableStore));
-    for command in [Command::AiSettingsGet, set_key(KEY), Command::AiKeyClear] {
+    // Opening the panel does not look for the key, so it works whatever the keychain does.
+    assert!(!settings(&h, Command::AiSettingsGet).unwrap().key_stored);
+    for command in [set_key(KEY), Command::AiKeyClear] {
         let err = settings(&h, command).unwrap_err().to_string();
         assert!(err.contains("unavailable"), "{err}");
         assert!(!err.contains(KEY), "{err}");
@@ -322,8 +412,7 @@ fn replies_and_errors_never_carry_the_key() {
 
 mod llm {
     use super::*;
-    use followgrid_domain::{AiProfile, DomainError, HttpResponse, NetworkTransport, Result};
-    use followgrid_store::AiSettings;
+    use followgrid_domain::{DomainError, HttpResponse, NetworkTransport, Result};
     use std::sync::Mutex;
 
     const REPLY: &str = r#"{"choices":[{"message":{"content":"summary"}}]}"#;
@@ -544,7 +633,7 @@ mod llm {
             })
             .unwrap();
 
-        let err = settings(&h, Command::AiSettingsGet).unwrap_err();
+        let err = settings(&h, byok(GOOGLE, "gemini-a")).unwrap_err();
         assert!(!err.to_string().contains("old-key"));
         assert_eq!(
             store.get(BYOK_LLM_KEY_ACCOUNT).unwrap().unwrap().expose(),
@@ -600,12 +689,93 @@ mod llm {
         let store = Arc::new(FailsDeleteOnce(inner, AtomicBool::new(true)));
         let (h, _) = preset_harness(Arc::clone(&store) as Arc<dyn SecretStore>);
 
-        assert!(settings(&h, Command::AiSettingsGet).is_err());
+        assert!(settings(&h, byok(GOOGLE, "gemini-a")).is_err());
         assert!(store.get(&key_account(Some(GOOGLE))).unwrap().is_some());
         assert!(store.get(BYOK_LLM_KEY_ACCOUNT).unwrap().is_some());
 
-        assert!(settings(&h, Command::AiSettingsGet).unwrap().key_stored);
+        assert!(settings(&h, byok(GOOGLE, "gemini-a")).unwrap().key_stored);
         assert_eq!(store.get(BYOK_LLM_KEY_ACCOUNT).unwrap(), None);
+    }
+
+    fn bearers(recorder: &Recorder) -> Vec<String> {
+        let seen = recorder.0.lock().unwrap();
+        let find = |r: &Request| {
+            r.1.iter()
+                .find(|(k, _)| k == "Authorization")
+                .map(|(_, v)| v.clone())
+                .unwrap()
+        };
+        seen.iter().map(find).collect()
+    }
+
+    #[test]
+    fn many_requests_read_the_keychain_once() {
+        let store = Arc::new(Counting::default());
+        store.set(&key_account(Some(GOOGLE)), "google-key").unwrap();
+        let (h, recorder) = preset_harness(Arc::clone(&store) as Arc<dyn SecretStore>);
+
+        for _ in 0..3 {
+            h.handle.llm().complete("hello").unwrap();
+        }
+        models(&h).unwrap();
+        assert_eq!(store.reads(), 1);
+        assert_eq!(bearers(&recorder), ["Bearer google-key"; 4]);
+        assert!(settings(&h, Command::AiSettingsGet).unwrap().key_stored);
+        assert_eq!(store.reads(), 1);
+    }
+
+    #[test]
+    fn a_replaced_or_removed_key_is_used_by_the_next_request() {
+        let (h, recorder) = llm_harness(false);
+        settings(&h, byok(GOOGLE, "gemini-a")).unwrap();
+        settings(&h, set_key("first-key")).unwrap();
+        h.handle.llm().complete("hello").unwrap();
+        settings(&h, set_key("second-key")).unwrap();
+        h.handle.llm().complete("hello").unwrap();
+        assert_eq!(
+            bearers(&recorder),
+            ["Bearer first-key", "Bearer second-key"]
+        );
+
+        settings(&h, Command::AiKeyClear).unwrap();
+        assert!(h.handle.llm().complete("hello").is_err());
+        assert_eq!(recorder.urls().len(), 2);
+    }
+
+    #[test]
+    fn a_keychain_failure_on_a_request_is_an_error_and_is_retried() {
+        let store = Arc::new(FailsGetOnce(
+            InMemorySecretStore::new(),
+            AtomicBool::new(true),
+        ));
+        store.set(&key_account(Some(GOOGLE)), "google-key").unwrap();
+        let (h, recorder) = preset_harness(Arc::clone(&store) as Arc<dyn SecretStore>);
+
+        let err = h.handle.llm().complete("hello").unwrap_err();
+        assert!(err.to_string().contains("locked"), "{err}");
+        assert!(recorder.urls().is_empty());
+        // The failure said nothing about the key: the panel does not claim there is none.
+        assert!(!settings(&h, Command::AiSettingsGet).unwrap().key_stored);
+
+        h.handle.llm().complete("hello").unwrap();
+        assert!(settings(&h, Command::AiSettingsGet).unwrap().key_stored);
+    }
+
+    #[test]
+    fn an_account_found_empty_is_not_asked_again() {
+        let store = Arc::new(Counting::default());
+        let (h, recorder) = preset_harness(Arc::clone(&store) as Arc<dyn SecretStore>);
+
+        assert!(h.handle.llm().complete("hello").is_err());
+        let after_first = store.reads();
+        assert!(h.handle.llm().complete("hello").is_err());
+        assert_eq!(store.reads(), after_first);
+        assert!(recorder.urls().is_empty());
+
+        // Saving a key lifts the record.
+        settings(&h, set_key("google-key")).unwrap();
+        h.handle.llm().complete("hello").unwrap();
+        assert_eq!(bearers(&recorder), ["Bearer google-key"]);
     }
 
     #[test]
