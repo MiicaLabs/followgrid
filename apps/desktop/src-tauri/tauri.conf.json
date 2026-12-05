@@ -21,6 +21,7 @@
         "height": 460,
         "resizable": false,
         "decorations": false,
+        "shadow": false,
         "transparent": true,
         "windowEffects": {
           "effects": ["liquidGlassRegular", "sidebar", "mica"],
@@ -40,6 +41,7 @@
         "minHeight": 480,
         "transparent": true,
         "titleBarStyle": "Overlay",
+        "hiddenTitle": true,
         "windowEffects": {
           "effects": ["liquidGlassRegular", "sidebar", "mica"],
           "radius": 16
