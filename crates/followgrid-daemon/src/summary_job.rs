@@ -3,7 +3,7 @@
 use crate::error::DaemonWarning;
 use crate::event_loop::{EventHub, Warnings};
 use followgrid_ai::{build_prompt, parse_reply};
-use followgrid_domain::{AiProfile, DomainError, LlmProvider, MeetingId, SummaryState};
+use followgrid_domain::{DomainError, LlmProvider, MeetingId, SummaryEngine, SummaryState};
 use followgrid_protocol::{Event, Warning};
 use followgrid_store::{StoreError, StoreHandle};
 use std::sync::Arc;
@@ -38,7 +38,7 @@ impl SummaryJob {
 
     fn summarize(&self, meeting_id: &MeetingId) -> Result<(), Failure> {
         let settings = self.store.ai_settings().map_err(Failure::from)?;
-        if settings.profile != AiProfile::Byok {
+        if settings.summary != SummaryEngine::Cloud {
             return Err(Failure::Skipped(SummaryState::Unavailable));
         }
         let segments = self

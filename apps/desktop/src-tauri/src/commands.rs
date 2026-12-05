@@ -45,6 +45,7 @@ fn main_may_send(command: &Command) -> bool {
         | Command::AudioAppSet { .. }
         | Command::AiSettingsGet
         | Command::AiSettingsSet { .. }
+        | Command::LocalStrictSet { .. }
         | Command::AiKeySet { .. }
         | Command::AiKeyClear
         | Command::AiModelsList
@@ -86,6 +87,7 @@ fn popover_may_send(command: &Command) -> bool {
         | Command::AudioAppSet { .. }
         | Command::AiSettingsGet
         | Command::AiSettingsSet { .. }
+        | Command::LocalStrictSet { .. }
         | Command::AiKeySet { .. }
         | Command::AiKeyClear
         | Command::AiModelsList

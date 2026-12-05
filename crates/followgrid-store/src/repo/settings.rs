@@ -2,12 +2,17 @@
 
 use crate::actor::StoreHandle;
 use crate::error::Result;
-use followgrid_domain::{AiProfile, RetentionPolicy};
+use followgrid_domain::{RetentionPolicy, SpeechEngine, SummaryEngine, SummaryLanguage};
 use rusqlite::{Connection, OptionalExtension, params};
 
 const RETENTION_KEY: &str = "audio_retention";
 const BUDGET_KEY: &str = "audio_budget_gb";
-const AI_PROFILE_KEY: &str = "ai_profile";
+/// The single `local | byok` choice of earlier builds, replaced by the two engines below.
+const LEGACY_PROFILE_KEY: &str = "ai_profile";
+const SPEECH_ENGINE_KEY: &str = "speech_engine";
+const SUMMARY_ENGINE_KEY: &str = "summary_engine";
+const SUMMARY_LANGUAGE_KEY: &str = "summary_language";
+const LOCAL_STRICT_KEY: &str = "local_strict";
 const BYOK_URL_KEY: &str = "byok_base_url";
 const BYOK_MODEL_KEY: &str = "byok_model";
 const BYOK_STT_MODEL_KEY: &str = "byok_stt_model";
@@ -53,10 +58,13 @@ fn read(conn: &Connection) -> Result<AudioSettings> {
     })
 }
 
-/// AI profile and BYOK endpoint. The API key is never here: it lives in the OS keychain.
+/// Which engine transcribes and which summarizes, and the BYOK endpoint the cloud ones use. The
+/// API key is never here: it lives in the OS keychain.
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub struct AiSettings {
-    pub profile: AiProfile,
+    pub speech: SpeechEngine,
+    pub summary: SummaryEngine,
+    pub summary_language: SummaryLanguage,
     pub base_url: Option<String>,
     pub model: Option<String>,
     /// Speech-to-text model of the endpoint; `None` means no BYOK transcription.
@@ -72,17 +80,45 @@ fn put(conn: &Connection, key: &str, value: &str) -> Result<()> {
     Ok(())
 }
 
+fn put_or_delete(conn: &Connection, key: &str, value: Option<&str>) -> Result<()> {
+    match value {
+        Some(value) => put(conn, key, value),
+        None => {
+            conn.execute("DELETE FROM settings WHERE key = ?1", [key])?;
+            Ok(())
+        }
+    }
+}
+
 fn read_ai(conn: &Connection) -> Result<AiSettings> {
-    // An unknown profile falls back to local, the choice that sends nothing out.
-    let profile = get(conn, AI_PROFILE_KEY)?
-        .and_then(|raw| AiProfile::from_db_string(&raw).ok())
-        .unwrap_or_default();
+    // An unknown value falls back to the default, which sends nothing out.
     Ok(AiSettings {
-        profile,
+        speech: get(conn, SPEECH_ENGINE_KEY)?
+            .and_then(|raw| SpeechEngine::from_db_string(&raw).ok())
+            .unwrap_or_default(),
+        summary: get(conn, SUMMARY_ENGINE_KEY)?
+            .and_then(|raw| SummaryEngine::from_db_string(&raw).ok())
+            .unwrap_or_default(),
+        summary_language: get(conn, SUMMARY_LANGUAGE_KEY)?
+            .and_then(|raw| SummaryLanguage::from_db_string(&raw).ok())
+            .unwrap_or_default(),
         base_url: get(conn, BYOK_URL_KEY)?,
         model: get(conn, BYOK_MODEL_KEY)?,
         stt_model: get(conn, BYOK_STT_MODEL_KEY)?,
     })
+}
+
+fn write_ai(conn: &Connection, settings: &AiSettings) -> Result<()> {
+    put(conn, SPEECH_ENGINE_KEY, settings.speech.to_db_string())?;
+    put(conn, SUMMARY_ENGINE_KEY, settings.summary.to_db_string())?;
+    put(
+        conn,
+        SUMMARY_LANGUAGE_KEY,
+        settings.summary_language.to_db_string(),
+    )?;
+    put_or_delete(conn, BYOK_URL_KEY, settings.base_url.as_deref())?;
+    put_or_delete(conn, BYOK_MODEL_KEY, settings.model.as_deref())?;
+    put_or_delete(conn, BYOK_STT_MODEL_KEY, settings.stt_model.as_deref())
 }
 
 impl StoreHandle {
@@ -131,26 +167,39 @@ impl StoreHandle {
         })
     }
 
-    /// Writes the profile and, when present, the endpoint in one transaction. A `None`
-    /// endpoint field keeps the stored value, so switching back to local does not lose it.
-    /// The speech model is optional, so `None` there removes it.
+    /// Replaces every AI setting in one transaction; a `None` endpoint field is removed.
     pub fn set_ai_settings(&self, settings: AiSettings) -> Result<()> {
+        self.write(move |c| write_ai(c, &settings))
+    }
+
+    /// Turns the `local | byok` profile of an earlier build into the two engines, once, keeping
+    /// what it did: `local` transcribed with the installed model and summarized nothing, `byok`
+    /// transcribed on this machine when a model was installed, else in the cloud, and summarized
+    /// in the cloud.
+    pub fn settle_legacy_profile(&self, speech_model_installed: bool) -> Result<()> {
         self.write(move |c| {
-            put(c, AI_PROFILE_KEY, settings.profile.to_db_string())?;
-            if let Some(url) = &settings.base_url {
-                put(c, BYOK_URL_KEY, url)?;
-            }
-            if let Some(model) = &settings.model {
-                put(c, BYOK_MODEL_KEY, model)?;
-            }
-            match &settings.stt_model {
-                Some(model) => put(c, BYOK_STT_MODEL_KEY, model)?,
-                None => {
-                    c.execute("DELETE FROM settings WHERE key = ?1", [BYOK_STT_MODEL_KEY])?;
+            let Some(profile) = get(c, LEGACY_PROFILE_KEY)? else {
+                return Ok(());
+            };
+            let mut settings = read_ai(c)?;
+            if profile == "byok" {
+                settings.summary = SummaryEngine::Cloud;
+                if !speech_model_installed && settings.stt_model.is_some() {
+                    settings.speech = SpeechEngine::Cloud;
                 }
             }
-            Ok(())
+            write_ai(c, &settings)?;
+            put_or_delete(c, LEGACY_PROFILE_KEY, None)
         })
+    }
+
+    /// Whether Local Strict is on: nothing leaves the machine but a download the user starts.
+    pub fn local_strict(&self) -> Result<bool> {
+        Ok(self.read(|c| get(c, LOCAL_STRICT_KEY))?.as_deref() == Some("1"))
+    }
+
+    pub fn set_local_strict(&self, on: bool) -> Result<()> {
+        self.write(move |c| put(c, LOCAL_STRICT_KEY, if on { "1" } else { "0" }))
     }
 
     /// Replaces both audio settings in one transaction.
@@ -222,33 +271,52 @@ mod tests {
     }
 
     #[test]
-    fn ai_defaults_to_local_then_round_trips() {
+    fn ai_defaults_to_this_machine_then_round_trips() {
         let (_dir, store) = store_with_clock(FakeClock::new(0));
         assert_eq!(store.ai_settings().unwrap(), AiSettings::default());
-        assert_eq!(store.ai_settings().unwrap().profile, AiProfile::Local);
+        assert!(!store.local_strict().unwrap());
 
-        let byok = AiSettings {
-            profile: AiProfile::Byok,
+        let cloud = AiSettings {
+            speech: SpeechEngine::Cloud,
+            summary: SummaryEngine::Cloud,
+            summary_language: SummaryLanguage::Fr,
             base_url: Some("https://api.example.com/v1".to_owned()),
             model: Some("gpt-x".to_owned()),
             stt_model: Some("whisper-x".to_owned()),
         };
-        store.set_ai_settings(byok.clone()).unwrap();
-        assert_eq!(store.ai_settings().unwrap(), byok);
+        store.set_ai_settings(cloud.clone()).unwrap();
+        assert_eq!(store.ai_settings().unwrap(), cloud);
+        store.set_ai_settings(AiSettings::default()).unwrap();
+        assert_eq!(store.ai_settings().unwrap(), AiSettings::default());
 
-        // Back to local with no endpoint: the stored endpoint is kept.
-        store
-            .set_ai_settings(AiSettings {
-                profile: AiProfile::Local,
-                ..AiSettings::default()
-            })
-            .unwrap();
-        let kept = store.ai_settings().unwrap();
-        assert_eq!(kept.profile, AiProfile::Local);
-        assert_eq!(kept.base_url, byok.base_url);
-        assert_eq!(kept.model, byok.model);
-        // The speech model is optional, so an absent one is removed rather than kept.
-        assert_eq!(kept.stt_model, None);
+        store.set_local_strict(true).unwrap();
+        assert!(store.local_strict().unwrap());
+    }
+
+    #[test]
+    fn the_legacy_profile_becomes_the_two_engines_it_stood_for() {
+        let legacy = |profile: &str, stt: Option<&str>, installed: bool| {
+            let (_dir, store) = store_with_clock(FakeClock::new(0));
+            let (profile, stt) = (profile.to_owned(), stt.map(str::to_owned));
+            store
+                .write(move |c| {
+                    put(c, LEGACY_PROFILE_KEY, &profile)?;
+                    put(c, BYOK_URL_KEY, "https://api.example.com/v1")?;
+                    put_or_delete(c, BYOK_STT_MODEL_KEY, stt.as_deref())
+                })
+                .unwrap();
+            store.settle_legacy_profile(installed).unwrap();
+            // Once settled, a second launch changes nothing.
+            store.settle_legacy_profile(!installed).unwrap();
+            let s = store.ai_settings().unwrap();
+            assert_eq!(s.base_url.as_deref(), Some("https://api.example.com/v1"));
+            (s.speech, s.summary)
+        };
+        use {SpeechEngine as Sp, SummaryEngine as Su};
+        assert_eq!(legacy("local", Some("w"), false), (Sp::Local, Su::Off));
+        assert_eq!(legacy("byok", Some("w"), true), (Sp::Local, Su::Cloud));
+        assert_eq!(legacy("byok", Some("w"), false), (Sp::Cloud, Su::Cloud));
+        assert_eq!(legacy("byok", None, false), (Sp::Local, Su::Cloud));
     }
 
     #[test]
@@ -271,17 +339,14 @@ mod tests {
     }
 
     #[test]
-    fn unknown_ai_profile_falls_back_to_local() {
+    fn unknown_engines_fall_back_to_the_default() {
         let (_dir, store) = store_with_clock(FakeClock::new(0));
         store
             .write(|c| {
-                c.execute(
-                    "INSERT INTO settings (key, value) VALUES ('ai_profile', 'cloud')",
-                    [],
-                )?;
-                Ok(())
+                put(c, SPEECH_ENGINE_KEY, "elsewhere")?;
+                put(c, SUMMARY_ENGINE_KEY, "local")
             })
             .unwrap();
-        assert_eq!(store.ai_settings().unwrap().profile, AiProfile::Local);
+        assert_eq!(store.ai_settings().unwrap(), AiSettings::default());
     }
 }

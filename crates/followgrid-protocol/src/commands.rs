@@ -105,14 +105,23 @@ pub enum Command {
         app: Option<String>,
     },
     AiSettingsGet,
-    /// Profil IA (`local` ou `byok`). `base_url` et `model` sont requis pour `byok` ;
-    /// pour `local` ils sont ignorés et les valeurs enregistrées sont conservées.
-    /// `stt_model` (transcription BYOK) est facultatif : absent, il est effacé.
+    /// Réglages IA. `speech_engine` : `local`, `cloud` ou `off` ; `summary_engine` : `off` ou
+    /// `cloud` ; `summary_language` : `auto`, `fr` ou `en`. Sans `base_url`, le point d'accès
+    /// enregistré est conservé ; avec, `model` est requis et `stt_model` (transcription cloud),
+    /// absent, est effacé. Un moteur `cloud` demande un point d'accès, et la transcription cloud
+    /// un `stt_model`.
     AiSettingsSet {
-        profile: String,
+        speech_engine: String,
+        summary_engine: String,
+        summary_language: String,
         base_url: Option<String>,
         model: Option<String>,
         stt_model: Option<String>,
+    },
+    /// Mode Local Strict : rien ne quitte le poste, sauf un téléchargement de modèle lancé par
+    /// l'utilisateur. Persistant ; répond avec les réglages IA.
+    LocalStrictSet {
+        on: bool,
     },
     /// Range la clé BYOK dans le trousseau du système. Elle n'est jamais renvoyée.
     AiKeySet {

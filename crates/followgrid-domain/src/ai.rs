@@ -1,37 +1,56 @@
-//! Profil IA : traitement local, ou clé personnelle (BYOK) sur un point d'accès compatible OpenAI.
+//! Réglages IA : moteur de transcription, moteur et langue du compte rendu, et validation du
+//! point d'accès compatible OpenAI (clé personnelle, BYOK).
 
 use crate::error::{DomainError, Result};
 
 const MAX_URL_BYTES: usize = 2048;
 const MAX_MODEL_BYTES: usize = 200;
 
-#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
-pub enum AiProfile {
-    #[default]
-    Local,
-    Byok,
+/// Un réglage à valeurs fixes rangé en base sous forme de texte ; la première valeur est le défaut.
+macro_rules! db_enum {
+    ($(#[$doc:meta])* $name:ident, $field:literal, $default:ident = $dtext:literal, $($variant:ident = $text:literal),+) => {
+        $(#[$doc])*
+        #[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
+        pub enum $name {
+            #[default]
+            $default,
+            $($variant),+
+        }
+
+        impl $name {
+            #[must_use]
+            pub fn to_db_string(self) -> &'static str {
+                match self {
+                    Self::$default => $dtext,
+                    $(Self::$variant => $text),+
+                }
+            }
+
+            pub fn from_db_string(raw: &str) -> Result<Self> {
+                [Self::$default, $(Self::$variant),+]
+                    .into_iter()
+                    .find(|v| v.to_db_string() == raw)
+                    .ok_or_else(|| DomainError::InvalidValue {
+                        field: $field,
+                        value: raw.to_owned(),
+                    })
+            }
+        }
+    };
 }
 
-impl AiProfile {
-    #[must_use]
-    pub fn to_db_string(self) -> &'static str {
-        match self {
-            Self::Local => "local",
-            Self::Byok => "byok",
-        }
-    }
-
-    pub fn from_db_string(raw: &str) -> Result<Self> {
-        match raw {
-            "local" => Ok(Self::Local),
-            "byok" => Ok(Self::Byok),
-            other => Err(DomainError::InvalidValue {
-                field: "ai_profile",
-                value: other.to_owned(),
-            }),
-        }
-    }
-}
+db_enum!(
+    /// Qui transcrit : le modèle installé sur ce poste, le fournisseur cloud, ou personne.
+    SpeechEngine, "speech_engine", Local = "local", Cloud = "cloud", Off = "off"
+);
+db_enum!(
+    /// Qui rédige le compte rendu : personne, ou le fournisseur cloud.
+    SummaryEngine, "summary_engine", Off = "off", Cloud = "cloud"
+);
+db_enum!(
+    /// Langue du compte rendu ; `auto` laisse le modèle suivre celle de la réunion.
+    SummaryLanguage, "summary_language", Auto = "auto", Fr = "fr", En = "en"
+);
 
 /// Les messages d'erreur ne reprennent jamais la valeur saisie : une URL peut porter des identifiants.
 fn invalid(field: &'static str, reason: &str) -> DomainError {
@@ -89,12 +108,22 @@ mod tests {
     use super::*;
 
     #[test]
-    fn profile_db_round_trip_and_default() {
-        assert_eq!(AiProfile::default(), AiProfile::Local);
-        for p in [AiProfile::Local, AiProfile::Byok] {
-            assert_eq!(AiProfile::from_db_string(p.to_db_string()).unwrap(), p);
+    fn engines_round_trip_through_the_db_and_default_to_this_machine() {
+        assert_eq!(SpeechEngine::default(), SpeechEngine::Local);
+        assert_eq!(SummaryEngine::default(), SummaryEngine::Off);
+        assert_eq!(SummaryLanguage::default(), SummaryLanguage::Auto);
+        for e in [SpeechEngine::Local, SpeechEngine::Cloud, SpeechEngine::Off] {
+            assert_eq!(SpeechEngine::from_db_string(e.to_db_string()).unwrap(), e);
         }
-        assert!(AiProfile::from_db_string("cloud").is_err());
+        assert_eq!(
+            SummaryEngine::from_db_string("cloud").unwrap(),
+            SummaryEngine::Cloud
+        );
+        assert_eq!(
+            SummaryLanguage::from_db_string("fr").unwrap(),
+            SummaryLanguage::Fr
+        );
+        assert!(SummaryEngine::from_db_string("local").is_err());
     }
 
     #[test]

@@ -184,8 +184,8 @@ impl DaemonHandle {
         self.shared.policy.local_strict()
     }
 
-    pub fn set_local_strict(&self, on: bool) {
-        self.shared.policy.set_local_strict(on);
+    pub fn set_local_strict(&self, on: bool) -> Result<(), DaemonError> {
+        Ok(self.shared.store.set_local_strict(on)?)
     }
 
     /// Degraded-mode conditions seen so far (for example a capture fallback).
@@ -264,7 +264,10 @@ impl Daemon {
         lock: Option<InstanceLock>,
     ) -> Result<Self, DaemonError> {
         let lifecycle = Lifecycle::new();
-        let policy = Arc::new(DaemonPolicy::new(config.local_strict, store.clone()));
+        if config.local_strict {
+            store.set_local_strict(true)?;
+        }
+        let policy = Arc::new(DaemonPolicy::new(store.clone()));
         // The store has just migrated the database, so the schema check cannot fail on version.
         let read_store = ReadOnlyStore::open_default(config.paths.db_path())?;
         let guarded = Arc::new(GuardedTransport::new(
@@ -313,6 +316,9 @@ impl Daemon {
             adapters.stt,
             adapters.embedder,
         );
+        if let Err(err) = store.settle_legacy_profile(models.stt_installed()) {
+            warnings.push(DaemonWarning::Maintenance(err.to_string()));
+        }
         let mut orchestrator = Orchestrator::new(
             store.clone(),
             gc,

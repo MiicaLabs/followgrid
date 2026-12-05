@@ -13,8 +13,8 @@ use crate::orchestrator::Status;
 use crate::spool::{Spool, SpoolReader};
 use crate::summary_job::SummaryJob;
 use followgrid_domain::{
-    Chunker, DomainError, LlmProvider, Meeting, MeetingId, MeetingStatus, SttProvider, SttRequest,
-    SummaryState, TranscriptState,
+    Chunker, DomainError, LlmProvider, Meeting, MeetingId, MeetingStatus, SpeechEngine,
+    SttProvider, SttRequest, SummaryState, TranscriptState,
 };
 use followgrid_protocol::{Event, PreparationDto, PreparationStageDto, Warning};
 use followgrid_store::{Gc, StoreHandle};
@@ -33,25 +33,40 @@ const RECORDING_POLL: Duration = Duration::from_millis(100);
 /// The least time between two progress announcements of a transcription.
 const PROGRESS_EVERY: Duration = Duration::from_secs(1);
 
-/// The speech provider in force: an installed local model, else a BYOK profile with a speech
-/// model. Read when a call starts and again when its transcription runs.
+/// The speech provider of the engine the user chose: the installed local model, or the cloud
+/// endpoint with a speech model. Read when a call starts and again when its transcription runs.
 pub(crate) struct SpeechProviders {
+    pub(crate) store: StoreHandle,
     pub(crate) models: Arc<ModelService>,
     pub(crate) byok: Arc<ProfileStt>,
 }
 
 impl SpeechProviders {
+    fn engine(&self) -> SpeechEngine {
+        // A setting that cannot be read transcribes nothing rather than guess.
+        self.store
+            .ai_settings()
+            .map_or(SpeechEngine::Off, |s| s.speech)
+    }
+
     /// Whether a provider is in force, without loading the local model.
     pub(crate) fn available(&self) -> bool {
-        self.models.stt_installed() || self.byok.available()
+        match self.engine() {
+            SpeechEngine::Local => self.models.stt_installed(),
+            SpeechEngine::Cloud => self.byok.available(),
+            SpeechEngine::Off => false,
+        }
     }
 
     pub(crate) fn current(&self) -> Option<Arc<dyn SttProvider>> {
-        self.models.stt().or_else(|| {
-            self.byok
+        match self.engine() {
+            SpeechEngine::Local => self.models.stt(),
+            SpeechEngine::Cloud => self
+                .byok
                 .available()
-                .then(|| Arc::clone(&self.byok) as Arc<dyn SttProvider>)
-        })
+                .then(|| Arc::clone(&self.byok) as Arc<dyn SttProvider>),
+            SpeechEngine::Off => None,
+        }
     }
 }
 

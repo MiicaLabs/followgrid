@@ -78,11 +78,18 @@ pub struct AudioAppsDto {
     pub selected: Option<String>,
 }
 
-/// Profil IA et point d'accès BYOK. La clé n'y figure jamais : seule sa présence est indiquée.
+/// Moteurs IA, Local Strict et point d'accès BYOK. La clé n'y figure jamais : seule sa présence
+/// est indiquée.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
 pub struct AiSettingsDto {
-    /// `local` ou `byok`.
-    pub profile: String,
+    /// `local`, `cloud` ou `off`.
+    pub speech_engine: String,
+    /// `off` ou `cloud`.
+    pub summary_engine: String,
+    /// `auto`, `fr` ou `en`.
+    pub summary_language: String,
+    /// Rien ne quitte le poste, sauf un téléchargement de modèle lancé par l'utilisateur.
+    pub local_strict: bool,
     pub base_url: Option<String>,
     pub model: Option<String>,
     pub stt_model: Option<String>,

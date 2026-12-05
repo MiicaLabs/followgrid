@@ -70,7 +70,14 @@ fn tone() -> Signal {
 fn configure(h: &Harness, stt_model: Option<&str>) {
     h.handle
         .dispatch(Command::AiSettingsSet {
-            profile: "byok".into(),
+            speech_engine: if stt_model.is_some() {
+                "cloud"
+            } else {
+                "local"
+            }
+            .into(),
+            summary_engine: "cloud".into(),
+            summary_language: "auto".into(),
             base_url: Some("https://api.example.test/v1".into()),
             model: Some("chat-model".into()),
             stt_model: stt_model.map(Into::into),
@@ -297,7 +304,7 @@ fn a_call_recorded_without_a_speech_model_is_transcribed_once_one_is_set_up() {
 }
 
 #[test]
-fn a_local_model_wins_and_nothing_is_uploaded() {
+fn the_local_engine_uses_the_installed_model_and_uploads_nothing() {
     let uploads = Uploads::replying(200);
     let transport = Arc::clone(&uploads);
     let h = harness(false, move |a| {
@@ -309,6 +316,17 @@ fn a_local_model_wins_and_nothing_is_uploaded() {
         a.stt = Some(Arc::new(followgrid_ai::MockSttProvider::new("local words")));
     });
     configure(&h, Some("whisper-1"));
+    // The endpoint can transcribe, but the engine chosen is this machine.
+    h.handle
+        .dispatch(Command::AiSettingsSet {
+            speech_engine: "local".into(),
+            summary_engine: "cloud".into(),
+            summary_language: "auto".into(),
+            base_url: None,
+            model: None,
+            stt_model: None,
+        })
+        .unwrap();
     let id = record_and_stop(&h);
 
     wait_until("the meeting to be ready", || {

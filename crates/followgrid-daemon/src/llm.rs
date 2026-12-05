@@ -5,7 +5,7 @@ use followgrid_ai::{
     is_loopback_url, list_models,
 };
 use followgrid_domain::{
-    AiProfile, LlmProvider, Result, SttProvider, SttRequest, TranscriptSegment, validate_base_url,
+    LlmProvider, Result, SttProvider, SttRequest, TranscriptSegment, validate_base_url,
     validate_model,
 };
 use followgrid_os::{BYOK_LLM_KEY_ACCOUNT, Secret, SecretError, SecretStore};
@@ -171,7 +171,7 @@ struct Endpoint {
     stt_model: Option<String>,
 }
 
-/// Both models read the profile, the endpoint and the key on each call, so a settings change
+/// Both models read the endpoint and the key on each call, so a settings change
 /// applies to the next request and no key outlives it. Requests go through the Local Strict guard.
 struct Profile {
     store: StoreHandle,
@@ -182,9 +182,7 @@ struct Profile {
 impl Profile {
     fn endpoint(&self) -> Result<Endpoint> {
         let settings = self.store.ai_settings()?;
-        let (AiProfile::Byok, Some(url), Some(model)) =
-            (settings.profile, settings.base_url, settings.model)
-        else {
+        let (Some(url), Some(model)) = (settings.base_url, settings.model) else {
             return Err(AiError::NoProvider.into());
         };
         Ok(Endpoint {

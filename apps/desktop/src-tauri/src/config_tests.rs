@@ -245,11 +245,14 @@ fn all_commands() -> Vec<Command> {
         Command::AudioAppSet { app: None },
         Command::AiSettingsGet,
         Command::AiSettingsSet {
-            profile: "local".into(),
+            speech_engine: "local".into(),
+            summary_engine: "off".into(),
+            summary_language: "auto".into(),
             base_url: None,
             model: None,
             stt_model: None,
         },
+        Command::LocalStrictSet { on: true },
         Command::AiKeySet {
             api_key: ApiKey::new("sk-test"),
         },
@@ -299,6 +302,7 @@ fn expected(command: &Command) -> (bool, bool) {
         | Command::AudioAppSet { .. }
         | Command::AiSettingsGet
         | Command::AiSettingsSet { .. }
+        | Command::LocalStrictSet { .. }
         | Command::AiKeySet { .. }
         | Command::AiKeyClear
         | Command::AiModelsList
@@ -385,11 +389,14 @@ fn only_main_may_manage_the_ai_profile_and_key() {
     let commands = [
         Command::AiSettingsGet,
         Command::AiSettingsSet {
-            profile: "byok".into(),
+            speech_engine: "local".into(),
+            summary_engine: "off".into(),
+            summary_language: "auto".into(),
             base_url: Some("https://api.example.com/v1".into()),
             model: Some("gpt-x".into()),
             stt_model: None,
         },
+        Command::LocalStrictSet { on: true },
         Command::AiKeySet {
             api_key: ApiKey::new("sk-test"),
         },

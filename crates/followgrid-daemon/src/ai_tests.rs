@@ -3,7 +3,7 @@
 use crate::llm::{PRESET_URLS, key_account};
 use crate::testutil::{Harness, harness};
 use crate::{CommandReply, DaemonError};
-use followgrid_domain::AiProfile;
+use followgrid_domain::SummaryEngine;
 use followgrid_os::{BYOK_LLM_KEY_ACCOUNT, InMemorySecretStore, Secret, SecretError, SecretStore};
 use followgrid_protocol::{AiSettingsDto, ApiKey, Command};
 use followgrid_store::AiSettings;
@@ -140,7 +140,7 @@ fn save_endpoint(h: &Harness, url: &str) {
         .shared
         .store
         .set_ai_settings(AiSettings {
-            profile: AiProfile::Byok,
+            summary: SummaryEngine::Cloud,
             base_url: Some(url.into()),
             model: Some("model-a".into()),
             ..AiSettings::default()
@@ -161,11 +161,30 @@ fn settings(h: &Harness, command: Command) -> Result<AiSettingsDto, DaemonError>
     }
 }
 
+/// Summarizes with this endpoint and transcribes on this machine.
 fn byok(url: &str, model: &str) -> Command {
+    endpoint("local", url, model, None)
+}
+
+fn endpoint(speech: &str, url: &str, model: &str, stt_model: Option<&str>) -> Command {
     Command::AiSettingsSet {
-        profile: "byok".into(),
+        speech_engine: speech.into(),
+        summary_engine: "cloud".into(),
+        summary_language: "auto".into(),
         base_url: Some(url.into()),
         model: Some(model.into()),
+        stt_model: stt_model.map(Into::into),
+    }
+}
+
+/// Changes the engines and keeps the stored endpoint.
+fn engines(speech: &str, summary: &str) -> Command {
+    Command::AiSettingsSet {
+        speech_engine: speech.into(),
+        summary_engine: summary.into(),
+        summary_language: "auto".into(),
+        base_url: None,
+        model: None,
         stt_model: None,
     }
 }
@@ -180,7 +199,15 @@ fn set_key(value: &str) -> Command {
 fn defaults_to_local_with_no_key() {
     let (h, _) = with_store();
     let dto = settings(&h, Command::AiSettingsGet).unwrap();
-    assert_eq!(dto.profile, "local");
+    assert_eq!(
+        (
+            dto.speech_engine.as_str(),
+            dto.summary_engine.as_str(),
+            dto.summary_language.as_str(),
+            dto.local_strict
+        ),
+        ("local", "off", "auto", false)
+    );
     assert_eq!(
         (dto.base_url, dto.model, dto.key_stored),
         (None, None, false)
@@ -337,10 +364,28 @@ fn the_preset_table_matches_the_desktop_presets() {
 }
 
 #[test]
+fn local_strict_is_switched_by_its_command_and_applies_at_once() {
+    let (h, _) = with_store();
+    let strict = |on| {
+        settings(&h, Command::LocalStrictSet { on })
+            .unwrap()
+            .local_strict
+    };
+    assert!(strict(true));
+    assert!(h.handle.local_strict());
+    assert!(settings(&h, Command::AiSettingsGet).unwrap().local_strict);
+    // Saving the engines leaves it as it is.
+    settings(&h, engines("local", "off")).unwrap();
+    assert!(h.handle.local_strict());
+    assert!(!strict(false));
+    assert!(!h.handle.local_strict());
+}
+
+#[test]
 fn byok_without_a_key_is_allowed() {
     let (h, _) = with_store();
     let dto = settings(&h, byok("https://api.example.com/v1/", " gpt-x ")).unwrap();
-    assert_eq!(dto.profile, "byok");
+    assert_eq!(dto.summary_engine, "cloud");
     assert_eq!(dto.base_url.as_deref(), Some("https://api.example.com/v1"));
     assert_eq!(dto.model.as_deref(), Some("gpt-x"));
     assert!(!dto.key_stored);
@@ -348,20 +393,11 @@ fn byok_without_a_key_is_allowed() {
 }
 
 #[test]
-fn local_keeps_the_stored_endpoint() {
+fn turning_the_summary_off_keeps_the_stored_endpoint() {
     let (h, _) = with_store();
     settings(&h, byok("https://api.example.com/v1", "gpt-x")).unwrap();
-    let dto = settings(
-        &h,
-        Command::AiSettingsSet {
-            profile: "local".into(),
-            base_url: Some("not a url".into()),
-            model: None,
-            stt_model: None,
-        },
-    )
-    .unwrap();
-    assert_eq!(dto.profile, "local");
+    let dto = settings(&h, engines("local", "off")).unwrap();
+    assert_eq!(dto.summary_engine, "off");
     assert_eq!(dto.base_url.as_deref(), Some("https://api.example.com/v1"));
     assert_eq!(dto.model.as_deref(), Some("gpt-x"));
 }
@@ -373,24 +409,17 @@ fn invalid_settings_are_rejected_and_nothing_is_persisted() {
         byok("http://api.example.com/v1", "gpt-x"),
         byok("https://user:hunter2@api.example.com/v1", "gpt-x"),
         byok("https://api.example.com/v1", "  "),
-        Command::AiSettingsSet {
-            profile: "byok".into(),
-            base_url: None,
-            model: Some("gpt-x".into()),
-            stt_model: None,
-        },
-        Command::AiSettingsSet {
-            profile: "cloud".into(),
-            base_url: None,
-            model: None,
-            stt_model: None,
-        },
+        // A cloud engine needs an endpoint, and cloud transcription a speech model.
+        engines("local", "cloud"),
+        endpoint("cloud", "https://api.example.com/v1", "gpt-x", None),
+        engines("elsewhere", "off"),
+        engines("local", "local"),
     ] {
         let err = settings(&h, command).unwrap_err().to_string();
         assert!(!err.contains("hunter2"), "{err}");
     }
     let dto = settings(&h, Command::AiSettingsGet).unwrap();
-    assert_eq!(dto.profile, "local");
+    assert_eq!(dto.summary_engine, "off");
     assert_eq!((dto.base_url, dto.model), (None, None));
 }
 
@@ -561,7 +590,7 @@ mod llm {
         ));
 
         let row = |base_url: Option<&str>, model: Option<&str>| AiSettings {
-            profile: AiProfile::Byok,
+            summary: SummaryEngine::Cloud,
             base_url: base_url.map(Into::into),
             model: model.map(Into::into),
             ..AiSettings::default()
@@ -596,7 +625,7 @@ mod llm {
             .shared
             .store
             .set_ai_settings(AiSettings {
-                profile: AiProfile::Byok,
+                summary: SummaryEngine::Cloud,
                 base_url: Some("https://api.example.test/v1".into()),
                 model: Some("model-a".into()),
                 ..AiSettings::default()
@@ -646,7 +675,7 @@ mod llm {
             .shared
             .store
             .set_ai_settings(AiSettings {
-                profile: AiProfile::Byok,
+                summary: SummaryEngine::Cloud,
                 base_url: Some(GOOGLE.into()),
                 model: Some("gemini-a".into()),
                 ..AiSettings::default()
@@ -673,7 +702,7 @@ mod llm {
             .shared
             .store
             .set_ai_settings(AiSettings {
-                profile: AiProfile::Byok,
+                summary: SummaryEngine::Cloud,
                 base_url: Some(GOOGLE.into()),
                 model: Some("gemini-a".into()),
                 ..AiSettings::default()
@@ -898,7 +927,7 @@ mod llm {
 
         // The same missing key stops a request that would leave the machine.
         settings(&h, byok("https://api.example.test/v1", "model-a")).unwrap();
-        h.handle.set_local_strict(false);
+        h.handle.set_local_strict(false).unwrap();
         assert!(h.handle.llm().complete("hello").is_err());
         assert_eq!(recorder.urls().len(), 1);
     }
@@ -911,21 +940,16 @@ mod llm {
             DomainError::LocalStrictViolation
         );
         assert!(recorder.urls().is_empty());
-        h.handle.set_local_strict(false);
+        h.handle.set_local_strict(false).unwrap();
         h.handle.llm().complete("hello").unwrap();
         assert_eq!(recorder.urls().len(), 1);
     }
 }
 
 #[test]
-fn the_speech_model_is_saved_trimmed_cleared_and_kept_by_local() {
+fn the_speech_model_is_saved_trimmed_cleared_and_kept_without_an_endpoint() {
     let (h, _) = with_store();
-    let with_stt = |stt: Option<&str>| Command::AiSettingsSet {
-        profile: "byok".into(),
-        base_url: Some("https://api.example.com/v1".into()),
-        model: Some("gpt-x".into()),
-        stt_model: stt.map(Into::into),
-    };
+    let with_stt = |stt| endpoint("local", "https://api.example.com/v1", "gpt-x", stt);
     assert_eq!(
         settings(&h, with_stt(Some("  whisper-1 ")))
             .unwrap()
@@ -933,15 +957,12 @@ fn the_speech_model_is_saved_trimmed_cleared_and_kept_by_local() {
             .as_deref(),
         Some("whisper-1")
     );
-    // Saving the local profile changes nothing else.
-    let local = Command::AiSettingsSet {
-        profile: "local".into(),
-        base_url: None,
-        model: None,
-        stt_model: None,
-    };
+    // Saving the engines alone changes nothing else.
     assert_eq!(
-        settings(&h, local).unwrap().stt_model.as_deref(),
+        settings(&h, engines("cloud", "off"))
+            .unwrap()
+            .stt_model
+            .as_deref(),
         Some("whisper-1")
     );
     // A blank or absent value clears it; an oversized one is refused and changes nothing.

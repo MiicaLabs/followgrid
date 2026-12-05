@@ -16,9 +16,9 @@ use followgrid_audio::{
     AudioCapture, CaptureConfig, CaptureError, CaptureKind, CaptureMode, Level, level::LevelMeter,
 };
 use followgrid_domain::{
-    ActionCardId, AiProfile, ApprovalSource, AudioSource, Chunker, Citation, CitationKind, Clock,
-    DomainError, HybridNote, LlmProvider, Meeting, MeetingId, MeetingSummary, RetentionPolicy,
-    SummaryItem, validate_base_url, validate_model,
+    ActionCardId, ApprovalSource, AudioSource, Chunker, Citation, CitationKind, Clock, DomainError,
+    HybridNote, LlmProvider, Meeting, MeetingId, MeetingSummary, RetentionPolicy, SpeechEngine,
+    SummaryEngine, SummaryItem, SummaryLanguage, validate_base_url, validate_model,
 };
 use followgrid_os::{
     NetworkEvent, PermissionChecker, PermissionKind, PermissionStatus, Platform, PowerEvent,
@@ -486,6 +486,7 @@ impl Orchestrator {
         status: Arc<Status>,
     ) -> std::io::Result<Self> {
         let speech = Arc::new(SpeechProviders {
+            store: store.clone(),
             models: Arc::clone(&models),
             byok: Arc::clone(&byok_stt),
         });
@@ -642,11 +643,22 @@ impl Orchestrator {
             Command::AudioAppSet { app } => self.set_capture_app(app),
             Command::AiSettingsGet => self.ai_settings_reply(),
             Command::AiSettingsSet {
-                profile,
+                speech_engine,
+                summary_engine,
+                summary_language,
                 base_url,
                 model,
                 stt_model,
-            } => self.set_ai_settings(&profile, base_url, model, stt_model),
+            } => self.set_ai_settings(
+                [&speech_engine, &summary_engine, &summary_language],
+                base_url,
+                model,
+                stt_model,
+            ),
+            Command::LocalStrictSet { on } => {
+                self.store.set_local_strict(on)?;
+                self.ai_settings_reply()
+            }
             Command::AiKeySet { api_key } => self.set_ai_key(&api_key),
             Command::AiKeyClear => self.clear_ai_key(),
             Command::AiModelsList => Ok(CommandReply::AiModels(self.byok_stt.list_models()?)),
@@ -1130,7 +1142,10 @@ impl Orchestrator {
             .key_stored(&key_account(settings.base_url.as_deref()))?
             .unwrap_or(false);
         Ok(CommandReply::AiSettings(AiSettingsDto {
-            profile: settings.profile.to_db_string().to_owned(),
+            speech_engine: settings.speech.to_db_string().to_owned(),
+            summary_engine: settings.summary.to_db_string().to_owned(),
+            summary_language: settings.summary_language.to_db_string().to_owned(),
+            local_strict: self.store.local_strict()?,
             base_url: settings.base_url,
             model: settings.model,
             stt_model: settings.stt_model,
@@ -1138,11 +1153,12 @@ impl Orchestrator {
         }))
     }
 
-    /// `local` keeps the stored endpoint; `byok` needs a valid one. Validation errors never
-    /// echo the input, which may carry credentials.
+    /// Saves the engines and, when `base_url` is given, the endpoint; without it
+    /// the stored endpoint is kept. Validation errors never echo the input, which may carry
+    /// credentials.
     fn set_ai_settings(
         &self,
-        profile: &str,
+        [speech, summary, language]: [&str; 3],
         base_url: Option<String>,
         model: Option<String>,
         stt_model: Option<String>,
@@ -1151,24 +1167,25 @@ impl Orchestrator {
             field,
             reason: reason.to_owned(),
         };
-        let profile = AiProfile::from_db_string(profile)
-            .map_err(|_| invalid("profile", "must be local or byok"))?;
-        let (base_url, model, stt_model) = match profile {
-            // Saving `local` changes nothing else, the speech model included.
-            AiProfile::Local => (None, None, self.store.ai_settings()?.stt_model),
-            AiProfile::Byok => {
-                let url = base_url
-                    .as_deref()
-                    .ok_or_else(|| invalid("base_url", "required for byok"))?;
-                let model = model
-                    .as_deref()
-                    .ok_or_else(|| invalid("model", "required for byok"))?;
-                let url = validate_base_url(url).map_err(|_| {
+        let speech = SpeechEngine::from_db_string(speech)
+            .map_err(|_| invalid("speech_engine", "must be local, cloud or off"))?;
+        let summary = SummaryEngine::from_db_string(summary)
+            .map_err(|_| invalid("summary_engine", "must be off or cloud"))?;
+        let summary_language = SummaryLanguage::from_db_string(language)
+            .map_err(|_| invalid("summary_language", "must be auto, fr or en"))?;
+        let current = self.store.ai_settings()?;
+        let (base_url, model, stt_model) = match base_url {
+            None => (current.base_url.clone(), current.model, current.stt_model),
+            Some(url) => {
+                let url = validate_base_url(&url).map_err(|_| {
                     invalid(
                         "base_url",
                         "must be an https URL (http only for localhost) without credentials, query or fragment",
                     )
                 })?;
+                let model = model
+                    .as_deref()
+                    .ok_or_else(|| invalid("model", "required with base_url"))?;
                 let model = validate_model(model)
                     .map_err(|_| invalid("model", "must be 1 to 200 characters"))?;
                 let stt_model = stt_model
@@ -1183,15 +1200,24 @@ impl Orchestrator {
                 (Some(url), Some(model), stt_model)
             }
         };
+        if (speech == SpeechEngine::Cloud || summary == SummaryEngine::Cloud) && base_url.is_none()
+        {
+            return Err(invalid("base_url", "required for a cloud engine"));
+        }
+        if speech == SpeechEngine::Cloud && stt_model.is_none() {
+            return Err(invalid("stt_model", "required to transcribe in the cloud"));
+        }
         // Settle a key saved before presets had accounts under the endpoint it belongs to, before
         // the endpoint changes.
         settle_legacy_key(
             &self.store,
             self.secrets.as_ref(),
-            self.store.ai_settings()?.base_url.as_deref(),
+            current.base_url.as_deref(),
         )?;
         self.store.set_ai_settings(AiSettings {
-            profile,
+            speech,
+            summary,
+            summary_language,
             base_url,
             model,
             stt_model,

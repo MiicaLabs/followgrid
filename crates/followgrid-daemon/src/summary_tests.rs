@@ -88,10 +88,18 @@ fn daemon_with(
     })
 }
 
-fn configure(h: &Harness, profile: &str, url: &str, stt_model: Option<&str>) {
+/// Saves the endpoint with this summary engine; a speech model also transcribes in the cloud.
+fn configure(h: &Harness, summary: &str, url: &str, stt_model: Option<&str>) {
     h.handle
         .dispatch(Command::AiSettingsSet {
-            profile: profile.into(),
+            speech_engine: if stt_model.is_some() {
+                "cloud"
+            } else {
+                "local"
+            }
+            .into(),
+            summary_engine: summary.into(),
+            summary_language: "auto".into(),
             base_url: Some(url.into()),
             model: Some("chat-model".into()),
             stt_model: stt_model.map(Into::into),
@@ -151,7 +159,7 @@ fn live_call(h: &Harness) -> MeetingId {
 fn a_live_transcript_is_summarized_with_valid_citations_only() {
     let models = Models::replying(GOOD);
     let h = daemon(&models, true);
-    configure(&h, "byok", "https://api.example.test/v1", None);
+    configure(&h, "cloud", "https://api.example.test/v1", None);
     let id = live_call(&h);
 
     wait_until("the summary", || summary(&h, &id).is_some());
@@ -169,7 +177,7 @@ fn a_live_transcript_is_summarized_with_valid_citations_only() {
 fn a_summary_is_written_again_on_request_once_the_call_is_ready() {
     let models = Models::replying(GOOD);
     let h = daemon(&models, true);
-    configure(&h, "byok", "https://api.example.test/v1", None);
+    configure(&h, "cloud", "https://api.example.test/v1", None);
     let id = live_call(&h);
     crate::testutil::wait_ready(&h, id.as_str());
     let again = || {
@@ -197,7 +205,12 @@ fn a_summary_is_written_again_on_request_once_the_call_is_ready() {
 fn an_uploaded_call_is_summarized_once_its_transcript_is_stored() {
     let models = Models::replying(GOOD);
     let h = daemon(&models, false);
-    configure(&h, "byok", "https://api.example.test/v1", Some("whisper-1"));
+    configure(
+        &h,
+        "cloud",
+        "https://api.example.test/v1",
+        Some("whisper-1"),
+    );
     let CommandReply::Meeting(m) = h
         .handle
         .dispatch(Command::MeetingStart {
@@ -227,7 +240,7 @@ fn an_uploaded_call_is_summarized_once_its_transcript_is_stored() {
 fn the_summary_is_stored_before_the_meeting_turns_ready_and_each_step_is_announced() {
     let models = Models::replying(GOOD);
     let h = daemon(&models, true);
-    configure(&h, "byok", "https://api.example.test/v1", None);
+    configure(&h, "cloud", "https://api.example.test/v1", None);
     let rx = h.handle.subscribe();
     let id = live_call(&h);
 
@@ -247,7 +260,7 @@ fn nothing_is_requested_for_the_local_profile_or_an_empty_meeting() {
     // The local profile never sends a transcript anywhere.
     let models = Models::replying(GOOD);
     let h = daemon(&models, true);
-    configure(&h, "local", "https://api.example.test/v1", None);
+    configure(&h, "off", "https://api.example.test/v1", None);
     let id = live_call(&h);
     assert_eq!((models.requests(), summary(&h, &id)), (0, None));
     assert_eq!(
@@ -258,7 +271,7 @@ fn nothing_is_requested_for_the_local_profile_or_an_empty_meeting() {
     // A byok profile with no transcript has nothing to summarize.
     let models = Models::replying(GOOD);
     let h = daemon(&models, false);
-    configure(&h, "byok", "https://api.example.test/v1", None);
+    configure(&h, "cloud", "https://api.example.test/v1", None);
     let CommandReply::Meeting(m) = h
         .handle
         .dispatch(Command::MeetingStart {
@@ -284,7 +297,7 @@ fn nothing_is_requested_for_the_local_profile_or_an_empty_meeting() {
 fn a_bad_reply_leaves_a_warning_and_no_summary() {
     let models = Models::replying("I cannot do that.");
     let h = daemon(&models, true);
-    configure(&h, "byok", "https://api.example.test/v1", None);
+    configure(&h, "cloud", "https://api.example.test/v1", None);
     let events = h.handle.subscribe();
     let id = live_call(&h);
     wait_for(&events, |e| match e {
@@ -304,7 +317,7 @@ fn a_bad_reply_leaves_a_warning_and_no_summary() {
 fn a_call_without_a_transcript_is_summarized_from_its_notes() {
     let models = Models::replying(GOOD);
     let h = daemon(&models, false);
-    configure(&h, "byok", "https://api.example.test/v1", None);
+    configure(&h, "cloud", "https://api.example.test/v1", None);
     let CommandReply::Meeting(m) = h
         .handle
         .dispatch(Command::MeetingStart {
@@ -350,7 +363,7 @@ fn local_strict_keeps_the_transcript_home_without_a_warning() {
             "we ship friday",
         )));
     });
-    configure(&h, "byok", "https://api.example.test/v1", None);
+    configure(&h, "cloud", "https://api.example.test/v1", None);
     let id = live_call(&h);
     std::thread::sleep(Duration::from_millis(200));
     assert_eq!((models.requests(), summary(&h, &id)), (0, None));
@@ -671,7 +684,12 @@ fn a_live_transcript_is_indexed_and_found_by_meaning_not_by_its_words() {
 fn an_uploaded_call_is_indexed_too() {
     let models = Models::replying(GOOD);
     let h = daemon_with(&models, false, Some(Arc::new(Fixed { fails: false })));
-    configure(&h, "byok", "https://api.example.test/v1", Some("whisper-1"));
+    configure(
+        &h,
+        "cloud",
+        "https://api.example.test/v1",
+        Some("whisper-1"),
+    );
     let CommandReply::Meeting(m) = h
         .handle
         .dispatch(Command::MeetingStart {

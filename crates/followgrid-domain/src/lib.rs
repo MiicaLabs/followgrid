@@ -13,7 +13,7 @@ pub mod retention;
 pub mod summary;
 
 pub use action::{ActionCard, ActionKind, ActionOrigin, ActionState, ApprovalSource};
-pub use ai::{AiProfile, validate_base_url, validate_model};
+pub use ai::{SpeechEngine, SummaryEngine, SummaryLanguage, validate_base_url, validate_model};
 pub use error::{DomainError, Result};
 pub use hex::hex_lower;
 pub use ids::{ActionCardId, MeetingId};

@@ -16,14 +16,14 @@ use followgrid_os::{
     open_settings_url,
 };
 use followgrid_store::StoreHandle;
-use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, OnceLock};
 use std::time::Duration;
 
 #[derive(Debug, Clone)]
 pub struct DaemonConfig {
     pub paths: AppPaths,
-    /// When set, nothing may leave the machine; see [`crate::DaemonHandle::transport`].
+    /// Turns Local Strict on at start-up, where it stays until the user lifts it; see
+    /// [`crate::DaemonHandle::transport`].
     pub local_strict: bool,
     /// Take the data directory's single-instance lock at start-up (default). Only a
     /// caller that already holds it, or owns a private directory, should turn this off.
@@ -60,22 +60,14 @@ impl PolicyProvider for StaticPolicy {
     }
 }
 
-/// Runtime policy; read on every outbound call so toggling takes effect immediately.
+/// Runtime policy, read from the store on every outbound call so a change applies at once.
 pub(crate) struct DaemonPolicy {
-    local_strict: AtomicBool,
     store: StoreHandle,
 }
 
 impl DaemonPolicy {
-    pub(crate) fn new(local_strict: bool, store: StoreHandle) -> Self {
-        Self {
-            local_strict: AtomicBool::new(local_strict),
-            store,
-        }
-    }
-
-    pub(crate) fn set_local_strict(&self, on: bool) {
-        self.local_strict.store(on, Ordering::SeqCst);
+    pub(crate) fn new(store: StoreHandle) -> Self {
+        Self { store }
     }
 }
 
@@ -88,7 +80,8 @@ impl PolicyProvider for DaemonPolicy {
     }
 
     fn local_strict(&self) -> bool {
-        self.local_strict.load(Ordering::SeqCst)
+        // A setting that cannot be read keeps everything on this machine.
+        self.store.local_strict().unwrap_or(true)
     }
 }
 
