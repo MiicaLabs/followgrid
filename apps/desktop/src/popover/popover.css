@@ -1,4 +1,4 @@
-/* The popover window never scrolls: the layout fits the window and the marker list takes the rest. */
+/* The popover window never scrolls: the layout fits the window. */
 .popover-window,
 .popover-window body,
 .popover-window #root {
@@ -59,7 +59,9 @@
 
 .popover-wave {
   display: flex;
+  flex: 1 1 auto;
   flex-direction: column;
+  justify-content: center;
   gap: var(--spacing-8);
   padding-block: var(--spacing-12);
   border-block: 1px solid var(--color-stone);
@@ -97,10 +99,12 @@
   background: var(--color-ember-orange);
 }
 
-/* Idle: what Followgrid records and what the kinds mean, then one call to action. */
+/* Idle: what Followgrid records, then one call to action. */
 .idle-hero {
   display: flex;
+  flex: 1 1 auto;
   flex-direction: column;
+  justify-content: center;
   align-items: center;
   gap: var(--spacing-8);
   padding: var(--spacing-16) var(--spacing-12) var(--spacing-12);
@@ -151,48 +155,6 @@
   margin-top: 4px;
 }
 
-.idle-kinds {
-  flex: 1 1 auto;
-  min-height: 0;
-  overflow: hidden;
-}
-
-.idle-kinds p {
-  margin: 0 0 6px;
-  color: var(--color-smoke);
-  font-size: 12px;
-}
-
-.idle-kinds ul {
-  display: grid;
-  gap: 2px;
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-
-.idle-kinds li {
-  display: grid;
-  grid-template-columns: 78px minmax(0, 1fr);
-  align-items: center;
-  gap: var(--spacing-8);
-  min-height: 26px;
-}
-
-.idle-kinds li strong {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  font-weight: var(--font-weight-medium);
-}
-
-.idle-kinds li span {
-  overflow: hidden;
-  color: var(--color-graphite);
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
 .popover .capture {
   gap: var(--spacing-8);
   width: 100%;
@@ -208,113 +170,9 @@
   box-shadow: 0 0 0 3px color-mix(in srgb, var(--color-ember-orange) 30%, transparent);
 }
 
-/* Kind colours, shared by the idle legend and the capture chips. */
-[data-kind="decision"] {
-  --kind: var(--color-violet-spark);
-}
-
-[data-kind="action"] {
-  --kind: var(--color-success);
-}
-
-[data-kind="question"] {
-  --kind: var(--color-ember-orange);
-}
-
-.idle-kinds li strong::before,
-.qtag::before {
-  content: "";
-  flex: none;
-  width: 7px;
-  height: 7px;
-  border-radius: var(--radius-full);
-  background: var(--kind);
-}
-
-.popover-notes {
-  display: flex;
-  flex-direction: column;
-  flex: 1 1 auto;
-  justify-content: flex-end;
-  min-height: 0;
-  margin: 0;
-  padding: 0;
-  overflow: hidden;
-  list-style: none;
-  /* Older entries fade out under the divider instead of being cut. */
-  -webkit-mask-image: linear-gradient(to bottom, transparent, #000 24px);
-  mask-image: linear-gradient(to bottom, transparent, #000 24px);
-}
-
-.popover-notes .hint {
-  margin: auto;
-  color: var(--color-smoke);
-  font-size: 12px;
-}
-
-.note {
-  display: grid;
-  grid-template-columns: 42px minmax(0, 1fr) auto;
-  align-items: center;
-  gap: var(--spacing-8);
-  min-height: 28px;
-  padding: 0 6px;
-}
-
-.note time {
-  color: var(--color-smoke);
-  font-family: var(--font-geist-mono);
-  font-size: 11.5px;
-}
-
-.note-text {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-/* Capture: chips and controls each get their own row, so nothing can be pushed out of the window. */
-.kinds {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 6px;
-}
-
-.qtag {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 6px;
-  min-width: 0;
-  height: 30px;
-  padding: 0 8px;
-  overflow: hidden;
-  border: 1px solid var(--color-stone);
-  border-radius: var(--radius-full);
-  background: none;
-  color: var(--color-graphite);
-  font: inherit;
-  font-size: 12px;
-  white-space: nowrap;
-  cursor: pointer;
-  transition:
-    background-color 150ms var(--ease-in-out),
-    border-color 150ms var(--ease-in-out);
-}
-
-.qtag:hover {
-  border-color: var(--kind);
-}
-
-.qtag[aria-pressed="true"] {
-  border-color: var(--kind);
-  background: color-mix(in srgb, var(--kind) 14%, transparent);
-  color: var(--color-ink);
-}
-
 .controls {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) 40px minmax(0, 1fr);
+  grid-template-columns: 40px minmax(0, 1fr);
   gap: var(--spacing-8);
 }
 
@@ -363,7 +221,6 @@
   color: var(--color-ember-orange);
 }
 
-.qtag:focus-visible,
 .ctrl:focus-visible {
   outline: 2px solid var(--color-ink);
   outline-offset: 2px;
@@ -378,8 +235,7 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .ctrl,
-  .qtag {
+  .ctrl {
     transition: none;
   }
 

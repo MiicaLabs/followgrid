@@ -1,20 +1,10 @@
 import { Button } from "@ui-sdk/solid/button";
-import { Input } from "@ui-sdk/solid/input";
-import { For, Show } from "solid-js";
-import { NOTE_KINDS, type NoteKind } from "@followgrid/editor-core/note-kind";
+import { Show } from "solid-js";
 import type { AudioSourceDto, Warning } from "@followgrid/protocol-ts";
 import { t } from "../i18n";
 import { clock } from "../main/time";
 import { warningText } from "../warnings";
 import { Waveform } from "./Waveform";
-
-/** A marker or note saved from the popover during this recording. */
-export interface RecentNote {
-  /** Recorded time when it was saved, in ms. */
-  atMs: number;
-  kind: NoteKind | null;
-  text: string;
-}
 
 interface PopoverViewProps {
   capturing: boolean;
@@ -22,21 +12,12 @@ interface PopoverViewProps {
   title: string;
   /** Recorded time, paused time not counted. */
   elapsedMs: number;
-  /** Kind the next marker or note will carry; `null` for none. */
-  kind: NoteKind | null;
-  onKind: (kind: NoteKind | null) => void;
   /** Recent peaks per source, oldest first. */
   history: Record<AudioSourceDto, number[]>;
-  /** Newest last. */
-  recent: RecentNote[];
-  note: string;
   status: string;
   warning: Warning | null;
   onToggleCapture: () => void;
   onTogglePause: () => void;
-  onAddMarker: () => void;
-  onNote: (value: string) => void;
-  onSaveNote: () => void;
 }
 
 const Icon = (props: { d: string; size?: number }) => (
@@ -45,7 +26,6 @@ const Icon = (props: { d: string; size?: number }) => (
   </svg>
 );
 
-const FLAG = "M5 3h2v18H5zM8 4h10l-2.5 4L18 12H8z";
 const PAUSE = "M7 5h3.5v14H7zM13.5 5H17v14h-3.5z";
 const PLAY = "M8 5v14l11-7z";
 const STOP = "M7 7h10v10H7z";
@@ -63,7 +43,7 @@ const Legend = () => (
   </div>
 );
 
-/** The tray popover: capture controls, live levels, the last markers and a quick note. No transcript ever shows here. */
+/** The tray popover: start, pause and stop, plus live levels. No transcript ever shows here. */
 export function PopoverView(props: PopoverViewProps) {
   return (
     <main class="popover">
@@ -92,20 +72,6 @@ export function PopoverView(props: PopoverViewProps) {
               <Legend />
             </section>
 
-            <section class="idle-kinds">
-              <p>{t().popover.kindsIntro}</p>
-              <ul>
-                <For each={NOTE_KINDS}>
-                  {(kind) => (
-                    <li data-kind={kind}>
-                      <strong>{t().kinds[kind]}</strong>
-                      <span>{t().popover.kindHints[kind]}</span>
-                    </li>
-                  )}
-                </For>
-              </ul>
-            </section>
-
             <Button class="capture" data-variant="solid" onClick={props.onToggleCapture}>
               <span class="capture-dot" aria-hidden="true" />
               {t().popover.start}
@@ -128,56 +94,7 @@ export function PopoverView(props: PopoverViewProps) {
           <Legend />
         </section>
 
-        <ol class="popover-notes" aria-label={t().popover.recent}>
-          <For each={props.recent} fallback={<li class="hint">{t().popover.recentEmpty}</li>}>
-            {(item) => (
-              <li class="note">
-                <time>{clock(item.atMs)}</time>
-                <span class="note-text">{item.text}</span>
-                <Show when={item.kind}>{(kind) => <span class="tag">{t().kinds[kind()]}</span>}</Show>
-              </li>
-            )}
-          </For>
-        </ol>
-
-        <Input
-          placeholder={t().popover.notePlaceholder}
-          aria-label={t().popover.noteLabel}
-          value={props.note}
-          onValueChange={props.onNote}
-          onKeyDown={(event: KeyboardEvent) => {
-            if (event.key === "Enter" && !event.isComposing) props.onSaveNote();
-          }}
-        />
-
-        <div class="kinds" role="group" aria-label={t().popover.kindGroup}>
-          <For each={NOTE_KINDS}>
-            {(kind) => (
-              <button
-                type="button"
-                class="qtag"
-                data-kind={kind}
-                title={t().popover.kindHints[kind]}
-                aria-pressed={props.kind === kind ? "true" : "false"}
-                onClick={() => props.onKind(props.kind === kind ? null : kind)}
-              >
-                {t().kinds[kind]}
-              </button>
-            )}
-          </For>
-        </div>
-
         <div class="controls">
-          <button
-            type="button"
-            class="ctrl ctrl-wide"
-            title={t().popover.addMarker}
-            aria-keyshortcuts="Control+Shift+M Meta+Shift+M"
-            onClick={props.onAddMarker}
-          >
-            <Icon d={FLAG} />
-            {t().popover.marker}
-          </button>
           <button
             type="button"
             class="ctrl"
