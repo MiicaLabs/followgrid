@@ -150,7 +150,9 @@ pub(crate) fn read_key(
     url: Option<&str>,
 ) -> Result<Option<Secret>> {
     let account = key_account(url);
-    if store.key_stored(&account)? == Some(false) {
+    // A record of "empty" counts only once the old key was settled: before that, an interrupted
+    // settle may have left a key this account was about to receive.
+    if store.key_stored(&account)? == Some(false) && store.legacy_key_settled()? {
         return Ok(None);
     }
     let mut key = secrets.get(&account)?;
