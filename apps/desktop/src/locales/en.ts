@@ -81,6 +81,7 @@ export const en = {
     systemAudio: "System audio",
     idleTitle: "Ready for your next meeting",
     idleLead: "Records your voice and the computer's sound, with no bot in the call.",
+    stopping: "Stopping…",
     stopShort: "Stop",
     start: "Start capture",
     pause: "Pause capture",

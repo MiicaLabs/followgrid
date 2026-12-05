@@ -83,6 +83,7 @@ export const fr: Messages = {
     systemAudio: "Audio système",
     idleTitle: "Prêt pour votre prochaine réunion",
     idleLead: "Enregistre votre voix et le son de l'ordinateur, sans bot dans l'appel.",
+    stopping: "Arrêt en cours…",
     stopShort: "Arrêter",
     start: "Lancer la capture",
     pause: "Mettre en pause",
