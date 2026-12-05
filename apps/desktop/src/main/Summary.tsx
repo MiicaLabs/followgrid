@@ -15,14 +15,17 @@ interface SummaryProps {
 
 function Section(props: { title: string; items: SummaryItemDto[]; onSeek: (ms: number) => void }) {
   return (
-    <Show when={props.items.length > 0}>
-      <section class="summary-section">
-        <h3>{props.title}</h3>
+    <section class="summary-section">
+      <h3>{props.title}</h3>
+      <Show when={props.items.length > 0} fallback={<p class="hint">{t().summary.nothing}</p>}>
         <ul>
           <For each={props.items}>
             {(item) => (
               <li>
                 <span>{item.text}</span>
+                <Show when={item.noted}>
+                  <span class="noted">{t().summary.noted}</span>
+                </Show>
                 <span class="citations">
                   <For each={item.citations}>
                     {(citation) => (
@@ -34,8 +37,8 @@ function Section(props: { title: string; items: SummaryItemDto[]; onSeek: (ms: n
             )}
           </For>
         </ul>
-      </section>
-    </Show>
+      </Show>
+    </section>
   );
 }
 

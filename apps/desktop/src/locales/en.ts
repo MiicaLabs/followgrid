@@ -161,11 +161,13 @@ export const en = {
     seek: "Seek",
   },
   summary: {
-    title: "Summary",
+    title: "AI summary",
     decisions: "Decisions",
     actionItems: "Action items",
     openQuestions: "Open questions",
     truncated: "The transcript was too long for one request; its middle was left out.",
+    nothing: "Nothing noted.",
+    noted: "noted by you",
   },
   transcript: {
     label: "Transcript",
@@ -173,7 +175,10 @@ export const en = {
     others: "Others",
     mixed: "Voices not separated: transcribed from the recording, which mixes your voice with the others'.",
   },
-  notes: { label: "Notes" },
+  notes: {
+    label: "Your notes",
+    markers: "Start a line with /decision, /action or /question to add it to the summary as yours.",
+  },
   ai: {
     title: "AI",
     loading: "Loading…",

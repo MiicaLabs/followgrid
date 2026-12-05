@@ -252,6 +252,12 @@
   gap: var(--spacing-8);
 }
 
+.summary .noted {
+  margin-inline-start: var(--spacing-8);
+  color: var(--color-graphite);
+  font-size: 12px;
+}
+
 .summary-section h3 {
   color: var(--color-graphite);
   font-size: 12px;

@@ -163,11 +163,13 @@ export const fr: Messages = {
     seek: "Position",
   },
   summary: {
-    title: "Résumé",
+    title: "Compte rendu IA",
     decisions: "Décisions",
     actionItems: "Actions à mener",
     openQuestions: "Questions ouvertes",
     truncated: "La transcription était trop longue pour une seule requête : sa partie centrale a été laissée de côté.",
+    nothing: "Rien de relevé.",
+    noted: "noté par vous",
   },
   transcript: {
     label: "Transcription",
@@ -175,7 +177,10 @@ export const fr: Messages = {
     others: "Les autres",
     mixed: "Voix non séparées : transcrit depuis l'enregistrement, qui mêle votre voix et celles des autres.",
   },
-  notes: { label: "Notes" },
+  notes: {
+    label: "Vos notes",
+    markers: "Commencez une ligne par /decision, /action ou /question pour l'ajouter au compte rendu, notée par vous.",
+  },
   ai: {
     title: "IA",
     loading: "Chargement…",
