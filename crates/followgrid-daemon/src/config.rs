@@ -258,10 +258,11 @@ pub struct Adapters {
     pub capture: Arc<dyn CaptureFactory>,
     /// Raw transport; the daemon always wraps it in the Local Strict guard.
     pub transport: Arc<dyn NetworkTransport>,
+    /// A speech provider used instead of the installed model; production leaves it `None`.
     pub stt: Option<Arc<dyn SttProvider>>,
     /// Cuts each spooled channel at its pauses before it is transcribed.
     pub chunker: Arc<dyn Chunker>,
-    /// Embeds a finished call's passages and search queries; `None` until a model is installed.
+    /// An embedding provider used instead of the installed model; production leaves it `None`.
     pub embedder: Option<Arc<dyn EmbeddingProvider>>,
     /// Catalog, trust and install directory behind the model commands; an install or a delete
     /// reloads `stt` and `embedder` from it.
@@ -278,13 +279,11 @@ pub struct Adapters {
 }
 
 impl Adapters {
-    /// Production wiring: OS capture, system TLS, platform watchers, and the speech and
-    /// embedding models installed under `<models>/<id>/` that verify against the production key.
+    /// Production wiring: OS capture, system TLS, platform watchers, and the models installed
+    /// under `<models>/<id>/`, loaded on demand once they verify against the production key.
     #[must_use]
     pub fn production(paths: &AppPaths) -> Self {
         let models = ModelSetup::production(paths.models_dir());
-        let stt = models.load_stt();
-        let embedder = models.load_embedder();
         let chunker = Arc::new(LazyChunker {
             dir: paths.root().join("vad"),
             inner: OnceLock::new(),
@@ -295,9 +294,9 @@ impl Adapters {
             transport: Arc::new(LazyTlsTransport {
                 inner: OnceLock::new(),
             }),
-            stt,
+            stt: None,
             chunker,
-            embedder,
+            embedder: None,
             models,
             power_watcher: Arc::new(PlatformPowerWatcher),
             network_watcher: Arc::new(PlatformNetworkWatcher),

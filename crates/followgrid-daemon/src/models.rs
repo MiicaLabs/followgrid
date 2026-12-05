@@ -1,6 +1,6 @@
-//! Downloading catalog models and the providers loaded from them. An install or a delete
-//! reloads the providers of that family in place, so the next call uses the change with no
-//! restart.
+//! Downloading catalog models and the providers loaded from them. Nothing is loaded at startup:
+//! the speech model is verified and loaded for each transcription and dropped after it, and the
+//! embedding model is kept only a short while after its last use.
 
 use crate::error::DaemonError;
 use crate::event_loop::EventHub;
@@ -13,8 +13,13 @@ use followgrid_protocol::{Event, ModelDto, ModelStateDto};
 use std::fs;
 use std::path::PathBuf;
 use std::sync::atomic::{AtomicBool, Ordering};
-use std::sync::{Arc, Mutex, MutexGuard, PoisonError, RwLock};
+use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
 use std::thread;
+use std::time::{Duration, Instant};
+
+/// How long the embedding model stays loaded after its last use, so a burst of searches loads it
+/// once.
+const EMBEDDER_IDLE: Duration = Duration::from_secs(60);
 
 /// Builds a provider from a model directory that has just been verified.
 pub trait ModelLoader: Send + Sync {
@@ -112,15 +117,24 @@ struct Running {
     cancel: Arc<AtomicBool>,
 }
 
-/// The loaded providers plus the one install that may run at a time.
+struct Cached {
+    provider: Arc<dyn EmbeddingProvider>,
+    used: Instant,
+}
+
+/// Loads providers on demand, plus the one install that may run at a time.
 pub(crate) struct ModelService {
     setup: ModelSetup,
     /// The raw transport: an install sends only a GET for a compiled-in URL, so it does not go
     /// through the Local Strict guard.
     transport: Arc<dyn NetworkTransport>,
     hub: EventHub,
-    stt: RwLock<Option<Arc<dyn SttProvider>>>,
-    embedder: RwLock<Option<Arc<dyn EmbeddingProvider>>>,
+    /// Providers used instead of the installed models; production has none.
+    fixed_stt: Option<Arc<dyn SttProvider>>,
+    fixed_embedder: Option<Arc<dyn EmbeddingProvider>>,
+    embedder: Mutex<Option<Cached>>,
+    /// Families whose installed model failed its last load.
+    failed: Mutex<Vec<Family>>,
     running: Mutex<Option<Running>>,
 }
 
@@ -154,24 +168,115 @@ impl ModelService {
             setup,
             transport,
             hub,
-            stt: RwLock::new(stt),
-            embedder: RwLock::new(embedder),
+            fixed_stt: stt,
+            fixed_embedder: embedder,
+            embedder: Mutex::new(None),
+            failed: Mutex::new(Vec::new()),
             running: Mutex::new(None),
         })
     }
 
+    /// Verifies and loads the installed speech model. Nothing keeps it: it leaves memory when the
+    /// caller drops it.
     pub(crate) fn stt(&self) -> Option<Arc<dyn SttProvider>> {
-        self.stt
-            .read()
-            .unwrap_or_else(PoisonError::into_inner)
-            .clone()
+        if let Some(stt) = &self.fixed_stt {
+            return Some(Arc::clone(stt));
+        }
+        self.track(Family::Stt, self.setup.load_stt())
     }
 
-    pub(crate) fn embedder(&self) -> Option<Arc<dyn EmbeddingProvider>> {
-        self.embedder
-            .read()
-            .unwrap_or_else(PoisonError::into_inner)
-            .clone()
+    /// Whether a speech model is installed, without loading it.
+    pub(crate) fn stt_installed(&self) -> bool {
+        self.fixed_stt.is_some() || self.installed(Family::Stt)
+    }
+
+    /// The embedding model, loaded on first use and dropped once idle for [`EMBEDDER_IDLE`].
+    pub(crate) fn embedder(self: &Arc<Self>) -> Option<Arc<dyn EmbeddingProvider>> {
+        if let Some(embedder) = &self.fixed_embedder {
+            return Some(Arc::clone(embedder));
+        }
+        // Held while loading, so concurrent searches load the model once.
+        let mut cached = lock(&self.embedder);
+        if let Some(cached) = cached.as_mut() {
+            cached.used = Instant::now();
+            return Some(Arc::clone(&cached.provider));
+        }
+        let provider = self.track(Family::Embeddings, self.setup.load_embedder())?;
+        *cached = Some(Cached {
+            provider: Arc::clone(&provider),
+            used: Instant::now(),
+        });
+        drop(cached);
+        self.drop_when_idle();
+        Some(provider)
+    }
+
+    fn drop_when_idle(self: &Arc<Self>) {
+        let service = Arc::downgrade(self);
+        let spawned = thread::Builder::new()
+            .name("model-idle".to_owned())
+            .spawn(move || {
+                let mut wait = EMBEDDER_IDLE;
+                loop {
+                    thread::sleep(wait);
+                    let Some(service) = service.upgrade() else {
+                        return;
+                    };
+                    let mut cached = lock(&service.embedder);
+                    match cached.as_ref().map(|c| c.used.elapsed()) {
+                        Some(idle) if idle < EMBEDDER_IDLE => wait = EMBEDDER_IDLE - idle,
+                        _ => {
+                            *cached = None;
+                            return;
+                        }
+                    }
+                }
+            });
+        // Without the thread nothing would ever drop the model, so do not keep it.
+        if spawned.is_err() {
+            *lock(&self.embedder) = None;
+        }
+    }
+
+    /// Records whether the installed model of `family` failed to load.
+    fn track<T>(&self, family: Family, loaded: Option<T>) -> Option<T> {
+        let failed = loaded.is_none() && self.installed(family);
+        let mut list = lock(&self.failed);
+        list.retain(|f| *f != family);
+        if failed {
+            list.push(family);
+        }
+        loaded
+    }
+
+    fn installed(&self, family: Family) -> bool {
+        self.setup
+            .catalog
+            .entries
+            .iter()
+            .any(|e| e.family == family && self.setup.dir.join(&e.id).is_dir())
+    }
+
+    /// Clears what is known of `family` after an install or a delete.
+    fn forget(&self, family: Family) {
+        lock(&self.failed).retain(|f| *f != family);
+        if family == Family::Embeddings {
+            *lock(&self.embedder) = None;
+        }
+    }
+
+    /// Loads a newly installed model once and drops it, so one that cannot load shows at once.
+    fn check(&self, family: Family) {
+        self.forget(family);
+        match family {
+            Family::Stt => {
+                self.stt();
+            }
+            Family::Embeddings => {
+                self.track(Family::Embeddings, self.setup.load_embedder());
+            }
+            Family::Llm => {}
+        }
     }
 
     fn entry(&self, id: &str) -> Result<&CatalogEntry, DaemonError> {
@@ -186,6 +291,7 @@ impl ModelService {
 
     pub(crate) fn list(&self) -> Vec<ModelDto> {
         let running = lock(&self.running).as_ref().map(|r| r.id.clone());
+        let failed = lock(&self.failed).clone();
         self.setup
             .catalog
             .entries
@@ -203,22 +309,12 @@ impl ModelService {
                     license: entry.license.clone(),
                     recommended: self.setup.recommended(entry),
                     installed,
-                    load_failed: installed && !self.loaded(entry.family),
+                    load_failed: installed && failed.contains(&entry.family),
                     installing: running.as_deref() == Some(entry.id.as_str()),
                     downloaded_bytes: self.downloaded_bytes(entry),
                 }
             })
             .collect()
-    }
-
-    /// Whether the provider of `family` is loaded. A local language model is not loaded yet, so
-    /// its family never counts as failed.
-    fn loaded(&self, family: Family) -> bool {
-        match family {
-            Family::Stt => self.stt().is_some(),
-            Family::Embeddings => self.embedder().is_some(),
-            Family::Llm => true,
-        }
     }
 
     /// Bytes already staged by an interrupted install.
@@ -291,7 +387,7 @@ impl ModelService {
         );
         let (state, done, error) = match result {
             Ok(()) => {
-                self.reload(entry.family);
+                self.check(entry.family);
                 (ModelStateDto::Installed, total, None)
             }
             Err(InstallError::Cancelled) => {
@@ -328,24 +424,8 @@ impl ModelService {
             });
         }
         remove_model(entry, &self.setup.dir)?;
-        self.reload(entry.family);
+        self.forget(entry.family);
         drop(running);
         Ok(())
-    }
-
-    fn reload(&self, family: Family) {
-        match family {
-            Family::Stt => {
-                *self.stt.write().unwrap_or_else(PoisonError::into_inner) = self.setup.load_stt();
-            }
-            Family::Embeddings => {
-                *self
-                    .embedder
-                    .write()
-                    .unwrap_or_else(PoisonError::into_inner) = self.setup.load_embedder();
-            }
-            // A local language model is not loaded yet.
-            Family::Llm => {}
-        }
     }
 }

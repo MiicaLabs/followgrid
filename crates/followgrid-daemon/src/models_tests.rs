@@ -261,6 +261,60 @@ fn a_language_model_is_listed_only_once_downloaded_and_never_recommended_or_inst
     assert!(llm.installed && !llm.recommended && !llm.load_failed);
 }
 
+/// Counts the loads of each family.
+#[derive(Default)]
+struct CountingLoader {
+    stt: AtomicUsize,
+    embedder: AtomicUsize,
+}
+
+impl ModelLoader for CountingLoader {
+    fn stt(&self, model: VerifiedModel) -> Option<Arc<dyn SttProvider>> {
+        self.stt.fetch_add(1, Ordering::SeqCst);
+        MockLoader.stt(model)
+    }
+
+    fn embedder(&self, model: &VerifiedModel) -> Option<Arc<dyn EmbeddingProvider>> {
+        self.embedder.fetch_add(1, Ordering::SeqCst);
+        MockLoader.embedder(model)
+    }
+}
+
+#[test]
+fn the_speech_model_loads_for_each_use_and_the_embedder_is_kept_between_uses() {
+    let dir = tempfile::tempdir().unwrap();
+    let mut setup = setup(&dir);
+    let loader = Arc::new(CountingLoader::default());
+    setup.loader = loader.clone();
+    let hub = EventHub::new();
+    let rx = hub.subscribe();
+    let service = ModelService::new(setup, Fake::new(false), hub, None, None);
+    let loads = || {
+        (
+            loader.stt.load(Ordering::SeqCst),
+            loader.embedder.load(Ordering::SeqCst),
+        )
+    };
+    // Nothing is installed, so nothing loads.
+    assert!(service.stt().is_none() && service.embedder().is_none());
+    assert!(!service.stt_installed());
+
+    service.install("test-stt").unwrap();
+    wait_for(&rx, installed);
+    service.install("test-emb").unwrap();
+    wait_for(&rx, installed);
+    // Each install loads its model once to check it, and keeps nothing.
+    assert_eq!(loads(), (1, 1));
+    assert!(service.stt_installed());
+
+    assert!(service.stt().is_some() && service.stt().is_some());
+    assert!(service.embedder().is_some() && service.embedder().is_some());
+    assert_eq!(loads(), (3, 2));
+
+    service.delete("test-emb").unwrap();
+    assert!(service.embedder().is_none());
+}
+
 #[test]
 fn nothing_is_recommended_when_the_memory_is_unknown_or_too_small() {
     assert!(recommended_on(None).is_empty());

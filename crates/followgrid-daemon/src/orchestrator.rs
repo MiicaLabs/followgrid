@@ -722,7 +722,7 @@ impl Orchestrator {
         }
         // Each channel is kept in the spool and transcribed after the call, by the local model
         // when one is installed and otherwise by a BYOK profile with a speech model.
-        let has_provider = self.speech.current().is_some();
+        let has_provider = self.speech.available();
         if !has_provider {
             self.warn(DaemonWarning::NoSttProvider);
         }

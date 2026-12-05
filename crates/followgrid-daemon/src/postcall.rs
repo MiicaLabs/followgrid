@@ -37,6 +37,11 @@ pub(crate) struct SpeechProviders {
 }
 
 impl SpeechProviders {
+    /// Whether a provider is in force, without loading the local model.
+    pub(crate) fn available(&self) -> bool {
+        self.models.stt_installed() || self.byok.available()
+    }
+
     pub(crate) fn current(&self) -> Option<Arc<dyn SttProvider>> {
         self.models.stt().or_else(|| {
             self.byok
