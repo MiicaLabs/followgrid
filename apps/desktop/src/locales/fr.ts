@@ -210,7 +210,6 @@ export const fr: Messages = {
     sttModel: "Modèle de reconnaissance vocale (facultatif)",
     help: "Utilisé seulement par les étapes réglées sur le fournisseur cloud ci-dessus. Avec la transcription cloud, l'audio de chaque appel est envoyé à ce fournisseur une fois l'appel terminé.",
     urlHelp: "L'URL doit être en https, ou en http pour cette machine uniquement.",
-    save: "Enregistrer",
     saved: "Enregistré.",
     apiKey: "Clé d'API",
     keyStored: "Une clé est conservée dans le trousseau du système.",

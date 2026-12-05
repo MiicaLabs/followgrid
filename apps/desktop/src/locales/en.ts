@@ -208,7 +208,6 @@ export const en = {
     sttModel: "Speech-to-text model (optional)",
     help: "Used only by the steps set to the cloud provider above. With cloud transcription, each call's audio is sent to this provider once the call ends.",
     urlHelp: "The URL must be https, or http for this machine only.",
-    save: "Save",
     saved: "Saved.",
     apiKey: "API key",
     keyStored: "A key is stored in the system keychain.",
