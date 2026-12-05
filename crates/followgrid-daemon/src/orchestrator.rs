@@ -6,7 +6,7 @@ use crate::error::{DaemonError, DaemonWarning};
 use crate::event_loop::{EventHub, Warnings};
 use crate::index_job::IndexJob;
 use crate::lifecycle::CaptureGate;
-use crate::llm::{ProfileStt, key_account, read_key};
+use crate::llm::{ProfileStt, key_account, settle_legacy_key};
 use crate::models::ModelService;
 use crate::postcall::PostCall;
 use crate::recorder::Recorder;
@@ -1049,7 +1049,11 @@ impl Orchestrator {
     /// "add" a key it could not look for.
     fn ai_settings_reply(&self) -> Result<CommandReply, DaemonError> {
         let settings = self.store.ai_settings()?;
-        let key_stored = read_key(self.secrets.as_ref(), settings.base_url.as_deref())
+        let url = settings.base_url.as_deref();
+        settle_legacy_key(self.secrets.as_ref(), url).map_err(DomainError::from)?;
+        let key_stored = self
+            .secrets
+            .get(&key_account(url))
             .map_err(DomainError::from)?
             .is_some();
         Ok(CommandReply::AiSettings(AiSettingsDto {
@@ -1108,7 +1112,7 @@ impl Orchestrator {
         };
         // Settle a key saved before presets had accounts under the endpoint it belongs to, before
         // the endpoint changes.
-        read_key(
+        settle_legacy_key(
             self.secrets.as_ref(),
             self.store.ai_settings()?.base_url.as_deref(),
         )
@@ -1131,14 +1135,20 @@ impl Orchestrator {
                 reason: format!("must be 1 to {MAX_API_KEY_BYTES} bytes"),
             });
         }
-        let account = key_account(self.store.ai_settings()?.base_url.as_deref());
-        self.secrets.set(&account, key).map_err(DomainError::from)?;
+        let url = self.store.ai_settings()?.base_url;
+        settle_legacy_key(self.secrets.as_ref(), url.as_deref()).map_err(DomainError::from)?;
+        self.secrets
+            .set(&key_account(url.as_deref()), key)
+            .map_err(DomainError::from)?;
         self.ai_settings_reply()
     }
 
     fn clear_ai_key(&self) -> Result<CommandReply, DaemonError> {
-        let account = key_account(self.store.ai_settings()?.base_url.as_deref());
-        self.secrets.delete(&account).map_err(DomainError::from)?;
+        let url = self.store.ai_settings()?.base_url;
+        settle_legacy_key(self.secrets.as_ref(), url.as_deref()).map_err(DomainError::from)?;
+        self.secrets
+            .delete(&key_account(url.as_deref()))
+            .map_err(DomainError::from)?;
         self.ai_settings_reply()
     }
 

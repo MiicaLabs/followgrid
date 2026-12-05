@@ -14,7 +14,7 @@ use std::sync::Arc;
 
 /// Base URLs of the desktop presets. Each gets its own keychain account, so switching provider
 /// never sends one provider's key to another. Keep in step with `presets` in `AiSettings.tsx`.
-const PRESET_URLS: [(&str, &str); 6] = [
+pub(crate) const PRESET_URLS: [(&str, &str); 6] = [
     ("mistral", "https://api.eu.mistral.ai/v1"),
     ("scaleway", "https://api.scaleway.ai/v1"),
     (
@@ -40,10 +40,27 @@ pub(crate) fn key_account(url: Option<&str>) -> String {
     format!("{BYOK_LLM_KEY_ACCOUNT}.{id}")
 }
 
-/// The stored key for this endpoint. Before per-provider accounts the one key lived in
-/// `BYOK_LLM_KEY_ACCOUNT`: the first read moves it to the account of the endpoint saved at that
-/// time (write, then delete), so it stays with the provider it was saved for. Every endpoint
-/// change reads first (see `set_ai_settings`), so the key is settled before the endpoint moves.
+/// Settles a key left in `BYOK_LLM_KEY_ACCOUNT`, where the one key lived before per-provider
+/// accounts: it is moved to the account of this endpoint when that holds none (write, then
+/// delete), and dropped when it already holds one, so no other endpoint can ever adopt it.
+/// Every path that reads the settings, changes the endpoint or stores or clears a key calls this
+/// first, under the endpoint saved at that time.
+pub(crate) fn settle_legacy_key(
+    secrets: &dyn SecretStore,
+    url: Option<&str>,
+) -> std::result::Result<(), SecretError> {
+    let Some(old) = secrets.get(BYOK_LLM_KEY_ACCOUNT)? else {
+        return Ok(());
+    };
+    let account = key_account(url);
+    if secrets.get(&account)?.is_none() {
+        secrets.set(&account, old.expose())?;
+    }
+    secrets.delete(BYOK_LLM_KEY_ACCOUNT)
+}
+
+/// The stored key for this endpoint. A miss settles an old key first, so a request made before
+/// the settings were opened still finds it; a hit reads nothing else.
 pub(crate) fn read_key(
     secrets: &dyn SecretStore,
     url: Option<&str>,
@@ -52,11 +69,7 @@ pub(crate) fn read_key(
     if let Some(key) = secrets.get(&account)? {
         return Ok(Some(key));
     }
-    let Some(old) = secrets.get(BYOK_LLM_KEY_ACCOUNT)? else {
-        return Ok(None);
-    };
-    secrets.set(&account, old.expose())?;
-    secrets.delete(BYOK_LLM_KEY_ACCOUNT)?;
+    settle_legacy_key(secrets, url)?;
     secrets.get(&account)
 }
 
