@@ -18,7 +18,7 @@ export const fr: Messages = {
   warnings: {
     captureSimulated: "Capture simulée : rien n'est enregistré depuis votre micro ni l'audio système.",
     captureFallback: "La capture audio n'est pas disponible sur cet ordinateur : cette réunion enregistre du silence.",
-    noSttProvider: "Aucun modèle de reconnaissance vocale n'est installé : les réunions sont enregistrées sans transcription.",
+    noSttProvider: "Aucun modèle de transcription n'est installé : les réunions sont enregistrées, et vous pourrez les transcrire une fois un modèle installé.",
   },
   settings: {
     title: "Réglages",
@@ -47,7 +47,7 @@ export const fr: Messages = {
     intro: "Les modèles s'exécutent sur cet ordinateur. Choisissez ceux qui lui conviennent et téléchargez-les quand vous le souhaitez : rien n'est téléchargé sans votre action.",
     groups: { stt: "Transcription", embeddings: "Recherche", llm: "Résumé" },
     why: {
-      stt: "Transforme votre voix en texte pendant la réunion. Tout se passe ici : votre audio ne quitte jamais cet ordinateur.",
+      stt: "Transcrit la réunion après l'appel. Tout se passe ici : votre audio ne quitte jamais cet ordinateur.",
       embeddings: "Vous permet de retrouver une réunion par son sujet, pas seulement par les mots exacts.",
       llm: "Rédige le résumé, les décisions et les actions à valider de chaque réunion.",
     },
@@ -134,7 +134,7 @@ export const fr: Messages = {
       processing: "Le compte rendu sera généré après la transcription.",
       writing: "Génération du compte rendu (2/3)…",
       interrupted: "L'enregistrement ne s'est pas terminé : il n'y a pas de compte rendu.",
-      failed: "La génération du compte rendu a échoué. Vérifiez le fournisseur d'IA dans les Réglages.",
+      failed: "La génération du compte rendu a échoué. Vérifiez le fournisseur d'IA dans les Réglages, puis relancez-la.",
       unavailable: "Aucun compte rendu : configurez un fournisseur d'IA dans les Réglages.",
       empty: "Pas de compte rendu : cette réunion n'a pas de transcription.",
       none: "Aucun compte rendu n'a été produit.",
@@ -143,8 +143,8 @@ export const fr: Messages = {
       recording: "La transcription apparaît après l'appel.",
       processing: "Transcription en cours (1/3)…",
       interrupted: "L'enregistrement ne s'est pas terminé : il n'y a pas de transcription.",
-      failed: "La transcription de cette réunion a échoué. Vérifiez le modèle de transcription dans les Réglages.",
-      unavailable: "Aucun modèle de transcription n'était disponible pendant cette réunion. Installez-en un dans les Réglages.",
+      failed: "La transcription de cette réunion a échoué. Vérifiez la transcription dans les Réglages, puis relancez-la : l'audio est conservé.",
+      unavailable: "Aucune transcription n'était disponible pour cette réunion. Réglez-en une dans les Réglages, puis lancez-la : l'audio est conservé.",
       none: "Aucune transcription.",
       noSpeech: "Aucune parole n'a été détectée. Vérifiez que le bon micro est sélectionné et autorisé, puis essayez le test audio dans les Réglages.",
     },

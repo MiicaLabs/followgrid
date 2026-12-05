@@ -16,7 +16,7 @@ export const en = {
   warnings: {
     captureSimulated: "Capture simulated: nothing is being recorded from your microphone or system audio.",
     captureFallback: "Audio capture is unavailable on this computer, so this meeting is recording silence.",
-    noSttProvider: "No speech-to-text model is installed, so meetings are recorded without a transcript.",
+    noSttProvider: "No speech model is installed: meetings are recorded, and you can transcribe them once a model is installed.",
   },
   settings: {
     title: "Settings",
@@ -45,7 +45,7 @@ export const en = {
     intro: "Models run on this computer. Pick the ones that suit it and download them when you want; nothing is downloaded without your action.",
     groups: { stt: "Transcription", embeddings: "Search", llm: "Summary" },
     why: {
-      stt: "Turns your voice into text during the meeting. It all happens here: your audio never leaves this computer.",
+      stt: "Transcribes the meeting after the call. It all happens here: your audio never leaves this computer.",
       embeddings: "Lets you find a meeting by what it was about, not only by the exact words.",
       llm: "Writes the summary, decisions and actions to review for each meeting.",
     },
@@ -132,7 +132,7 @@ export const en = {
       processing: "The summary is written after the transcript.",
       writing: "Writing the summary (2/3)…",
       interrupted: "The recording did not finish, so there is no summary.",
-      failed: "The summary could not be written. Check the AI provider in Settings.",
+      failed: "The summary could not be written. Check the AI provider in Settings, then try again.",
       unavailable: "No summary: set up an AI provider in Settings.",
       empty: "No summary: this meeting has no transcript.",
       none: "No summary was generated.",
@@ -141,8 +141,8 @@ export const en = {
       recording: "The transcript appears after the call.",
       processing: "Transcribing (1/3)…",
       interrupted: "The recording did not finish, so there is no transcript.",
-      failed: "The transcription of this meeting failed. Check the speech model in Settings.",
-      unavailable: "No speech model was available during this meeting. Install one in Settings.",
+      failed: "The transcription of this meeting failed. Check transcription in Settings, then try again: the audio is kept.",
+      unavailable: "No transcription was available for this meeting. Set one up in Settings, then run it: the audio is kept.",
       none: "No transcript.",
       noSpeech: "No speech was detected. Check that the right microphone is selected and allowed, then try the audio test in Settings.",
     },
