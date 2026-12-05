@@ -59,10 +59,15 @@ const MIGRATIONS: &[Migration] = &[
         sql: include_str!("migrations/0009_transcription_resume.sql"),
         rebuilds_table: false,
     },
+    Migration {
+        version: 10,
+        sql: include_str!("migrations/0010_meeting_states.sql"),
+        rebuilds_table: false,
+    },
 ];
 
 /// Highest schema version this build understands.
-pub const LATEST_VERSION: u32 = 9;
+pub const LATEST_VERSION: u32 = 10;
 
 /// Reads the database's current schema version.
 pub fn schema_version(conn: &Connection) -> Result<u32> {
@@ -283,6 +288,62 @@ mod tests {
             )
             .unwrap();
         assert_eq!(found, "m1");
+    }
+
+    #[test]
+    fn upgrading_from_schema_9_infers_each_meeting_s_transcript_and_summary_state() {
+        let mut conn = Connection::open_in_memory().unwrap();
+        apply(&mut conn, &MIGRATIONS[..9]).unwrap();
+        for (id, status) in [
+            ("summarized", "ready"),
+            ("transcribed", "ready"),
+            ("silent", "ready"),
+            ("crashed", "failed"),
+            ("waiting", "preparing"),
+        ] {
+            conn.execute(
+                "INSERT INTO meetings (id, title, status, started_at_ms, created_at_ms, updated_at_ms)
+                 VALUES (?1, 't', ?2, 0, 0, 0)",
+                [id, status],
+            )
+            .unwrap();
+        }
+        for id in ["summarized", "transcribed"] {
+            conn.execute(
+                "INSERT INTO transcript_segments (meeting_id, source, start_ms, end_ms, text)
+                 VALUES (?1, 'me', 0, 1, 'bonjour')",
+                [id],
+            )
+            .unwrap();
+        }
+        conn.execute(
+            "INSERT INTO meeting_summaries (meeting_id, version, created_at_ms, model, content_json)
+             VALUES ('summarized', 1, 0, 'm', '{}')",
+            [],
+        )
+        .unwrap();
+        migrate(&mut conn).unwrap();
+        let states = |id: &str| -> (String, String) {
+            conn.query_row(
+                "SELECT transcript_state, summary_state FROM meetings WHERE id = ?1",
+                [id],
+                |r| Ok((r.get(0)?, r.get(1)?)),
+            )
+            .unwrap()
+        };
+        for (id, transcript, summary) in [
+            ("summarized", "done", "done"),
+            ("transcribed", "done", "unavailable"),
+            ("silent", "unavailable", "empty"),
+            ("crashed", "failed", "empty"),
+            ("waiting", "pending", "pending"),
+        ] {
+            assert_eq!(
+                states(id),
+                (transcript.to_owned(), summary.to_owned()),
+                "{id}"
+            );
+        }
     }
 
     #[test]

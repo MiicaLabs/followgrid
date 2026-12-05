@@ -18,7 +18,10 @@ pub use error::{DomainError, Result};
 pub use hex::hex_lower;
 pub use ids::{ActionCardId, MeetingId};
 pub use markdown::{export_file_name, render_markdown};
-pub use meeting::{AudioSource, HybridNote, Meeting, MeetingStatus, TranscriptSegment};
+pub use meeting::{
+    AudioSource, HybridNote, Meeting, MeetingStatus, SummaryState, TranscriptSegment,
+    TranscriptState,
+};
 pub use passages::{MAX_GAP_MS, MAX_PASSAGE_CHARS, Passage, passages};
 pub use ports::{
     BlobCipher, BlobStore, Chunk, Chunker, Clock, DbOpener, EmbeddingProvider, HttpResponse,

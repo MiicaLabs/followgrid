@@ -4,7 +4,8 @@ use crate::actor::StoreHandle;
 use crate::error::{Result, StoreError};
 use crate::read_only::ReadOnlyStore;
 use followgrid_domain::{
-    AudioSource, HybridNote, Meeting, MeetingId, MeetingStatus, RetentionPolicy, TranscriptSegment,
+    AudioSource, HybridNote, Meeting, MeetingId, MeetingStatus, RetentionPolicy, SummaryState,
+    TranscriptSegment, TranscriptState,
 };
 use rusqlite::{Connection, OptionalExtension, Row, params};
 
@@ -22,10 +23,13 @@ struct MeetingRow {
     started_at_ms: i64,
     ended_at_ms: Option<i64>,
     retention: String,
+    transcript_state: String,
+    summary_state: String,
 }
 
 impl MeetingRow {
-    const COLUMNS: &'static str = "id, title, status, started_at_ms, ended_at_ms, retention";
+    const COLUMNS: &'static str = "id, title, status, started_at_ms, ended_at_ms, retention, \
+                                   transcript_state, summary_state";
 
     fn read(row: &Row<'_>) -> rusqlite::Result<Self> {
         Ok(Self {
@@ -35,6 +39,8 @@ impl MeetingRow {
             started_at_ms: row.get(3)?,
             ended_at_ms: row.get(4)?,
             retention: row.get(5)?,
+            transcript_state: row.get(6)?,
+            summary_state: row.get(7)?,
         })
     }
 
@@ -46,6 +52,8 @@ impl MeetingRow {
             started_at_ms: self.started_at_ms,
             ended_at_ms: self.ended_at_ms,
             retention: RetentionPolicy::from_db_string(&self.retention)?,
+            transcript_state: TranscriptState::parse(&self.transcript_state)?,
+            summary_state: SummaryState::parse(&self.summary_state)?,
         })
     }
 }
@@ -53,14 +61,17 @@ impl MeetingRow {
 fn upsert_meeting(conn: &Connection, m: &Meeting, now_ms: i64) -> Result<()> {
     conn.prepare_cached(
         "INSERT INTO meetings
-            (id, title, status, started_at_ms, ended_at_ms, retention, created_at_ms, updated_at_ms)
-         VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?7)
+            (id, title, status, started_at_ms, ended_at_ms, retention, transcript_state,
+             summary_state, created_at_ms, updated_at_ms)
+         VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?9)
          ON CONFLICT (id) DO UPDATE SET
             title = excluded.title,
             status = excluded.status,
             started_at_ms = excluded.started_at_ms,
             ended_at_ms = excluded.ended_at_ms,
             retention = excluded.retention,
+            transcript_state = excluded.transcript_state,
+            summary_state = excluded.summary_state,
             version = version + 1,
             updated_at_ms = excluded.updated_at_ms",
     )?
@@ -71,6 +82,8 @@ fn upsert_meeting(conn: &Connection, m: &Meeting, now_ms: i64) -> Result<()> {
         m.started_at_ms,
         m.ended_at_ms,
         m.retention.to_db_string(),
+        m.transcript_state.as_str(),
+        m.summary_state.as_str(),
         now_ms,
     ])?;
     Ok(())
@@ -82,6 +95,7 @@ fn fail_open_meetings(conn: &Connection, now_ms: i64) -> Result<usize> {
     Ok(conn
         .prepare_cached(
             "UPDATE meetings SET status = 'failed', ended_at_ms = COALESCE(ended_at_ms, ?1),
+                transcript_state = 'failed', summary_state = 'empty',
                 version = version + 1, updated_at_ms = ?1
              WHERE status = 'recording'",
         )?

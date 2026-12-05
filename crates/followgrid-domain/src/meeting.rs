@@ -73,6 +73,82 @@ impl MeetingStatus {
     }
 }
 
+/// What happened to a meeting's transcript, kept so the app says why one is missing.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum TranscriptState {
+    /// Recording, or waiting for its post-call run.
+    Pending,
+    Done,
+    Failed,
+    /// No speech provider was there to transcribe it.
+    Unavailable,
+}
+
+impl TranscriptState {
+    #[must_use]
+    pub fn as_str(self) -> &'static str {
+        match self {
+            Self::Pending => "pending",
+            Self::Done => "done",
+            Self::Failed => "failed",
+            Self::Unavailable => "unavailable",
+        }
+    }
+
+    pub fn parse(raw: &str) -> Result<Self> {
+        match raw {
+            "pending" => Ok(Self::Pending),
+            "done" => Ok(Self::Done),
+            "failed" => Ok(Self::Failed),
+            "unavailable" => Ok(Self::Unavailable),
+            other => Err(DomainError::InvalidValue {
+                field: "transcript_state",
+                value: other.to_owned(),
+            }),
+        }
+    }
+}
+
+/// What happened to a meeting's summary.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum SummaryState {
+    /// Waits for the transcript, or is being written.
+    Pending,
+    Done,
+    Failed,
+    /// No summary engine was configured, or Local Strict forbade it.
+    Unavailable,
+    /// There was no transcript to summarize.
+    Empty,
+}
+
+impl SummaryState {
+    #[must_use]
+    pub fn as_str(self) -> &'static str {
+        match self {
+            Self::Pending => "pending",
+            Self::Done => "done",
+            Self::Failed => "failed",
+            Self::Unavailable => "unavailable",
+            Self::Empty => "empty",
+        }
+    }
+
+    pub fn parse(raw: &str) -> Result<Self> {
+        match raw {
+            "pending" => Ok(Self::Pending),
+            "done" => Ok(Self::Done),
+            "failed" => Ok(Self::Failed),
+            "unavailable" => Ok(Self::Unavailable),
+            "empty" => Ok(Self::Empty),
+            other => Err(DomainError::InvalidValue {
+                field: "summary_state",
+                value: other.to_owned(),
+            }),
+        }
+    }
+}
+
 #[derive(Debug, Clone, PartialEq)]
 pub struct Meeting {
     pub id: MeetingId,
@@ -83,6 +159,8 @@ pub struct Meeting {
     /// Millisecondes epoch Unix.
     pub ended_at_ms: Option<i64>,
     pub retention: RetentionPolicy,
+    pub transcript_state: TranscriptState,
+    pub summary_state: SummaryState,
 }
 
 impl Meeting {
@@ -100,6 +178,8 @@ impl Meeting {
             started_at_ms: now_ms,
             ended_at_ms: None,
             retention,
+            transcript_state: TranscriptState::Pending,
+            summary_state: SummaryState::Pending,
         }
     }
 
