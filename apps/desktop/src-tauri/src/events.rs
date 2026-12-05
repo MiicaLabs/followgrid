@@ -22,6 +22,7 @@ pub fn recipients(event: &Event) -> &'static [&'static str] {
         | Event::MeetingPaused { .. }
         | Event::Warning(_) => &[MAIN, POPOVER],
         Event::TranscriptDelta(_)
+        | Event::MeetingUpdated { .. }
         | Event::ActionStateChanged { .. }
         | Event::ModelProgress { .. } => &[MAIN],
     }

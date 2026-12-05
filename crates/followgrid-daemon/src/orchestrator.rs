@@ -827,10 +827,19 @@ impl Orchestrator {
 
         let writer_ok = session.writer.as_ref().is_some_and(|w| !w.failed);
         let mut meeting = session.meeting;
+        // Settled here unless the worker takes the call: no provider, or the spool broke.
+        meeting.transcript_state = if session.writer.is_some() {
+            followgrid_domain::TranscriptState::Failed
+        } else {
+            followgrid_domain::TranscriptState::Unavailable
+        };
+        meeting.summary_state = followgrid_domain::SummaryState::Empty;
         meeting.stop(self.clock.now_ms())?;
         self.store.upsert_meeting(&meeting)?;
         if writer_ok {
             meeting.status = followgrid_domain::MeetingStatus::Preparing;
+            meeting.transcript_state = followgrid_domain::TranscriptState::Pending;
+            meeting.summary_state = followgrid_domain::SummaryState::Pending;
             self.store.upsert_meeting(&meeting)?;
             if self.preparation.enqueue(meeting.id.clone()) {
                 self.maintain();
@@ -842,6 +851,8 @@ impl Orchestrator {
             self.warn(DaemonWarning::Transcription(
                 "the transcription worker is not running".to_owned(),
             ));
+            meeting.transcript_state = followgrid_domain::TranscriptState::Failed;
+            meeting.summary_state = followgrid_domain::SummaryState::Empty;
         }
         // Nothing will transcribe this audio, so it must not stay on disk.
         if let Err(err) = self.spool.remove(&meeting.id) {
@@ -1246,12 +1257,16 @@ impl Orchestrator {
             });
         let mut keep = Vec::new();
         for mut meeting in unfinished {
-            let resumable = !self.spool.channels(&meeting.id).is_empty();
-            meeting.status = if resumable {
-                followgrid_domain::MeetingStatus::Preparing
+            // A transcript already published needs no audio: only its summary or index is left.
+            let resumable = !self.spool.channels(&meeting.id).is_empty()
+                || meeting.transcript_state == followgrid_domain::TranscriptState::Done;
+            if resumable {
+                meeting.status = followgrid_domain::MeetingStatus::Preparing;
             } else {
-                followgrid_domain::MeetingStatus::Failed
-            };
+                meeting.status = followgrid_domain::MeetingStatus::Failed;
+                meeting.transcript_state = followgrid_domain::TranscriptState::Failed;
+                meeting.summary_state = followgrid_domain::SummaryState::Empty;
+            }
             let saved = self.store.upsert_meeting(&meeting);
             if !resumable {
                 let _ = self.store.discard_transcription(&meeting.id);

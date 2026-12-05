@@ -36,6 +36,10 @@ pub enum Event {
     MeetingStopped {
         meeting_id: String,
     },
+    /// A meeting's status, states, transcript, summary or progress changed after its call.
+    MeetingUpdated {
+        meeting_id: String,
+    },
     /// L'utilisateur a mis l'enregistrement en pause (`paused`) ou l'a repris.
     MeetingPaused {
         meeting_id: String,

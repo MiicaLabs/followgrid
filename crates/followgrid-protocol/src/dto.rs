@@ -1,5 +1,6 @@
 use followgrid_domain::{
-    ActionCard, ActionState, AudioSource, HybridNote, Meeting, MeetingStatus, TranscriptSegment,
+    ActionCard, ActionState, AudioSource, HybridNote, Meeting, MeetingStatus, SummaryState,
+    TranscriptSegment, TranscriptState,
 };
 use serde::{Deserialize, Serialize};
 use ts_rs::TS;
@@ -171,6 +172,48 @@ impl From<MeetingStatus> for MeetingStatusDto {
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, TS)]
 #[serde(rename_all = "snake_case")]
+pub enum TranscriptStateDto {
+    Pending,
+    Done,
+    Failed,
+    Unavailable,
+}
+
+impl From<TranscriptState> for TranscriptStateDto {
+    fn from(value: TranscriptState) -> Self {
+        match value {
+            TranscriptState::Pending => Self::Pending,
+            TranscriptState::Done => Self::Done,
+            TranscriptState::Failed => Self::Failed,
+            TranscriptState::Unavailable => Self::Unavailable,
+        }
+    }
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[serde(rename_all = "snake_case")]
+pub enum SummaryStateDto {
+    Pending,
+    Done,
+    Failed,
+    Unavailable,
+    Empty,
+}
+
+impl From<SummaryState> for SummaryStateDto {
+    fn from(value: SummaryState) -> Self {
+        match value {
+            SummaryState::Pending => Self::Pending,
+            SummaryState::Done => Self::Done,
+            SummaryState::Failed => Self::Failed,
+            SummaryState::Unavailable => Self::Unavailable,
+            SummaryState::Empty => Self::Empty,
+        }
+    }
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[serde(rename_all = "snake_case")]
 pub enum ActionStateDto {
     Draft,
     PendingReview,
@@ -214,19 +257,32 @@ pub struct MeetingDto {
     /// Millisecondes epoch Unix.
     #[ts(type = "number | null")]
     pub ended_at_ms: Option<i64>,
-    /// How far the transcript is, for a meeting being prepared; `None` otherwise.
+    pub transcript_state: TranscriptStateDto,
+    pub summary_state: SummaryStateDto,
+    /// Where the post-call work stands, for a meeting being prepared; `None` otherwise.
     pub preparation: Option<PreparationDto>,
 }
 
-/// Progress of a transcription run, over both channels, in milliseconds of recorded audio.
+/// The step of the post-call work, in the order they run.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[serde(rename_all = "snake_case")]
+pub enum PreparationStageDto {
+    Transcribing,
+    Summarizing,
+    Indexing,
+}
+
+/// Progress of the post-call work. The counts are those of the transcription, over both channels,
+/// in milliseconds of recorded audio.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, TS)]
 pub struct PreparationDto {
+    pub stage: PreparationStageDto,
     #[ts(type = "number")]
     pub done_ms: i64,
     #[ts(type = "number")]
     pub total_ms: i64,
-    /// Estimated time left, from the rate of the current run; `None` until its first chunk is
-    /// decoded.
+    /// Estimated time left of the transcription, from the rate of the current run; `None` until
+    /// its first chunk is decoded and after the transcription.
     #[ts(type = "number | null")]
     pub eta_ms: Option<i64>,
 }
@@ -239,6 +295,8 @@ impl From<&Meeting> for MeetingDto {
             status: m.status.into(),
             started_at_ms: m.started_at_ms,
             ended_at_ms: m.ended_at_ms,
+            transcript_state: m.transcript_state.into(),
+            summary_state: m.summary_state.into(),
             preparation: None,
         }
     }

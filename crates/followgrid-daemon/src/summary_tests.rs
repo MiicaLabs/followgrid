@@ -6,6 +6,7 @@ use crate::testutil::{Harness, harness, wait_for};
 use followgrid_audio::capture::mock::Signal;
 use followgrid_domain::{
     EmbeddingProvider, HttpResponse, MeetingId, MeetingStatus, NetworkTransport, Result,
+    SummaryState, TranscriptState,
 };
 use followgrid_os::InMemorySecretStore;
 use followgrid_protocol::{ApiKey, Command, Event, MeetingSummaryDto};
@@ -116,6 +117,11 @@ fn summary(h: &Harness, id: &MeetingId) -> Option<MeetingSummaryDto> {
     }
 }
 
+fn states(h: &Harness, id: &MeetingId) -> (TranscriptState, SummaryState) {
+    let meeting = h.handle.shared.store.get_meeting(id).unwrap().unwrap();
+    (meeting.transcript_state, meeting.summary_state)
+}
+
 fn wait_until(what: &str, mut done: impl FnMut() -> bool) {
     let deadline = Instant::now() + Duration::from_secs(10);
     while !done() {
@@ -190,14 +196,36 @@ fn an_uploaded_call_is_summarized_once_its_transcript_is_stored() {
 }
 
 #[test]
+fn the_summary_is_stored_before_the_meeting_turns_ready_and_each_step_is_announced() {
+    let models = Models::replying(GOOD);
+    let h = daemon(&models, true);
+    configure(&h, "byok", "https://api.example.test/v1", None);
+    let rx = h.handle.subscribe();
+    let id = live_call(&h);
+
+    // No wait: `ready` comes after the summary.
+    assert!(summary(&h, &id).is_some());
+    assert_eq!(states(&h, &id), (TranscriptState::Done, SummaryState::Done));
+    let updates = rx
+        .try_iter()
+        .filter(|e| matches!(e, Event::MeetingUpdated { meeting_id } if *meeting_id == id.as_str()))
+        .count();
+    // The transcript, the summary and `ready` are each announced.
+    assert!(updates >= 3, "{updates} updates");
+}
+
+#[test]
 fn nothing_is_requested_for_the_local_profile_or_an_empty_meeting() {
     // The local profile never sends a transcript anywhere.
     let models = Models::replying(GOOD);
     let h = daemon(&models, true);
     configure(&h, "local", "https://api.example.test/v1", None);
     let id = live_call(&h);
-    std::thread::sleep(Duration::from_millis(200));
     assert_eq!((models.requests(), summary(&h, &id)), (0, None));
+    assert_eq!(
+        states(&h, &id),
+        (TranscriptState::Done, SummaryState::Unavailable)
+    );
 
     // A byok profile with no transcript has nothing to summarize.
     let models = Models::replying(GOOD);
@@ -215,7 +243,13 @@ fn nothing_is_requested_for_the_local_profile_or_an_empty_meeting() {
     h.handle.dispatch(Command::MeetingStop).unwrap();
     std::thread::sleep(Duration::from_millis(200));
     assert_eq!(models.requests(), 0);
-    assert_eq!(summary(&h, &MeetingId::new(m.id).unwrap()), None);
+    let id = MeetingId::new(m.id).unwrap();
+    assert_eq!(summary(&h, &id), None);
+    // No speech provider: the transcript was never possible, and nothing was left to summarize.
+    assert_eq!(
+        states(&h, &id),
+        (TranscriptState::Unavailable, SummaryState::Empty)
+    );
 }
 
 #[test]
@@ -230,6 +264,10 @@ fn a_bad_reply_leaves_a_warning_and_no_summary() {
         _ => None,
     });
     assert_eq!(summary(&h, &id), None);
+    assert_eq!(
+        states(&h, &id),
+        (TranscriptState::Done, SummaryState::Failed)
+    );
 }
 
 #[test]
