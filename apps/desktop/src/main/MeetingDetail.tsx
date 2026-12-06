@@ -25,6 +25,7 @@ import { ExportDialog } from "./ExportDialog";
 import { PlayerBar } from "./PlayerBar";
 import { Summary } from "./Summary";
 import { Transcript } from "./Transcript";
+import { parseEngine } from "./transcriptView";
 import { YourNotes } from "./YourNotes";
 
 /** Where a play link asks the player to begin, for one meeting. */
@@ -72,6 +73,11 @@ export function MeetingDetail(props: MeetingDetailProps) {
   const [playable, setPlayable] = createSignal(true);
   const active = createMemo(() => activeLine(segments(), playedMs()));
   const status = () => props.meeting?.status ?? null;
+  /** The endpoint that made the transcript, when it was not this computer. */
+  const cloud = () => {
+    const engine = parseEngine(props.meeting?.transcript_engine ?? null);
+    return engine?.kind === "cloud" ? engine.host : null;
+  };
   const waitingCards = () => props.cards.filter((card) => card.state === "pending_review").length;
   let player: HTMLAudioElement | undefined;
 
@@ -271,6 +277,14 @@ export function MeetingDetail(props: MeetingDetailProps) {
                 <Icon name="lock" size={12} />
                 {t().meeting.capturedLocally}
               </span>
+              <Show when={cloud()}>
+                {(host) => (
+                  <span class="badge">
+                    <Icon name="share" size={12} />
+                    {t().meeting.transcribedBy(host())}
+                  </span>
+                )}
+              </Show>
             </p>
           </div>
         </header>
@@ -322,7 +336,11 @@ export function MeetingDetail(props: MeetingDetailProps) {
           <TabsPanel value="transcription">
             <Transcript
               segments={segments()}
+              notes={notes()}
               active={active()}
+              playing={playing()}
+              playedMs={playedMs()}
+              durationMs={durationMs()}
               meeting={props.meeting}
               onSeek={seek}
               onOpenSettings={props.onOpenSettings}
