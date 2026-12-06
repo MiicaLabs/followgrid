@@ -1,4 +1,6 @@
+/* The window is white under the inset sidebar, as on the board, so the sidebar reads as a card. */
 .layout {
+  background: var(--color-surface-canvas);
   display: grid;
   /* minmax lets the detail shrink below its content's width instead of overflowing. */
   grid-template-columns: 272px minmax(0, 1fr);
@@ -991,6 +993,14 @@
   backdrop-filter: blur(var(--material-backdrop-blur));
 }
 
+.toolbar [data-slot="tabs-list"] {
+  padding: var(--space-4);
+  border-radius: 18px;
+  background: var(--material-chrome-fill);
+  -webkit-backdrop-filter: blur(var(--material-backdrop-blur));
+  backdrop-filter: blur(var(--material-backdrop-blur));
+}
+
 .toolbar [data-slot="tabs-list"],
 .toolbar-group {
   box-shadow:
@@ -1207,4 +1217,9 @@
 
 .nav-search-input::-webkit-search-cancel-button {
   display: none;
+}
+
+/* Settings sit 56 below the top, not 64: they have no floating toolbar to clear. */
+.detail:has(> .settings) {
+  padding-top: 56px;
 }
