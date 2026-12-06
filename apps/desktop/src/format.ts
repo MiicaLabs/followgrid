@@ -1,6 +1,7 @@
 import type { MeetingDto, PreparationDto } from "@followgrid/protocol-ts";
 import { type Digest, type RowNote } from "./main/digest";
 import { language, t } from "./i18n";
+import { fullDate } from "./main/time";
 
 const startOfDay = (ms: number) => new Date(ms).setHours(0, 0, 0, 0);
 
@@ -60,22 +61,23 @@ export function preparationSteps(preparation: PreparationDto): [number, number, 
   return [done, 0, 0];
 }
 
-/** "Today, 08:02 · 12 min": the day label ahead of {@link timeAndDuration}. */
-export const meetingMeta = (meeting: MeetingDto) =>
-  `${dayLabel(meeting.started_at_ms)}, ${timeAndDuration(meeting)}`;
+/** "Saturday 5 December · 08:02 · 12 min · Zoom": the line above a meeting's title; no app for a whole-system capture. */
+export function meetingMeta(meeting: MeetingDto, now = Date.now()): string {
+  const { started_at_ms: start, ended_at_ms: end } = meeting;
+  const duration =
+    meeting.status === "recording"
+      ? t().format.inProgress
+      : end !== null && end >= start
+        ? durationLabel(end - start)
+        : null;
+  return [fullDate(start, now, language()), startTime(meeting), duration, meeting.capture_app]
+    .filter(Boolean)
+    .join(" · ");
+}
 
 /** "08:02", the start time in the user's locale. */
 export const startTime = (meeting: MeetingDto) =>
   new Date(meeting.started_at_ms).toLocaleTimeString(language(), { hour: "2-digit", minute: "2-digit" });
-
-/** "08:02 · 12 min" for a finished meeting, "08:02 · in progress" while recording, the time alone otherwise. */
-export function timeAndDuration(meeting: MeetingDto): string {
-  const time = startTime(meeting);
-  if (meeting.status === "recording") return `${time} · ${t().format.inProgress}`;
-  if (meeting.ended_at_ms === null || meeting.ended_at_ms < meeting.started_at_ms) return time;
-  const line = `${time} · ${durationLabel(meeting.ended_at_ms - meeting.started_at_ms)}`;
-  return meeting.preparation ? `${line} · ${preparationLabel(meeting.preparation)}` : line;
-}
 
 /** A sidebar row's second line: "12 min · 3 decisions · 2 actions", or what the meeting is doing now. */
 export function meetingSubtitle(meeting: MeetingDto, note: RowNote, digest: Digest | undefined): string {
