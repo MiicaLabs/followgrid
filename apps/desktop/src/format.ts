@@ -1,4 +1,5 @@
 import type { MeetingDto, PreparationDto } from "@followgrid/protocol-ts";
+import { type Digest, type RowNote } from "./main/digest";
 import { language, t } from "./i18n";
 
 const startOfDay = (ms: number) => new Date(ms).setHours(0, 0, 0, 0);
@@ -21,6 +22,15 @@ export function dayLabel(ms: number, now = Date.now()): string {
     month: "short",
     year: sameYear ? undefined : "numeric",
   });
+}
+
+/** The sidebar heading of a day: today, yesterday, "this week" for the other days since Monday, else the date. */
+export function groupLabel(ms: number, now = Date.now()): string {
+  const today = new Date(startOfDay(now));
+  const yesterday = new Date(today).setDate(today.getDate() - 1);
+  const monday = new Date(today).setDate(today.getDate() - ((today.getDay() + 6) % 7));
+  const day = startOfDay(ms);
+  return day < yesterday && day >= monday ? t().format.thisWeek : dayLabel(ms, now);
 }
 
 /** "12 min", "1 h 05", or "under a minute". */
@@ -54,14 +64,32 @@ export function preparationSteps(preparation: PreparationDto): [number, number, 
 export const meetingMeta = (meeting: MeetingDto) =>
   `${dayLabel(meeting.started_at_ms)}, ${timeAndDuration(meeting)}`;
 
+/** "08:02", the start time in the user's locale. */
+export const startTime = (meeting: MeetingDto) =>
+  new Date(meeting.started_at_ms).toLocaleTimeString(language(), { hour: "2-digit", minute: "2-digit" });
+
 /** "08:02 · 12 min" for a finished meeting, "08:02 · in progress" while recording, the time alone otherwise. */
 export function timeAndDuration(meeting: MeetingDto): string {
-  const time = new Date(meeting.started_at_ms).toLocaleTimeString(language(), {
-    hour: "2-digit",
-    minute: "2-digit",
-  });
+  const time = startTime(meeting);
   if (meeting.status === "recording") return `${time} · ${t().format.inProgress}`;
   if (meeting.ended_at_ms === null || meeting.ended_at_ms < meeting.started_at_ms) return time;
   const line = `${time} · ${durationLabel(meeting.ended_at_ms - meeting.started_at_ms)}`;
   return meeting.preparation ? `${line} · ${preparationLabel(meeting.preparation)}` : line;
+}
+
+/** A sidebar row's second line: "12 min · 3 decisions · 2 actions", or what the meeting is doing now. */
+export function meetingSubtitle(meeting: MeetingDto, note: RowNote, digest: Digest | undefined): string {
+  if (meeting.status === "recording") return t().format.inProgress;
+  if (meeting.preparation) return preparationLabel(meeting.preparation);
+  const parts: string[] = [];
+  if (meeting.ended_at_ms !== null && meeting.ended_at_ms >= meeting.started_at_ms) {
+    parts.push(durationLabel(meeting.ended_at_ms - meeting.started_at_ms));
+  }
+  if (digest && note === "waiting") parts.push(t().format.waiting(digest.waiting));
+  else if (note === "review") parts.push(t().format.toReview);
+  else if (digest && note === "counts") {
+    if (digest.decisions > 0) parts.push(t().format.decisions(digest.decisions));
+    if (digest.actions > 0) parts.push(t().format.actions(digest.actions));
+  }
+  return parts.join(" · ");
 }
