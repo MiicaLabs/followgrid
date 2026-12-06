@@ -17,12 +17,13 @@ import { Toast, ToastAction, ToastRegion, ToastTitle, createToaster } from "@ui-
 import { Tooltip, TooltipContent, TooltipTrigger } from "@ui-sdk/solid/tooltip";
 import type { JSX } from "@solidjs/web";
 import { For, Show, createSignal } from "solid-js";
-import type { ActionCardDto, ActionStateDto, MeetingDto, MeetingSummaryDto, NoteDto, SegmentDto } from "@followgrid/protocol-ts";
+import type { ActionCardDto, ActionStateDto, AiSettingsDto, MeetingDto, MeetingSummaryDto, NoteDto, SegmentDto } from "@followgrid/protocol-ts";
 import { ActionCardView } from "../components/ActionCardView";
 import { PopoverView } from "../components/PopoverView";
 import { Sidebar, type MeetingGroup } from "../components/Sidebar";
 import { Moments } from "../main/Moments";
 import { PlayerBar } from "../main/PlayerBar";
+import { ActionCards } from "../main/ActionCards";
 import { Summary } from "../main/Summary";
 import { Transcript } from "../main/Transcript";
 import { StatePill } from "../components/StatePill";
@@ -191,6 +192,21 @@ function DualWave() {
 const item = (text: string, at: number, noted = false) => ({ text, noted, citations: [{ kind: "segment", at_ms: at }] });
 
 /** A made-up summary for the notes view, in the words of board 3.1. */
+const SAMPLE_AI = {
+  summary_engine: "cloud",
+  summary_language: "fr",
+  base_url: "https://generativelanguage.googleapis.com/v1beta/openai",
+} as AiSettingsDto;
+
+/** A call being prepared at `stage`; the transcription is 42 % done with about a minute and a half left. */
+const preparing = (stage: "transcribing" | "summarizing" | "indexing") =>
+  ({
+    status: "preparing",
+    transcript_state: stage === "transcribing" ? "pending" : "done",
+    summary_state: "pending",
+    preparation: { stage, done_ms: 42_000, total_ms: 100_000, eta_ms: 90_000 },
+  }) as MeetingDto;
+
 const SAMPLE_SUMMARY: MeetingSummaryDto = {
   version: 1,
   created_at_ms: 0,
@@ -726,22 +742,75 @@ export function Gallery() {
             onSummarize={() => undefined}
           />
         </Specimen>
-        <Specimen label="Carte de compte rendu · Génération">
-          <section class="summary surface g-card" aria-busy="true">
-            <h2>Compte rendu</h2>
-            <div class="skeleton" aria-hidden="true">
-              <span />
-              <span />
-              <span />
+        <Specimen label="Préparation · Transcription en cours (3.3A)">
+          <div class="g-detail">
+            <div class="notes-layout">
+              <section class="column">
+                <Summary
+                  summary={null}
+                  meeting={preparing("transcribing")}
+                  settings={SAMPLE_AI}
+                  onSeek={() => undefined}
+                  onOpenSettings={() => undefined}
+                  onSummarize={() => undefined}
+                />
+              </section>
+              <ActionCards cards={[]} preparing onCard={() => undefined} />
             </div>
-          </section>
+          </div>
         </Specimen>
-        <Specimen label="Carte de compte rendu · Échec">
-          <section class="summary surface g-card">
-            <h2>Compte rendu</h2>
-            <p class="banner">Le compte rendu n'a pas pu être écrit (délai dépassé).</p>
-            <Button data-variant="solid">Régénérer le compte rendu</Button>
-          </section>
+        <Specimen label="Préparation · Compte rendu en cours (3.3B)">
+          <div class="g-detail">
+            <div class="notes-layout">
+              <section class="column">
+                <Summary
+                  summary={null}
+                  meeting={preparing("summarizing")}
+                  settings={SAMPLE_AI}
+                  onSeek={() => undefined}
+                  onOpenSettings={() => undefined}
+                  onSummarize={() => undefined}
+                />
+              </section>
+              <ActionCards cards={[]} preparing onCard={() => undefined} />
+            </div>
+          </div>
+        </Specimen>
+        <Specimen label="Réparation · Audio non transcrit (3.4 A)">
+          <div class="g-detail" style={{ width: "452px" }}>
+            <Transcript
+              segments={[]}
+              notes={[]}
+              active={-1}
+              playing={false}
+              playedMs={0}
+              durationMs={0}
+              meeting={
+                {
+                  status: "ready",
+                  transcript_state: "failed",
+                  voices_mixed: true,
+                  started_at_ms: 0,
+                  ended_at_ms: 25 * 60_000,
+                } as MeetingDto
+              }
+              onSeek={() => undefined}
+              onOpenSettings={() => undefined}
+              onTranscribe={() => undefined}
+            />
+          </div>
+        </Specimen>
+        <Specimen label="Réparation · Échec du compte rendu (3.4 B)">
+          <div class="g-detail" style={{ width: "452px" }}>
+            <Summary
+              summary={null}
+              meeting={{ status: "ready", summary_state: "failed", summary_failure: "timeout" } as MeetingDto}
+              settings={SAMPLE_AI}
+              onSeek={() => undefined}
+              onOpenSettings={() => undefined}
+              onSummarize={() => undefined}
+            />
+          </div>
         </Specimen>
       </Section>
 

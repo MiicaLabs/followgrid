@@ -34,9 +34,11 @@ export function UntranscribedCard(props: {
           <Icon name="play" />
           {t().repair.listenFirst}
         </Button>
-        <Button data-variant="ghost" onClick={props.onOpenSettings}>
-          {t().repair.transcriptionSettings}
-        </Button>
+        <Show when={props.meeting.transcript_state === "unavailable"}>
+          <Button data-variant="ghost" onClick={props.onOpenSettings}>
+            {t().repair.transcriptionSettings}
+          </Button>
+        </Show>
       </div>
       <Show when={props.meeting.voices_mixed}>
         <p class="mono-note">

@@ -45,7 +45,7 @@ export function PreparationCard(props: { preparation: PreparationDto; settings: 
         <For each={steps(props.preparation)}>
           {(step) => (
             <li class="prep-step" data-state={step.state}>
-              <span class="prep-bar" aria-hidden="true">
+              <span class="step-bar" aria-hidden="true">
                 <span style={{ width: `${Math.max(0.6, step.fill * 100)}%` }} />
               </span>
               <span class="prep-line">

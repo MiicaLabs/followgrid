@@ -417,6 +417,14 @@ code {
   max-width: 100%;
 }
 
+/* The section title style stays off the app's own headings. */
+.g-detail h2 {
+  font-family: inherit;
+  font-size: var(--font-size-16);
+  font-weight: var(--font-weight-semibold);
+  line-height: inherit;
+}
+
 .legend {
   display: inline-flex;
   align-items: center;
