@@ -22,7 +22,7 @@ export function Citation(props: CitationProps) {
       onClick={() => props.onSeek(props.atMs)}
     >
       <Icon name="play" size={12} filled />
-      {clock(props.atMs)}
+      {clock(props.atMs).padStart(5, "0")}
     </button>
   );
 }

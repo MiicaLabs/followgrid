@@ -166,6 +166,7 @@ export const fr: Messages = {
   },
   moments: {
     title: "Moments",
+    labelled: (kind: string, text: string) => `${kind} : ${text}`,
     kinds: { marker: "Marqueur", decision: "Décision", action: "Action", question: "Question" },
   },
   onboarding: {

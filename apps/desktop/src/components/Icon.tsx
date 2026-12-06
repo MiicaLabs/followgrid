@@ -2,6 +2,7 @@ import circle from "lucide-static/icons/circle.svg?raw";
 import copy from "lucide-static/icons/copy.svg?raw";
 import download from "lucide-static/icons/download.svg?raw";
 import ellipsis from "lucide-static/icons/ellipsis.svg?raw";
+import lock from "lucide-static/icons/lock.svg?raw";
 import mic from "lucide-static/icons/mic.svg?raw";
 import monitorSpeaker from "lucide-static/icons/monitor-speaker.svg?raw";
 import panelLeft from "lucide-static/icons/panel-left.svg?raw";
@@ -25,6 +26,7 @@ const ICONS = {
   copy,
   download,
   ellipsis,
+  lock,
   mic,
   "monitor-speaker": monitorSpeaker,
   "panel-left": panelLeft,

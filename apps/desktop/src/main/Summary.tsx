@@ -79,7 +79,10 @@ export function Summary(props: SummaryProps) {
       <div class="summary-head">
         <Icon name="sparkles" />
         <h2>{t().summary.title}</h2>
-        <span class="badge">{t().summary.aiBadge}</span>
+        <span class="badge">
+          <Icon name="sparkles" size={12} />
+          {t().summary.aiBadge}
+        </span>
         <span class="hint" role="status">
           {status() === "copied" ? t().summary.copied : status() === "failed" ? t().summary.copyFailed : ""}
         </span>

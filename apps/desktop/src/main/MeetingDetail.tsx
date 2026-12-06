@@ -268,7 +268,7 @@ export function MeetingDetail(props: MeetingDetailProps) {
                 <span data-source="system">{t().transcript.others}</span>
               </Show>
               <span class="badge">
-                <Icon name="shield-check" />
+                <Icon name="lock" size={12} />
                 {t().meeting.capturedLocally}
               </span>
             </p>

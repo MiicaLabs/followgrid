@@ -287,7 +287,7 @@
 .meeting-title {
   display: flex;
   flex-direction: column;
-  gap: var(--spacing-4);
+  gap: var(--space-6);
 }
 
 .meeting-meta {
@@ -503,8 +503,19 @@
 }
 
 .summary li[data-human] {
+  position: relative;
   padding-left: var(--space-10);
-  border-left: 2px solid var(--color-text-primary);
+}
+
+.summary li[data-human]::before {
+  content: "";
+  position: absolute;
+  top: 2px;
+  left: 0;
+  width: 2px;
+  height: 20px;
+  border-radius: 1px;
+  background: var(--color-text-primary);
 }
 
 .summary ul,
@@ -521,8 +532,9 @@
 .summary li,
 .moments li {
   display: flex;
-  align-items: baseline;
-  gap: var(--spacing-8);
+  align-items: flex-start;
+  gap: var(--space-10);
+  padding-block: 2px;
 }
 
 .summary .item-text {
@@ -648,6 +660,7 @@
 }
 
 .meeting-detail h1 {
+  color: var(--color-text-primary);
   font-size: var(--font-size-24);
   font-weight: var(--font-weight-semibold);
   line-height: 1.25;
@@ -695,16 +708,31 @@
   margin-left: auto;
 }
 
+/* 10 px rather than the board's 14: the system font is wider than the board's, and the three buttons must share the row. */
+.notes-marks > * {
+  padding-inline: var(--space-10);
+}
+
 .notes-body {
   display: flex;
   flex-direction: column;
   gap: var(--space-12);
+  padding: var(--space-16) 18px;
+  border: 1px solid var(--color-border-hairline);
+  border-radius: var(--radius-control);
+  background: var(--color-surface-canvas);
+  font-size: var(--font-size-16);
+}
+
+.notes-body .moments li {
+  padding-block: 0;
+  min-height: 24px;
 }
 
 .notes-body .moments {
   display: flex;
   flex-direction: column;
-  gap: var(--space-8);
+  gap: var(--space-12);
   margin: 0;
   padding: 0;
   list-style: none;
@@ -712,14 +740,14 @@
 }
 
 .notes-body .editor {
-  min-height: 4rem;
+  min-height: 3rem;
   padding: 0;
   border: 0;
   background: transparent;
 }
 
 .notes-body .editor .ProseMirror {
-  min-height: 4rem;
+  min-height: 3rem;
 }
 
 /* The board's placeholder, set as a CSS string on the host: shown while the document holds one empty paragraph. */

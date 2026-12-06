@@ -164,6 +164,7 @@ export const en = {
   },
   moments: {
     title: "Moments",
+    labelled: (kind: string, text: string) => `${kind}: ${text}`,
     kinds: { marker: "Marker", decision: "Decision", action: "Action", question: "Question" } as Record<string, string>,
   },
   onboarding: {

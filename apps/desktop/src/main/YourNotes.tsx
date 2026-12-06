@@ -59,7 +59,7 @@ export function YourNotes(props: YourNotesProps) {
           </For>
         </span>
       </div>
-      <div class="notes-body surface">
+      <div class="notes-body">
         <Moments notes={props.notes} onSeek={props.onSeek} />
         <NoteEditor meetingId={props.meetingId} />
       </div>
