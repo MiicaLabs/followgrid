@@ -407,7 +407,7 @@
   flex: none;
   gap: 4px;
   height: 28px;
-  padding-inline: 6px;
+  padding-inline: 5px 6px;
   border-radius: 16px;
   font-family: var(--font-geist-mono);
   font-size: var(--font-size-12);
