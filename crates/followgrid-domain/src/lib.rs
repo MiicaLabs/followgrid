@@ -17,7 +17,9 @@ pub use ai::{SpeechEngine, SummaryEngine, SummaryLanguage, validate_base_url, va
 pub use error::{DomainError, Result};
 pub use hex::hex_lower;
 pub use ids::{ActionCardId, MeetingId};
-pub use markdown::{export_file_name, render_markdown};
+pub use markdown::{
+    ExportLanguage, ExportOptions, export_file_name, render_markdown, render_markdown_with,
+};
 pub use meeting::{
     AudioSource, HybridNote, Meeting, MeetingStatus, SummaryState, TranscriptSegment,
     TranscriptState,
