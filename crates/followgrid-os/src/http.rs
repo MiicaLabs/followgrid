@@ -148,6 +148,9 @@ fn is_this_machine(url: &str) -> bool {
 
 /// Drops the URL from the message: query strings can carry credentials.
 fn network_error(err: reqwest::Error) -> DomainError {
+    if err.is_timeout() {
+        return DomainError::timed_out();
+    }
     DomainError::Network(err.without_url().to_string())
 }
 
@@ -411,6 +414,24 @@ mod tests {
         drop(listener);
         let err = direct().post_json(&url, &[], "{}").unwrap_err();
         assert!(matches!(err, DomainError::Network(_)), "{err:?}");
+    }
+
+    #[test]
+    fn a_server_that_never_answers_is_a_timeout() {
+        let listener = TcpListener::bind("127.0.0.1:0").unwrap();
+        let url = format!("http://{}/", listener.local_addr().unwrap());
+        thread::spawn(move || {
+            let _held = listener.accept();
+            thread::sleep(Duration::from_secs(3));
+        });
+        let transport = SystemTlsTransport::with_config(HttpConfig {
+            use_system_proxy: false,
+            request_timeout: Duration::from_millis(300),
+            ..HttpConfig::default()
+        })
+        .unwrap();
+        let err = transport.post_json(&url, &[], "{}").unwrap_err();
+        assert!(err.is_timeout(), "{err:?}");
     }
 
     #[test]

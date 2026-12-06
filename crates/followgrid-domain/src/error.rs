@@ -26,5 +26,20 @@ pub enum DomainError {
     LocalStrictViolation,
 }
 
+impl DomainError {
+    const TIMED_OUT: &'static str = "request timed out";
+
+    /// A network request that got no answer in time.
+    #[must_use]
+    pub fn timed_out() -> Self {
+        Self::Network(Self::TIMED_OUT.to_owned())
+    }
+
+    #[must_use]
+    pub fn is_timeout(&self) -> bool {
+        matches!(self, Self::Network(m) if m == Self::TIMED_OUT)
+    }
+}
+
 /// Résultat standard du domaine.
 pub type Result<T> = std::result::Result<T, DomainError>;
