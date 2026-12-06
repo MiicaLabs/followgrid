@@ -1,7 +1,7 @@
 @import "@followgrid/design-tokens/platform.css";
 
 /* Native surfaces per OS. Imported last (see platform.ts) so it wins the cascade.
-   Colors come from the shared design tokens; dark mode follows them automatically. */
+   Colors come from the shared design tokens. */
 
 :root {
   /* Default (Linux): opaque token surfaces and no backdrop blur, which is slow on WebKitGTK. */

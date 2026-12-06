@@ -201,7 +201,7 @@ You need a key for one of the listed providers, for example Scaleway.
 
 Colours, type, spacing, radii and shadows come from `@followgrid/design-tokens`,
 loaded in `src/styles.css`. `src/components.css` styles the ui-sdk parts the app uses.
-Both follow the system light or dark theme.
+The app is light only for now: the design has no dark values, so a dark system keeps the light look.
 
 While the dev server runs, `http://localhost:1420/gallery.html` shows every token and
 component with sample data, and the real popover and main window views. The page is

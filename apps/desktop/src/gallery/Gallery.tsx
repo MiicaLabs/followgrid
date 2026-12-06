@@ -179,7 +179,7 @@ export function Gallery() {
         <div>
           <h1>Design system Followgrid</h1>
           <p class="g-note">
-            Aperçu des tokens et des composants tels que l'application desktop les utilise. Le thème suit le réglage clair / sombre du système.
+            Aperçu des tokens et des composants tels que l'application desktop les utilise. L'application est en thème clair uniquement.
           </p>
         </div>
         <nav class="g-toc" aria-label="Sections">

@@ -1,7 +1,6 @@
 @layer ui-sdk;
 @import "@followgrid/design-tokens/fonts.css";
 @import "@followgrid/design-tokens/tokens.css";
-@import "@followgrid/design-tokens/dark.css";
 @import "@followgrid/design-tokens/ui-sdk.css";
 @import "./components.css";
 
