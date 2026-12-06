@@ -175,6 +175,8 @@ fn only_main_may_export_to_a_folder_and_no_window_gets_the_plugins_commands() {
     let main = strings(&main["permissions"]);
     assert!(main.contains(&"allow-export-markdown-file"));
     assert!(!popover.contains(&"allow-export-markdown-file"));
+    assert!(main.contains(&"allow-export-destinations"));
+    assert!(!popover.contains(&"allow-export-destinations"));
     // The folder picker is opened by the shell, so no window may call the plugin directly.
     for permission in main.iter().chain(&popover) {
         assert!(

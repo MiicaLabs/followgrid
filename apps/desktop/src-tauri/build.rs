@@ -1,7 +1,12 @@
 use tauri_build::{AppManifest, Attributes};
 
 /// App commands that get their own `allow-<name>` permission.
-const COMMANDS: &[&str] = &["dispatch", "take_play_link", "export_markdown_file"];
+const COMMANDS: &[&str] = &[
+    "dispatch",
+    "take_play_link",
+    "export_markdown_file",
+    "export_destinations",
+];
 
 fn main() {
     // The frontend bundle is embedded at compile time; an empty directory is enough

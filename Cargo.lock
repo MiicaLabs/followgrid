@@ -1735,6 +1735,7 @@ dependencies = [
  "tauri-plugin-deep-link",
  "tauri-plugin-dialog",
  "tauri-plugin-os",
+ "tempfile",
 ]
 
 [[package]]

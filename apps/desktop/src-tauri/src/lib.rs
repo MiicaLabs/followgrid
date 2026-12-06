@@ -3,6 +3,7 @@
 mod audio_scheme;
 mod commands;
 mod events;
+mod export_folder;
 mod pending;
 mod play_link;
 mod state;
@@ -52,7 +53,8 @@ pub fn run() {
         .invoke_handler(tauri::generate_handler![
             commands::dispatch,
             commands::take_play_link,
-            commands::export_markdown_file
+            commands::export_markdown_file,
+            commands::export_destinations
         ])
         .on_window_event(windows::on_window_event)
         .setup(move |app| setup(app, paths, lock))
