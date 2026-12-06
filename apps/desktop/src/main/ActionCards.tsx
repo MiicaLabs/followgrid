@@ -39,10 +39,10 @@ export function ActionList(props: { cards: ActionCardDto[]; onCard: (card: Actio
               actions={
                 card.state === "pending_review" ? (
                   <>
-                    <Button data-variant="solid" data-size="sm" onClick={() => decide(card, "action_approve")}>
+                    <Button data-variant="solid" onClick={() => decide(card, "action_approve")}>
                       {t().actions.approve}
                     </Button>
-                    <Button data-variant="ghost" data-size="sm" onClick={() => decide(card, "action_reject")}>
+                    <Button data-variant="ghost" onClick={() => decide(card, "action_reject")}>
                       {t().actions.reject}
                     </Button>
                   </>

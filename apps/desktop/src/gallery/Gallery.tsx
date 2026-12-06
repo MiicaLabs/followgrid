@@ -24,6 +24,7 @@ import { Sidebar, type MeetingGroup } from "../components/Sidebar";
 import { Moments } from "../main/Moments";
 import { PlayerBar } from "../main/PlayerBar";
 import { ActionCards } from "../main/ActionCards";
+import { ActionsQueue } from "../main/ActionsQueue";
 import { Summary } from "../main/Summary";
 import { Transcript } from "../main/Transcript";
 import { StatePill } from "../components/StatePill";
@@ -120,10 +121,11 @@ const SAMPLE_GROUPS: MeetingGroup[] = [
 const card = (state: ActionStateDto, extra: Partial<ActionCardDto> = {}): ActionCardDto => ({
   id: `card-${state}`,
   meeting_id: "m3",
-  kind: "Gmail · brouillon préparé",
+  kind: "gmail_draft",
   state,
   title: "Envoyer le récapitulatif au client",
-  payload_json: '{"to":"client@example.com","subject":"Récapitulatif"}',
+  payload_json:
+    '{"to":"Claire Dubois · Atelier Nord","subject":"Objet : Suite à notre échange du 5 décembre","body":"Bonjour Claire, merci pour votre temps. Comme convenu, voici le récapitulatif des trois points et la date de la démo."}',
   source_quote: "On s'engage à livrer la maquette vendredi.",
   last_error: null,
   ...extra,
@@ -834,14 +836,45 @@ export function Gallery() {
             card={card("pending_review")}
             actions={
               <>
-                <Button data-variant="solid">Approve</Button>
-                <Button>Reject</Button>
+                <Button data-variant="solid">Valider…</Button>
+                <Button data-variant="ghost">Écarter</Button>
               </>
             }
           />
           <ActionCardView card={card("executed")} />
           <ActionCardView card={card("failed", { last_error: "Le serveur Gmail n'a pas répondu. Réessayez." })} />
         </ul>
+        <Specimen label="Rail · Actions de suivi (3.1)">
+          <div class="g-detail" style={{ width: "330px" }}>
+            <ActionCards
+              cards={[
+                card("pending_review", { source_quote: null }),
+                card("pending_review", {
+                  id: "card-crm",
+                  kind: "hubspot_note",
+                  title: "Note CRM",
+                  source_quote: null,
+                  payload_json:
+                    '{"company":"Atelier Nord · Renouvellement 2027","title":"Résumé de l\'appel et prochaine étape","text":"Décision : release le 14. Prochaine étape : démo de l\'export le 12 avec Claire."}',
+                }),
+                card("pending_review", {
+                  id: "card-hook",
+                  kind: "webhook",
+                  title: "Prévenir l'équipe",
+                  source_quote: null,
+                  payload_json: '{"url":"https://hooks.example.test/followgrid"}',
+                }),
+                card("rejected", { id: "card-task", kind: "linear_issue", title: "Tâche", source_quote: null, payload_json: '{"project":"Marc","title":"Préparer l\'export Markdown des notes","description":"Échéance : jeudi 11 décembre."}' }),
+              ]}
+              onCard={() => undefined}
+            />
+          </div>
+        </Specimen>
+        <Specimen label="Actions à valider · toutes les réunions">
+          <div class="g-detail" style={{ width: "566px" }}>
+            <ActionsQueue meetings={[]} tick={0} onOpen={() => undefined} />
+          </div>
+        </Specimen>
       </Section>
 
       <Section id="ecrans" title="Écrans" note="Les vraies vues de l'app avec des données d'exemple : le popover de la barre de menus (380×460) et la fenêtre principale.">
