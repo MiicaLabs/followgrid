@@ -11,6 +11,7 @@ import type {
   CommandReply,
   DeletionSummaryDto,
   Event,
+  ExportFormatDto,
   ExportOptionsDto,
   MeetingDto,
   MeetingSummaryDto,
@@ -103,13 +104,14 @@ export function exportDestinations(): Promise<ExportDestinations> {
   return invoke<ExportDestinations>("export_destinations");
 }
 
-/** Saves the meeting as a Markdown file at the destination: the file's name, or null if the picker is cancelled. */
+/** Saves the meeting as a file at the destination: the file's name, or null if the picker is cancelled. */
 export function exportToFolder(
   meetingId: string,
   options: ExportOptionsDto,
+  format: ExportFormatDto,
   destination: ExportDestination,
 ): Promise<string | null> {
-  return invoke<string | null>("export_markdown_file", { meetingId, options, destination });
+  return invoke<string | null>("export_file", { meetingId, options, format, destination });
 }
 
 /** `null` until the summary job has stored one. */

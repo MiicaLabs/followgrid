@@ -41,7 +41,7 @@ export function installTauriMock() {
   (window as unknown as { __TAURI_INTERNALS__: unknown }).__TAURI_INTERNALS__ = {
     invoke: async (command: string, args?: { command?: { type: string; options?: ExportOptionsDto } }) => {
       if (command === "export_destinations") return { downloads: "Downloads", last: "Notes" };
-      if (command === "export_markdown_file") return "2026-12-05 Point architecture release v1.md";
+      if (command === "export_file") return "2026-12-05 Point architecture release v1.md";
       if (command === "dispatch" && args?.command?.type === "export_markdown") {
         const plain: ExportOptionsDto = {
           summary: true,

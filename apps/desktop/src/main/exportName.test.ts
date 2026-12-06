@@ -8,6 +8,11 @@ describe("exportFileName", () => {
     expect(exportFileName("Weekly sync", NOV_14_2023)).toBe("2023-11-14 Weekly sync.md");
   });
 
+  it("takes the extension of the format", () => {
+    expect(exportFileName("Weekly sync", NOV_14_2023, "pdf")).toBe("2023-11-14 Weekly sync.pdf");
+    expect(exportFileName("Weekly sync", NOV_14_2023, "docx")).toBe("2023-11-14 Weekly sync.docx");
+  });
+
   it("keeps a title from naming another path or a hidden file", () => {
     expect(exportFileName('a/b\\c:d*e?f"g<h>i|j', NOV_14_2023)).toBe("2023-11-14 a b c d e f g h i j.md");
     expect(exportFileName("../../etc/passwd", NOV_14_2023)).toBe("2023-11-14 etc passwd.md");

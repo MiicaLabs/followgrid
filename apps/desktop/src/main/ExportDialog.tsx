@@ -5,7 +5,7 @@ import { Switch, SwitchThumb } from "@ui-sdk/solid/switch";
 import { Tabs, TabsList, TabsTab } from "@ui-sdk/solid/tabs";
 import { createEffect, createMemo, createSignal, For, Show } from "solid-js";
 import type { JSX } from "@solidjs/web";
-import type { ExportOptionsDto } from "@followgrid/protocol-ts";
+import type { ExportFormatDto, ExportOptionsDto } from "@followgrid/protocol-ts";
 import { Icon } from "../components/Icon";
 import { Notice } from "../components/Notice";
 import { durationLabel } from "../format";
@@ -47,6 +47,7 @@ const OPENING: Record<Part, boolean> = {
 
 export function ExportDialog(props: ExportDialogProps) {
   const [parts, setParts] = createSignal(OPENING);
+  const [format, setFormat] = createSignal<ExportFormatDto>("md");
   const [destination, setDestination] = createSignal<ExportDestination>("downloads");
   const [places, setPlaces] = createSignal<ExportDestinations>({ downloads: null, last: null });
   const [preview, setPreview] = createSignal<string | null>(null);
@@ -65,6 +66,7 @@ export function ExportDialog(props: ExportDialogProps) {
     (open) => {
       if (!open) return;
       setParts(OPENING);
+      setFormat("md");
       setDestination("downloads");
       setError(null);
       setPreview(null);
@@ -92,10 +94,13 @@ export function ExportDialog(props: ExportDialogProps) {
 
   const toggle = (part: Part, on: boolean) => setParts((current) => ({ ...current, [part]: on }));
 
-  const fileName = () => exportFileName(props.title, props.startedAtMs);
+  const fileName = () => exportFileName(props.title, props.startedAtMs, format());
+  // The preview is the Markdown: its size is the file's only for a Markdown export.
   const size = () => {
     const text = preview();
-    return text === null ? "" : t().exportDialog.size(kilobytes(new TextEncoder().encode(text).length));
+    return text === null || format() !== "md"
+      ? ""
+      : t().exportDialog.size(kilobytes(new TextEncoder().encode(text).length));
   };
 
   const copy = async () => {
@@ -113,7 +118,7 @@ export function ExportDialog(props: ExportDialogProps) {
   const save = async () => {
     setBusy(true);
     try {
-      if ((await exportToFolder(props.meetingId, options(), destination())) !== null) {
+      if ((await exportToFolder(props.meetingId, options(), format(), destination())) !== null) {
         props.onSaved();
         props.onClose();
       }
@@ -160,9 +165,11 @@ export function ExportDialog(props: ExportDialogProps) {
           <div class="export-options">
             <div class="export-group">
               <span class="export-label">{t().exportDialog.format}</span>
-              <Tabs value="markdown">
+              <Tabs value={format()} onValueChange={(value) => setFormat(value as ExportFormatDto)}>
                 <TabsList aria-label={t().exportDialog.format}>
-                  <TabsTab value="markdown">Markdown</TabsTab>
+                  <TabsTab value="md">Markdown</TabsTab>
+                  <TabsTab value="pdf">PDF</TabsTab>
+                  <TabsTab value="docx">DOCX</TabsTab>
                 </TabsList>
               </Tabs>
             </div>
@@ -229,7 +236,7 @@ export function ExportDialog(props: ExportDialogProps) {
             <Icon name="shield-check" size={14} />
             {t().exportDialog.local}
           </p>
-          <Button disabled={preview() === null} onClick={() => void copy()}>
+          <Button disabled={preview() === null || format() !== "md"} onClick={() => void copy()}>
             <Icon name="copy" />
             {t().exportDialog.copy}
           </Button>
