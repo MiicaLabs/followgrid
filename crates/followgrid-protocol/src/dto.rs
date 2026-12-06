@@ -1,9 +1,73 @@
 use followgrid_domain::{
-    ActionCard, ActionState, AudioSource, HybridNote, Meeting, MeetingStatus, SummaryState,
-    TranscriptSegment, TranscriptState,
+    ActionCard, ActionState, AudioSource, ExportLanguage, ExportOptions, HybridNote, Meeting,
+    MeetingStatus, SummaryState, TranscriptSegment, TranscriptState,
 };
 use serde::{Deserialize, Serialize};
 use ts_rs::TS;
+
+/// The language of the headings in an exported file.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[serde(rename_all = "lowercase")]
+pub enum ExportLanguageDto {
+    En,
+    Fr,
+}
+
+/// What a Markdown export holds; a missing field keeps the plain export's value.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[serde(default)]
+pub struct ExportOptionsDto {
+    pub summary: bool,
+    pub notes: bool,
+    /// The approved and executed action cards, by title.
+    pub actions: bool,
+    /// Play links and clock times.
+    pub timestamps: bool,
+    pub transcript: bool,
+    /// Marks the summary heading as written by a model.
+    pub mark_ai: bool,
+    pub language: ExportLanguageDto,
+}
+
+impl Default for ExportOptionsDto {
+    fn default() -> Self {
+        ExportOptions::default().into()
+    }
+}
+
+impl From<ExportOptions> for ExportOptionsDto {
+    fn from(options: ExportOptions) -> Self {
+        Self {
+            summary: options.summary,
+            notes: options.notes,
+            actions: options.actions,
+            timestamps: options.timestamps,
+            transcript: options.transcript,
+            mark_ai: options.mark_ai,
+            language: match options.language {
+                ExportLanguage::En => ExportLanguageDto::En,
+                ExportLanguage::Fr => ExportLanguageDto::Fr,
+            },
+        }
+    }
+}
+
+impl From<ExportOptionsDto> for ExportOptions {
+    fn from(options: ExportOptionsDto) -> Self {
+        Self {
+            summary: options.summary,
+            notes: options.notes,
+            actions: options.actions,
+            timestamps: options.timestamps,
+            transcript: options.transcript,
+            mark_ai: options.mark_ai,
+            language: match options.language {
+                ExportLanguageDto::En => ExportLanguage::En,
+                ExportLanguageDto::Fr => ExportLanguage::Fr,
+            },
+        }
+    }
+}
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, TS)]
 #[serde(rename_all = "snake_case")]
@@ -473,5 +537,32 @@ impl From<&TranscriptSegment> for SegmentDto {
             end_ms: s.end_ms,
             text: s.text.clone(),
         }
+    }
+}
+
+#[cfg(test)]
+mod export_options_tests {
+    use super::*;
+
+    #[test]
+    fn missing_fields_keep_the_plain_export_and_an_unknown_language_is_refused() {
+        let options: ExportOptionsDto =
+            serde_json::from_str(r#"{"actions":true,"language":"fr"}"#).unwrap();
+        let plain = ExportOptionsDto::default();
+        assert!(options.actions && options.language == ExportLanguageDto::Fr);
+        assert!(options.summary && options.notes && options.timestamps && options.transcript);
+        assert!(!plain.actions && !plain.mark_ai && plain.language == ExportLanguageDto::En);
+        assert!(serde_json::from_str::<ExportOptionsDto>(r#"{"language":"de"}"#).is_err());
+        assert_eq!(ExportOptions::from(plain), ExportOptions::default());
+    }
+
+    #[test]
+    fn a_command_without_options_still_parses() {
+        let command: crate::Command =
+            serde_json::from_str(r#"{"type":"export_markdown","meeting_id":"m1"}"#).unwrap();
+        assert!(matches!(
+            command,
+            crate::Command::ExportMarkdown { options: None, .. }
+        ));
     }
 }

@@ -1,7 +1,8 @@
 //! A meeting's Markdown, and writing it as a new file in a folder the user picked.
 
 use crate::error::DaemonError;
-use followgrid_domain::{Meeting, MeetingId, MeetingSummary, render_markdown};
+use followgrid_domain::{ExportOptions, Meeting, MeetingId, MeetingSummary, render_markdown_with};
+use followgrid_store::MAX_PAGE_LIMIT;
 use followgrid_store::StoreHandle;
 use std::fs::{self, OpenOptions};
 use std::io::{ErrorKind, Write};
@@ -14,6 +15,7 @@ const MAX_NAMES: u32 = 99;
 pub(crate) fn markdown(
     store: &StoreHandle,
     id: &MeetingId,
+    options: &ExportOptions,
 ) -> Result<(Meeting, String), DaemonError> {
     let meeting = store
         .get_meeting(id)?
@@ -27,7 +29,19 @@ pub(crate) fn markdown(
         .and_then(|stored| serde_json::from_str::<MeetingSummary>(&stored.content_json).ok());
     let notes = store.list_notes(id)?;
     let segments = store.list_segments(id)?;
-    let text = render_markdown(&meeting, summary.as_ref(), &notes, &segments);
+    let cards = if options.actions {
+        store.list_action_cards_page(id, MAX_PAGE_LIMIT, 0)?
+    } else {
+        Vec::new()
+    };
+    let text = render_markdown_with(
+        &meeting,
+        summary.as_ref(),
+        &notes,
+        &segments,
+        &cards,
+        options,
+    );
     Ok((meeting, text))
 }
 

@@ -1,4 +1,4 @@
-use crate::dto::{ApiKey, AudioSourceDto, PermissionKindDto};
+use crate::dto::{ApiKey, AudioSourceDto, ExportOptionsDto, PermissionKindDto};
 use serde::{Deserialize, Serialize};
 use ts_rs::TS;
 
@@ -77,8 +77,12 @@ pub enum Command {
         meeting_id: String,
     },
     /// La réunion en Markdown (titre, résumé, notes, transcript), liens `followgrid://play` inclus.
+    /// `options` choisit les parties du fichier ; absentes, l'export simple.
     ExportMarkdown {
         meeting_id: String,
+        #[serde(default)]
+        #[ts(optional)]
+        options: Option<ExportOptionsDto>,
     },
     /// Dernière version du résumé d'une réunion, ou rien s'il n'y en a pas.
     MeetingSummaryGet {

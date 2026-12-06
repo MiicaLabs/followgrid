@@ -9,7 +9,7 @@ use followgrid_domain::{
     SummaryState, TranscriptState,
 };
 use followgrid_os::InMemorySecretStore;
-use followgrid_protocol::{ApiKey, Command, Event, MeetingSummaryDto};
+use followgrid_protocol::{ApiKey, Command, Event, ExportOptionsDto, MeetingSummaryDto};
 use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
 
@@ -481,6 +481,75 @@ fn segments_come_back_in_order_with_their_channel() {
 }
 
 #[test]
+fn an_export_with_options_lists_only_validated_cards_in_the_chosen_language() {
+    use followgrid_domain::{
+        ActionCard, ActionCardId, ActionKind, ActionOrigin, ActionState, AudioSource,
+        TranscriptSegment,
+    };
+    use followgrid_protocol::{ExportLanguageDto, ExportOptionsDto};
+    let models = Models::replying(GOOD);
+    let h = daemon(&models, false);
+    let CommandReply::Meeting(m) = h
+        .handle
+        .dispatch(Command::MeetingStart {
+            title: "Weekly".into(),
+        })
+        .unwrap()
+    else {
+        panic!("expected a meeting");
+    };
+    h.handle.dispatch(Command::MeetingStop).unwrap();
+    let id = MeetingId::new(m.id).unwrap();
+    let store = &h.handle.shared.store;
+    store
+        .insert_segments(vec![
+            TranscriptSegment::new(id.clone(), AudioSource::Mic, 12_000, 12_500, "hello", None)
+                .unwrap(),
+        ])
+        .unwrap();
+    for (n, state, title) in [
+        (1, ActionState::Executed, "Sent"),
+        (2, ActionState::PendingReview, "Waiting"),
+    ] {
+        let mut card = ActionCard::new_draft(
+            ActionCardId::new(format!("a-{n}")).unwrap(),
+            id.clone(),
+            ActionKind::LinearIssue,
+            ActionOrigin::Ai,
+            title,
+            "{}",
+        );
+        card.state = state;
+        store.insert_action_card(&card).unwrap();
+    }
+    let export = |options| {
+        let CommandReply::Markdown(text) = h
+            .handle
+            .dispatch(Command::ExportMarkdown {
+                meeting_id: id.to_string(),
+                options: Some(options),
+            })
+            .unwrap()
+        else {
+            panic!("expected markdown");
+        };
+        text
+    };
+    let chosen = export(ExportOptionsDto {
+        actions: true,
+        transcript: false,
+        timestamps: false,
+        language: ExportLanguageDto::Fr,
+        ..ExportOptionsDto::default()
+    });
+    assert!(chosen.contains("## Actions validées\n\n- [x] Tâche Linear · Sent\n"));
+    assert!(!chosen.contains("Waiting") && !chosen.contains("hello"));
+    // Without the switch the cards are not even read into the file.
+    let plain = export(ExportOptionsDto::default());
+    assert!(!plain.contains("Sent") && plain.contains("**You:** hello"));
+}
+
+#[test]
 fn a_meeting_exports_as_markdown_and_a_corrupt_summary_only_costs_the_summary() {
     use followgrid_domain::{AudioSource, HybridNote, TranscriptSegment};
     let models = Models::replying(GOOD);
@@ -524,6 +593,7 @@ fn a_meeting_exports_as_markdown_and_a_corrupt_summary_only_costs_the_summary() 
             .handle
             .dispatch(Command::ExportMarkdown {
                 meeting_id: id.to_string(),
+                options: None,
             })
             .unwrap()
         else {
@@ -553,6 +623,7 @@ fn a_meeting_exports_as_markdown_and_a_corrupt_summary_only_costs_the_summary() 
 
     let unknown = h.handle.dispatch(Command::ExportMarkdown {
         meeting_id: "m_nobody".into(),
+        options: None,
     });
     assert!(unknown.is_err());
 }
@@ -575,8 +646,14 @@ fn a_meeting_is_saved_into_a_folder_under_a_name_that_stays_inside_it() {
     let vault = outer.path().join("vault");
     std::fs::create_dir(&vault).unwrap();
 
-    let first = h.handle.export_markdown_to(&m.id, &vault).unwrap();
-    let second = h.handle.export_markdown_to(&m.id, &vault).unwrap();
+    let first = h
+        .handle
+        .export_markdown_to(&m.id, &vault, ExportOptionsDto::default())
+        .unwrap();
+    let second = h
+        .handle
+        .export_markdown_to(&m.id, &vault, ExportOptionsDto::default())
+        .unwrap();
     assert_eq!(first.parent(), Some(vault.as_path()));
     assert!(
         first
@@ -596,6 +673,7 @@ fn a_meeting_is_saved_into_a_folder_under_a_name_that_stays_inside_it() {
         .handle
         .dispatch(Command::ExportMarkdown {
             meeting_id: m.id.clone(),
+            options: None,
         })
         .unwrap()
     else {
@@ -605,11 +683,23 @@ fn a_meeting_is_saved_into_a_folder_under_a_name_that_stays_inside_it() {
     // Nothing landed beside the folder.
     assert_eq!(std::fs::read_dir(outer.path()).unwrap().count(), 1);
 
-    assert!(h.handle.export_markdown_to("m_nobody", &vault).is_err());
-    assert!(h.handle.export_markdown_to("bad id", &vault).is_err());
     assert!(
         h.handle
-            .export_markdown_to(&m.id, &outer.path().join("gone"))
+            .export_markdown_to("m_nobody", &vault, ExportOptionsDto::default())
+            .is_err()
+    );
+    assert!(
+        h.handle
+            .export_markdown_to("bad id", &vault, ExportOptionsDto::default())
+            .is_err()
+    );
+    assert!(
+        h.handle
+            .export_markdown_to(
+                &m.id,
+                &outer.path().join("gone"),
+                ExportOptionsDto::default()
+            )
             .is_err()
     );
     assert_eq!(std::fs::read_dir(&vault).unwrap().count(), 2);

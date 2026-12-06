@@ -173,9 +173,10 @@ impl DaemonHandle {
         &self,
         id: &str,
         dir: &std::path::Path,
+        options: followgrid_protocol::ExportOptionsDto,
     ) -> Result<std::path::PathBuf, DaemonError> {
         let id = MeetingId::new(id)?;
-        let (meeting, text) = export::markdown(&self.shared.store, &id)?;
+        let (meeting, text) = export::markdown(&self.shared.store, &id, &options.into())?;
         export::write_new(dir, &followgrid_domain::export_file_name(&meeting), &text)
     }
 

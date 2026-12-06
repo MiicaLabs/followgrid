@@ -13,6 +13,8 @@ export type { Command } from "./Command";
 export type { CommandReply } from "./CommandReply";
 export type { DeletionSummaryDto } from "./DeletionSummaryDto";
 export type { Event } from "./Event";
+export type { ExportLanguageDto } from "./ExportLanguageDto";
+export type { ExportOptionsDto } from "./ExportOptionsDto";
 export type { MeetingDto } from "./MeetingDto";
 export type { MeetingStatusDto } from "./MeetingStatusDto";
 export type { MeetingSummaryDto } from "./MeetingSummaryDto";

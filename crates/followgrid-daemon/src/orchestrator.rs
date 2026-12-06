@@ -627,9 +627,13 @@ impl Orchestrator {
                     notes.iter().map(NoteDto::from).collect(),
                 ))
             }
-            Command::ExportMarkdown { meeting_id } => {
+            Command::ExportMarkdown {
+                meeting_id,
+                options,
+            } => {
                 let id = MeetingId::new(meeting_id)?;
-                let (_, text) = crate::export::markdown(&self.store, &id)?;
+                let options = options.map(Into::into).unwrap_or_default();
+                let (_, text) = crate::export::markdown(&self.store, &id, &options)?;
                 Ok(CommandReply::Markdown(text))
             }
             Command::ListSegments { meeting_id } => {

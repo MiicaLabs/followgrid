@@ -228,6 +228,7 @@ fn all_commands() -> Vec<Command> {
         },
         Command::ExportMarkdown {
             meeting_id: "m1".into(),
+            options: None,
         },
         Command::MeetingSummaryGet {
             meeting_id: "m1".into(),

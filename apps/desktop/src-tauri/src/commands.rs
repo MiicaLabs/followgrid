@@ -141,7 +141,11 @@ pub async fn export_markdown_file(
         };
         let folder = folder.into_path().map_err(|error| error.to_string())?;
         let path = handle
-            .export_markdown_to(&meeting_id, &folder)
+            .export_markdown_to(
+                &meeting_id,
+                &folder,
+                followgrid_protocol::ExportOptionsDto::default(),
+            )
             .map_err(|error| error.to_string())?;
         Ok(path
             .file_name()
