@@ -17,11 +17,13 @@ import { Toast, ToastAction, ToastRegion, ToastTitle, createToaster } from "@ui-
 import { Tooltip, TooltipContent, TooltipTrigger } from "@ui-sdk/solid/tooltip";
 import type { JSX } from "@solidjs/web";
 import { For, Show, createSignal } from "solid-js";
-import type { ActionCardDto, ActionStateDto } from "@followgrid/protocol-ts";
+import type { ActionCardDto, ActionStateDto, MeetingDto, MeetingSummaryDto, NoteDto } from "@followgrid/protocol-ts";
 import { ActionCardView } from "../components/ActionCardView";
 import { PopoverView } from "../components/PopoverView";
 import { Sidebar, type MeetingGroup } from "../components/Sidebar";
+import { Moments } from "../main/Moments";
 import { PlayerBar } from "../main/PlayerBar";
+import { Summary } from "../main/Summary";
 import { StatePill } from "../components/StatePill";
 import { Icon } from "../components/Icon";
 import { ExportDialog } from "../main/ExportDialog";
@@ -184,6 +186,25 @@ function DualWave() {
     </svg>
   );
 }
+
+const item = (text: string, at: number, noted = false) => ({ text, noted, citations: [{ kind: "segment", at_ms: at }] });
+
+/** A made-up summary for the notes view, in the words of board 3.1. */
+const SAMPLE_SUMMARY: MeetingSummaryDto = {
+  version: 1,
+  created_at_ms: 0,
+  model: "sample",
+  truncated: false,
+  overview: "Point d'étape avant la release v1. L'équipe confirme la date du 14 et fige le périmètre vendredi.",
+  decisions: [item("Date de release maintenue au 14 décembre.", 252_000, true), item("Périmètre figé vendredi.", 580_000)],
+  action_items: [item("Marc prépare l'export Markdown pour la démo.", 845_000)],
+  open_questions: [],
+};
+
+const SAMPLE_NOTES: NoteDto[] = [
+  { timestamp_ms: 252_000, tag: "decision", doc_json: "{}", content_md: "on garde le 14. Je confirme à Claire ce soir." },
+  { timestamp_ms: 662_000, tag: null, doc_json: "{}", content_md: "Marc doute sur l'export PDF, à creuser avant jeudi." },
+];
 
 export function Gallery() {
   const toast = createToaster();
@@ -665,35 +686,13 @@ export function Gallery() {
           </ol>
         </Specimen>
         <Specimen label="Carte de compte rendu · Prêt">
-          <section class="summary surface g-card">
-            <div class="summary-head">
-              <h2>Compte rendu</h2>
-              <span class="badge">IA</span>
-            </div>
-            <p class="overview">Point produit sur la roadmap du premier trimestre.</p>
-            <section class="summary-section">
-              <h3>Décisions</h3>
-              <ul>
-                <li>
-                  <span>La maquette est livrée vendredi.</span>
-                  <button type="button" class="citation">
-                    <Icon name="play" size={12} filled />
-                    04:32
-                  </button>
-                </li>
-                <li data-human="">
-                  <span>Valider le budget avec la finance.</span>
-                  <span class="badge" data-tone="human">
-                    Noté par vous
-                  </span>
-                </li>
-              </ul>
-            </section>
-            <section class="summary-section">
-              <h3>Questions ouvertes</h3>
-              <p class="hint">Rien de relevé.</p>
-            </section>
-          </section>
+          <Summary
+            summary={SAMPLE_SUMMARY}
+            meeting={{ status: "ready" } as MeetingDto}
+            onSeek={() => undefined}
+            onOpenSettings={() => undefined}
+            onSummarize={() => undefined}
+          />
         </Specimen>
         <Specimen label="Carte de compte rendu · Génération">
           <section class="summary surface g-card" aria-busy="true">
@@ -836,7 +835,7 @@ export function Gallery() {
                       <span data-source="mic">You</span>
                       <span data-source="system">Others</span>
                       <span class="badge">
-                        <Icon name="shield-check" />
+                        <Icon name="lock" size={12} />
                         Captured locally
                       </span>
                     </p>
@@ -844,9 +843,35 @@ export function Gallery() {
                 </header>
                 <div class="notes-layout">
                 <section class="column notes" aria-label="Notes">
-                  <div class="editor">
-                    <p>Décision : on livre la maquette vendredi.</p>
-                  </div>
+                  <Summary
+                    summary={SAMPLE_SUMMARY}
+                    meeting={{ status: "ready" } as MeetingDto}
+                    onSeek={() => undefined}
+                    onOpenSettings={() => undefined}
+                    onSummarize={() => undefined}
+                  />
+                  <section class="your-notes" aria-label="Vos notes">
+                    <div class="notes-head">
+                      <Icon name="pencil" />
+                      <h2>Vos notes</h2>
+                      <span class="hint">jamais réécrites par l'IA</span>
+                      <span class="notes-marks">
+                        <Button data-variant="ghost" data-size="sm">+ Décision</Button>
+                        <Button data-variant="ghost" data-size="sm">+ Action</Button>
+                        <Button data-variant="ghost" data-size="sm">+ Question</Button>
+                      </span>
+                    </div>
+                    <div class="notes-body surface">
+                      <Moments notes={SAMPLE_NOTES} onSeek={() => undefined} />
+                      <div class="editor" style={{ "--placeholder": '"Écrivez… Tapez / pour marquer une Décision, une Action ou une Question."' }}>
+                        <div class="ProseMirror">
+                          <p>
+                            <br />
+                          </p>
+                        </div>
+                      </div>
+                    </div>
+                  </section>
                 </section>
                 <section class="actions" aria-label="Action review">
                   <h2>Actions to review</h2>
