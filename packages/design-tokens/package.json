@@ -9,6 +9,7 @@
     "./tokens.css": "./src/tokens.css",
     "./dark.css": "./src/dark.css",
     "./ui-sdk.css": "./src/ui-sdk.css",
+    "./platform.css": "./src/platform.css",
     "./fonts.css": "./src/fonts.css"
   },
   "scripts": {
