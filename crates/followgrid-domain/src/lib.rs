@@ -18,7 +18,8 @@ pub use error::{DomainError, Result};
 pub use hex::hex_lower;
 pub use ids::{ActionCardId, MeetingId};
 pub use markdown::{
-    ExportLanguage, ExportOptions, export_file_name, render_markdown, render_markdown_with,
+    Block, ExportLanguage, ExportOptions, Item, build_document, export_file_name, markdown_of,
+    render_markdown, render_markdown_with,
 };
 pub use meeting::{
     AudioSource, HybridNote, Meeting, MeetingStatus, SummaryState, TranscriptSegment,
