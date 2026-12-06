@@ -1,5 +1,4 @@
 import { Button } from "@ui-sdk/solid/button";
-import { Input } from "@ui-sdk/solid/input";
 import { For, Show } from "solid-js";
 import type { Warning } from "@followgrid/protocol-ts";
 import { t } from "../i18n";
@@ -80,11 +79,31 @@ export function Sidebar(props: SidebarProps) {
         {t().sidebar.newRecording}
       </Button>
       <div class="nav-entries">
-        <Button class="nav-entry" data-variant="ghost" data-selected={props.searchOpen ? "" : undefined} onClick={props.onToggleSearch}>
-          <Icon name="search" />
-          <span class="nav-label">{t().sidebar.searchEntry}</span>
-          <kbd class="kbd">{modifierKey()}K</kbd>
-        </Button>
+        {/* The row turns into the field in place; Escape gives the row back. */}
+        <Show
+          when={props.searchOpen || props.query !== ""}
+          fallback={
+            <Button class="nav-entry" data-variant="ghost" onClick={props.onToggleSearch}>
+              <Icon name="search" />
+              <span class="nav-label">{t().sidebar.searchEntry}</span>
+              <kbd class="kbd">{modifierKey()}K</kbd>
+            </Button>
+          }
+        >
+          <div class="nav-entry nav-search">
+            <Icon name="search" />
+            <input
+              type="search"
+              class="nav-search-input"
+              aria-label={t().sidebar.search}
+              placeholder={t().sidebar.searchEntry}
+              value={props.query}
+              onInput={(event) => props.onQuery(event.currentTarget.value)}
+              onKeyDown={(event) => event.key === "Escape" && props.onToggleSearch()}
+            />
+            <kbd class="kbd">{modifierKey()}K</kbd>
+          </div>
+        </Show>
         <Button class="nav-entry" data-variant="ghost" disabled={props.waiting === 0} onClick={props.onOpenWaiting}>
           <Icon name="square-check" />
           <span class="nav-label">{t().sidebar.actionsToReview}</span>
@@ -93,15 +112,6 @@ export function Sidebar(props: SidebarProps) {
           </Show>
         </Button>
       </div>
-      <Show when={props.searchOpen || props.query !== ""}>
-        <Input
-          type="search"
-          aria-label={t().sidebar.search}
-          placeholder={t().sidebar.search}
-          value={props.query}
-          onValueChange={props.onQuery}
-        />
-      </Show>
       <Show when={props.liveMeeting}>
         {(id) => (
           <div class="live-card">

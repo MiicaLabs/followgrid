@@ -154,8 +154,9 @@ export function App() {
     setTimeout(() => document.querySelector<HTMLInputElement>(".sidebar input[type=search]")?.focus(), 0);
   };
 
+  // Closing the field also clears the search, so the list comes back whole.
   const toggleSearch = () => {
-    if (!searchOpen()) return openSearch();
+    if (!searchOpen() && query() === "") return openSearch();
     setSearchOpen(false);
     onQuery("");
   };
