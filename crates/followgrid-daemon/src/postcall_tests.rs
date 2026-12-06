@@ -163,6 +163,12 @@ fn a_stopped_call_is_uploaded_per_channel_and_ends_ready() {
     sources.sort_by_key(|s| s.as_str());
     assert_eq!(sources, [AudioSource::Mic, AudioSource::System]);
     assert!(segments.iter().all(|s| s.text == "hello there"));
+    // The transcript is credited to the endpoint's host alone.
+    let meeting = h.handle.shared.store.get_meeting(&id).unwrap().unwrap();
+    assert_eq!(
+        meeting.transcript_engine.as_deref(),
+        Some("cloud:api.example.test")
+    );
     assert!(
         segments
             .iter()
@@ -335,6 +341,8 @@ fn the_local_engine_uses_the_installed_model_and_uploads_nothing() {
     let segments = h.handle.shared.store.list_segments(&id).unwrap();
     assert!(!segments.is_empty());
     assert!(segments.iter().all(|s| s.text == "local words"));
+    let meeting = h.handle.shared.store.get_meeting(&id).unwrap().unwrap();
+    assert_eq!(meeting.transcript_engine.as_deref(), Some("local"));
     assert_eq!(uploads.count(), 0);
     assert!(!spool_dir(&h).join(id.as_str()).exists());
 }

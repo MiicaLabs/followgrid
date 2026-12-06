@@ -58,6 +58,18 @@ impl SpeechProviders {
         }
     }
 
+    /// What a transcript made now is credited to: `local`, or `cloud:` and the endpoint's host.
+    fn engine_label(&self) -> Option<String> {
+        match self.engine() {
+            SpeechEngine::Local => Some("local".to_owned()),
+            SpeechEngine::Cloud => {
+                let url = self.store.ai_settings().ok()?.base_url?;
+                endpoint_host(&url).map(|host| format!("cloud:{host}"))
+            }
+            SpeechEngine::Off => None,
+        }
+    }
+
     pub(crate) fn current(&self) -> Option<Arc<dyn SttProvider>> {
         match self.engine() {
             SpeechEngine::Local => self.models.stt(),
@@ -68,6 +80,14 @@ impl SpeechProviders {
             SpeechEngine::Off => None,
         }
     }
+}
+
+/// The host of an endpoint URL: no scheme, credentials, path, query or fragment.
+fn endpoint_host(url: &str) -> Option<&str> {
+    let rest = url.split_once("://").map_or(url, |(_, rest)| rest);
+    let authority = rest.split(['/', '?', '#']).next()?;
+    let host = authority.rsplit('@').next()?;
+    (!host.is_empty()).then_some(host)
 }
 
 /// Where the run being decoded stands, in samples of the spooled 16 kHz audio over every channel.
@@ -293,7 +313,13 @@ impl Worker {
             }
             // Announced with the summary under way, so the transcript shows at once.
             self.progress.enter(id, PreparationStageDto::Summarizing);
-            self.update(id, |m| m.transcript_state = transcript);
+            let engine = self.providers.engine_label();
+            self.update(id, |m| {
+                m.transcript_state = transcript;
+                if transcript == TranscriptState::Done {
+                    m.transcript_engine = engine;
+                }
+            });
         }
         let summary = if meeting.summary_state == SummaryState::Pending {
             let Some(summary) = self.summarize(id, stop) else {
@@ -560,5 +586,24 @@ mod tests {
         assert!(progress.of(&other).is_none());
         progress.end();
         assert!(progress.of(&id).is_none());
+    }
+}
+
+#[cfg(test)]
+mod engine_tests {
+    use super::endpoint_host;
+
+    #[test]
+    fn the_host_is_all_that_is_kept_of_an_endpoint() {
+        assert_eq!(
+            endpoint_host("https://api.example.test/v1"),
+            Some("api.example.test")
+        );
+        assert_eq!(
+            endpoint_host("http://user:key@host:8080/v1?x=1#y"),
+            Some("host:8080")
+        );
+        assert_eq!(endpoint_host("host.test"), Some("host.test"));
+        assert_eq!(endpoint_host("https:///v1"), None);
     }
 }
