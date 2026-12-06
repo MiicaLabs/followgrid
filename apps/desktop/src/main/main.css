@@ -1,18 +1,42 @@
 .layout {
   display: grid;
   /* minmax lets the detail shrink below its content's width instead of overflowing. */
-  grid-template-columns: 18rem minmax(0, 1fr);
+  grid-template-columns: 280px minmax(0, 1fr);
   height: 100vh;
 }
 
+.layout[data-collapsed] {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.layout[data-collapsed] .sidebar {
+  display: none;
+}
+
+/* Inset 8 from the window edge: 264 wide inside a 280 column. */
 .sidebar {
   display: flex;
   flex-direction: column;
-  gap: var(--spacing-8);
-  padding: var(--spacing-12);
+  gap: var(--space-12);
+  margin: var(--space-8);
+  padding: var(--space-10);
   overflow: hidden;
-  border-right: 1px solid var(--color-stone);
-  background: var(--color-warm-taupe);
+  border: var(--border-hairline) solid var(--material-edge-hairline);
+  border-radius: var(--radius-panel);
+  background: var(--material-sidebar-fill);
+}
+
+.sidebar-top {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: flex-end;
+  height: 28px;
+}
+
+.sidebar-top .icon-button {
+  width: 28px;
+  height: 28px;
 }
 
 .sidebar .empty {
@@ -20,22 +44,61 @@
   color: var(--color-smoke-strong);
 }
 
-.new-recording,
-.settings-entry {
+.new-recording {
+  flex: none;
   width: 100%;
 }
 
-.settings-entry {
+.rec-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: var(--radius-pill);
+  background: var(--color-audio-system);
+}
+
+.nav-entries,
+.sidebar-foot {
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.sidebar-foot {
+  gap: var(--space-8);
+}
+
+.nav-entry {
   justify-content: flex-start;
+  gap: var(--space-10);
+  width: 100%;
   height: 32px;
-  margin-top: auto;
   padding-inline: var(--space-10);
   font-weight: var(--font-weight-regular);
 }
 
-.sidebar .settings-entry[data-selected] {
+.nav-label {
+  flex: 1;
+  text-align: left;
+}
+
+.sidebar .nav-entry[data-selected] {
   background: var(--color-fill-selected);
   font-weight: var(--font-weight-semibold);
+}
+
+.privacy-mode {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-6);
+  margin: 0;
+  padding-inline: var(--space-10);
+  color: var(--color-text-secondary);
+  font-size: var(--font-size-12);
+}
+
+.privacy-mode .icon {
+  flex: none;
 }
 
 .meetings-scroll {
@@ -59,6 +122,7 @@
   font-size: var(--font-size-12);
   font-weight: var(--font-weight-medium);
   letter-spacing: 0.1px;
+  text-transform: uppercase;
 }
 
 .settings,
@@ -85,7 +149,7 @@
 
 .meeting {
   flex-direction: column;
-  align-items: flex-start;
+  align-items: stretch;
   justify-content: flex-start;
   gap: 2px;
   width: 100%;
@@ -111,10 +175,11 @@
 }
 
 /* Recording: the time reads in ink. Preparation: the subtitle darkens and a three-step bar follows. */
-.meeting[data-state="recording"] .meeting-snippet {
+.meeting[data-state="recording"] .meeting-time {
   color: var(--color-text-primary);
 }
 
+.meeting[data-state="recording"] .meeting-snippet,
 .meeting[data-state="preparing"] .meeting-snippet {
   color: var(--color-text-secondary);
 }
@@ -157,17 +222,35 @@
   background: var(--color-warm-taupe);
 }
 
+.meeting-top {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-8);
+}
+
 .meeting-id {
+  min-width: 0;
+  overflow: hidden;
   font-size: var(--font-size-14);
   font-weight: var(--font-weight-medium);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.meeting-time {
+  flex: none;
+  color: var(--color-text-muted);
+  font-family: var(--font-geist-mono);
+  font-size: var(--font-size-12);
+  font-weight: var(--font-weight-regular);
 }
 
 .meeting-snippet {
   max-width: 100%;
   overflow: hidden;
   color: var(--color-text-muted);
-  font-family: var(--font-geist-mono);
-  font-size: var(--font-size-12);
+  font-size: var(--font-size-13);
   font-weight: var(--font-weight-regular);
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -839,4 +922,16 @@
 .permissions .hint {
   color: var(--color-smoke-strong);
   font-size: 12px;
+}
+
+/* Shown while the sidebar is collapsed; on macOS it clears the traffic lights. */
+.sidebar-reveal {
+  position: absolute;
+  top: var(--space-16);
+  left: var(--space-16);
+  z-index: 2;
+}
+
+:root[data-os="macos"] .sidebar-reveal {
+  left: 84px;
 }

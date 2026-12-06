@@ -1,30 +1,44 @@
 import { t } from "../i18n";
 import { getCurrentWindow } from "@tauri-apps/api/window";
 import { OverlayHost } from "@ui-sdk/solid/overlays";
-import { createMemo, createSignal, onSettled, Show } from "solid-js";
-import type { ActionCardDto, Event, MeetingDto, SearchHitDto, Warning } from "@followgrid/protocol-ts";
+import { createEffect, createMemo, createSignal, onSettled, Show } from "solid-js";
+import type { ActionCardDto, AiSettingsDto, Event, MeetingDto, SearchHitDto, Warning } from "@followgrid/protocol-ts";
 import { useDaemonEvents } from "../events";
-import { dayLabel, defaultMeetingTitle, preparationSteps, timeAndDuration } from "../format";
+import { defaultMeetingTitle, groupLabel, meetingSubtitle, preparationSteps, startTime } from "../format";
 import {
   dispatch,
   dispatchExpecting,
   errorMessage,
+  getAiSettings,
   getCapture,
   listActionCards,
   listMeetings,
   subscribePlay,
   takePlayLink,
 } from "../ipc";
-import { Sidebar, type MeetingGroup, type MeetingRow } from "../components/Sidebar";
+import { Icon } from "../components/Icon";
+import { Sidebar, type MeetingGroup, type MeetingRow, type PrivacyMode } from "../components/Sidebar";
+import { firstWaiting, rowNote, totalWaiting } from "./digest";
+import { createDigests } from "./digests";
 import { MeetingDetail, type PlayStart } from "./MeetingDetail";
 import { ModelSuggestion } from "./ModelSuggestion";
 import { Onboarding, needsOnboarding } from "./Onboarding";
+import { appStore, needsReview } from "./reviewed";
 import { Settings, type SettingsTab } from "./Settings";
 import "./main.css";
 
 const SEARCH_LIMIT = 50;
 const MEETINGS_LIMIT = 100;
 const SEARCH_DEBOUNCE_MS = 250;
+const COLLAPSED_KEY = "followgrid.sidebarCollapsed";
+
+const storedCollapsed = () => {
+  try {
+    return localStorage.getItem(COLLAPSED_KEY) === "1";
+  } catch {
+    return false;
+  }
+};
 
 export function App() {
   const [hits, setHits] = createSignal<SearchHitDto[]>([]);
@@ -42,6 +56,10 @@ export function App() {
   const [livePaused, setLivePaused] = createSignal(false);
   const [recent, setRecent] = createSignal<MeetingDto[]>([]);
   const [cards, setCards] = createSignal<ActionCardDto[]>([]);
+  const [searchOpen, setSearchOpen] = createSignal(false);
+  const [collapsed, setCollapsed] = createSignal(storedCollapsed());
+  const [ai, setAi] = createSignal<AiSettingsDto | null>(null);
+  const { digests, sync } = createDigests();
   const [warning, setWarning] = createSignal<Warning | null>(null);
   const [error, setError] = createSignal<string | null>(null);
   // Set by a play link and cleared when the user picks a meeting by hand.
@@ -52,13 +70,18 @@ export function App() {
   const titles = createMemo(() => new Map(recent().map((meeting) => [meeting.id, meeting.title])));
   const titleOf = (id: string) => titles().get(id) ?? found().get(id) ?? id;
 
-  const recentRow = (meeting: MeetingDto): MeetingRow => ({
-    id: meeting.id,
-    label: meeting.title,
-    detail: timeAndDuration(meeting),
-    recording: meeting.status === "recording",
-    preparing: meeting.preparation ? preparationSteps(meeting.preparation) : undefined,
-  });
+  const recentRow = (meeting: MeetingDto): MeetingRow => {
+    const digest = digests().get(meeting.id);
+    const note = rowNote(digest, meeting.summary_state === "done" && needsReview(appStore, meeting));
+    return {
+      id: meeting.id,
+      label: meeting.title,
+      time: startTime(meeting),
+      detail: meetingSubtitle(meeting, note, digest),
+      recording: meeting.status === "recording",
+      preparing: meeting.preparation ? preparationSteps(meeting.preparation) : undefined,
+    };
+  };
 
   // The daemon matches titles as well as transcripts and notes, so hits cover every meeting.
   // The recent list arrives newest first, so each day's meetings are already adjacent.
@@ -66,7 +89,7 @@ export function App() {
     if (query().trim() === "") {
       const days: MeetingGroup[] = [];
       for (const meeting of recent()) {
-        const label = dayLabel(meeting.started_at_ms);
+        const label = groupLabel(meeting.started_at_ms);
         if (days.at(-1)?.label !== label) days.push({ label, rows: [] });
         days.at(-1)?.rows.push(recentRow(meeting));
       }
@@ -86,6 +109,7 @@ export function App() {
     try {
       const list = await listMeetings(MEETINGS_LIMIT);
       setRecent(list);
+      sync(list);
       setLiveMeeting(list.find((meeting) => meeting.status === "recording")?.id ?? null);
       setLivePaused((await getCapture())?.paused ?? false);
       setError(null);
@@ -108,6 +132,28 @@ export function App() {
     setSettingsOpen(false);
     setSelected(id);
     void loadCards(id);
+  };
+
+  const setSidebarCollapsed = (value: boolean) => {
+    setCollapsed(value);
+    try {
+      localStorage.setItem(COLLAPSED_KEY, value ? "1" : "0");
+    } catch {
+      // The sidebar still follows the button for this session.
+    }
+  };
+
+  // The field appears on the next render, so it takes focus after it.
+  const openSearch = () => {
+    setSidebarCollapsed(false);
+    setSearchOpen(true);
+    setTimeout(() => document.querySelector<HTMLInputElement>(".sidebar input[type=search]")?.focus(), 0);
+  };
+
+  const toggleSearch = () => {
+    if (!searchOpen()) return openSearch();
+    setSearchOpen(false);
+    onQuery("");
   };
 
   const select = (id: string) => {
@@ -187,7 +233,16 @@ export function App() {
     void needsOnboarding().then(setOnboarding);
     void refreshMeetings();
     const closeOnShortcut = (event: KeyboardEvent) => {
-      if ((event.metaKey || event.ctrlKey) && event.key === "w") void getCurrentWindow().close();
+      if (!event.metaKey && !event.ctrlKey) return;
+      if (event.key === "w") void getCurrentWindow().close();
+      if (event.key === "k") {
+        event.preventDefault();
+        openSearch();
+      }
+      if (event.key === ",") {
+        event.preventDefault();
+        openSettings("general");
+      }
     };
     window.addEventListener("keydown", closeOnShortcut);
     // A link that opened this window is waiting; one that arrives later is announced.
@@ -229,9 +284,32 @@ export function App() {
     if (event.type === "action_state_changed") {
       const open = selected();
       if (open !== null) void loadCards(open);
+      // The event names the card, not the meeting: reload the open one and those with cards waiting.
+      const waiting = recent().filter((meeting) => (digests().get(meeting.id)?.waiting ?? 0) > 0).map((meeting) => meeting.id);
+      sync(recent(), open === null ? waiting : [open, ...waiting]);
     }
     if (event.type === "warning") setWarning({ code: event.code, message: event.message });
   });
+
+  const loadAi = () => {
+    getAiSettings().then(setAi, () => setAi(null));
+  };
+  createEffect(settingsOpen, (open) => {
+    if (!open) loadAi();
+  });
+
+  // Local until the settings say otherwise: audio leaves the computer only with a cloud speech engine.
+  const mode = createMemo<PrivacyMode>(() => {
+    const settings = ai();
+    if (!settings || settings.local_strict) return "local";
+    if (settings.speech_engine === "cloud") return "cloud-speech";
+    return settings.summary_engine === "cloud" ? "cloud-summary" : "local";
+  });
+
+  const openWaiting = () => {
+    const id = firstWaiting(recent(), digests());
+    if (id !== null) select(id);
+  };
 
   const upsertCard = (card: ActionCardDto) =>
     setCards((current) => [...current.filter((existing) => existing.id !== card.id), card]);
@@ -240,11 +318,13 @@ export function App() {
     <>
       <Show when={onboarding() !== null}>
         <Show when={!onboarding()} fallback={<Onboarding onDone={() => setOnboarding(false)} />}>
-          <div class="layout">
+          <div class="layout" data-collapsed={collapsed() ? "" : undefined}>
             <div class="titlebar-drag" data-tauri-drag-region />
             <Sidebar
               query={query()}
               onQuery={onQuery}
+              searchOpen={searchOpen()}
+              onToggleSearch={toggleSearch}
               liveMeeting={liveMeeting()}
               livePaused={livePaused()}
               onTogglePause={() => void controlCapture("meeting_pause")}
@@ -253,11 +333,21 @@ export function App() {
               selected={settingsOpen() ? null : selected()}
               onSelect={select}
               onNewRecording={() => void newRecording()}
+              waiting={totalWaiting(digests())}
+              onOpenWaiting={openWaiting}
+              onCollapse={() => setSidebarCollapsed(true)}
+              mode={mode()}
               settingsOpen={settingsOpen()}
               onOpenSettings={() => openSettings("general")}
               warning={warning()}
               error={error()}
             />
+
+            <Show when={collapsed()}>
+              <button type="button" class="icon-button sidebar-reveal" aria-label={t().sidebar.expand} onClick={() => setSidebarCollapsed(false)}>
+                <Icon name="panel-left" />
+              </button>
+            </Show>
 
             <main class="detail">
               {/* Hidden, not unmounted, off the home screen: unmounting would drop its download queue. */}

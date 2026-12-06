@@ -1,8 +1,14 @@
 const REVIEWED = "followgrid.reviewed";
 const SINCE = "followgrid.reviewedSince";
 
-/** Where the marker lives; the webview's local storage in the app. */
+/** Where the marker lives. */
 export type Store = Pick<Storage, "getItem" | "setItem">;
+
+/** The webview's local storage; reached lazily so a blocked storage throws where the callers catch it. */
+export const appStore: Store = {
+  getItem: (key) => localStorage.getItem(key),
+  setItem: (key, value) => localStorage.setItem(key, value),
+};
 
 function ids(store: Store): string[] {
   try {

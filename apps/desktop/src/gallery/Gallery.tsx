@@ -88,17 +88,21 @@ const SAMPLE_GROUPS: MeetingGroup[] = [
   {
     label: "Today",
     rows: [
-      { id: "m4", label: "Appel en cours", detail: "10:12 · in progress", recording: true },
-      { id: "m5", label: "Démo produit", detail: "09:50 · 38 min · Transcribing (1/3) · 42 %", preparing: [0.42, 0, 0] },
-      { id: "m3", label: "Point produit — roadmap T1", detail: "09:30 · 42 min" },
+      { id: "m4", label: "Appel en cours", time: "10:12", detail: "in progress", recording: true },
+      { id: "m5", label: "Démo produit", time: "09:50", detail: "Transcribing (1/3) · 42 %", preparing: [0.42, 0, 0] },
+      { id: "m3", label: "Point produit — roadmap T1", time: "09:30", detail: "42 min · 3 decisions · 2 actions" },
     ],
   },
   {
     label: "Yesterday",
     rows: [
-      { id: "m2", label: "Appel client — Atelier Rive", detail: "16:00 · 1 h 05" },
-      { id: "m1", label: "Revue hebdo équipe", detail: "11:00 · under a minute" },
+      { id: "m2", label: "Appel client — Atelier Rive", time: "16:00", detail: "1 h 05 · 2 actions to review" },
+      { id: "m1", label: "Revue hebdo équipe", time: "11:00", detail: "28 min · summary to review" },
     ],
+  },
+  {
+    label: "This week",
+    rows: [{ id: "m0", label: "Point budget", time: "14:30", detail: "55 min · 1 decision" }],
   },
 ];
 
@@ -776,6 +780,12 @@ export function Gallery() {
               selected={selected()}
               onSelect={setSelected}
               onNewRecording={() => undefined}
+              searchOpen={false}
+              onToggleSearch={() => undefined}
+              waiting={2}
+              onOpenWaiting={() => undefined}
+              onCollapse={() => undefined}
+              mode="local"
               settingsOpen={false}
               onOpenSettings={() => undefined}
               warning={null}

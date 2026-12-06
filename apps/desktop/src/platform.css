@@ -6,23 +6,20 @@
 :root {
   /* Default (Linux): opaque token surfaces and no backdrop blur, which is slow on WebKitGTK. */
   --surface-sidebar: var(--color-warm-taupe);
-  --glass-hairline: var(--color-stone);
   --backdrop-glass: none;
   --titlebar-inset: 0px;
 }
 
 :root[data-os="macos"] {
   --surface-sidebar: color-mix(in srgb, var(--color-warm-taupe) 55%, transparent);
-  --glass-hairline: var(--color-ink-hairline);
-  --backdrop-glass: blur(26px) saturate(185%);
+  --backdrop-glass: blur(var(--material-backdrop-blur)) saturate(185%);
   /* Clears the native traffic lights of the overlay title bar. */
   --titlebar-inset: 40px;
 }
 
 :root[data-os="windows"] {
   --surface-sidebar: color-mix(in srgb, var(--color-warm-taupe) 70%, transparent);
-  --glass-hairline: var(--color-ink-hairline);
-  --backdrop-glass: blur(20px);
+  --backdrop-glass: blur(var(--material-backdrop-blur));
   --ui-radius: 4px;
 }
 
@@ -46,9 +43,6 @@
 }
 
 .sidebar {
-  background: var(--surface-sidebar);
-  border-right-color: var(--glass-hairline);
-  padding-top: calc(var(--spacing-12) + var(--titlebar-inset));
   -webkit-backdrop-filter: var(--backdrop-glass);
   backdrop-filter: var(--backdrop-glass);
 }
