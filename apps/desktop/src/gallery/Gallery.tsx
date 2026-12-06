@@ -21,6 +21,7 @@ import type { ActionCardDto, ActionStateDto, AiSettingsDto, MeetingDto, MeetingS
 import { ActionCardView } from "../components/ActionCardView";
 import { PopoverView } from "../components/PopoverView";
 import { Sidebar, type MeetingGroup } from "../components/Sidebar";
+import { AiSettings } from "../main/AiSettings";
 import { Moments } from "../main/Moments";
 import { PlayerBar } from "../main/PlayerBar";
 import { ActionCards } from "../main/ActionCards";
@@ -873,6 +874,14 @@ export function Gallery() {
         <Specimen label="Actions à valider · toutes les réunions">
           <div class="g-detail" style={{ width: "566px" }}>
             <ActionsQueue meetings={[]} tick={0} onOpen={() => undefined} />
+          </div>
+        </Specimen>
+      </Section>
+
+      <Section id="reglages" title="Réglages · IA" note="Board 3.6 : la vraie vue des réglages IA, branchée sur de fausses réponses du daemon (la galerie n'a pas de shell).">
+        <Specimen label="Réglages · IA (3.6)">
+          <div class="g-detail">
+            <AiSettings />
           </div>
         </Specimen>
       </Section>

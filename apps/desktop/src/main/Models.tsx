@@ -151,6 +151,18 @@ export function ModelCards(props: { store: ModelsStore; family: ModelDto["family
                     <Show when={model.recommended}>
                       <span class="model-badge">{t().models.recommended}</span>
                     </Show>
+                    <Show when={model.installed}>
+                      <Button
+                        type="button"
+                        class="model-remove"
+                        data-variant="ghost"
+                        data-size="sm"
+                        aria-label={`${t().models.remove} ${model.name}`}
+                        onClick={() => void store.remove(model)}
+                      >
+                        {t().models.remove}
+                      </Button>
+                    </Show>
                   </div>
                 </Show>
                 <Show when={!model.installed}>
@@ -196,17 +208,6 @@ export function ModelCards(props: { store: ModelsStore; family: ModelDto["family
                     onClick={() => void store.stop(model)}
                   >
                     {t().models.stop}
-                  </Button>
-                </Show>
-                <Show when={model.installed}>
-                  <Button
-                    type="button"
-                    data-variant="ghost"
-                    data-size="sm"
-                    aria-label={`${t().models.remove} ${model.name}`}
-                    onClick={() => void store.remove(model)}
-                  >
-                    {t().models.remove}
                   </Button>
                 </Show>
               </div>

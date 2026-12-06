@@ -306,7 +306,7 @@ export const en = {
     semanticHint: "Finds a passage even without the exact word.",
     removeKey: "Remove",
     keyRemoved: "Key removed.",
-    provider: "Provider",
+    provider: "Preset",
     custom: "Other (enter the URL)",
     regionEu: "EU provider, outside the US CLOUD Act",
     regionUs: "US provider, subject to the US CLOUD Act",

@@ -2025,7 +2025,7 @@
   font-weight: var(--font-weight-regular);
 }
 
-.key-state span {
+.key-state span:not(.icon) {
   flex: 1;
 }
 
@@ -2114,6 +2114,13 @@
   color: var(--color-text-secondary);
   font-size: var(--font-size-12);
   font-weight: var(--font-weight-medium);
+}
+
+.model-remove {
+  height: 20px;
+  margin-left: auto;
+  padding-inline: var(--space-6);
+  font-size: var(--font-size-12);
 }
 
 .model-badge[data-installed] {

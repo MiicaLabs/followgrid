@@ -307,7 +307,7 @@ export const fr: Messages = {
     semanticHint: "Retrouve un passage même sans le mot exact.",
     removeKey: "Retirer",
     keyRemoved: "Clé supprimée.",
-    provider: "Fournisseur",
+    provider: "Préréglage",
     custom: "Autre (saisir l'URL)",
     regionEu: "Fournisseur européen, hors du CLOUD Act américain",
     regionUs: "Fournisseur américain, soumis au CLOUD Act",
