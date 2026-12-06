@@ -29,7 +29,10 @@ const PAIRS: [fg: string, bg: string, min: number][] = [
 ];
 
 function colours(css: string): Map<string, string> {
-  return new Map([...css.matchAll(/--color-([a-z-]+):\s*(#[0-9a-f]{6})\b/g)].map((m) => [m[1]!, m[2]!]));
+  const hex = new Map([...css.matchAll(/--color-([a-z-]+):\s*(#[0-9a-f]{6})\b/g)].map((m) => [m[1]!, m[2]!]));
+  // An alias such as --color-violet-spark: var(--color-audio-me) takes the value it points to.
+  for (const m of css.matchAll(/--color-([a-z-]+):\s*var\(--color-([a-z-]+)\)/g)) hex.set(m[1]!, hex.get(m[2]!)!);
+  return hex;
 }
 
 function luminance(hex: string): number {
@@ -47,6 +50,28 @@ function ratio(a: string, b: string): number {
 
 const lightTheme = colours(light);
 const themes = { light: lightTheme, dark: new Map([...lightTheme, ...colours(dark)]) };
+
+// Design v1 tokens exist in the light theme only.
+const V1_PAIRS: [fg: string, bg: string, min: number][] = [
+  ...["surface-canvas", "surface-sidebar", "surface-sunken"].flatMap((bg): [string, string, number][] => [
+    ["text-primary", bg, TEXT],
+    ["text-secondary", bg, TEXT],
+    ["text-muted", bg, TEXT],
+  ]),
+  ["audio-me", "surface-canvas", NON_TEXT],
+  ["audio-system", "surface-canvas", NON_TEXT],
+  ["text-inverse", "danger", TEXT],
+  ["text-inverse", "danger-hover", TEXT],
+];
+
+describe("design v1 light contrast", () => {
+  it.each(V1_PAIRS)("%s on %s reaches %s:1", (fg, bg, min) => {
+    const [a, b] = [lightTheme.get(fg), lightTheme.get(bg)];
+    expect(a, `--color-${fg}`).toBeDefined();
+    expect(b, `--color-${bg}`).toBeDefined();
+    expect(ratio(a!, b!)).toBeGreaterThanOrEqual(min);
+  });
+});
 
 describe.each(Object.entries(themes))("%s theme contrast", (_, theme) => {
   it.each(PAIRS)("%s on %s reaches %s:1", (fg, bg, min) => {
