@@ -26,11 +26,12 @@ struct MeetingRow {
     transcript_state: String,
     summary_state: String,
     voices_mixed: bool,
+    capture_app: Option<String>,
 }
 
 impl MeetingRow {
     const COLUMNS: &'static str = "id, title, status, started_at_ms, ended_at_ms, retention, \
-                                   transcript_state, summary_state, voices_mixed";
+                                   transcript_state, summary_state, voices_mixed, capture_app";
 
     fn read(row: &Row<'_>) -> rusqlite::Result<Self> {
         Ok(Self {
@@ -43,6 +44,7 @@ impl MeetingRow {
             transcript_state: row.get(6)?,
             summary_state: row.get(7)?,
             voices_mixed: row.get(8)?,
+            capture_app: row.get(9)?,
         })
     }
 
@@ -57,6 +59,7 @@ impl MeetingRow {
             transcript_state: TranscriptState::parse(&self.transcript_state)?,
             summary_state: SummaryState::parse(&self.summary_state)?,
             voices_mixed: self.voices_mixed,
+            capture_app: self.capture_app,
         })
     }
 }
@@ -65,8 +68,8 @@ fn upsert_meeting(conn: &Connection, m: &Meeting, now_ms: i64) -> Result<()> {
     conn.prepare_cached(
         "INSERT INTO meetings
             (id, title, status, started_at_ms, ended_at_ms, retention, transcript_state,
-             summary_state, voices_mixed, created_at_ms, updated_at_ms)
-         VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?10)
+             summary_state, voices_mixed, capture_app, created_at_ms, updated_at_ms)
+         VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?11)
          ON CONFLICT (id) DO UPDATE SET
             status = excluded.status,
             started_at_ms = excluded.started_at_ms,
@@ -75,6 +78,7 @@ fn upsert_meeting(conn: &Connection, m: &Meeting, now_ms: i64) -> Result<()> {
             transcript_state = excluded.transcript_state,
             summary_state = excluded.summary_state,
             voices_mixed = excluded.voices_mixed,
+            capture_app = excluded.capture_app,
             version = version + 1,
             updated_at_ms = excluded.updated_at_ms",
     )?
@@ -88,6 +92,7 @@ fn upsert_meeting(conn: &Connection, m: &Meeting, now_ms: i64) -> Result<()> {
         m.transcript_state.as_str(),
         m.summary_state.as_str(),
         m.voices_mixed,
+        m.capture_app,
         now_ms,
     ])?;
     Ok(())
@@ -427,6 +432,21 @@ mod tests {
                 .get_meeting(&MeetingId::new("zzz").unwrap())
                 .unwrap()
                 .is_none()
+        );
+    }
+
+    #[test]
+    fn the_capture_app_is_kept_and_a_meeting_without_one_reads_none() {
+        let (_dir, store, _clock) = store();
+        let mut m = meeting("m1", 1_000, RetentionPolicy::Keep);
+        store.upsert_meeting(&m).unwrap();
+        assert_eq!(store.get_meeting(&m.id).unwrap().unwrap().capture_app, None);
+
+        m.capture_app = Some("Zoom".to_owned());
+        store.upsert_meeting(&m).unwrap();
+        assert_eq!(
+            store.get_meeting(&m.id).unwrap().unwrap().capture_app.as_deref(),
+            Some("Zoom")
         );
     }
 

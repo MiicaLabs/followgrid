@@ -163,6 +163,8 @@ pub struct Meeting {
     pub summary_state: SummaryState,
     /// The transcript was made from the recorded track, so it cannot tell who spoke.
     pub voices_mixed: bool,
+    /// Display name of the app whose sound was recorded; `None` for the whole system.
+    pub capture_app: Option<String>,
 }
 
 impl Meeting {
@@ -183,6 +185,7 @@ impl Meeting {
             transcript_state: TranscriptState::Pending,
             summary_state: SummaryState::Pending,
             voices_mixed: false,
+            capture_app: None,
         }
     }
 

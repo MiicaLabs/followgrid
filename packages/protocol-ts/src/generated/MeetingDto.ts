@@ -18,6 +18,10 @@ ended_at_ms: number | null, transcript_state: TranscriptStateDto, summary_state:
  */
 voices_mixed: boolean, 
 /**
+ * The app whose sound was recorded; `None` when the whole system was.
+ */
+capture_app: string | null, 
+/**
  * Where the post-call work stands, for a meeting being prepared; `None` otherwise.
  */
 preparation: PreparationDto | null, };
