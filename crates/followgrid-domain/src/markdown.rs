@@ -176,6 +176,12 @@ fn utc(ms: i64) -> String {
 /// or a hidden file, and the date in front rules out reserved device names.
 #[must_use]
 pub fn export_file_name(meeting: &Meeting) -> String {
+    export_file_name_as(meeting, "md")
+}
+
+/// The same name with another extension (`pdf`, `docx`).
+#[must_use]
+pub fn export_file_name_as(meeting: &Meeting, extension: &str) -> String {
     let spaced: String = meeting
         .title
         .chars()
@@ -196,7 +202,7 @@ pub fn export_file_name(meeting: &Meeting) -> String {
     };
     let stamp = utc(meeting.started_at_ms);
     let date = stamp.split(' ').next().unwrap_or_default();
-    format!("{date} {title}.md")
+    format!("{date} {title}.{extension}")
 }
 
 /// One piece of the exported document. The Markdown, PDF and DOCX writers each turn a list of

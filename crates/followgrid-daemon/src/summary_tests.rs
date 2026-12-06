@@ -9,7 +9,9 @@ use followgrid_domain::{
     SummaryState, TranscriptState,
 };
 use followgrid_os::InMemorySecretStore;
-use followgrid_protocol::{ApiKey, Command, Event, ExportOptionsDto, MeetingSummaryDto};
+use followgrid_protocol::{
+    ApiKey, Command, Event, ExportFormatDto, ExportOptionsDto, MeetingSummaryDto,
+};
 use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
 
@@ -550,6 +552,36 @@ fn an_export_with_options_lists_only_validated_cards_in_the_chosen_language() {
 }
 
 #[test]
+fn a_meeting_saves_as_pdf_and_docx_files_that_keep_their_extension_when_the_name_is_taken() {
+    let models = Models::replying(GOOD);
+    let h = daemon(&models, false);
+    let CommandReply::Meeting(m) = h
+        .handle
+        .dispatch(Command::MeetingStart {
+            title: "Weekly".into(),
+        })
+        .unwrap()
+    else {
+        panic!("expected a meeting");
+    };
+    h.handle.dispatch(Command::MeetingStop).unwrap();
+    let dir = tempfile::tempdir().unwrap();
+    let save = |format| {
+        h.handle
+            .export_to(&m.id, dir.path(), ExportOptionsDto::default(), format)
+            .unwrap()
+    };
+    let (pdf, again) = (save(ExportFormatDto::Pdf), save(ExportFormatDto::Pdf));
+    let docx = save(ExportFormatDto::Docx);
+    let name = |path: &std::path::Path| path.file_name().unwrap().to_string_lossy().into_owned();
+    assert!(name(&pdf).ends_with(" Weekly.pdf"));
+    assert!(name(&again).ends_with(" Weekly (2).pdf"));
+    assert!(name(&docx).ends_with(" Weekly.docx"));
+    assert!(std::fs::read(&pdf).unwrap().starts_with(b"%PDF-1.4"));
+    assert!(std::fs::read(&docx).unwrap().starts_with(b"PK\x03\x04"));
+}
+
+#[test]
 fn a_meeting_exports_as_markdown_and_a_corrupt_summary_only_costs_the_summary() {
     use followgrid_domain::{AudioSource, HybridNote, TranscriptSegment};
     let models = Models::replying(GOOD);
@@ -648,11 +680,21 @@ fn a_meeting_is_saved_into_a_folder_under_a_name_that_stays_inside_it() {
 
     let first = h
         .handle
-        .export_markdown_to(&m.id, &vault, ExportOptionsDto::default())
+        .export_to(
+            &m.id,
+            &vault,
+            ExportOptionsDto::default(),
+            ExportFormatDto::Md,
+        )
         .unwrap();
     let second = h
         .handle
-        .export_markdown_to(&m.id, &vault, ExportOptionsDto::default())
+        .export_to(
+            &m.id,
+            &vault,
+            ExportOptionsDto::default(),
+            ExportFormatDto::Md,
+        )
         .unwrap();
     assert_eq!(first.parent(), Some(vault.as_path()));
     assert!(
@@ -685,20 +727,31 @@ fn a_meeting_is_saved_into_a_folder_under_a_name_that_stays_inside_it() {
 
     assert!(
         h.handle
-            .export_markdown_to("m_nobody", &vault, ExportOptionsDto::default())
+            .export_to(
+                "m_nobody",
+                &vault,
+                ExportOptionsDto::default(),
+                ExportFormatDto::Md
+            )
             .is_err()
     );
     assert!(
         h.handle
-            .export_markdown_to("bad id", &vault, ExportOptionsDto::default())
+            .export_to(
+                "bad id",
+                &vault,
+                ExportOptionsDto::default(),
+                ExportFormatDto::Md
+            )
             .is_err()
     );
     assert!(
         h.handle
-            .export_markdown_to(
+            .export_to(
                 &m.id,
                 &outer.path().join("gone"),
-                ExportOptionsDto::default()
+                ExportOptionsDto::default(),
+                ExportFormatDto::Md
             )
             .is_err()
     );

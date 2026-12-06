@@ -53,7 +53,7 @@ pub fn run() {
         .invoke_handler(tauri::generate_handler![
             commands::dispatch,
             commands::take_play_link,
-            commands::export_markdown_file,
+            commands::export_file,
             commands::export_destinations
         ])
         .on_window_event(windows::on_window_event)

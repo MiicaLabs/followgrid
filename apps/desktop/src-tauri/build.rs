@@ -4,7 +4,7 @@ use tauri_build::{AppManifest, Attributes};
 const COMMANDS: &[&str] = &[
     "dispatch",
     "take_play_link",
-    "export_markdown_file",
+    "export_file",
     "export_destinations",
 ];
 

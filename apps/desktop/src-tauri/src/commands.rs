@@ -1,4 +1,4 @@
-use followgrid_protocol::{Command, ExportOptionsDto};
+use followgrid_protocol::{Command, ExportFormatDto, ExportOptionsDto};
 use serde::{Deserialize, Serialize};
 use tauri::{AppHandle, Manager, State, WebviewWindow};
 use tauri_plugin_dialog::DialogExt;
@@ -160,16 +160,17 @@ pub fn export_destinations(
     })
 }
 
-/// Saves a meeting as a Markdown file in the chosen place, and returns the file's name; `None`
+/// Saves a meeting as a Markdown, PDF or DOCX file in the chosen place, and returns the file's name; `None`
 /// when the user cancels the folder picker. The folder is resolved here and never crosses the
 /// webview boundary.
 #[tauri::command]
-pub async fn export_markdown_file(
+pub async fn export_file(
     window: WebviewWindow,
     app: AppHandle,
     state: State<'_, AppState>,
     meeting_id: String,
     options: ExportOptionsDto,
+    format: ExportFormatDto,
     destination: ExportDestination,
 ) -> Result<Option<String>, String> {
     main_only(window.label())?;
@@ -199,7 +200,7 @@ pub async fn export_markdown_file(
             }
         };
         let path = handle
-            .export_markdown_to(&meeting_id, &folder, options)
+            .export_to(&meeting_id, &folder, options, format)
             .map_err(|error| error.to_string())?;
         // Remembering the folder is a convenience: a failure to write it must not fail the export.
         if let Some(config) = config {

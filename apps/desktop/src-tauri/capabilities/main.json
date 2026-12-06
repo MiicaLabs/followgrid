@@ -5,7 +5,7 @@
   "permissions": [
     "allow-dispatch",
     "allow-take-play-link",
-    "allow-export-markdown-file",
+    "allow-export-file",
     "allow-export-destinations",
     "core:event:allow-listen",
     "core:event:allow-unlisten",

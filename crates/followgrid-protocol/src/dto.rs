@@ -13,6 +13,15 @@ pub enum ExportLanguageDto {
     Fr,
 }
 
+/// The file formats an export can be saved as.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[serde(rename_all = "lowercase")]
+pub enum ExportFormatDto {
+    Md,
+    Pdf,
+    Docx,
+}
+
 /// What a Markdown export holds; a missing field keeps the plain export's value.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, TS)]
 #[serde(default)]
