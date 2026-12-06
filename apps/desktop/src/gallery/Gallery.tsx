@@ -582,20 +582,29 @@ export function Gallery() {
         <Specimen label="Niveaux">
           <div class="g-meters">
             <Meter data-source="mic" value={62}>
-              <MeterLabel>Mic</MeterLabel>
+              <MeterLabel>
+                <Icon name="mic" size={12} />
+                Ma voix
+              </MeterLabel>
               <MeterTrack>
                 <MeterIndicator />
               </MeterTrack>
             </Meter>
             <Meter data-source="system" value={35}>
-              <MeterLabel>System</MeterLabel>
+              <MeterLabel>
+                <Icon name="monitor-speaker" size={12} />
+                Audio système
+              </MeterLabel>
               <MeterTrack>
                 <MeterIndicator />
               </MeterTrack>
             </Meter>
           </div>
         </Specimen>
-        <Specimen label="Forme d'onde double flux">
+        <Specimen label="Forme d'onde · Active et Atténuée">
+          <figure class="g-figure" style={{ opacity: "var(--opacity-stopped)" }}>
+            <DualWave />
+          </figure>
           <figure class="g-figure">
             <DualWave />
             <figcaption>
@@ -605,19 +614,16 @@ export function Gallery() {
             </figcaption>
           </figure>
         </Specimen>
-        <Specimen label="Lecteur audio et citation horodatée">
-          <div class="player">
-            <Button class="player-play" aria-label="Lecture" data-variant="solid">
-              <svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor" aria-hidden="true">
-                <path d="M8 5.5v13l11-6.5-11-6.5Z" />
-              </svg>
-            </Button>
-            <PlayerWave played={15} />
-            <span class="player-time">01:12 / 04:12</span>
-          </div>
-          <button type="button" class="citation">
-            04:12
-          </button>
+        <For each={["macos", "windows", "linux"] as const}>
+          {(os) => (
+            <Specimen label={`Barre de lecture · ${os}`}>
+              <div class="g-player">
+                <PlayerBar playable playing={false} playedMs={72_000} durationMs={252_000} onToggle={() => {}} onSeek={() => {}} os={os} />
+              </div>
+            </Specimen>
+          )}
+        </For>
+        <Specimen label="Clé stockée">
           <span class="secret">
             <code>sk-••••…3f9a</code>
             <span class="badge">Trousseau</span>

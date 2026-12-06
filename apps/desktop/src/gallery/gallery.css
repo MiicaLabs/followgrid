@@ -585,3 +585,11 @@ code {
   flex-direction: column;
   width: 36rem;
 }
+
+.g-player {
+  width: 32rem;
+}
+
+.g-player .player-bar {
+  position: static;
+}

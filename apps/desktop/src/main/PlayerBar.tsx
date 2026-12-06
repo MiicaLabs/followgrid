@@ -12,12 +12,14 @@ interface PlayerBarProps {
   onToggle: () => void;
   /** Moves the playhead without starting playback. */
   onSeek: (ms: number) => void;
+  /** Forces a platform look; the app leaves it unset and follows the window. */
+  os?: "macos" | "windows" | "linux";
 }
 
 /** Play or pause, a seek slider and the elapsed and total time, for the audio element it sits beside. */
 export function PlayerBar(props: PlayerBarProps) {
   return (
-    <section class="player-bar" aria-label={t().player.label}>
+    <section class="player-bar" data-os={props.os} aria-label={t().player.label}>
       <Show when={props.playable} fallback={<p class="empty">{t().player.none}</p>}>
         <Button
           class="player-play"
@@ -35,11 +37,12 @@ export function PlayerBar(props: PlayerBarProps) {
           max={props.durationMs}
           step="any"
           value={props.playedMs}
+          style={{ "--progress": `${props.durationMs > 0 ? Math.min(100, (props.playedMs / props.durationMs) * 100) : 0}%` }}
           disabled={props.durationMs <= 0}
           onInput={(event) => props.onSeek(Number(event.currentTarget.value))}
         />
         <span class="player-time">
-          {clock(props.playedMs)} / {clock(props.durationMs)}
+          <span class="player-time-now">{clock(props.playedMs)}</span> / {clock(props.durationMs)}
         </span>
       </Show>
     </section>

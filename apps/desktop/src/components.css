@@ -478,34 +478,36 @@
   margin-top: 1px;
 }
 
-/* Audio levels — product colours, audio visuals only */
+/* Audio levels: a segmented bar in the source colour, unlit segments grey. */
 [data-slot="meter"] {
+  --segments: repeating-linear-gradient(to right, #000 0 6px, transparent 6px 8px);
   display: grid;
-  grid-template-columns: 4.5rem 1fr;
+  grid-template-columns: 8rem 1fr;
   align-items: center;
-  gap: var(--spacing-8);
-  color: var(--color-graphite);
-  font-size: 13px;
+  gap: var(--space-8);
+  color: var(--color-text-primary);
+  font-size: var(--font-size-13);
+  font-weight: var(--font-weight-medium);
 }
 
 [data-slot="meter-track"] {
   grid-column: 2;
-  height: var(--spacing-8);
-  border-radius: var(--radius-full);
-  background: var(--color-stone);
+  height: 8px;
+  background: var(--color-border-strong);
+  -webkit-mask: var(--segments);
+  mask: var(--segments);
 }
 
 [data-slot="meter-indicator"] {
-  border-radius: inherit;
-  background: var(--color-ink);
+  background: var(--color-text-primary);
 }
 
 [data-slot="meter"][data-source="mic"] [data-slot="meter-indicator"] {
-  background: var(--color-violet-spark);
+  background: var(--color-audio-me);
 }
 
 [data-slot="meter"][data-source="system"] [data-slot="meter-indicator"] {
-  background: var(--color-ember-orange);
+  background: var(--color-audio-system);
 }
 
 /* Icon plate — 6 */
@@ -846,4 +848,14 @@
 
 [data-slot="toast-action"]:hover:not([data-disabled]) {
   background: var(--color-ink-hairline);
+}
+
+.waveform[data-dimmed] {
+  opacity: var(--opacity-stopped);
+}
+
+[data-slot="meter-label"] {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-6);
 }
