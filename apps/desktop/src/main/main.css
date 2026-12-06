@@ -476,8 +476,12 @@
 .summary-head {
   display: flex;
   align-items: center;
-  justify-content: space-between;
   gap: var(--spacing-8);
+}
+
+/* The status and the menu sit at the right of the head. */
+.summary-head .hint {
+  margin-left: auto;
 }
 
 .preparation {
@@ -517,9 +521,13 @@
 .summary li,
 .moments li {
   display: flex;
-  flex-wrap: wrap;
   align-items: baseline;
   gap: var(--spacing-8);
+}
+
+.summary .item-text {
+  flex: 1;
+  min-width: 0;
 }
 
 .citations {

@@ -1,9 +1,11 @@
 import { t } from "../i18n";
-import { Button } from "@ui-sdk/solid/button";
-import { For, Show } from "solid-js";
+import { Icon } from "../components/Icon";
+import { Menu, MenuContent, MenuItem, MenuTrigger } from "@ui-sdk/solid/menu";
+import { createSignal, For, onCleanup, Show } from "solid-js";
 import type { MeetingDto, MeetingSummaryDto, SummaryItemDto } from "@followgrid/protocol-ts";
 import { Citation } from "./Citation";
 import { EmptyState } from "./EmptyState";
+import { summaryText } from "./summaryText";
 
 interface SummaryProps {
   /** `null` while no summary has been stored. */
@@ -24,12 +26,7 @@ function Section(props: { title: string; items: SummaryItemDto[]; onSeek: (ms: n
           <For each={props.items}>
             {(item) => (
               <li data-human={item.noted ? "" : undefined}>
-                <span>{item.text}</span>
-                <Show when={item.noted}>
-                  <span class="badge" data-tone="human">
-                    {t().summary.noted}
-                  </span>
-                </Show>
+                <span class="item-text">{item.text}</span>
                 <span class="citations">
                   <For each={item.citations}>
                     {(citation) => (
@@ -37,6 +34,11 @@ function Section(props: { title: string; items: SummaryItemDto[]; onSeek: (ms: n
                     )}
                   </For>
                 </span>
+                <Show when={item.noted}>
+                  <span class="badge" data-tone="human">
+                    {t().summary.noted}
+                  </span>
+                </Show>
               </li>
             )}
           </For>
@@ -48,14 +50,51 @@ function Section(props: { title: string; items: SummaryItemDto[]; onSeek: (ms: n
 
 /** Every string here comes from a model and is shown as text, never as markup. */
 export function Summary(props: SummaryProps) {
+  const [status, setStatus] = createSignal<"copied" | "failed" | null>(null);
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  onCleanup(() => clearTimeout(timer));
+
+  const copy = async () => {
+    const summary = props.summary;
+    if (!summary) return;
+    try {
+      await navigator.clipboard.writeText(
+        summaryText(summary, {
+          decisions: t().summary.decisions,
+          actionItems: t().summary.actionItems,
+          openQuestions: t().summary.openQuestions,
+          nothing: t().summary.nothing,
+        }),
+      );
+      setStatus("copied");
+    } catch {
+      setStatus("failed");
+    }
+    clearTimeout(timer);
+    timer = setTimeout(() => setStatus(null), 2000);
+  };
+
   return (
     <section class="summary surface" aria-label={t().summary.title}>
       <div class="summary-head">
+        <Icon name="sparkles" />
         <h2>{t().summary.title}</h2>
-        <Show when={props.summary && props.meeting?.status === "ready"}>
-          <Button data-variant="ghost" data-size="sm" onClick={props.onSummarize}>
-            {t().summary.regenerate}
-          </Button>
+        <span class="badge">{t().summary.aiBadge}</span>
+        <span class="hint" role="status">
+          {status() === "copied" ? t().summary.copied : status() === "failed" ? t().summary.copyFailed : ""}
+        </span>
+        <Show when={props.summary}>
+          <Menu onAction={(value) => (value === "copy" ? void copy() : props.onSummarize())}>
+            <MenuTrigger class="icon-button" aria-label={t().summary.menu}>
+              <Icon name="ellipsis" />
+            </MenuTrigger>
+            <MenuContent>
+              <Show when={props.meeting?.status === "ready"}>
+                <MenuItem value="regenerate">{t().summary.regenerate}</MenuItem>
+              </Show>
+              <MenuItem value="copy">{t().summary.copy}</MenuItem>
+            </MenuContent>
+          </Menu>
         </Show>
       </div>
       <Show

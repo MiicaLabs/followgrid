@@ -14,6 +14,7 @@ import send from "lucide-static/icons/send.svg?raw";
 import share from "lucide-static/icons/share.svg?raw";
 import shieldCheck from "lucide-static/icons/shield-check.svg?raw";
 import slidersHorizontal from "lucide-static/icons/sliders-horizontal.svg?raw";
+import sparkles from "lucide-static/icons/sparkles.svg?raw";
 import square from "lucide-static/icons/square.svg?raw";
 import squareCheck from "lucide-static/icons/square-check.svg?raw";
 import triangleAlert from "lucide-static/icons/triangle-alert.svg?raw";
@@ -36,6 +37,7 @@ const ICONS = {
   share,
   "shield-check": shieldCheck,
   "sliders-horizontal": slidersHorizontal,
+  sparkles,
   square,
   "square-check": squareCheck,
   "triangle-alert": triangleAlert,
