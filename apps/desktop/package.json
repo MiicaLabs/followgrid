@@ -25,6 +25,7 @@
   "devDependencies": {
     "@solidjs/vite-plugin": "3.0.1",
     "@tauri-apps/cli": "2.12.6",
+    "lucide-static": "^1.88.0",
     "typescript": "5.9.3",
     "vite": "8.3.8"
   }
