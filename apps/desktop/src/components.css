@@ -766,7 +766,8 @@
   align-items: center;
 }
 
-/* Segmented tab and track: a 36 high glass pill holding 28 high tabs */
+/* Segmented tab and track: a 34 high track (radius 10, 5 % ink) holding 28 high tabs; the toolbar's
+   track is the 36 high glass pill (main.css). */
 [data-slot="tabs-list"] {
   width: fit-content;
 }
@@ -775,13 +776,9 @@
   display: inline-flex;
   flex-wrap: nowrap;
   gap: var(--space-2);
-  padding: var(--space-4);
-  /* The hairline is a ring, so the track is exactly 36 high. */
-  box-shadow: inset 0 0 0 var(--border-hairline) var(--material-edge-hairline);
-  border-radius: 18px;
-  background: var(--material-chrome-fill);
-  -webkit-backdrop-filter: blur(var(--material-backdrop-blur));
-  backdrop-filter: blur(var(--material-backdrop-blur));
+  padding: 3px;
+  border-radius: var(--radius-control);
+  background: var(--color-fill-hover);
 }
 
 :is([data-slot="segmented-control-item"], [data-slot="tabs-tab"]) {
