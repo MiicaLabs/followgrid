@@ -84,6 +84,12 @@ const BUTTON_TYPES = [
 const BUTTON_STATES = ["Repos", "Survol", "Focus", "Désactivé", "Chargement"] as const;
 const LIFECYCLE: ActionStateDto[] = ["draft", "pending_review", "approved", "executed", "rejected", "failed"];
 
+/** The main window at the size of the design board and at the smallest size the rail still fits beside the reading column. */
+const MAIN_FRAMES = [
+  { width: 1280, height: 820, live: false },
+  { width: 1100, height: 720, live: true },
+];
+
 const SAMPLE_GROUPS: MeetingGroup[] = [
   {
     label: "Today",
@@ -767,12 +773,15 @@ export function Gallery() {
             />
           </div>
         </div>
-        <div class="frame frame-main">
+        <div class="g-frames-wide">
+        <For each={MAIN_FRAMES}>
+          {(size) => (
+        <div class="frame frame-main" style={{ width: `${size.width}px`, height: `${size.height}px` }}>
           <div class="layout">
             <Sidebar
               query={query()}
               onQuery={setQuery}
-              liveMeeting="m4"
+              liveMeeting={size.live ? "m4" : null}
               livePaused={false}
               onTogglePause={() => undefined}
               onStop={() => undefined}
@@ -817,7 +826,8 @@ export function Gallery() {
                     <p class="meeting-meta">Today, 09:30 · 42 min</p>
                   </div>
                 </header>
-                <section class="notes" aria-label="Notes">
+                <div class="notes-layout">
+                <section class="column notes" aria-label="Notes">
                   <div class="editor">
                     <p>Décision : on livre la maquette vendredi.</p>
                   </div>
@@ -836,6 +846,7 @@ export function Gallery() {
                     />
                   </ul>
                 </section>
+                </div>
                 <PlayerBar
                   playable
                   playing={false}
@@ -847,6 +858,9 @@ export function Gallery() {
               </Tabs>
             </main>
           </div>
+        </div>
+          )}
+        </For>
         </div>
       </Section>
 

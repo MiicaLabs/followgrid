@@ -295,16 +295,18 @@ export function MeetingDetail(props: MeetingDetailProps) {
           )}
         </Show>
           <TabsPanel value="notes">
-            <div class="column">
-              <Summary
-                summary={summary()}
-                meeting={props.meeting}
-                onSeek={seek}
-                onOpenSettings={props.onOpenSettings}
-                onSummarize={() => void again("meeting_summarize")}
-              />
-              <Moments notes={notes()} onSeek={seek} />
-              <NoteEditor meetingId={props.meetingId} />
+            <div class="notes-layout">
+              <div class="column">
+                <Summary
+                  summary={summary()}
+                  meeting={props.meeting}
+                  onSeek={seek}
+                  onOpenSettings={props.onOpenSettings}
+                  onSummarize={() => void again("meeting_summarize")}
+                />
+                <Moments notes={notes()} onSeek={seek} />
+                <NoteEditor meetingId={props.meetingId} />
+              </div>
               <ActionCards cards={props.cards} onCard={props.onCard} />
             </div>
           </TabsPanel>

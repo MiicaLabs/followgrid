@@ -1,7 +1,7 @@
 .layout {
   display: grid;
   /* minmax lets the detail shrink below its content's width instead of overflowing. */
-  grid-template-columns: 280px minmax(0, 1fr);
+  grid-template-columns: 272px minmax(0, 1fr);
   height: 100vh;
 }
 
@@ -13,12 +13,12 @@
   display: none;
 }
 
-/* Inset 8 from the window edge: 264 wide inside a 280 column. */
+/* Inset 8 from the window edge on three sides: 264 wide inside a 272 column. */
 .sidebar {
   display: flex;
   flex-direction: column;
   gap: var(--space-12);
-  margin: var(--space-8);
+  margin: var(--space-8) 0 var(--space-8) var(--space-8);
   padding: var(--space-10);
   overflow: hidden;
   border: var(--border-hairline) solid var(--material-edge-hairline);
@@ -262,6 +262,7 @@
 }
 
 .detail {
+  container: detail / inline-size;
   display: flex;
   flex-direction: column;
   gap: var(--spacing-24);
@@ -300,7 +301,7 @@
 }
 
 .meeting-detail [data-slot="tabs-panel"] {
-  padding-top: var(--spacing-16);
+  padding-top: 0;
 }
 
 /* Pinned to the bottom of the scrolling detail pane, full width, even when the meeting is short. */
@@ -382,8 +383,24 @@
 .column {
   display: flex;
   flex-direction: column;
-  gap: var(--spacing-24);
+  gap: 28px;
   min-width: 0;
+}
+
+/* The follow-up rail sits beside the reading column when the 928 px of the board fit, else below it. */
+.notes-layout {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-32);
+}
+
+/* The query sees the content box: 1008 wide minus the 40 padding on each side. */
+@container detail (min-width: 928px) {
+  .notes-layout {
+    display: grid;
+    grid-template-columns: minmax(0, 566px) 330px;
+    align-items: start;
+  }
 }
 
 .summary h2,
