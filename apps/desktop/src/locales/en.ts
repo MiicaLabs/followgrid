@@ -289,6 +289,8 @@ export const en = {
     sections: "Meeting sections",
     notes: "Notes",
     titleLabel: "Meeting title",
+    rename: "Rename the meeting",
+    capturedLocally: "Captured locally",
     transcription: "Transcription",
   },
   exportDialog: {

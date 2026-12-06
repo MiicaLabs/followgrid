@@ -825,8 +825,21 @@ export function Gallery() {
                 </div>
                 <header class="meeting-head">
                   <div class="meeting-title">
-                    <h1>Point produit — roadmap T1</h1>
-                    <p class="meeting-meta">Today, 09:30 · 42 min</p>
+                    <p class="meeting-meta">Saturday 5 December · 09:30 · 42 min · Zoom</p>
+                    <div class="title-row">
+                      <h1>Point produit — roadmap T1</h1>
+                      <button type="button" class="icon-button" aria-label="Rename the meeting">
+                        <Icon name="pencil" />
+                      </button>
+                    </div>
+                    <p class="meeting-legend">
+                      <span data-source="mic">You</span>
+                      <span data-source="system">Others</span>
+                      <span class="badge">
+                        <Icon name="shield-check" />
+                        Captured locally
+                      </span>
+                    </p>
                   </div>
                 </header>
                 <div class="notes-layout">

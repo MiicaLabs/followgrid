@@ -161,6 +161,7 @@ export function MeetingDetail(props: MeetingDetailProps) {
 
   // The title is edited in place; the list refreshes once the daemon announces the change.
   const [draft, setDraft] = createSignal(props.title);
+  const [renaming, setRenaming] = createSignal(false);
   createEffect(
     () => props.title,
     (title) => {
@@ -168,6 +169,7 @@ export function MeetingDetail(props: MeetingDetailProps) {
     },
   );
   const rename = async () => {
+    setRenaming(false);
     const title = draft().trim();
     if (title === "" || title === props.title) {
       setDraft(props.title);
@@ -222,25 +224,55 @@ export function MeetingDetail(props: MeetingDetailProps) {
         </div>
         <header class="meeting-head">
           <div class="meeting-title">
-            <h1>
-              <Input
-                class="title-input"
-                type="text"
-                aria-label={t().meeting.titleLabel}
-                value={draft()}
-                maxlength={200}
-                onValueChange={setDraft}
-                onBlur={() => void rename()}
-                onKeyDown={(event) => {
-                  if (event.key === "Enter") event.currentTarget.blur();
-                  if (event.key === "Escape") {
-                    setDraft(props.title);
-                    event.currentTarget.blur();
-                  }
-                }}
-              />
-            </h1>
             <Show when={props.meeting}>{(meeting) => <p class="meeting-meta">{meetingMeta(meeting())}</p>}</Show>
+            <div class="title-row">
+              <Show
+                when={renaming()}
+                fallback={
+                  <>
+                    <h1>{props.title}</h1>
+                    <button
+                      type="button"
+                      class="icon-button"
+                      aria-label={t().meeting.rename}
+                      onClick={() => setRenaming(true)}
+                    >
+                      <Icon name="pencil" />
+                    </button>
+                  </>
+                }
+              >
+                <h1>
+                  <Input
+                    class="title-input"
+                    type="text"
+                    aria-label={t().meeting.titleLabel}
+                    value={draft()}
+                    maxlength={200}
+                    ref={(field) => setTimeout(() => (field.focus(), field.select()))}
+                    onValueChange={setDraft}
+                    onBlur={() => void rename()}
+                    onKeyDown={(event) => {
+                      if (event.key === "Enter") event.currentTarget.blur();
+                      if (event.key === "Escape") {
+                        setDraft(props.title);
+                        event.currentTarget.blur();
+                      }
+                    }}
+                  />
+                </h1>
+              </Show>
+            </div>
+            <p class="meeting-legend">
+              <Show when={props.meeting && !props.meeting.voices_mixed}>
+                <span data-source="mic">{t().transcript.you}</span>
+                <span data-source="system">{t().transcript.others}</span>
+              </Show>
+              <span class="badge">
+                <Icon name="shield-check" />
+                {t().meeting.capturedLocally}
+              </span>
+            </p>
           </div>
         </header>
         <Show when={error()}>

@@ -291,6 +291,8 @@ export const fr: Messages = {
     sections: "Sections de la réunion",
     notes: "Notes",
     titleLabel: "Titre de la réunion",
+    rename: "Renommer la réunion",
+    capturedLocally: "Capturé localement",
     transcription: "Transcription",
   },
   exportDialog: {
