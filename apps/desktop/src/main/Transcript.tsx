@@ -35,12 +35,21 @@ export function Transcript(props: TranscriptProps) {
         <ol>
           <For each={props.segments}>
             {(segment, index) => (
-              <li class="line" data-active={index() === props.active ? "" : undefined}>
-                <Citation atMs={segment.start_ms} kind="transcript" onSeek={props.onSeek} />
-                <Show when={!props.meeting?.voices_mixed}>
-                  <span class="speaker">{segment.source === "mic" ? t().transcript.you : t().transcript.others}</span>
-                </Show>
-                <span>{segment.text}</span>
+              <li
+                class="line"
+                data-source={props.meeting?.voices_mixed ? undefined : segment.source}
+                data-active={index() === props.active ? "" : undefined}
+              >
+                <div class="line-head">
+                  <Show when={!props.meeting?.voices_mixed}>
+                    <span class="speaker">{segment.source === "mic" ? t().transcript.you : t().transcript.others}</span>
+                  </Show>
+                  <Citation atMs={segment.start_ms} kind="transcript" playing={index() === props.active} onSeek={props.onSeek} />
+                  <Show when={index() === props.active}>
+                    <span class="line-playing">{t().transcript.playing}</span>
+                  </Show>
+                </div>
+                <span class="line-text">{segment.text}</span>
               </li>
             )}
           </For>

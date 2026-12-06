@@ -179,6 +179,7 @@ export const fr: Messages = {
     label: "Transcription",
     you: "Vous",
     others: "Les autres",
+    playing: "Lecture en cours",
     mixed: "Voix non séparées : transcrit depuis l'enregistrement, qui mêle votre voix et celles des autres.",
   },
   notes: {

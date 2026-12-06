@@ -82,7 +82,7 @@ const BUTTON_TYPES = [
   ["Destructif", "destructive"],
 ] as const;
 const BUTTON_STATES = ["Repos", "Survol", "Focus", "Désactivé", "Chargement"] as const;
-const LIFECYCLE: ActionStateDto[] = ["draft", "pending_review", "approved", "executed"];
+const LIFECYCLE: ActionStateDto[] = ["draft", "pending_review", "approved", "executed", "rejected", "failed"];
 
 const SAMPLE_GROUPS: MeetingGroup[] = [
   {
@@ -210,6 +210,7 @@ export function Gallery() {
           <a href="#controles">Contrôles</a>
           <a href="#retours">Retours</a>
           <a href="#audio">Audio</a>
+          <a href="#cartes">Cartes</a>
           <a href="#actions">Actions</a>
           <a href="#ecrans">Écrans</a>
         </nav>
@@ -621,6 +622,76 @@ export function Gallery() {
             <code>sk-••••…3f9a</code>
             <span class="badge">Trousseau</span>
           </span>
+        </Specimen>
+      </Section>
+
+      <Section id="cartes" title="Transcription et compte rendu" note="Penpot : Ligne de transcription (Vous / Les autres x Repos / Lecture) et Carte de compte rendu (Prêt / Génération / Échec).">
+        <Specimen label="Ligne de transcription">
+          <ol class="transcript g-lines">
+            <For each={[["mic", false], ["mic", true], ["system", false], ["system", true]] as const}>
+              {([source, active]) => (
+                <li class="line" data-source={source} data-active={active ? "" : undefined}>
+                  <div class="line-head">
+                    <span class="speaker">{source === "mic" ? "Vous" : "Les autres"}</span>
+                    <button type="button" class="citation" data-playing={active ? "" : undefined}>
+                      <Icon name="play" size={12} filled />
+                      04:32
+                    </button>
+                    {active ? <span class="line-playing">Lecture en cours</span> : null}
+                  </div>
+                  <span class="line-text">On s'engage à livrer la maquette vendredi.</span>
+                </li>
+              )}
+            </For>
+          </ol>
+        </Specimen>
+        <Specimen label="Carte de compte rendu · Prêt">
+          <section class="summary surface g-card">
+            <div class="summary-head">
+              <h2>Compte rendu</h2>
+              <span class="badge">IA</span>
+            </div>
+            <p class="overview">Point produit sur la roadmap du premier trimestre.</p>
+            <section class="summary-section">
+              <h3>Décisions</h3>
+              <ul>
+                <li>
+                  <span>La maquette est livrée vendredi.</span>
+                  <button type="button" class="citation">
+                    <Icon name="play" size={12} filled />
+                    04:32
+                  </button>
+                </li>
+                <li data-human="">
+                  <span>Valider le budget avec la finance.</span>
+                  <span class="badge" data-tone="human">
+                    Noté par vous
+                  </span>
+                </li>
+              </ul>
+            </section>
+            <section class="summary-section">
+              <h3>Questions ouvertes</h3>
+              <p class="hint">Rien de relevé.</p>
+            </section>
+          </section>
+        </Specimen>
+        <Specimen label="Carte de compte rendu · Génération">
+          <section class="summary surface g-card" aria-busy="true">
+            <h2>Compte rendu</h2>
+            <div class="skeleton" aria-hidden="true">
+              <span />
+              <span />
+              <span />
+            </div>
+          </section>
+        </Specimen>
+        <Specimen label="Carte de compte rendu · Échec">
+          <section class="summary surface g-card">
+            <h2>Compte rendu</h2>
+            <p class="banner">Le compte rendu n'a pas pu être écrit (délai dépassé).</p>
+            <Button data-variant="solid">Régénérer le compte rendu</Button>
+          </section>
         </Specimen>
       </Section>
 

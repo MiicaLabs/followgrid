@@ -23,10 +23,12 @@ function Section(props: { title: string; items: SummaryItemDto[]; onSeek: (ms: n
         <ul>
           <For each={props.items}>
             {(item) => (
-              <li>
+              <li data-human={item.noted ? "" : undefined}>
                 <span>{item.text}</span>
                 <Show when={item.noted}>
-                  <span class="noted">{t().summary.noted}</span>
+                  <span class="badge" data-tone="human">
+                    {t().summary.noted}
+                  </span>
                 </Show>
                 <span class="citations">
                   <For each={item.citations}>

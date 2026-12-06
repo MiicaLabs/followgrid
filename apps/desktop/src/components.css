@@ -406,14 +406,34 @@
 
 /* Card — 7.3 */
 .surface {
-  padding: var(--spacing-16);
-  border-radius: var(--radius-cards);
-  background: var(--color-warm-taupe);
+  padding: 20px;
+  border: var(--border-hairline) solid var(--color-border-hairline);
+  border-radius: var(--radius-panel);
+  background: var(--color-surface-canvas);
 }
 
-.surface[data-raised] {
-  background: var(--color-eggshell);
-  box-shadow: var(--shadow-subtle);
+/* Failed or generating states of a card */
+.banner {
+  padding: 12px 14px;
+  border: var(--border-hairline) solid var(--color-border-strong);
+  border-radius: var(--radius-control);
+  background: var(--color-surface-sidebar);
+  font-size: var(--font-size-14);
+}
+
+.skeleton {
+  display: grid;
+  gap: var(--space-16);
+}
+
+.skeleton > span {
+  height: 14px;
+  border-radius: 6px;
+  background: var(--color-surface-sunken);
+}
+
+.skeleton > span:last-child {
+  width: 60%;
 }
 
 /* Timestamped citation — 7.8 */
@@ -504,18 +524,18 @@
 .action-card {
   display: flex;
   flex-direction: column;
-  gap: var(--spacing-12);
-  padding: var(--spacing-20);
-  border-radius: var(--radius-cards);
-  background: var(--color-warm-taupe);
+  gap: var(--space-12);
+  padding: 14px;
+  border: var(--border-hairline) solid var(--color-border-hairline);
+  border-radius: var(--radius-control);
+  background: var(--color-surface-canvas);
   list-style: none;
 }
-
 
 .action-card-head {
   display: flex;
   align-items: center;
-  gap: var(--spacing-12);
+  gap: var(--space-12);
 }
 
 .action-card-title {
@@ -526,36 +546,41 @@
 }
 
 .action-card-title strong {
+  font-size: var(--font-size-14);
   font-weight: var(--font-weight-medium);
 }
 
 .action-card-kind {
-  color: var(--color-smoke-strong);
-  font-size: 13px;
+  color: var(--color-text-muted);
+  font-size: var(--font-size-13);
 }
 
 .action-card-quote {
   margin: 0;
-  padding-left: var(--spacing-12);
-  border-left: 2px solid var(--color-control-edge);
-  color: var(--color-graphite);
-  font-size: 13px;
+  padding-left: var(--space-12);
+  border-left: 2px solid var(--color-border-control);
+  color: var(--color-text-secondary);
+  font-size: var(--font-size-13);
 }
 
+/* The preview block of the card */
 .action-card-payload {
   margin: 0;
   max-height: 160px;
+  padding: 10px 12px;
   overflow: auto;
+  border-radius: 8px;
+  background: var(--color-surface-sidebar);
+  color: var(--color-text-secondary);
+  font-family: var(--font-geist-mono);
+  font-size: var(--font-size-13);
   white-space: pre-wrap;
   overflow-wrap: anywhere;
-  font-family: var(--font-geist-mono);
-  font-size: 12px;
-  color: var(--color-graphite);
 }
 
 .action-card-buttons {
   display: flex;
-  gap: var(--spacing-8);
+  gap: var(--space-8);
 }
 
 /* "In development" — 7.2 */

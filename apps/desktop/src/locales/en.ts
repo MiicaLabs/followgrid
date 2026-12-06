@@ -177,6 +177,7 @@ export const en = {
     label: "Transcript",
     you: "You",
     others: "Others",
+    playing: "Playing",
     mixed: "Voices not separated: transcribed from the recording, which mixes your voice with the others'.",
   },
   notes: {
