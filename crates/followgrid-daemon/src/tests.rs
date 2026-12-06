@@ -759,6 +759,10 @@ fn the_chosen_app_is_stored_listed_and_required_to_start() {
     assert_eq!(audio_apps(&h).selected, None);
     start(&h, "whole system");
     h.handle.dispatch(Command::MeetingStop).unwrap();
+    // The meeting keeps the app's name, not its id; the whole system names none.
+    let by_title = |title: &str| h.meetings().into_iter().find(|m| m.title == title).unwrap();
+    assert_eq!(by_title("one app").capture_app.as_deref(), Some("Present"));
+    assert_eq!(by_title("whole system").capture_app, None);
 }
 
 #[test]

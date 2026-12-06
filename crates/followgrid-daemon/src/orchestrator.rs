@@ -740,9 +740,15 @@ impl Orchestrator {
         let now = self.clock.now_ms();
         let id = MeetingId::new(new_id("m", now))?;
         let retention = self.store.audio_settings()?.retention;
-        let meeting = Meeting::start(id.clone(), title, now, retention);
+        let mut meeting = Meeting::start(id.clone(), title, now, retention);
         // The chosen app is read now, so a recording uses the choice made before it started.
         let app = self.store.capture_app()?;
+        meeting.capture_app = app.as_deref().map(|id| {
+            let apps = self.factory.apps();
+            apps.into_iter()
+                .find(|a| a.id == id)
+                .map_or_else(|| id.to_owned(), |a| a.name)
+        });
         let (mut capture, config) = self.open_capture(CaptureMode::DualStream, app.as_deref())?;
         let rate_hz = config.sample_rate_hz;
         if let Err(err) = self.store.upsert_meeting(&meeting) {
