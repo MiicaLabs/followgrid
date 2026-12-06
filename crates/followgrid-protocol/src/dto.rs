@@ -1,6 +1,6 @@
 use followgrid_domain::{
     ActionCard, ActionState, AudioSource, ExportLanguage, ExportOptions, HybridNote, Meeting,
-    MeetingStatus, SummaryState, TranscriptSegment, TranscriptState,
+    MeetingStatus, SummaryFailure, SummaryState, TranscriptSegment, TranscriptState,
 };
 use serde::{Deserialize, Serialize};
 use ts_rs::TS;
@@ -294,6 +294,26 @@ impl From<SummaryState> for SummaryStateDto {
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, TS)]
 #[serde(rename_all = "snake_case")]
+pub enum SummaryFailureDto {
+    Timeout,
+    Credentials,
+    RateLimit,
+    Other,
+}
+
+impl From<SummaryFailure> for SummaryFailureDto {
+    fn from(value: SummaryFailure) -> Self {
+        match value {
+            SummaryFailure::Timeout => Self::Timeout,
+            SummaryFailure::Credentials => Self::Credentials,
+            SummaryFailure::RateLimit => Self::RateLimit,
+            SummaryFailure::Other => Self::Other,
+        }
+    }
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[serde(rename_all = "snake_case")]
 pub enum ActionStateDto {
     Draft,
     PendingReview,
@@ -345,6 +365,8 @@ pub struct MeetingDto {
     pub capture_app: Option<String>,
     /// `local`, or `cloud:` and the host of the endpoint, for a transcript already made.
     pub transcript_engine: Option<String>,
+    /// Why the summary failed, while its state is `failed`; `None` otherwise.
+    pub summary_failure: Option<SummaryFailureDto>,
     /// Where the post-call work stands, for a meeting being prepared; `None` otherwise.
     pub preparation: Option<PreparationDto>,
 }
@@ -386,6 +408,7 @@ impl From<&Meeting> for MeetingDto {
             voices_mixed: m.voices_mixed,
             capture_app: m.capture_app.clone(),
             transcript_engine: m.transcript_engine.clone(),
+            summary_failure: m.summary_failure.map(Into::into),
             preparation: None,
         }
     }

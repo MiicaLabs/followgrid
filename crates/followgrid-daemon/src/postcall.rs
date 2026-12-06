@@ -14,7 +14,7 @@ use crate::spool::{Spool, SpoolReader};
 use crate::summary_job::SummaryJob;
 use followgrid_domain::{
     Chunker, DomainError, LlmProvider, Meeting, MeetingId, MeetingStatus, SpeechEngine,
-    SttProvider, SttRequest, SummaryState, TranscriptState,
+    SttProvider, SttRequest, SummaryFailure, SummaryState, TranscriptState,
 };
 use followgrid_protocol::{Event, PreparationDto, PreparationStageDto, Warning};
 use followgrid_store::{Gc, StoreHandle};
@@ -321,15 +321,15 @@ impl Worker {
                 }
             });
         }
-        let summary = if meeting.summary_state == SummaryState::Pending {
-            let Some(summary) = self.summarize(id, stop) else {
+        let (summary, failure) = if meeting.summary_state == SummaryState::Pending {
+            let Some(outcome) = self.summarize(id, stop) else {
                 self.progress.end();
                 return;
             };
-            summary
+            outcome
         } else {
             // A resumed run whose summary was already written only indexes again.
-            meeting.summary_state
+            (meeting.summary_state, meeting.summary_failure)
         };
         let embedder = (transcript == TranscriptState::Done)
             .then(|| self.models.embedder())
@@ -352,12 +352,17 @@ impl Worker {
         self.progress.end();
         self.update(id, |m| {
             m.summary_state = summary;
+            m.summary_failure = failure;
             m.status = MeetingStatus::Ready;
         });
     }
 
     /// Writes the summary and records how it went; `None` when the daemon stopped meanwhile.
-    fn summarize(&self, id: &MeetingId, stop: &AtomicBool) -> Option<SummaryState> {
+    fn summarize(
+        &self,
+        id: &MeetingId,
+        stop: &AtomicBool,
+    ) -> Option<(SummaryState, Option<SummaryFailure>)> {
         self.progress.enter(id, PreparationStageDto::Summarizing);
         let job = SummaryJob {
             store: self.store.clone(),
@@ -366,9 +371,12 @@ impl Worker {
             warnings: self.warnings.clone(),
         };
         let meeting_id = id.clone();
-        let summary = until_stopped(stop, move || job.run(&meeting_id))?;
-        self.update(id, |m| m.summary_state = summary);
-        Some(summary)
+        let (summary, failure) = until_stopped(stop, move || job.run(&meeting_id))?;
+        self.update(id, |m| {
+            m.summary_state = summary;
+            m.summary_failure = failure;
+        });
+        Some((summary, failure))
     }
 
     /// Applies `change` to the meeting as stored now, so an edit made meanwhile is kept, and

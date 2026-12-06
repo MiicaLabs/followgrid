@@ -13,8 +13,8 @@ pub use dto::{
     AudioSettingsDto, AudioSourceDto, CaptureDto, CitationDto, DeletionSummaryDto, ExportFormatDto,
     ExportLanguageDto, ExportOptionsDto, MeetingDto, MeetingStatusDto, MeetingSummaryDto, ModelDto,
     ModelStateDto, NoteDto, PermissionDto, PermissionKindDto, PermissionStatusDto, PreparationDto,
-    PreparationStageDto, SearchHitDto, SegmentDto, SummaryItemDto, SummaryStateDto,
-    TranscriptStateDto, Warning,
+    PreparationStageDto, SearchHitDto, SegmentDto, SummaryFailureDto, SummaryItemDto,
+    SummaryStateDto, TranscriptStateDto, Warning,
 };
 pub use events::{AudioLevelEvent, Event, TranscriptDeltaEvent};
 pub use reply::CommandReply;

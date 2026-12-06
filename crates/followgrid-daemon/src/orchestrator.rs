@@ -876,6 +876,7 @@ impl Orchestrator {
         };
         // The notes alone can be summarized, so the worker takes every call.
         meeting.summary_state = SummaryState::Pending;
+        meeting.summary_failure = None;
         meeting.status = MeetingStatus::Preparing;
         self.store.upsert_meeting(&meeting)?;
         if !self.preparation.enqueue(meeting.id.clone()) {
@@ -1055,6 +1056,7 @@ impl Orchestrator {
         }
         meeting.transcript_state = TranscriptState::Pending;
         meeting.summary_state = SummaryState::Pending;
+        meeting.summary_failure = None;
         self.prepare_again(meeting)
     }
 
@@ -1087,6 +1089,7 @@ impl Orchestrator {
     fn summarize_again(&self, meeting_id: &str) -> Result<CommandReply, DaemonError> {
         let mut meeting = self.settled_meeting(meeting_id)?;
         meeting.summary_state = followgrid_domain::SummaryState::Pending;
+        meeting.summary_failure = None;
         self.prepare_again(meeting)
     }
 

@@ -6,12 +6,13 @@ use crate::testutil::{Harness, harness, wait_for};
 use followgrid_audio::capture::mock::Signal;
 use followgrid_domain::{
     EmbeddingProvider, HttpResponse, MeetingId, MeetingStatus, NetworkTransport, Result,
-    SummaryState, TranscriptState,
+    SummaryFailure, SummaryState, TranscriptState,
 };
 use followgrid_os::InMemorySecretStore;
 use followgrid_protocol::{
     ApiKey, Command, Event, ExportFormatDto, ExportOptionsDto, MeetingSummaryDto,
 };
+use std::sync::atomic::{AtomicU16, Ordering};
 use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
 
@@ -22,6 +23,8 @@ const GOOD: &str = r#"{"title":"Friday launch","overview":"Ship on Friday.","dec
 /// Answers chat requests with `chat` and uploads with a transcript; keeps the chat prompts.
 struct Models {
     chat: String,
+    /// The status chat requests are answered with.
+    status: AtomicU16,
     prompts: Mutex<Vec<String>>,
 }
 
@@ -29,6 +32,7 @@ impl Models {
     fn replying(chat: &str) -> Arc<Self> {
         Arc::new(Self {
             chat: chat.to_owned(),
+            status: AtomicU16::new(200),
             prompts: Mutex::default(),
         })
     }
@@ -43,7 +47,7 @@ impl NetworkTransport for Models {
         self.prompts.lock().unwrap().push(body.to_owned());
         let reply = serde_json::json!({"choices": [{"message": {"content": self.chat}}]});
         Ok(HttpResponse {
-            status: 200,
+            status: self.status.load(Ordering::SeqCst),
             body: reply.to_string(),
         })
     }
@@ -329,6 +333,37 @@ fn a_bad_reply_leaves_a_warning_and_no_summary() {
     );
     // Asked twice: the first answer may have been a hiccup.
     assert_eq!(models.requests(), 2);
+}
+
+#[test]
+fn a_failed_summary_says_why_and_the_next_run_clears_it() {
+    let models = Models::replying(GOOD);
+    models.status.store(401, Ordering::SeqCst);
+    let h = daemon(&models, true);
+    configure(&h, "cloud", "https://api.example.test/v1", None);
+    let id = live_call(&h);
+    crate::testutil::wait_ready(&h, id.as_str());
+    let failure = || {
+        h.handle
+            .shared
+            .store
+            .get_meeting(&id)
+            .unwrap()
+            .unwrap()
+            .summary_failure
+    };
+    assert_eq!(states(&h, &id).1, SummaryState::Failed);
+    assert_eq!(failure(), Some(SummaryFailure::Credentials));
+
+    models.status.store(200, Ordering::SeqCst);
+    h.handle
+        .dispatch(Command::MeetingSummarize {
+            meeting_id: id.to_string(),
+        })
+        .unwrap();
+    crate::testutil::wait_ready(&h, id.as_str());
+    assert_eq!(states(&h, &id).1, SummaryState::Done);
+    assert_eq!(failure(), None);
 }
 
 #[test]

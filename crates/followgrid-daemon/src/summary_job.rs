@@ -2,8 +2,10 @@
 
 use crate::error::DaemonWarning;
 use crate::event_loop::{EventHub, Warnings};
-use followgrid_ai::{build_prompt, parse_reply};
-use followgrid_domain::{DomainError, LlmProvider, MeetingId, SummaryEngine, SummaryState};
+use followgrid_ai::{AiError, build_prompt, parse_reply};
+use followgrid_domain::{
+    DomainError, LlmProvider, MeetingId, SummaryEngine, SummaryFailure, SummaryState,
+};
 use followgrid_protocol::{Event, Warning};
 use followgrid_store::{StoreError, StoreHandle};
 use std::sync::Arc;
@@ -22,16 +24,17 @@ pub(crate) struct SummaryJob {
 }
 
 impl SummaryJob {
-    /// Writes the summary and says how it went. A failure is also reported as a warning.
-    pub(crate) fn run(&self, meeting_id: &MeetingId) -> SummaryState {
+    /// Writes the summary and says how it went, with why when it failed. A failure is also
+    /// reported as a warning.
+    pub(crate) fn run(&self, meeting_id: &MeetingId) -> (SummaryState, Option<SummaryFailure>) {
         match self.summarize(meeting_id) {
-            Ok(()) => SummaryState::Done,
+            Ok(()) => (SummaryState::Done, None),
             // Local Strict is a choice the user made, and a meeting erased meanwhile has
             // nothing left to summarize: neither is a failure to report.
-            Err(Failure::Skipped(state)) => state,
-            Err(Failure::Reported(message)) => {
+            Err(Failure::Skipped(state)) => (state, None),
+            Err(Failure::Reported(kind, message)) => {
                 self.warn(message);
-                SummaryState::Failed
+                (SummaryState::Failed, Some(kind))
             }
         }
     }
@@ -60,11 +63,11 @@ impl SummaryJob {
         let began = Instant::now();
         // One retry: a provider hiccup or a malformed reply often passes the second time.
         let (summary, title) = match attempt() {
-            Err(Failure::Reported(_)) if began.elapsed() < RETRY_WITHIN => attempt()?,
+            Err(Failure::Reported(..)) if began.elapsed() < RETRY_WITHIN => attempt()?,
             other => other?,
         };
-        let content =
-            serde_json::to_string(&summary).map_err(|e| Failure::Reported(e.to_string()))?;
+        let content = serde_json::to_string(&summary)
+            .map_err(|e| Failure::Reported(SummaryFailure::Other, e.to_string()))?;
         let model = settings.model.unwrap_or_default();
         self.store
             .insert_summary(meeting_id, &model, prompt.truncated, &content)
@@ -87,14 +90,28 @@ impl SummaryJob {
 
 enum Failure {
     Skipped(SummaryState),
-    Reported(String),
+    Reported(SummaryFailure, String),
+}
+
+/// What kind of failure an error from the provider is; the provider's errors reach here as text.
+fn classify(err: &DomainError) -> SummaryFailure {
+    match err {
+        _ if err.is_timeout() => SummaryFailure::Timeout,
+        DomainError::Provider(m) if *m == AiError::RateLimited.to_string() => {
+            SummaryFailure::RateLimit
+        }
+        DomainError::Provider(m) if m.starts_with("provider rejected the credentials") => {
+            SummaryFailure::Credentials
+        }
+        _ => SummaryFailure::Other,
+    }
 }
 
 impl From<DomainError> for Failure {
     fn from(err: DomainError) -> Self {
         match err {
             DomainError::LocalStrictViolation => Self::Skipped(SummaryState::Unavailable),
-            other => Self::Reported(other.to_string()),
+            other => Self::Reported(classify(&other), other.to_string()),
         }
     }
 }
@@ -103,7 +120,34 @@ impl From<StoreError> for Failure {
     fn from(err: StoreError) -> Self {
         match err {
             StoreError::NotFound { .. } => Self::Skipped(SummaryState::Empty),
-            other => Self::Reported(other.to_string()),
+            other => Self::Reported(SummaryFailure::Other, other.to_string()),
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_provider_error_is_told_apart_by_what_it_says() {
+        let provider = |err: AiError| DomainError::from(err);
+        assert_eq!(classify(&DomainError::timed_out()), SummaryFailure::Timeout);
+        assert_eq!(
+            classify(&provider(AiError::Unauthorized { status: 401 })),
+            SummaryFailure::Credentials
+        );
+        assert_eq!(
+            classify(&provider(AiError::RateLimited)),
+            SummaryFailure::RateLimit
+        );
+        assert_eq!(
+            classify(&provider(AiError::BadResponse("no".to_owned()))),
+            SummaryFailure::Other
+        );
+        assert_eq!(
+            classify(&DomainError::Network("connection refused".to_owned())),
+            SummaryFailure::Other
+        );
     }
 }

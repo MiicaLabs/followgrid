@@ -29,6 +29,7 @@ export type { PreparationDto } from "./PreparationDto";
 export type { PreparationStageDto } from "./PreparationStageDto";
 export type { SearchHitDto } from "./SearchHitDto";
 export type { SegmentDto } from "./SegmentDto";
+export type { SummaryFailureDto } from "./SummaryFailureDto";
 export type { SummaryItemDto } from "./SummaryItemDto";
 export type { SummaryStateDto } from "./SummaryStateDto";
 export type { SyncEnvelope } from "./SyncEnvelope";
