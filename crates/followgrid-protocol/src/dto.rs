@@ -343,6 +343,8 @@ pub struct MeetingDto {
     pub voices_mixed: bool,
     /// The app whose sound was recorded; `None` when the whole system was.
     pub capture_app: Option<String>,
+    /// `local`, or `cloud:` and the host of the endpoint, for a transcript already made.
+    pub transcript_engine: Option<String>,
     /// Where the post-call work stands, for a meeting being prepared; `None` otherwise.
     pub preparation: Option<PreparationDto>,
 }
@@ -383,6 +385,7 @@ impl From<&Meeting> for MeetingDto {
             summary_state: m.summary_state.into(),
             voices_mixed: m.voices_mixed,
             capture_app: m.capture_app.clone(),
+            transcript_engine: m.transcript_engine.clone(),
             preparation: None,
         }
     }

@@ -165,6 +165,8 @@ pub struct Meeting {
     pub voices_mixed: bool,
     /// Display name of the app whose sound was recorded; `None` for the whole system.
     pub capture_app: Option<String>,
+    /// `local`, or `cloud:` and the host of the endpoint, once a transcript was made.
+    pub transcript_engine: Option<String>,
 }
 
 impl Meeting {
@@ -186,6 +188,7 @@ impl Meeting {
             summary_state: SummaryState::Pending,
             voices_mixed: false,
             capture_app: None,
+            transcript_engine: None,
         }
     }
 

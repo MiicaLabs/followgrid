@@ -22,6 +22,10 @@ voices_mixed: boolean,
  */
 capture_app: string | null, 
 /**
+ * `local`, or `cloud:` and the host of the endpoint, for a transcript already made.
+ */
+transcript_engine: string | null, 
+/**
  * Where the post-call work stands, for a meeting being prepared; `None` otherwise.
  */
 preparation: PreparationDto | null, };
