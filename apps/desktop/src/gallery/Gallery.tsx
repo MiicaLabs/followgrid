@@ -17,13 +17,14 @@ import { Toast, ToastAction, ToastRegion, ToastTitle, createToaster } from "@ui-
 import { Tooltip, TooltipContent, TooltipTrigger } from "@ui-sdk/solid/tooltip";
 import type { JSX } from "@solidjs/web";
 import { For, Show, createSignal } from "solid-js";
-import type { ActionCardDto, ActionStateDto, MeetingDto, MeetingSummaryDto, NoteDto } from "@followgrid/protocol-ts";
+import type { ActionCardDto, ActionStateDto, MeetingDto, MeetingSummaryDto, NoteDto, SegmentDto } from "@followgrid/protocol-ts";
 import { ActionCardView } from "../components/ActionCardView";
 import { PopoverView } from "../components/PopoverView";
 import { Sidebar, type MeetingGroup } from "../components/Sidebar";
 import { Moments } from "../main/Moments";
 import { PlayerBar } from "../main/PlayerBar";
 import { Summary } from "../main/Summary";
+import { Transcript } from "../main/Transcript";
 import { StatePill } from "../components/StatePill";
 import { Icon } from "../components/Icon";
 import { ExportDialog } from "../main/ExportDialog";
@@ -204,6 +205,21 @@ const SAMPLE_SUMMARY: MeetingSummaryDto = {
 const SAMPLE_NOTES: NoteDto[] = [
   { timestamp_ms: 252_000, tag: "decision", doc_json: "{}", content_md: "on garde le 14. Je confirme à Claire ce soir." },
   { timestamp_ms: 662_000, tag: null, doc_json: "{}", content_md: "Marc doute sur l'export PDF, à creuser avant jeudi." },
+];
+
+const seg = (source: "mic" | "system", start_ms: number, end_ms: number, text: string): SegmentDto => ({ source, start_ms, end_ms, text });
+
+/** A made-up call for the transcript tab, in the words of board 3.2. */
+const SAMPLE_SEGMENTS: SegmentDto[] = [
+  seg("mic", 242_000, 270_000, "Bon, sur la release : je propose qu'on tienne le 14, ça laisse une semaine de recette."),
+  seg("system", 275_000, 300_000, "Ça me va si on fige le périmètre vendredi. Après, plus aucun ajout, même petit."),
+  seg("mic", 252_000 + 30_000, 340_000, "D'accord, on garde le 14 et on fige vendredi. Je le note."),
+  seg("system", 345_000, 380_000, "Côté client, Claire insiste surtout pour que l'export des notes soit prêt pour la démo du 12."),
+];
+
+const SAMPLE_MARKS: NoteDto[] = [
+  { timestamp_ms: 252_000, tag: "decision", doc_json: "{}", content_md: "On garde le 14, périmètre figé vendredi" },
+  { timestamp_ms: 662_000, tag: "question", doc_json: "{}", content_md: "Export PDF : faisable avant jeudi ?" },
 ];
 
 export function Gallery() {
@@ -673,8 +689,7 @@ export function Gallery() {
                 <li class="line" data-source={source} data-active={active ? "" : undefined}>
                   <div class="line-head">
                     <span class="speaker">{source === "mic" ? "Vous" : "Les autres"}</span>
-                    <button type="button" class="citation" data-playing={active ? "" : undefined}>
-                      <Icon name="play" size={12} filled />
+                    <button type="button" class="line-time">
                       04:32
                     </button>
                     {active ? <span class="line-playing">Lecture en cours</span> : null}
@@ -684,6 +699,22 @@ export function Gallery() {
               )}
             </For>
           </ol>
+        </Specimen>
+        <Specimen label="Onglet Transcription · Réunion prête (3.2)">
+          <div class="g-detail">
+            <Transcript
+              segments={SAMPLE_SEGMENTS}
+              notes={SAMPLE_MARKS}
+              active={1}
+              playing={false}
+              playedMs={90_000}
+              durationMs={1_080_000}
+              meeting={{ status: "ready", voices_mixed: false, transcript_engine: "local" } as MeetingDto}
+              onSeek={() => undefined}
+              onOpenSettings={() => undefined}
+              onTranscribe={() => undefined}
+            />
+          </div>
         </Specimen>
         <Specimen label="Carte de compte rendu · Prêt">
           <Summary
