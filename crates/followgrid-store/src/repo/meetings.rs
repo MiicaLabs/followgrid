@@ -445,7 +445,12 @@ mod tests {
         m.capture_app = Some("Zoom".to_owned());
         store.upsert_meeting(&m).unwrap();
         assert_eq!(
-            store.get_meeting(&m.id).unwrap().unwrap().capture_app.as_deref(),
+            store
+                .get_meeting(&m.id)
+                .unwrap()
+                .unwrap()
+                .capture_app
+                .as_deref(),
             Some("Zoom")
         );
     }
