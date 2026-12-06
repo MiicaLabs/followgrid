@@ -2,6 +2,7 @@ import audioLines from "lucide-static/icons/audio-lines.svg?raw";
 import check from "lucide-static/icons/check.svg?raw";
 import circle from "lucide-static/icons/circle.svg?raw";
 import circleAlert from "lucide-static/icons/circle-alert.svg?raw";
+import contact from "lucide-static/icons/contact.svg?raw";
 import copy from "lucide-static/icons/copy.svg?raw";
 import download from "lucide-static/icons/download.svg?raw";
 import ellipsis from "lucide-static/icons/ellipsis.svg?raw";
@@ -9,6 +10,7 @@ import flag from "lucide-static/icons/flag.svg?raw";
 import info from "lucide-static/icons/info.svg?raw";
 import loaderCircle from "lucide-static/icons/loader-circle.svg?raw";
 import lock from "lucide-static/icons/lock.svg?raw";
+import mail from "lucide-static/icons/mail.svg?raw";
 import mic from "lucide-static/icons/mic.svg?raw";
 import monitorSpeaker from "lucide-static/icons/monitor-speaker.svg?raw";
 import panelLeft from "lucide-static/icons/panel-left.svg?raw";
@@ -26,6 +28,7 @@ import sparkles from "lucide-static/icons/sparkles.svg?raw";
 import square from "lucide-static/icons/square.svg?raw";
 import squareCheck from "lucide-static/icons/square-check.svg?raw";
 import triangleAlert from "lucide-static/icons/triangle-alert.svg?raw";
+import webhook from "lucide-static/icons/webhook.svg?raw";
 import x from "lucide-static/icons/x.svg?raw";
 
 const ICONS = {
@@ -33,6 +36,7 @@ const ICONS = {
   check,
   circle,
   "circle-alert": circleAlert,
+  contact,
   copy,
   download,
   ellipsis,
@@ -40,6 +44,7 @@ const ICONS = {
   info,
   "loader-circle": loaderCircle,
   lock,
+  mail,
   mic,
   "monitor-speaker": monitorSpeaker,
   "panel-left": panelLeft,
@@ -57,6 +62,7 @@ const ICONS = {
   square,
   "square-check": squareCheck,
   "triangle-alert": triangleAlert,
+  webhook,
   x,
 } as const;
 

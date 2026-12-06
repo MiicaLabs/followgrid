@@ -2,6 +2,7 @@ import { Button } from "@ui-sdk/solid/button";
 import { createSignal, For, Show } from "solid-js";
 import type { ActionCardDto } from "@followgrid/protocol-ts";
 import { ActionCardView } from "../components/ActionCardView";
+import { Icon } from "../components/Icon";
 import { dispatchExpecting, errorMessage } from "../ipc";
 import { t } from "../i18n";
 import { Notice } from "../components/Notice";
@@ -34,7 +35,14 @@ export function ActionCards(props: ActionCardsProps) {
       fallback={<RailSkeleton />}
     >
     <section class="actions" aria-label={t().actions.label}>
-      <h2>{t().actions.title}</h2>
+      <h2>
+        <Icon name="square-check" />
+        {t().actions.title}
+        <Show when={props.cards.length > 0}>
+          <span class="rail-count">{props.cards.length}</span>
+        </Show>
+      </h2>
+      <p class="hint">{t().actions.hint}</p>
       <ul>
         <For each={props.cards} fallback={<li class="empty">{t().actions.none}</li>}>
           {(card) => (
@@ -43,10 +51,10 @@ export function ActionCards(props: ActionCardsProps) {
               actions={
                 card.state === "pending_review" ? (
                   <>
-                    <Button data-variant="solid" onClick={() => decide(card, "action_approve")}>
+                    <Button data-variant="solid" data-size="sm" onClick={() => decide(card, "action_approve")}>
                       {t().actions.approve}
                     </Button>
-                    <Button onClick={() => decide(card, "action_reject")}>{t().actions.reject}</Button>
+                    <Button data-variant="ghost" data-size="sm" onClick={() => decide(card, "action_reject")}>{t().actions.reject}</Button>
                   </>
                 ) : undefined
               }
