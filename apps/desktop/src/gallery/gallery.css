@@ -605,8 +605,13 @@ code {
   width: 32rem;
 }
 
-.g-player .player-bar {
+.g-player .player-dock {
   position: static;
+  margin: 0;
+}
+
+.g-player .player-dock::before {
+  display: none;
 }
 
 /* The main window frames are wider than the page: they scroll sideways instead of shrinking. */

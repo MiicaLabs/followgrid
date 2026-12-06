@@ -686,7 +686,7 @@ export function Gallery() {
           {(os) => (
             <Specimen label={`Barre de lecture · ${os}`}>
               <div class="g-player">
-                <PlayerBar playable playing={false} playedMs={72_000} durationMs={252_000} onToggle={() => {}} onSeek={() => {}} os={os} />
+                <PlayerBar playable playing={false} playedMs={72_000} durationMs={252_000} rate={1} onToggle={() => {}} onBack={() => {}} onRate={() => {}} onSeek={() => {}} os={os} />
               </div>
             </Specimen>
           )}
@@ -1028,7 +1028,10 @@ export function Gallery() {
                   playing={false}
                   playedMs={72_000}
                   durationMs={252_000}
+                  rate={1}
                   onToggle={() => undefined}
+                  onBack={() => undefined}
+                  onRate={() => undefined}
                   onSeek={() => undefined}
                 />
               </Tabs>
