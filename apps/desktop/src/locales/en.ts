@@ -162,7 +162,10 @@ export const en = {
     summarize: "Write the summary",
     openSettings: "Open Settings",
   },
-  moments: { title: "Moments", marker: "Marker" },
+  moments: {
+    title: "Moments",
+    kinds: { marker: "Marker", decision: "Decision", action: "Action", question: "Question" } as Record<string, string>,
+  },
   onboarding: {
     welcome: "Welcome to Followgrid",
     intro: "Followgrid records both sides of a call on this device. Allow the permissions below, then test your audio.",
@@ -199,7 +202,8 @@ export const en = {
   },
   notes: {
     label: "Your notes",
-    markers: "Start a line with /decision, /action or /question to add it to the summary as yours.",
+    never: "never rewritten by the AI",
+    placeholder: "Write… Type / to mark a Decision, an Action or a Question.",
   },
   ai: {
     title: "AI",

@@ -666,6 +666,69 @@
   border-color: var(--color-smoke-strong);
 }
 
+/* "Vos notes": a head with the marker buttons above one card holding the lines and the editor. */
+.your-notes {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-12);
+}
+
+.notes-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-8);
+}
+
+.notes-head h2 {
+  font-size: var(--font-size-16);
+  font-weight: var(--font-weight-semibold);
+}
+
+.notes-head .hint {
+  color: var(--color-text-muted);
+  font-size: var(--font-size-13);
+}
+
+.notes-marks {
+  display: inline-flex;
+  margin-left: auto;
+}
+
+.notes-body {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-12);
+}
+
+.notes-body .moments {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-8);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: var(--font-size-16);
+}
+
+.notes-body .editor {
+  min-height: 4rem;
+  padding: 0;
+  border: 0;
+  background: transparent;
+}
+
+.notes-body .editor .ProseMirror {
+  min-height: 4rem;
+}
+
+/* The board's placeholder, set as a CSS string on the host: shown while the document holds one empty paragraph. */
+.editor .ProseMirror > p:only-child:has(> br:only-child)::before {
+  content: var(--placeholder);
+  color: var(--color-text-muted);
+  pointer-events: none;
+}
+
 .editor {
   min-height: 12rem;
   padding: var(--spacing-12) var(--spacing-16);

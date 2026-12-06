@@ -22,11 +22,10 @@ import { meetingMeta, preparationLabel } from "../format";
 import { ActionCards } from "./ActionCards";
 import { DownloadBar } from "./Models";
 import { ExportDialog } from "./ExportDialog";
-import { Moments } from "./Moments";
-import { NoteEditor } from "./NoteEditor";
 import { PlayerBar } from "./PlayerBar";
 import { Summary } from "./Summary";
 import { Transcript } from "./Transcript";
+import { YourNotes } from "./YourNotes";
 
 /** Where a play link asks the player to begin, for one meeting. */
 export interface PlayStart {
@@ -308,8 +307,14 @@ export function MeetingDetail(props: MeetingDetailProps) {
                   onOpenSettings={props.onOpenSettings}
                   onSummarize={() => void again("meeting_summarize")}
                 />
-                <Moments notes={notes()} onSeek={seek} />
-                <NoteEditor meetingId={props.meetingId} />
+                <YourNotes
+                  meetingId={props.meetingId}
+                  live={status() === "recording"}
+                  notes={notes()}
+                  playedMs={playedMs()}
+                  onSeek={seek}
+                  onChanged={() => void load()}
+                />
               </div>
               <ActionCards cards={props.cards} onCard={props.onCard} />
             </div>

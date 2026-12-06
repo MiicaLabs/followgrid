@@ -69,10 +69,8 @@ export function NoteEditor(props: NoteEditorProps) {
   });
 
   return (
-    <section class="notes" aria-labelledby="notes-title">
-      <h2 id="notes-title">{t().notes.label}</h2>
-      <p class="hint">{t().notes.markers}</p>
-      <div class="editor" ref={(element) => (host = element)} />
+    <>
+      <div class="editor" style={{ "--placeholder": JSON.stringify(t().notes.placeholder) }} ref={(element) => (host = element)} />
       <Show when={error()}>
         {(message) => (
           <Notice role="alert">
@@ -80,6 +78,6 @@ export function NoteEditor(props: NoteEditorProps) {
           </Notice>
         )}
       </Show>
-    </section>
+    </>
   );
 }

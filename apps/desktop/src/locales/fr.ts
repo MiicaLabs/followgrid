@@ -164,7 +164,10 @@ export const fr: Messages = {
     summarize: "Générer le compte rendu",
     openSettings: "Ouvrir les Réglages",
   },
-  moments: { title: "Moments", marker: "Marqueur" },
+  moments: {
+    title: "Moments",
+    kinds: { marker: "Marqueur", decision: "Décision", action: "Action", question: "Question" },
+  },
   onboarding: {
     welcome: "Bienvenue dans Followgrid",
     intro: "Followgrid enregistre les deux côtés d'un appel sur cet appareil. Accordez les autorisations ci-dessous, puis testez votre audio.",
@@ -201,7 +204,8 @@ export const fr: Messages = {
   },
   notes: {
     label: "Vos notes",
-    markers: "Commencez une ligne par /decision, /action ou /question pour l'ajouter au compte rendu, notée par vous.",
+    never: "jamais réécrites par l'IA",
+    placeholder: "Écrivez… Tapez / pour marquer une Décision, une Action ou une Question.",
   },
   ai: {
     title: "IA",
