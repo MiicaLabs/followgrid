@@ -6,6 +6,7 @@ import type { AiSettingsDto, MeetingDto, MeetingSummaryDto, SummaryItemDto } fro
 import { Citation } from "./Citation";
 import { EmptyState } from "./EmptyState";
 import { PreparationCard, WritingSummary } from "./Preparation";
+import { SummaryFailed } from "./Repair";
 import { summaryText } from "./summaryText";
 
 interface SummaryProps {
@@ -79,6 +80,8 @@ export function Summary(props: SummaryProps) {
 
   const preparation = () => props.meeting?.preparation ?? null;
   // The summary is still to come: the steps and placeholders stand in for it.
+  const failed = () =>
+    props.meeting?.status === "ready" && props.meeting.summary_state === "failed" ? props.meeting : null;
   const writing = () => props.meeting?.summary_state === "pending" && preparation() !== null;
 
   return (
@@ -117,12 +120,26 @@ export function Summary(props: SummaryProps) {
           <Show
             when={writing() && preparation()}
             fallback={
-              <EmptyState
-                what="summary"
-                meeting={props.meeting}
-                onOpenSettings={props.onOpenSettings}
-                onRetry={props.onSummarize}
-              />
+              <Show
+                when={failed()}
+                fallback={
+                  <EmptyState
+                    what="summary"
+                    meeting={props.meeting}
+                    onOpenSettings={props.onOpenSettings}
+                    onRetry={props.onSummarize}
+                  />
+                }
+              >
+                {(meeting) => (
+                  <SummaryFailed
+                    meeting={meeting()}
+                    settings={props.settings}
+                    onRegenerate={props.onSummarize}
+                    onChangeProvider={props.onOpenSettings}
+                  />
+                )}
+              </Show>
             }
           >
             {(current) => <WritingSummary preparation={current()} settings={props.settings} />}

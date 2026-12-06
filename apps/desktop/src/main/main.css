@@ -1589,6 +1589,11 @@
 
 .prep-card .hint {
   color: var(--color-text-secondary);
+  font-size: var(--font-size-13);
+}
+
+.writing-skeleton + .hint {
+  font-size: var(--font-size-13);
 }
 
 .prep-steps,
@@ -1780,4 +1785,82 @@
   .step-icon[data-state="running"] .icon {
     animation: none;
   }
+}
+
+/* Repair states (board 3.4): a recording to transcribe, and a summary that failed. */
+.untranscribed {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 14px;
+  padding: 28px;
+  border: var(--border-hairline) dashed var(--color-border-hairline);
+  border-radius: var(--radius-panel);
+  text-align: center;
+}
+
+.untranscribed h2 {
+  font-size: var(--font-size-16);
+  font-weight: var(--font-weight-semibold);
+}
+
+.untranscribed p {
+  margin: 0;
+  color: var(--color-text-secondary);
+  font-size: var(--font-size-14);
+}
+
+.untranscribed-icon {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 12px;
+  background: var(--color-surface-sunken);
+}
+
+.repair-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: var(--spacing-8);
+}
+
+.summary .repair-actions {
+  justify-content: flex-start;
+}
+
+.repair-actions [data-slot="button"] {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.mono-note {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 10px;
+  background: var(--color-surface-sidebar);
+  font-size: var(--font-size-13);
+}
+
+.failure-banner {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+}
+
+.failure-banner p {
+  margin: 0;
+}
+
+.failure-title {
+  font-weight: var(--font-weight-medium);
+}
+
+.failure-detail {
+  margin-top: 2px;
+  color: var(--color-text-secondary);
+  font-size: var(--font-size-13);
 }

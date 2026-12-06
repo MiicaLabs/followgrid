@@ -5,6 +5,7 @@ import type { MeetingDto, NoteDto, SegmentDto } from "@followgrid/protocol-ts";
 import { Icon } from "../components/Icon";
 import { Citation } from "./Citation";
 import { EmptyState } from "./EmptyState";
+import { UntranscribedCard } from "./Repair";
 import { clock } from "./time";
 import {
   laneBars,
@@ -57,6 +58,13 @@ export function Transcript(props: TranscriptProps) {
     },
   );
 
+  const untranscribed = () => {
+    const meeting = props.meeting;
+    return meeting?.status === "ready" && (meeting.transcript_state === "failed" || meeting.transcript_state === "unavailable")
+      ? meeting
+      : null;
+  };
+
   const seekStrip = (event: MouseEvent) => {
     const box = event.currentTarget instanceof HTMLElement ? event.currentTarget.getBoundingClientRect() : null;
     if (box && box.width > 0) props.onSeek(Math.round(((event.clientX - box.left) / box.width) * total()));
@@ -67,12 +75,26 @@ export function Transcript(props: TranscriptProps) {
       <Show
         when={props.segments.length > 0}
         fallback={(
-          <EmptyState
-            what="transcript"
-            meeting={props.meeting}
-            onOpenSettings={props.onOpenSettings}
-            onRetry={props.onTranscribe}
-          />
+          <Show
+            when={untranscribed()}
+            fallback={(
+              <EmptyState
+                what="transcript"
+                meeting={props.meeting}
+                onOpenSettings={props.onOpenSettings}
+                onRetry={props.onTranscribe}
+              />
+            )}
+          >
+            {(meeting) => (
+              <UntranscribedCard
+                meeting={meeting()}
+                onTranscribe={props.onTranscribe}
+                onListen={() => props.onSeek(0)}
+                onOpenSettings={props.onOpenSettings}
+              />
+            )}
+          </Show>
         )}
       >
         <Show when={!mixed()}>
