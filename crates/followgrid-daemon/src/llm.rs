@@ -85,7 +85,7 @@ impl SecretStore for CachedSecrets {
 
 /// Base URLs of the desktop presets. Each gets its own keychain account, so switching between
 /// presets never sends one preset's key to another. Every other URL shares the `custom` account,
-/// so editing a custom URL keeps its key. A test ties this table to `presets` in `AiSettings.tsx`.
+/// so editing a custom URL keeps its key. A test ties this table to `presets` in `providers.ts`.
 pub(crate) const PRESET_URLS: [(&str, &str); 6] = [
     ("mistral", "https://api.eu.mistral.ai/v1"),
     ("scaleway", "https://api.scaleway.ai/v1"),

@@ -347,7 +347,7 @@ fn opening_and_saving_the_settings_and_the_key_replies_never_read_the_keychain()
 
 #[test]
 fn the_preset_table_matches_the_desktop_presets() {
-    let panel = include_str!("../../../apps/desktop/src/main/AiSettings.tsx");
+    let panel = include_str!("../../../apps/desktop/src/main/providers.ts");
     for (id, url) in PRESET_URLS {
         // The first `url:` after a preset's `id:` is that preset's own.
         let from = panel
