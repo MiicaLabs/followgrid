@@ -8,6 +8,7 @@ pub mod ids;
 pub mod markdown;
 pub mod meeting;
 pub mod passages;
+pub mod pdf;
 pub mod ports;
 pub mod retention;
 pub mod summary;
@@ -26,6 +27,7 @@ pub use meeting::{
     TranscriptState,
 };
 pub use passages::{MAX_GAP_MS, MAX_PASSAGE_CHARS, Passage, passages};
+pub use pdf::pdf_of;
 pub use ports::{
     BlobCipher, BlobStore, Chunk, Chunker, Clock, DbOpener, EmbeddingProvider, HttpResponse,
     LlmProvider, NetworkTransport, NoopBlobCipher, PolicyProvider, SampleReader, SttProvider,
