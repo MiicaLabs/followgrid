@@ -4,7 +4,8 @@ import { OverlayHost } from "@ui-sdk/solid/overlays";
 import { createEffect, createMemo, createSignal, onSettled, Show } from "solid-js";
 import type { ActionCardDto, AiSettingsDto, Event, MeetingDto, SearchHitDto, Warning } from "@followgrid/protocol-ts";
 import { useDaemonEvents } from "../events";
-import { defaultMeetingTitle, groupLabel, meetingSubtitle, preparationSteps, startTime } from "../format";
+import { defaultMeetingTitle, groupLabel, meetingSubtitle, startTime } from "../format";
+import { preparationSteps } from "./preparationView";
 import {
   dispatch,
   dispatchExpecting,

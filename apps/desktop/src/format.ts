@@ -53,14 +53,6 @@ export function preparationLabel(preparation: PreparationDto): string {
   return t().format.preparingLeft(percent, durationLabel(preparation.eta_ms));
 }
 
-/** How far each of the three preparation steps (transcribe, summarize, index) has come, 0 to 1. */
-export function preparationSteps(preparation: PreparationDto): [number, number, number] {
-  if (preparation.stage === "summarizing") return [1, 0.5, 0];
-  if (preparation.stage === "indexing") return [1, 1, 0.5];
-  const done = preparation.total_ms > 0 ? Math.min(1, preparation.done_ms / preparation.total_ms) : 0;
-  return [done, 0, 0];
-}
-
 /** "Saturday 5 December · 08:02 · 12 min · Zoom": the line above a meeting's title; no app for a whole-system capture. */
 export function meetingMeta(meeting: MeetingDto, now = Date.now()): string {
   const { started_at_ms: start, ended_at_ms: end } = meeting;
