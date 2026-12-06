@@ -21,7 +21,9 @@ pub enum Command {
         #[ts(type = "number | null")]
         timestamp_ms: Option<i64>,
         /// `"marker"` pour un marqueur rapide, ou `"decision"`, `"action"`, `"question"` pour le type
-        /// d'une note prise en direct (exige `timestamp_ms` absent) ; absent : note ordinaire.
+        /// d'une note prise en direct ; avec `timestamp_ms`, la note est posée à ce moment d'une
+        /// réunion terminée (refusé pour la réunion en cours, qui prend sa position courante) ;
+        /// absent : note ordinaire.
         #[serde(default)]
         #[ts(type = "string | null")]
         tag: Option<String>,

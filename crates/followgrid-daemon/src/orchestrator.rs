@@ -905,8 +905,9 @@ impl Orchestrator {
         content_md: String,
     ) -> Result<CommandReply, DaemonError> {
         let id = MeetingId::new(meeting_id)?;
-        // A tagged note is always live, so it can never replace the meeting note or another note.
-        if let (Some(_), Some(ms)) = (&tag, timestamp_ms) {
+        // The meeting being recorded takes tagged notes at its live position only.
+        let live = self.session.as_ref().is_some_and(|s| s.meeting.id == id);
+        if let (Some(_), Some(ms), true) = (&tag, timestamp_ms, live) {
             return Err(DomainError::InvalidValue {
                 field: "timestamp_ms",
                 value: ms.to_string(),
@@ -920,6 +921,8 @@ impl Orchestrator {
             });
         }
         let timestamp_ms = match timestamp_ms {
+            // A tagged note never replaces another one, so it takes the next free millisecond.
+            Some(ms) if tag.is_some() && ms >= 0 => self.free_offset(&id, ms.max(1))?,
             Some(ms) => ms,
             None => self.live_note_offset(&id)?,
         };
@@ -939,7 +942,12 @@ impl Orchestrator {
             .as_ref()
             .filter(|s| s.meeting.id == *id)
             .ok_or(DaemonError::NoActiveMeeting)?;
-        let mut offset = session.position.ms().max(1);
+        self.free_offset(id, session.position.ms().max(1))
+    }
+
+    /// The first offset from `from` on that holds no note.
+    fn free_offset(&self, id: &MeetingId, from: i64) -> Result<i64, DaemonError> {
+        let mut offset = from;
         while self.store.get_note(id, offset)?.is_some() {
             offset += 1;
         }
