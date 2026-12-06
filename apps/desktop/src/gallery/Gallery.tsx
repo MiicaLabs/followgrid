@@ -396,7 +396,14 @@ export function Gallery() {
           <Field invalid>
             <FieldLabel>Clé d'API</FieldLabel>
             <Input defaultValue="sk-" />
-            <FieldError>Cette clé est trop courte.</FieldError>
+            <FieldError>
+              <Icon name="triangle-alert" size={14} />
+              Cette clé est trop courte.
+            </FieldError>
+          </Field>
+          <Field>
+            <FieldLabel>Focus</FieldLabel>
+            <Input data-g-state="Focus" defaultValue="Point produit" />
           </Field>
           <Field>
             <FieldLabel>Désactivé</FieldLabel>

@@ -656,25 +656,152 @@
   }
 }
 
-/* Switch — 7.5: 48×28 track, 22px thumb that travels 20px */
+/* Fields — design v1: 36 high, radius 10, hairline; focus ink plus ring; the error stays achromatic. */
+:is([data-slot="input"], [data-slot="textarea"], [data-slot="select-trigger"]) {
+  padding-inline: 12px;
+  border: var(--border-hairline) solid var(--color-border-hairline);
+  border-radius: var(--radius-control);
+  background: var(--color-surface-canvas);
+  color: var(--color-text-primary);
+  font-size: var(--font-size-14);
+}
+
+:is([data-slot="input"], [data-slot="select-trigger"]) {
+  height: 36px;
+}
+
+[data-slot="textarea"] {
+  padding-block: var(--space-8);
+}
+
+:is([data-slot="input"], [data-slot="textarea"])::placeholder {
+  color: var(--color-text-muted);
+}
+
+[data-slot="select-trigger"] {
+  padding-inline: 12px 10px;
+}
+
+[data-slot="select-trigger"]:hover:not([data-disabled]) {
+  border-color: rgb(0 0 0 / 0.2);
+  background: #fafafa;
+}
+
+:is([data-slot="input"], [data-slot="textarea"], [data-slot="select-trigger"]):focus-visible {
+  outline: none;
+  border-color: var(--color-text-primary);
+  box-shadow: var(--focus-ring);
+}
+
+:is([data-slot="input"], [data-slot="textarea"])[data-invalid] {
+  border: 1.5px solid var(--color-text-primary);
+}
+
+:is([data-slot="input"], [data-slot="textarea"], [data-slot="select-trigger"])[data-disabled] {
+  background: var(--color-surface-sunken);
+  color: var(--color-text-disabled);
+}
+
+[data-slot="field-label"] {
+  color: var(--color-text-primary);
+  font-size: var(--font-size-14);
+  font-weight: var(--font-weight-medium);
+}
+
+[data-slot="field-description"] {
+  color: var(--color-text-muted);
+  font-size: var(--font-size-13);
+}
+
+[data-slot="field-error"] {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-6);
+  color: var(--color-text-primary);
+  font-size: var(--font-size-13);
+  font-weight: var(--font-weight-medium);
+}
+
+/* Select menu: popover material, radius 12, 4 padding, 2 gap */
+[data-slot="select-content"] {
+  padding: var(--space-4);
+  border: var(--border-hairline) solid var(--color-border-hairline);
+  border-radius: 12px;
+  background: var(--material-popover-fill);
+  box-shadow: var(--elevation-popover);
+}
+
+[data-slot="select-content"] > * {
+  gap: var(--space-2);
+}
+
+[data-slot="select-item"] {
+  border-radius: 8px;
+}
+
+[data-slot="select-item"]:hover {
+  background: var(--color-fill-hover);
+}
+
+/* Radio: 16 px circle, a 6 px white dot on ink when checked */
+[data-slot="radio"] {
+  width: 16px;
+  height: 16px;
+  border: var(--border-hairline) solid var(--color-border-control);
+  border-radius: 50%;
+  background: var(--color-surface-canvas);
+}
+
+[data-slot="radio"][data-checked] {
+  border-color: var(--color-text-primary);
+  background: var(--color-text-primary);
+}
+
+[data-slot="radio"][data-checked] [data-slot="radio-indicator"] {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--color-text-inverse);
+}
+
+[data-slot="radio"][data-disabled] {
+  border-color: var(--color-border-strong);
+  background: var(--color-surface-sunken);
+}
+
+[data-slot="radio"]:focus-visible {
+  outline: none;
+  box-shadow: var(--focus-ring);
+}
+
+/* Switch: 32 x 20, padding 2, a 16 px knob (ui-sdk moves it 12 px) */
 [data-slot="switch"] {
-  width: 48px;
-  height: 28px;
-  border-color: var(--color-control-edge);
-  background: var(--color-stone);
+  width: 32px;
+  height: 20px;
+  padding: 2px;
+  border: 0;
+  background: rgb(0 0 0 / 0.14);
 }
 
 [data-slot="switch"][data-checked] {
-  border-color: var(--color-ink);
-  background: var(--color-ink);
+  background: var(--color-text-primary);
+}
+
+[data-slot="switch"][data-disabled] {
+  background: var(--color-surface-sunken);
+}
+
+[data-slot="switch"]:focus-visible {
+  outline: none;
+  box-shadow: var(--focus-ring);
 }
 
 [data-slot="switch-thumb"],
 [data-slot="switch-thumb"][data-checked] {
-  width: 22px;
-  height: 22px;
-  background: var(--color-eggshell);
-  box-shadow: var(--shadow-subtle);
+  width: 16px;
+  height: 16px;
+  background: var(--color-surface-canvas);
+  box-shadow: 0 1px 2px rgb(0 0 0 / 0.18);
 }
 
 :is(label, [data-slot="label"]):has(> [data-slot="switch"]) {

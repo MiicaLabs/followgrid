@@ -6,7 +6,6 @@
 :root {
   /* Default (Linux): opaque token surfaces and no backdrop blur, which is slow on WebKitGTK. */
   --surface-sidebar: var(--color-warm-taupe);
-  --surface-sidebar-elevated: var(--color-eggshell);
   --glass-hairline: var(--color-stone);
   --backdrop-glass: none;
   --titlebar-inset: 0px;
@@ -14,7 +13,6 @@
 
 :root[data-os="macos"] {
   --surface-sidebar: color-mix(in srgb, var(--color-warm-taupe) 55%, transparent);
-  --surface-sidebar-elevated: color-mix(in srgb, var(--color-eggshell) 72%, transparent);
   --glass-hairline: var(--color-ink-hairline);
   --backdrop-glass: blur(26px) saturate(185%);
   /* Clears the native traffic lights of the overlay title bar. */
@@ -23,7 +21,6 @@
 
 :root[data-os="windows"] {
   --surface-sidebar: color-mix(in srgb, var(--color-warm-taupe) 70%, transparent);
-  --surface-sidebar-elevated: color-mix(in srgb, var(--color-eggshell) 85%, transparent);
   --glass-hairline: var(--color-ink-hairline);
   --backdrop-glass: blur(20px);
   --ui-radius: 4px;
@@ -74,10 +71,10 @@
     [data-slot="dialog-content"],
     [data-slot="alert-dialog-content"]
   ) {
-  background: var(--surface-sidebar-elevated);
-  border-color: var(--glass-hairline);
-  -webkit-backdrop-filter: var(--backdrop-glass);
-  backdrop-filter: var(--backdrop-glass);
+  background: var(--material-popover-fill);
+  border-color: var(--material-edge-hairline);
+  -webkit-backdrop-filter: blur(var(--material-backdrop-blur));
+  backdrop-filter: blur(var(--material-backdrop-blur));
 }
 
 /* Window dragging through the overlay title bar (macOS only; zero height elsewhere). */
