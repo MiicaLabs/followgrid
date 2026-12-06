@@ -25,7 +25,7 @@ export function Moments(props: MomentsProps) {
                   onSeek={props.onSeek}
                 />
                 <Show when={note.tag !== null && note.tag !== "marker"}>
-                  <span class="tag">/{note.tag}</span>
+                  <span class="badge">/{note.tag}</span>
                 </Show>
                 <span>{note.tag === "marker" && note.content_md.trim() === "" ? t().moments.marker : note.content_md}</span>
               </li>

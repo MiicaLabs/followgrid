@@ -338,82 +338,34 @@
   background: var(--color-danger-hover);
 }
 
-/* Chip, tag, status — 7.2 */
-.chip,
-.tag,
-.state-pill,
+/* Badge: square, 20 high. Neutral by default; "status" reads in ink, "human" is outlined. */
+.badge,
 .rec {
   display: inline-flex;
   align-items: center;
   white-space: nowrap;
 }
 
-.chip {
-  gap: 6px;
-  height: 30px;
-  padding-inline: var(--spacing-12);
-  border: 1px solid var(--color-stone);
-  border-radius: var(--radius-tags);
-  background: var(--color-eggshell);
-  color: var(--color-graphite);
-  font-size: 13px;
-  font-weight: var(--font-weight-medium);
-}
-
-.chip[data-inverted] {
-  border-color: var(--color-ink);
-  background: var(--color-ink);
-  color: var(--color-eggshell);
-}
-
-.tag {
+.badge {
+  gap: var(--space-4);
   height: 20px;
-  padding-inline: var(--spacing-8);
-  border-radius: var(--radius-tags);
-  background: var(--color-stone);
-  color: var(--color-graphite);
-  font-family: var(--font-geist-mono);
-  font-size: 11px;
-}
-
-.state-pill {
-  gap: 6px;
-  height: 26px;
-  padding-inline: 10px;
-  border-radius: var(--radius-tags);
-  background: var(--color-warm-taupe);
-  color: var(--color-ink);
-  font-size: 12px;
+  padding: 2px var(--space-6);
+  border-radius: var(--radius-badge);
+  background: var(--color-surface-sunken);
+  color: var(--color-text-secondary);
+  font-size: var(--font-size-12);
   font-weight: var(--font-weight-medium);
+  letter-spacing: 0.1px;
 }
 
-.state-pill::before {
-  content: "";
-  width: 6px;
-  height: 6px;
-  border-radius: var(--radius-full);
-  background: var(--color-ash);
+.badge[data-tone="status"] {
+  color: var(--color-text-primary);
 }
 
-.state-pill[data-tone="edited"]::before {
-  background: var(--color-graphite);
-}
-
-.state-pill[data-tone="done"] {
-  background: var(--color-ink);
-  color: var(--color-eggshell);
-}
-
-.state-pill[data-tone="done"]::before {
-  background: currentcolor;
-}
-
-.state-pill[data-tone="failed"] {
-  color: var(--color-danger);
-}
-
-.state-pill[data-tone="failed"]::before {
-  background: currentcolor;
+.badge[data-tone="human"] {
+  box-shadow: inset 0 0 0 1px var(--color-text-primary);
+  background: var(--color-surface-canvas);
+  color: var(--color-text-primary);
 }
 
 .rec {
@@ -465,25 +417,6 @@
 }
 
 /* Timestamped citation — 7.8 */
-.cite {
-  display: inline-flex;
-  align-items: center;
-  height: 22px;
-  padding-inline: var(--spacing-8);
-  border: 0;
-  border-radius: var(--radius-tags);
-  background: var(--color-eggshell);
-  box-shadow: var(--shadow-subtle-4);
-  color: var(--color-graphite);
-  font-family: var(--font-geist-mono);
-  font-size: 11px;
-  cursor: pointer;
-}
-
-.cite:hover {
-  background: var(--color-warm-taupe);
-}
-
 /* Kbd — 7.14 */
 .kbd {
   display: inline-flex;
@@ -513,11 +446,12 @@
   display: flex;
   align-items: flex-start;
   gap: var(--spacing-8);
-  padding: var(--spacing-8) var(--spacing-12);
-  border: 1px solid var(--color-danger);
-  border-radius: var(--radius-small-elements);
-  color: var(--color-danger);
-  font-size: 13px;
+  padding: 12px 14px;
+  border: 1px solid var(--color-border-strong);
+  border-radius: var(--radius-control);
+  background: var(--color-surface-sidebar);
+  color: var(--color-text-primary);
+  font-size: var(--font-size-13);
 }
 
 .notice > .icon {
@@ -577,9 +511,6 @@
   list-style: none;
 }
 
-.action-card .state-pill:not([data-tone="done"]) {
-  background: var(--color-eggshell);
-}
 
 .action-card-head {
   display: flex;
@@ -808,60 +739,54 @@
   align-items: center;
 }
 
-/* Segmented control — 7.6 */
-[data-slot="segmented-control"] {
-  gap: 0;
-  padding: 3px;
+/* Segmented tab and track: a 36 high glass pill holding 28 high tabs */
+[data-slot="tabs-list"] {
+  width: fit-content;
+}
+
+:is([data-slot="segmented-control"], [data-slot="tabs-list"]) {
+  display: inline-flex;
+  flex-wrap: nowrap;
+  gap: var(--space-2);
+  padding: var(--space-4);
+  border: var(--border-hairline) solid var(--material-edge-hairline);
+  border-radius: 18px;
+  background: var(--material-chrome-fill);
+  -webkit-backdrop-filter: blur(var(--material-backdrop-blur));
+  backdrop-filter: blur(var(--material-backdrop-blur));
+}
+
+:is([data-slot="segmented-control-item"], [data-slot="tabs-tab"]) {
+  height: 28px;
+  margin: 0;
+  padding-inline: var(--space-12);
   border: 0;
-  border-radius: var(--radius-full);
-  background: var(--color-stone);
+  border-radius: 7px;
+  background: transparent;
+  color: var(--color-text-secondary);
+  font-size: var(--font-size-13);
+  font-weight: var(--font-weight-medium);
 }
 
-[data-slot="segmented-control-item"] {
-  height: 32px;
-  border-radius: var(--radius-full);
-  color: var(--color-graphite);
-  font-size: 13px;
+:is([data-slot="segmented-control-item"], [data-slot="tabs-tab"]):hover:not([data-checked], [data-selected]) {
+  background: var(--color-fill-hover);
 }
 
-[data-slot="segmented-control-item"]:is(:hover, [data-checked]) {
-  color: var(--color-ink);
+:is([data-slot="segmented-control-item"][data-checked], [data-slot="tabs-tab"][data-selected]) {
+  color: var(--color-text-primary);
+  font-weight: var(--font-weight-semibold);
+}
+
+[data-slot="tabs-tab"][data-selected] {
+  background: var(--color-surface-canvas);
+  box-shadow: inset 0 0 0 var(--border-hairline) var(--color-border-hairline);
 }
 
 [data-slot="segmented-control-indicator"] {
   border: 0;
-  border-radius: var(--radius-full);
-  background: var(--color-eggshell);
-  box-shadow: var(--shadow-subtle);
-}
-
-/* Tabs — 7.7: pills, the active one gets an ink dot */
-[data-slot="tabs-list"] {
-  flex-wrap: wrap;
-  gap: var(--spacing-8);
-  border-bottom: 0;
-}
-
-[data-slot="tabs-tab"] {
-  height: 36px;
-  margin-bottom: 0;
-  padding-inline: var(--spacing-16);
-  border: 1px solid var(--color-button-border);
-  border-radius: var(--radius-full);
-  color: var(--color-smoke);
-}
-
-[data-slot="tabs-tab"][data-selected] {
-  border-color: var(--color-button-border);
-  color: var(--color-ink);
-}
-
-[data-slot="tabs-tab"][data-selected]::before {
-  content: "";
-  width: 6px;
-  height: 6px;
-  border-radius: var(--radius-full);
-  background: var(--color-ink);
+  border-radius: 7px;
+  background: var(--color-surface-canvas);
+  box-shadow: inset 0 0 0 var(--border-hairline) var(--color-border-hairline);
 }
 
 [data-slot="tabs-panel"] {

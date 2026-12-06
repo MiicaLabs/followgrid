@@ -355,18 +355,37 @@ export function Gallery() {
       </Section>
 
       <Section id="etiquettes" title="Chips, tags et statuts">
-        <Specimen label="Chip">
-          <span class="chip">Sur ce Mac</span>
-          <span class="chip" data-inverted="">
-            Bientôt disponible
+        <Specimen label="Badge · Statut, Local, Humain, IA, Neutre">
+          <span class="badge" data-tone="status">
+            Prêt
           </span>
+          <span class="badge">Local</span>
+          <span class="badge" data-tone="human">
+            Noté par vous
+          </span>
+          <span class="badge">IA</span>
+          <span class="badge">Neutre</span>
           <span class="dev-pill">En développement</span>
         </Specimen>
+        <Specimen label="Puce de temps · Repos, Survol, Lecture">
+          <button type="button" class="citation">
+            <Icon name="play" size={12} filled />
+            04:32
+          </button>
+          <button type="button" class="citation" data-g-state="Survol">
+            <Icon name="play" size={12} filled />
+            04:32
+          </button>
+          <button type="button" class="citation" data-playing="">
+            <Icon name="play" size={12} filled />
+            04:32
+          </button>
+        </Specimen>
         <Specimen label="Tags de note">
-          <span class="tag">/décision</span>
-          <span class="tag">/action</span>
-          <span class="tag">/question</span>
-          <span class="tag">/important</span>
+          <span class="badge">/décision</span>
+          <span class="badge">/action</span>
+          <span class="badge">/question</span>
+          <span class="badge">/important</span>
         </Specimen>
         <Specimen label="Statut d'une action">
           <For each={["draft", "pending_review", "approved", "executed", "rejected", "failed"] as ActionStateDto[]}>{(state) => <StatePill state={state} />}</For>
@@ -574,7 +593,7 @@ export function Gallery() {
             <figcaption>
               <span class="legend" data-source="mic">Ma voix</span>
               <span class="legend" data-source="system">Audio système</span>
-              <span class="chip">Sur ce Mac</span>
+              <span class="badge">Sur ce Mac</span>
             </figcaption>
           </figure>
         </Specimen>
@@ -588,12 +607,12 @@ export function Gallery() {
             <PlayerWave played={15} />
             <span class="player-time">01:12 / 04:12</span>
           </div>
-          <button type="button" class="cite">
+          <button type="button" class="citation">
             04:12
           </button>
           <span class="secret">
             <code>sk-••••…3f9a</code>
-            <span class="chip">Trousseau</span>
+            <span class="badge">Trousseau</span>
           </span>
         </Specimen>
       </Section>

@@ -559,3 +559,8 @@ code {
 [data-slot='button'][data-variant='destructive'][data-g-state='Focus'] {
   border-color: transparent;
 }
+
+.citation[data-g-state='Survol'] {
+  background: var(--color-fill-pressed);
+  color: var(--color-text-primary);
+}
