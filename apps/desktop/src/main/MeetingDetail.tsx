@@ -6,7 +6,7 @@ import { Input } from "@ui-sdk/solid/input";
 import { Button } from "@ui-sdk/solid/button";
 import { Menu, MenuContent, MenuItem, MenuTrigger } from "@ui-sdk/solid/menu";
 import { Tabs, TabsList, TabsPanel, TabsTab } from "@ui-sdk/solid/tabs";
-import { createEffect, createMemo, createSignal, onCleanup, Show } from "solid-js";
+import { createEffect, createMemo, createSignal, onCleanup, onSettled, Show } from "solid-js";
 import type {
   ActionCardDto,
   AiSettingsDto,
@@ -30,6 +30,7 @@ import { meetingMeta } from "../format";
 import { ActionCards } from "./ActionCards";
 import { ExportDialog } from "./ExportDialog";
 import { PlayerBar } from "./PlayerBar";
+import { nextSpeed, rate, rewound, setRate, spaceTogglesPlay } from "./playerView";
 import { Summary } from "./Summary";
 import { Transcript } from "./Transcript";
 import { parseEngine } from "./transcriptView";
@@ -135,6 +136,26 @@ export function MeetingDetail(props: MeetingDetailProps) {
     if (player) player.currentTime = ms / 1000;
   };
 
+  const back = () => seekQuietly(rewound(playedMs()));
+
+  // The speed is kept for the session: each new audio element takes it on load.
+  createEffect(rate, (value) => {
+    if (player) player.playbackRate = value;
+  });
+
+  // Space plays or pauses unless the focused element has a use for it.
+  onSettled(() => {
+    const onKey = (event: KeyboardEvent) => {
+      if (event.code !== "Space" || event.repeat || event.defaultPrevented || event.metaKey || event.ctrlKey || event.altKey) return;
+      const element = event.target instanceof HTMLElement ? event.target : document.body;
+      if (!spaceTogglesPlay({ tag: element.tagName, editable: element.isContentEditable, role: element.getAttribute("role") })) return;
+      event.preventDefault();
+      toggle();
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  });
+
   // A link's start waits for the audio metadata: a position cannot be set before it is known.
   let waiting: number | null = null;
   createEffect(
@@ -146,6 +167,7 @@ export function MeetingDetail(props: MeetingDetailProps) {
     },
   );
   const onMetadata = () => {
+    if (player) player.playbackRate = rate();
     if (waiting === null) return;
     const ms = waiting;
     waiting = null;
@@ -388,6 +410,9 @@ export function MeetingDetail(props: MeetingDetailProps) {
         playedMs={playedMs()}
         durationMs={durationMs()}
         onToggle={toggle}
+        onBack={back}
+        rate={rate()}
+        onRate={() => setRate(nextSpeed(rate()))}
         onSeek={seekQuietly}
       />
     </>

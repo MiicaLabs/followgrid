@@ -19,6 +19,7 @@ import pencil from "lucide-static/icons/pencil.svg?raw";
 import play from "lucide-static/icons/play.svg?raw";
 import plus from "lucide-static/icons/plus.svg?raw";
 import refreshCw from "lucide-static/icons/refresh-cw.svg?raw";
+import rotateCcw from "lucide-static/icons/rotate-ccw.svg?raw";
 import search from "lucide-static/icons/search.svg?raw";
 import send from "lucide-static/icons/send.svg?raw";
 import share from "lucide-static/icons/share.svg?raw";
@@ -53,6 +54,7 @@ const ICONS = {
   play,
   plus,
   "refresh-cw": refreshCw,
+  "rotate-ccw": rotateCcw,
   search,
   send,
   share,

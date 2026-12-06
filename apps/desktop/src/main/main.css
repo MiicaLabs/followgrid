@@ -347,20 +347,33 @@
   padding-top: 0;
 }
 
-/* Pinned to the bottom of the scrolling detail pane, full width, even when the meeting is short. */
+/* Pinned to the bottom of the scrolling detail pane, even when the meeting is short. The 120 px fade
+   (clear to white) sits under it, out to the pane's edges, so the text scrolls away behind the bar. */
+.player-dock {
+  position: sticky;
+  bottom: 16px;
+  margin: auto -8px 0;
+}
+
+.player-dock::before {
+  content: "";
+  position: absolute;
+  inset: -52px -32px -16px;
+  background: linear-gradient(to bottom, rgb(255 255 255 / 0), rgb(255 255 255 / 0.92) 55%, #fff);
+  pointer-events: none;
+}
+
 /* Player bar: 52 high; the radius, fill and shadow follow the platform. */
 .player-bar {
   --player-radius: 12px;
   --player-fill: #fff;
   --player-border: rgb(0 0 0 / 0.12);
   --player-shadow: 0 1px 3px rgb(0 0 0 / 0.1);
-  position: sticky;
-  bottom: 0;
+  position: relative;
   display: flex;
   align-items: center;
   gap: var(--space-10);
   height: 52px;
-  margin-top: auto;
   padding: 0 14px 0 var(--space-10);
   border: var(--border-hairline) solid var(--player-border);
   border-radius: var(--player-radius);
@@ -390,9 +403,29 @@
   border-radius: 50%;
 }
 
+.player-back {
+  flex: none;
+  gap: 4px;
+  height: 28px;
+  padding-inline: 6px;
+  border-radius: 16px;
+  font-family: var(--font-geist-mono);
+  font-size: var(--font-size-12);
+}
+
+.player-speed {
+  flex: none;
+  height: 28px;
+  padding-inline: 8px;
+  border-radius: 16px;
+  font-family: var(--font-geist-mono);
+  font-size: var(--font-size-12);
+  font-weight: var(--font-weight-regular);
+}
+
 .player-slider {
   flex: 1;
-  height: 12px;
+  height: 16px;
   background: transparent;
   appearance: none;
 }
@@ -420,6 +453,7 @@
 }
 
 .player-time-now {
+  flex: none;
   color: var(--color-text-primary);
 }
 

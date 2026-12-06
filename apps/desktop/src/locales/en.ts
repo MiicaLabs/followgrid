@@ -227,6 +227,8 @@ export const en = {
     play: "Play",
     pause: "Pause",
     seek: "Seek",
+    back: "Back 10 seconds",
+    speed: "Playback speed",
   },
   summary: {
     title: "Summary",

@@ -228,6 +228,8 @@ export const fr: Messages = {
     play: "Lire",
     pause: "Pause",
     seek: "Position",
+    back: "Reculer de 10 secondes",
+    speed: "Vitesse de lecture",
   },
   summary: {
     title: "Compte rendu",
