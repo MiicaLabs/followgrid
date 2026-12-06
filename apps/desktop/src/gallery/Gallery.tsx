@@ -23,6 +23,7 @@ import { PopoverView } from "../components/PopoverView";
 import { Sidebar, type MeetingGroup } from "../components/Sidebar";
 import { PlayerBar } from "../main/PlayerBar";
 import { StatePill } from "../components/StatePill";
+import { TokensV1 } from "./TokensV1";
 
 /** Turn-taking levels for the sample popover: the other side speaks, then me. */
 const sampleHistory = {
@@ -182,6 +183,7 @@ export function Gallery() {
           </p>
         </div>
         <nav class="g-toc" aria-label="Sections">
+          <a href="#v1">Design v1</a>
           <a href="#couleurs">Couleurs</a>
           <a href="#typographie">Typographie</a>
           <a href="#formes">Formes</a>
@@ -195,6 +197,8 @@ export function Gallery() {
           <a href="#ecrans">Écrans</a>
         </nav>
       </header>
+
+      <TokensV1 />
 
       <Section id="couleurs" title="Couleurs" note="Le violet et l'orange n'apparaissent que dans les visuels audio : jamais sur un bouton, un lien ou du texte.">
         <h3>Palette</h3>
