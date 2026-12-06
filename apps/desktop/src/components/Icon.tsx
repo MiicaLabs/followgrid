@@ -1,8 +1,13 @@
+import audioLines from "lucide-static/icons/audio-lines.svg?raw";
+import check from "lucide-static/icons/check.svg?raw";
 import circle from "lucide-static/icons/circle.svg?raw";
+import circleAlert from "lucide-static/icons/circle-alert.svg?raw";
 import copy from "lucide-static/icons/copy.svg?raw";
 import download from "lucide-static/icons/download.svg?raw";
 import ellipsis from "lucide-static/icons/ellipsis.svg?raw";
 import flag from "lucide-static/icons/flag.svg?raw";
+import info from "lucide-static/icons/info.svg?raw";
+import loaderCircle from "lucide-static/icons/loader-circle.svg?raw";
 import lock from "lucide-static/icons/lock.svg?raw";
 import mic from "lucide-static/icons/mic.svg?raw";
 import monitorSpeaker from "lucide-static/icons/monitor-speaker.svg?raw";
@@ -11,6 +16,7 @@ import pause from "lucide-static/icons/pause.svg?raw";
 import pencil from "lucide-static/icons/pencil.svg?raw";
 import play from "lucide-static/icons/play.svg?raw";
 import plus from "lucide-static/icons/plus.svg?raw";
+import refreshCw from "lucide-static/icons/refresh-cw.svg?raw";
 import search from "lucide-static/icons/search.svg?raw";
 import send from "lucide-static/icons/send.svg?raw";
 import share from "lucide-static/icons/share.svg?raw";
@@ -23,11 +29,16 @@ import triangleAlert from "lucide-static/icons/triangle-alert.svg?raw";
 import x from "lucide-static/icons/x.svg?raw";
 
 const ICONS = {
+  "audio-lines": audioLines,
+  check,
   circle,
+  "circle-alert": circleAlert,
   copy,
   download,
   ellipsis,
   flag,
+  info,
+  "loader-circle": loaderCircle,
   lock,
   mic,
   "monitor-speaker": monitorSpeaker,
@@ -36,6 +47,7 @@ const ICONS = {
   pencil,
   play,
   plus,
+  "refresh-cw": refreshCw,
   search,
   send,
   share,

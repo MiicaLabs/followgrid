@@ -5,9 +5,12 @@ import { ActionCardView } from "../components/ActionCardView";
 import { dispatchExpecting, errorMessage } from "../ipc";
 import { t } from "../i18n";
 import { Notice } from "../components/Notice";
+import { RailSkeleton } from "./Preparation";
 
 interface ActionCardsProps {
   cards: ActionCardDto[];
+  /** The meeting is still being prepared: with no card yet, the rail shows what will come. */
+  preparing?: boolean;
   onCard: (card: ActionCardDto) => void;
 }
 
@@ -26,6 +29,10 @@ export function ActionCards(props: ActionCardsProps) {
   };
 
   return (
+    <Show
+      when={!props.preparing || props.cards.length > 0}
+      fallback={<RailSkeleton />}
+    >
     <section class="actions" aria-label={t().actions.label}>
       <h2>{t().actions.title}</h2>
       <ul>
@@ -55,5 +62,6 @@ export function ActionCards(props: ActionCardsProps) {
         )}
       </Show>
     </section>
+    </Show>
   );
 }

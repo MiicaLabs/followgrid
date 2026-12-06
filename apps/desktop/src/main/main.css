@@ -1570,3 +1570,214 @@
 .detail:has(> .settings) {
   padding-top: 56px;
 }
+
+/* Post-call preparation: the card while the call is transcribed (board 3.3A). */
+.prep-card {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-16);
+  padding: 18px 20px;
+  border: var(--border-hairline) solid var(--color-border-hairline);
+  border-radius: var(--radius-panel);
+  background: var(--color-surface-sidebar);
+}
+
+.prep-card h2 {
+  font-size: var(--font-size-16);
+  font-weight: var(--font-weight-semibold);
+}
+
+.prep-card .hint {
+  color: var(--color-text-secondary);
+}
+
+.prep-steps,
+.writing-steps {
+  display: flex;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.prep-steps {
+  gap: var(--spacing-16);
+}
+
+.prep-step {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: var(--spacing-8);
+  min-width: 0;
+}
+
+.prep-bar {
+  display: block;
+  height: 4px;
+  border-radius: 2px;
+  background: var(--color-border-strong);
+  overflow: hidden;
+}
+
+.prep-bar > span {
+  display: block;
+  height: 100%;
+  border-radius: 2px;
+  background: var(--color-text-primary);
+}
+
+.prep-line {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 21px;
+  font-size: var(--font-size-14);
+  font-weight: var(--font-weight-medium);
+}
+
+.prep-step[data-state="waiting"] .prep-name {
+  color: var(--color-text-muted);
+}
+
+.prep-percent {
+  margin-left: auto;
+  color: var(--color-text-secondary);
+  font-size: var(--font-size-12);
+  font-weight: var(--font-weight-regular);
+}
+
+.prep-detail {
+  color: var(--color-text-muted);
+  font-size: var(--font-size-13);
+}
+
+.step-icon,
+.step-dot {
+  flex: none;
+}
+
+.step-icon[data-state="running"] .icon {
+  animation: button-spin 0.8s linear infinite;
+}
+
+.step-dot {
+  border: 1px solid var(--color-text-disabled);
+  border-radius: 50%;
+  background: #b1b2b5;
+}
+
+.prep-line .step-dot {
+  width: 10px;
+  height: 10px;
+  margin-inline: 2px;
+}
+
+/* The summary card while it is written (board 3.3B). */
+.writing-steps {
+  flex-direction: column;
+  gap: var(--spacing-8);
+}
+
+.writing-steps li {
+  display: flex;
+  align-items: center;
+  gap: var(--spacing-8);
+  min-height: 21px;
+  font-size: var(--font-size-14);
+}
+
+.writing-steps li[data-state="running"] {
+  font-weight: var(--font-weight-medium);
+}
+
+.writing-steps li[data-state="waiting"] {
+  color: var(--color-text-muted);
+}
+
+.writing-steps .step-dot {
+  width: 6px;
+  height: 6px;
+  margin-inline: 4px;
+}
+
+.writing-skeleton,
+.skeleton-lines {
+  display: flex;
+  flex-direction: column;
+}
+
+.writing-skeleton {
+  gap: 10px;
+}
+
+.writing-skeleton > span,
+.skeleton-lines > span {
+  display: block;
+  height: 10px;
+  border-radius: 5px;
+  background: var(--color-surface-sunken);
+}
+
+/* The follow-up rail before it has a card (boards 3.3A and 3.3B). */
+.rail-skeleton h2 {
+  display: flex;
+  align-items: center;
+  gap: var(--spacing-8);
+  font-size: var(--font-size-16);
+  font-weight: var(--font-weight-semibold);
+}
+
+.skeleton-card {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 14px;
+  border: var(--border-hairline) solid var(--color-border-hairline);
+  border-radius: var(--radius-control);
+}
+
+.skeleton-head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.skeleton-square,
+.skeleton-block {
+  display: block;
+  border-radius: 8px;
+  background: var(--color-surface-sunken);
+}
+
+.skeleton-square {
+  flex: none;
+  width: 32px;
+  height: 32px;
+}
+
+.skeleton-lines {
+  gap: 6px;
+}
+
+.skeleton-block {
+  width: min(280px, 100%);
+  height: 40px;
+}
+
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  border: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .step-icon[data-state="running"] .icon {
+    animation: none;
+  }
+}

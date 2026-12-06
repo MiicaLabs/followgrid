@@ -7,20 +7,27 @@ import { Button } from "@ui-sdk/solid/button";
 import { Menu, MenuContent, MenuItem, MenuTrigger } from "@ui-sdk/solid/menu";
 import { Tabs, TabsList, TabsPanel, TabsTab } from "@ui-sdk/solid/tabs";
 import { createEffect, createMemo, createSignal, onCleanup, Show } from "solid-js";
-import type { ActionCardDto, MeetingDto, MeetingSummaryDto, NoteDto, SegmentDto } from "@followgrid/protocol-ts";
+import type {
+  ActionCardDto,
+  AiSettingsDto,
+  MeetingDto,
+  MeetingSummaryDto,
+  NoteDto,
+  SegmentDto,
+} from "@followgrid/protocol-ts";
 import {
   audioUrl,
   deleteMeeting,
   dispatchExpecting,
   errorMessage,
+  getAiSettings,
   getMeetingSummary,
   listNotes,
   listSegments,
   renameMeeting,
 } from "../ipc";
-import { meetingMeta, preparationLabel } from "../format";
+import { meetingMeta } from "../format";
 import { ActionCards } from "./ActionCards";
-import { DownloadBar } from "./Models";
 import { ExportDialog } from "./ExportDialog";
 import { PlayerBar } from "./PlayerBar";
 import { Summary } from "./Summary";
@@ -71,6 +78,7 @@ export function MeetingDetail(props: MeetingDetailProps) {
   const [durationMs, setDurationMs] = createSignal(0);
   const [playing, setPlaying] = createSignal(false);
   const [playable, setPlayable] = createSignal(true);
+  const [settings, setSettings] = createSignal<AiSettingsDto | null>(null);
   const active = createMemo(() => activeLine(segments(), playedMs()));
   const status = () => props.meeting?.status ?? null;
   /** The endpoint that made the transcript, when it was not this computer. */
@@ -95,6 +103,14 @@ export function MeetingDetail(props: MeetingDetailProps) {
     const failed = [summaryResult, segmentsResult, notesResult].find((r) => r.status === "rejected");
     setError(failed?.status === "rejected" ? errorMessage(failed.reason) : null);
   };
+
+  // The provider and language named while the summary is written or after it failed.
+  createEffect(
+    () => status() === "preparing" || props.meeting?.summary_state === "failed",
+    (needed) => {
+      if (needed) void getAiSettings().then(setSettings, () => undefined);
+    },
+  );
 
   // Loads on open and again when the post-call work moves the meeting on: the transcript shows
   // as soon as it is published, while the summary is still being written.
@@ -295,28 +311,13 @@ export function MeetingDetail(props: MeetingDetailProps) {
             </Notice>
           )}
         </Show>
-        <Show when={props.meeting?.preparation}>
-          {(preparation) => (
-            <div class="preparation">
-              <p role="status">{preparationLabel(preparation())}</p>
-              <DownloadBar
-                percent={
-                  preparation().total_ms > 0
-                    ? Math.min(100, Math.floor((preparation().done_ms / preparation().total_ms) * 100))
-                    : 0
-                }
-                label={preparationLabel(preparation())}
-                waiting={preparation().stage !== "transcribing"}
-              />
-            </div>
-          )}
-        </Show>
           <TabsPanel value="notes">
             <div class="notes-layout">
               <div class="column">
                 <Summary
                   summary={summary()}
                   meeting={props.meeting}
+                  settings={settings()}
                   onSeek={seek}
                   onOpenSettings={props.onOpenSettings}
                   onSummarize={() => void again("meeting_summarize")}
@@ -330,7 +331,7 @@ export function MeetingDetail(props: MeetingDetailProps) {
                   onChanged={() => void load()}
                 />
               </div>
-              <ActionCards cards={props.cards} onCard={props.onCard} />
+              <ActionCards cards={props.cards} preparing={status() === "preparing"} onCard={props.onCard} />
             </div>
           </TabsPanel>
           <TabsPanel value="transcription">
@@ -348,7 +349,7 @@ export function MeetingDetail(props: MeetingDetailProps) {
             />
           </TabsPanel>
           <TabsPanel value="actions">
-            <ActionCards cards={props.cards} onCard={props.onCard} />
+            <ActionCards cards={props.cards} preparing={status() === "preparing"} onCard={props.onCard} />
           </TabsPanel>
       </Tabs>
       {/* Outside the article, so it pins to the bottom of the whole pane. */}

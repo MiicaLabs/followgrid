@@ -2,9 +2,10 @@ import { t } from "../i18n";
 import { Icon } from "../components/Icon";
 import { Menu, MenuContent, MenuItem, MenuTrigger } from "@ui-sdk/solid/menu";
 import { createSignal, For, onCleanup, Show } from "solid-js";
-import type { MeetingDto, MeetingSummaryDto, SummaryItemDto } from "@followgrid/protocol-ts";
+import type { AiSettingsDto, MeetingDto, MeetingSummaryDto, SummaryItemDto } from "@followgrid/protocol-ts";
 import { Citation } from "./Citation";
 import { EmptyState } from "./EmptyState";
+import { PreparationCard, WritingSummary } from "./Preparation";
 import { summaryText } from "./summaryText";
 
 interface SummaryProps {
@@ -12,6 +13,8 @@ interface SummaryProps {
   summary: MeetingSummaryDto | null;
   /** `null` when the meeting is not in the recent list. */
   meeting: MeetingDto | null;
+  /** `null` until read; the provider and language shown while the summary is written. */
+  settings: AiSettingsDto | null;
   onSeek: (ms: number) => void;
   onOpenSettings: () => void;
   onSummarize: () => void;
@@ -74,7 +77,15 @@ export function Summary(props: SummaryProps) {
     timer = setTimeout(() => setStatus(null), 2000);
   };
 
+  const preparation = () => props.meeting?.preparation ?? null;
+  // The summary is still to come: the steps and placeholders stand in for it.
+  const writing = () => props.meeting?.summary_state === "pending" && preparation() !== null;
+
   return (
+    <Show
+      when={preparation()?.stage !== "transcribing" || !preparation()}
+      fallback={<PreparationCard preparation={preparation()!} settings={props.settings} />}
+    >
     <section class="summary surface" aria-label={t().summary.title}>
       <div class="summary-head">
         <Icon name="sparkles" />
@@ -103,12 +114,19 @@ export function Summary(props: SummaryProps) {
       <Show
         when={props.summary}
         fallback={
-          <EmptyState
-            what="summary"
-            meeting={props.meeting}
-            onOpenSettings={props.onOpenSettings}
-            onRetry={props.onSummarize}
-          />
+          <Show
+            when={writing() && preparation()}
+            fallback={
+              <EmptyState
+                what="summary"
+                meeting={props.meeting}
+                onOpenSettings={props.onOpenSettings}
+                onRetry={props.onSummarize}
+              />
+            }
+          >
+            {(current) => <WritingSummary preparation={current()} settings={props.settings} />}
+          </Show>
         }
       >
         {(summary) => (
@@ -124,5 +142,6 @@ export function Summary(props: SummaryProps) {
         )}
       </Show>
     </section>
+    </Show>
   );
 }

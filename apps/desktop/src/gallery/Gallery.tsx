@@ -720,6 +720,7 @@ export function Gallery() {
           <Summary
             summary={SAMPLE_SUMMARY}
             meeting={{ status: "ready" } as MeetingDto}
+            settings={null}
             onSeek={() => undefined}
             onOpenSettings={() => undefined}
             onSummarize={() => undefined}
@@ -877,6 +878,7 @@ export function Gallery() {
                   <Summary
                     summary={SAMPLE_SUMMARY}
                     meeting={{ status: "ready" } as MeetingDto}
+                    settings={null}
                     onSeek={() => undefined}
                     onOpenSettings={() => undefined}
                     onSummarize={() => undefined}
