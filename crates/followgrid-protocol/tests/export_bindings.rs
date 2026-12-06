@@ -6,8 +6,8 @@ use followgrid_protocol::{
     DeletionSummaryDto, Event, ExportFormatDto, ExportLanguageDto, ExportOptionsDto, MeetingDto,
     MeetingStatusDto, MeetingSummaryDto, ModelDto, ModelStateDto, NoteDto, PermissionDto,
     PermissionKindDto, PermissionStatusDto, PreparationDto, PreparationStageDto, SearchHitDto,
-    SegmentDto, SummaryItemDto, SummaryStateDto, SyncEnvelope, SyncKind, TranscriptDeltaEvent,
-    TranscriptStateDto, Warning,
+    SegmentDto, SummaryFailureDto, SummaryItemDto, SummaryStateDto, SyncEnvelope, SyncKind,
+    TranscriptDeltaEvent, TranscriptStateDto, Warning,
 };
 use std::fmt::Write as _;
 use std::path::PathBuf;
@@ -66,6 +66,7 @@ fn export_bindings() {
         PreparationStageDto,
         SearchHitDto,
         SegmentDto,
+        SummaryFailureDto,
         SummaryItemDto,
         SummaryStateDto,
         SyncEnvelope,
