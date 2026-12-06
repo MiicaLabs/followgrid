@@ -1,8 +1,9 @@
 import { t } from "../i18n";
+import { Icon } from "../components/Icon";
 import { Notice } from "../components/Notice";
 import { confirm } from "@ui-sdk/solid/alert-dialog";
 import { Input } from "@ui-sdk/solid/input";
-import { Menu, MenuContent, MenuItem, MenuSeparator, MenuTrigger } from "@ui-sdk/solid/menu";
+import { Menu, MenuContent, MenuItem, MenuTrigger } from "@ui-sdk/solid/menu";
 import { Tabs, TabsList, TabsPanel, TabsTab } from "@ui-sdk/solid/tabs";
 import { createEffect, createMemo, createSignal, onCleanup, Show } from "solid-js";
 import type { ActionCardDto, MeetingDto, MeetingSummaryDto, NoteDto, SegmentDto } from "@followgrid/protocol-ts";
@@ -33,8 +34,12 @@ export interface PlayStart {
   ms: number;
 }
 
+export type MeetingTab = "notes" | "transcription" | "actions";
+
 interface MeetingDetailProps {
   meetingId: string;
+  tab: MeetingTab;
+  onTab: (tab: MeetingTab) => void;
   title: string;
   /** `null` when the meeting is not in the recent list (found only by search). */
   meeting: MeetingDto | null;
@@ -68,6 +73,7 @@ export function MeetingDetail(props: MeetingDetailProps) {
   const [playable, setPlayable] = createSignal(true);
   const active = createMemo(() => activeLine(segments(), playedMs()));
   const status = () => props.meeting?.status ?? null;
+  const waitingCards = () => props.cards.filter((card) => card.state === "pending_review").length;
   let player: HTMLAudioElement | undefined;
 
   /** Each part loads on its own, so a failure in one leaves the others on screen. */
@@ -202,15 +208,46 @@ export function MeetingDetail(props: MeetingDetailProps) {
     }
   };
 
-  const onMenu = (value: unknown) => {
+  const onExport = (value: unknown) => {
     if (value === "copy") void copyMarkdown();
     if (value === "export") void saveMarkdown();
-    if (value === "delete") void remove();
   };
 
   return (
     <>
-      <article class="meeting-detail">
+      <Tabs class="meeting-detail" value={props.tab} onValueChange={(value) => props.onTab(value as MeetingTab)}>
+        <div class="toolbar">
+          <TabsList aria-label={t().meeting.sections}>
+            <TabsTab value="notes">{t().meeting.notes}</TabsTab>
+            <TabsTab value="transcription">{t().meeting.transcription}</TabsTab>
+            <TabsTab value="actions">{t().meeting.actionsTab(waitingCards())}</TabsTab>
+          </TabsList>
+          <span class="toolbar-actions">
+            <span class="hint" role="status">
+              {done() === "copied" ? t().meeting.copied : done() === "saved" ? t().meeting.saved : ""}
+            </span>
+            <span class="toolbar-group">
+              <Menu onAction={onExport}>
+                <MenuTrigger>
+                  <Icon name="share" />
+                  {t().meeting.exporter}
+                </MenuTrigger>
+                <MenuContent>
+                  <MenuItem value="copy">{t().meeting.copy}</MenuItem>
+                  <MenuItem value="export">{t().meeting.export}</MenuItem>
+                </MenuContent>
+              </Menu>
+              <Menu onAction={(value) => value === "delete" && void remove()}>
+                <MenuTrigger class="icon-button" aria-label={t().meeting.actions}>
+                  <Icon name="ellipsis" />
+                </MenuTrigger>
+                <MenuContent>
+                  <MenuItem value="delete">{t().meeting.delete}</MenuItem>
+                </MenuContent>
+              </Menu>
+            </span>
+          </span>
+        </div>
         <header class="meeting-head">
           <div class="meeting-title">
             <h1>
@@ -233,20 +270,6 @@ export function MeetingDetail(props: MeetingDetailProps) {
             </h1>
             <Show when={props.meeting}>{(meeting) => <p class="meeting-meta">{meetingMeta(meeting())}</p>}</Show>
           </div>
-          <span class="head-actions">
-            <span class="hint" role="status">
-              {done() === "copied" ? t().meeting.copied : done() === "saved" ? t().meeting.saved : ""}
-            </span>
-            <Menu onAction={onMenu}>
-              <MenuTrigger aria-label={t().meeting.actions}>…</MenuTrigger>
-              <MenuContent>
-                <MenuItem value="copy">{t().meeting.copy}</MenuItem>
-                <MenuItem value="export">{t().meeting.export}</MenuItem>
-                <MenuSeparator />
-                <MenuItem value="delete">{t().meeting.delete}</MenuItem>
-              </MenuContent>
-            </Menu>
-          </span>
         </header>
         <Show when={error()}>
           {(message) => (
@@ -271,11 +294,6 @@ export function MeetingDetail(props: MeetingDetailProps) {
             </div>
           )}
         </Show>
-        <Tabs defaultValue="notes">
-          <TabsList aria-label={t().meeting.sections}>
-            <TabsTab value="notes">{t().meeting.notes}</TabsTab>
-            <TabsTab value="transcription">{t().meeting.transcription}</TabsTab>
-          </TabsList>
           <TabsPanel value="notes">
             <div class="column">
               <Summary
@@ -300,8 +318,10 @@ export function MeetingDetail(props: MeetingDetailProps) {
               onTranscribe={() => void again("meeting_transcribe")}
             />
           </TabsPanel>
-        </Tabs>
-      </article>
+          <TabsPanel value="actions">
+            <ActionCards cards={props.cards} onCard={props.onCard} />
+          </TabsPanel>
+      </Tabs>
       {/* Outside the article, so it pins to the bottom of the whole pane. */}
       <Show when={playable()}>
         <audio

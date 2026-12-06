@@ -20,10 +20,10 @@ import { Icon } from "../components/Icon";
 import { Sidebar, type MeetingGroup, type MeetingRow, type PrivacyMode } from "../components/Sidebar";
 import { firstWaiting, rowNote, totalWaiting } from "./digest";
 import { createDigests } from "./digests";
-import { MeetingDetail, type PlayStart } from "./MeetingDetail";
+import { MeetingDetail, type MeetingTab, type PlayStart } from "./MeetingDetail";
 import { ModelSuggestion } from "./ModelSuggestion";
 import { Onboarding, needsOnboarding } from "./Onboarding";
-import { appStore, needsReview } from "./reviewed";
+import { appStore, markReviewed, needsReview } from "./reviewed";
 import { Settings, type SettingsTab } from "./Settings";
 import "./main.css";
 
@@ -56,6 +56,9 @@ export function App() {
   const [livePaused, setLivePaused] = createSignal(false);
   const [recent, setRecent] = createSignal<MeetingDto[]>([]);
   const [cards, setCards] = createSignal<ActionCardDto[]>([]);
+  const [tab, setTab] = createSignal<MeetingTab>("notes");
+  // The reviewed ids live in local storage, which is not reactive: this tells the rows to read it again.
+  const [reviewedTick, setReviewedTick] = createSignal(0);
   const [searchOpen, setSearchOpen] = createSignal(false);
   const [collapsed, setCollapsed] = createSignal(storedCollapsed());
   const [ai, setAi] = createSignal<AiSettingsDto | null>(null);
@@ -71,6 +74,7 @@ export function App() {
   const titleOf = (id: string) => titles().get(id) ?? found().get(id) ?? id;
 
   const recentRow = (meeting: MeetingDto): MeetingRow => {
+    reviewedTick();
     const digest = digests().get(meeting.id);
     const note = rowNote(digest, meeting.summary_state === "done" && needsReview(appStore, meeting));
     return {
@@ -158,6 +162,7 @@ export function App() {
 
   const select = (id: string) => {
     setStart(null);
+    setTab("notes");
     open(id);
   };
 
@@ -308,8 +313,24 @@ export function App() {
 
   const openWaiting = () => {
     const id = firstWaiting(recent(), digests());
-    if (id !== null) select(id);
+    if (id === null) return;
+    select(id);
+    setTab("actions");
   };
+
+  // Opening the Notes of a meeting with a ready summary is what reviewing it means.
+  createEffect(
+    () => {
+      const id = settingsOpen() ? null : selected();
+      const ready = recent().find((meeting) => meeting.id === id)?.summary_state === "done";
+      return tab() === "notes" && ready ? id : null;
+    },
+    (id) => {
+      if (id === null) return;
+      markReviewed(appStore, id);
+      setReviewedTick((n) => n + 1);
+    },
+  );
 
   const upsertCard = (card: ActionCardDto) =>
     setCards((current) => [...current.filter((existing) => existing.id !== card.id), card]);
@@ -362,6 +383,8 @@ export function App() {
                   {(id) => (
                     <MeetingDetail
                       meetingId={id}
+                      tab={tab()}
+                      onTab={setTab}
                       title={titleOf(id)}
                       meeting={recent().find((meeting) => meeting.id === id) ?? null}
                       cards={cards().filter((card) => card.meeting_id === id)}

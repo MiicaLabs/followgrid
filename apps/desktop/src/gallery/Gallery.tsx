@@ -792,15 +792,30 @@ export function Gallery() {
               error={null}
             />
             <main class="detail">
-              <article class="meeting-detail">
+              <Tabs class="meeting-detail" value="notes">
+                <div class="toolbar">
+                  <TabsList aria-label="Meeting sections">
+                    <TabsTab value="notes">Notes</TabsTab>
+                    <TabsTab value="transcription">Transcription</TabsTab>
+                    <TabsTab value="actions">Actions · 2</TabsTab>
+                  </TabsList>
+                  <span class="toolbar-actions">
+                    <span class="toolbar-group">
+                      <Button data-size="sm">
+                        <Icon name="share" />
+                        Export
+                      </Button>
+                      <button type="button" class="icon-button" aria-label="More actions">
+                        <Icon name="ellipsis" />
+                      </button>
+                    </span>
+                  </span>
+                </div>
                 <header class="meeting-head">
                   <div class="meeting-title">
                     <h1>Point produit — roadmap T1</h1>
                     <p class="meeting-meta">Today, 09:30 · 42 min</p>
                   </div>
-                  <span class="head-actions">
-                    <Button aria-label="Meeting actions">…</Button>
-                  </span>
                 </header>
                 <section class="notes" aria-label="Notes">
                   <div class="editor">
@@ -829,7 +844,7 @@ export function Gallery() {
                   onToggle={() => undefined}
                   onSeek={() => undefined}
                 />
-              </article>
+              </Tabs>
             </main>
           </div>
         </div>

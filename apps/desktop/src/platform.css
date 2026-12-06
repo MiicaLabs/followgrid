@@ -53,11 +53,6 @@
   background: var(--color-eggshell);
 }
 
-/* Keeps the content clear of the drag strip. */
-.detail {
-  padding-top: calc(24px + var(--titlebar-inset));
-}
-
 :root:is([data-os="macos"], [data-os="windows"]) :is(
     [data-slot="popover-content"],
     [data-slot="select-content"],
