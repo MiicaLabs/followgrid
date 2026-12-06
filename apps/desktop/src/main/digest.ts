@@ -26,10 +26,5 @@ export function rowNote(digest: Digest | undefined, toReview: boolean): RowNote 
   return "none";
 }
 
-/** The meeting that "Actions à valider" opens: the first of the newest-first list with waiting cards. */
-export function firstWaiting(meetings: MeetingDto[], digests: Map<string, Digest>): string | null {
-  return meetings.find((meeting) => (digests.get(meeting.id)?.waiting ?? 0) > 0)?.id ?? null;
-}
-
 export const totalWaiting = (digests: Map<string, Digest>): number =>
   [...digests.values()].reduce((sum, digest) => sum + digest.waiting, 0);

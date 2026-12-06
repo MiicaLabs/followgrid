@@ -15,8 +15,8 @@ interface ActionCardsProps {
   onCard: (card: ActionCardDto) => void;
 }
 
-/** The only place an action can be approved or rejected. */
-export function ActionCards(props: ActionCardsProps) {
+/** The cards of one list, each with its decision buttons while it waits. The only place an action is approved or rejected. */
+export function ActionList(props: { cards: ActionCardDto[]; onCard: (card: ActionCardDto) => void }) {
   const [error, setError] = createSignal<string | null>(null);
 
   const decide = async (card: ActionCardDto, type: "action_approve" | "action_reject") => {
@@ -30,19 +30,7 @@ export function ActionCards(props: ActionCardsProps) {
   };
 
   return (
-    <Show
-      when={!props.preparing || props.cards.length > 0}
-      fallback={<RailSkeleton />}
-    >
-    <section class="actions" aria-label={t().actions.label}>
-      <h2>
-        <Icon name="square-check" />
-        {t().actions.title}
-        <Show when={props.cards.length > 0}>
-          <span class="rail-count">{props.cards.length}</span>
-        </Show>
-      </h2>
-      <p class="hint">{t().actions.hint}</p>
+    <>
       <ul>
         <For each={props.cards} fallback={<li class="empty">{t().actions.none}</li>}>
           {(card) => (
@@ -54,7 +42,9 @@ export function ActionCards(props: ActionCardsProps) {
                     <Button data-variant="solid" data-size="sm" onClick={() => decide(card, "action_approve")}>
                       {t().actions.approve}
                     </Button>
-                    <Button data-variant="ghost" data-size="sm" onClick={() => decide(card, "action_reject")}>{t().actions.reject}</Button>
+                    <Button data-variant="ghost" data-size="sm" onClick={() => decide(card, "action_reject")}>
+                      {t().actions.reject}
+                    </Button>
                   </>
                 ) : undefined
               }
@@ -62,14 +52,26 @@ export function ActionCards(props: ActionCardsProps) {
           )}
         </For>
       </ul>
-      <Show when={error()}>
-        {(message) => (
-          <Notice role="alert">
-            {message()}
-          </Notice>
-        )}
-      </Show>
-    </section>
+      <Show when={error()}>{(message) => <Notice role="alert">{message()}</Notice>}</Show>
+    </>
+  );
+}
+
+/** The follow-up rail of a meeting. */
+export function ActionCards(props: ActionCardsProps) {
+  return (
+    <Show when={!props.preparing || props.cards.length > 0} fallback={<RailSkeleton />}>
+      <section class="actions" aria-label={t().actions.label}>
+        <h2>
+          <Icon name="square-check" />
+          {t().actions.title}
+          <Show when={props.cards.length > 0}>
+            <span class="rail-count">{props.cards.length}</span>
+          </Show>
+        </h2>
+        <p class="hint">{t().actions.hint}</p>
+        <ActionList cards={props.cards} onCard={props.onCard} />
+      </section>
     </Show>
   );
 }

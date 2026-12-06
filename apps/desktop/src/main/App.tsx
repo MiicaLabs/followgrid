@@ -19,8 +19,9 @@ import {
 } from "../ipc";
 import { Icon } from "../components/Icon";
 import { Sidebar, type MeetingGroup, type MeetingRow, type PrivacyMode } from "../components/Sidebar";
-import { firstWaiting, rowNote, totalWaiting } from "./digest";
+import { rowNote, totalWaiting } from "./digest";
 import { createDigests } from "./digests";
+import { ActionsQueue } from "./ActionsQueue";
 import { MeetingDetail, type MeetingTab, type PlayStart } from "./MeetingDetail";
 import { ModelSuggestion } from "./ModelSuggestion";
 import { Onboarding, needsOnboarding } from "./Onboarding";
@@ -47,6 +48,9 @@ export function App() {
   const [selected, setSelected] = createSignal<string | null>(null);
   const [settingsOpen, setSettingsOpen] = createSignal(false);
   const [settingsTab, setSettingsTab] = createSignal<SettingsTab>("general");
+  // The queue of every card waiting; `queueTick` makes it read them again.
+  const [queueOpen, setQueueOpen] = createSignal(false);
+  const [queueTick, setQueueTick] = createSignal(0);
   const openSettings = (tab: SettingsTab) => {
     setSettingsTab(tab);
     setSettingsOpen(true);
@@ -134,6 +138,7 @@ export function App() {
   };
 
   const open = (id: string) => {
+    setQueueOpen(false);
     setSettingsOpen(false);
     setSelected(id);
     void loadCards(id);
@@ -289,6 +294,7 @@ export function App() {
     }
     if (event.type === "meeting_updated") void refreshMeetings();
     if (event.type === "action_state_changed") {
+      setQueueTick((n) => n + 1);
       const open = selected();
       if (open !== null) void loadCards(open);
       // The event names the card, not the meeting: reload the open one and those with cards waiting.
@@ -314,10 +320,8 @@ export function App() {
   });
 
   const openWaiting = () => {
-    const id = firstWaiting(recent(), digests());
-    if (id === null) return;
-    select(id);
-    setTab("actions");
+    setSettingsOpen(false);
+    setQueueOpen(true);
   };
 
   // Opening the Notes of a meeting with a ready summary is what reviewing it means.
@@ -353,7 +357,7 @@ export function App() {
               onTogglePause={() => void controlCapture("meeting_pause")}
               onStop={() => void controlCapture("meeting_stop")}
               groups={groups()}
-              selected={settingsOpen() ? null : selected()}
+              selected={settingsOpen() || queueOpen() ? null : selected()}
               onSelect={select}
               onNewRecording={() => void newRecording()}
               waiting={totalWaiting(digests())}
@@ -381,6 +385,16 @@ export function App() {
                 when={!settingsOpen()}
                 fallback={<Settings meetingLive={liveMeeting() !== null} initialTab={settingsTab()} />}
               >
+                <Show when={!queueOpen()} fallback={
+                  <ActionsQueue
+                    meetings={recent().filter((meeting) => (digests().get(meeting.id)?.waiting ?? 0) > 0)}
+                    tick={queueTick()}
+                    onOpen={(id) => {
+                      select(id);
+                      setTab("actions");
+                    }}
+                  />
+                }>
                 <Show when={selected()} keyed fallback={<p class="empty">{t().meeting.select}</p>}>
                   {(id) => (
                     <MeetingDetail
@@ -396,6 +410,7 @@ export function App() {
                       onOpenSettings={() => openSettings("ai")}
                     />
                   )}
+                </Show>
                 </Show>
               </Show>
             </main>
