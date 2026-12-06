@@ -1,11 +1,14 @@
+import circle from "lucide-static/icons/circle.svg?raw";
 import mic from "lucide-static/icons/mic.svg?raw";
 import pause from "lucide-static/icons/pause.svg?raw";
+import pencil from "lucide-static/icons/pencil.svg?raw";
 import play from "lucide-static/icons/play.svg?raw";
+import plus from "lucide-static/icons/plus.svg?raw";
 import send from "lucide-static/icons/send.svg?raw";
 import square from "lucide-static/icons/square.svg?raw";
 import triangleAlert from "lucide-static/icons/triangle-alert.svg?raw";
 
-const ICONS = { mic, pause, play, send, square, "triangle-alert": triangleAlert } as const;
+const ICONS = { circle, mic, pause, pencil, play, plus, send, square, "triangle-alert": triangleAlert } as const;
 
 export type IconName = keyof typeof ICONS;
 

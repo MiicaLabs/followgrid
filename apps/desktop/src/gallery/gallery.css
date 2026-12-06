@@ -531,3 +531,31 @@ code {
 .frame .layout {
   height: 100%;
 }
+
+/* Forced states for the button matrix: hover and focus cannot be pressed on a static page. */
+[data-g-state='Focus'] {
+  border-color: var(--color-text-primary);
+  box-shadow: var(--focus-ring);
+}
+
+[data-slot='button'][data-g-state='Survol'] {
+  background: var(--button-secondary-hover);
+}
+
+[data-slot='button'][data-variant='solid'][data-g-state='Survol'] {
+  background: var(--button-primary-hover);
+}
+
+[data-slot='button'][data-variant='ghost'][data-g-state='Survol'] {
+  background: var(--color-fill-hover);
+}
+
+[data-slot='button'][data-variant='destructive'][data-g-state='Survol'] {
+  border-color: var(--color-danger-hover);
+  background: var(--color-danger-hover);
+}
+
+[data-slot='button'][data-variant='solid'][data-g-state='Focus'],
+[data-slot='button'][data-variant='destructive'][data-g-state='Focus'] {
+  border-color: transparent;
+}

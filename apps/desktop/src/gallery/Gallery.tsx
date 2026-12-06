@@ -75,6 +75,13 @@ const RADII = [
   ["buttons", "pilule · boutons, chips"],
 ] as const;
 const SHADOWS = ["subtle", "subtle-4", "subtle-5", "subtle-6"] as const;
+const BUTTON_TYPES = [
+  ["Primaire", "solid"],
+  ["Secondaire", undefined],
+  ["Fantôme", "ghost"],
+  ["Destructif", "destructive"],
+] as const;
+const BUTTON_STATES = ["Repos", "Survol", "Focus", "Désactivé", "Chargement"] as const;
 const LIFECYCLE: ActionStateDto[] = ["draft", "pending_review", "approved", "executed"];
 
 const SAMPLE_GROUPS: MeetingGroup[] = [
@@ -303,43 +310,47 @@ export function Gallery() {
         </Specimen>
       </Section>
 
-      <Section id="boutons" title="Boutons" note="Un seul bouton plein par zone. Une icône seule exige un aria-label.">
-        <Specimen label="Variantes">
-          <Button data-variant="solid">Valider</Button>
-          <Button>Modifier</Button>
-          <Button data-variant="ghost">Annuler</Button>
-          <Button data-variant="destructive">Supprimer</Button>
-        </Specimen>
-        <Specimen label="Tailles : 36 · 40 · 48">
+      <Section id="boutons" title="Boutons" note="Un seul bouton plein par zone. Une icône seule exige un aria-label. Penpot : Bouton, Primaire / Secondaire / Fantôme / Destructif x Repos / Survol / Focus / Désactivé / Chargement.">
+        <For each={BUTTON_TYPES}>
+          {([penpot, variant]) => (
+            <Specimen label={penpot}>
+              <For each={BUTTON_STATES}>
+                {(state) => (
+                  <Button
+                    data-variant={variant}
+                    data-g-state={state === "Survol" || state === "Focus" ? state : undefined}
+                    data-pending={state === "Chargement" ? "" : undefined}
+                    disabled={state === "Désactivé"}
+                  >
+                    {state}
+                  </Button>
+                )}
+              </For>
+            </Specimen>
+          )}
+        </For>
+        <Specimen label="Tailles : compact 28 · défaut 36 · grand 48">
           <Button data-variant="solid" data-size="sm">
-            Petit
+            Compact
           </Button>
           <Button data-variant="solid">Défaut</Button>
           <Button data-variant="solid" data-size="lg">
             Grand
           </Button>
         </Specimen>
-        <Specimen label="États">
-          <Button data-variant="solid" disabled>
-            Désactivé
-          </Button>
-          <Button disabled>Désactivé</Button>
-          <Button onClick={() => new Promise((resolve) => setTimeout(resolve, 1500))} pendingAnnouncement="Enregistrement">
-            En attente (cliquez)
-          </Button>
-        </Specimen>
-        <Specimen label="Avec icône · icône seule">
+        <Specimen label="Avec icône · Bouton icône (32 × 32) · Puce de raccourci">
           <Button data-variant="solid">
-            <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-              <circle cx="12" cy="12" r="7" />
-            </svg>
+            <Icon name="circle" filled />
             Démarrer la capture
           </Button>
-          <Button aria-label="Ajouter une note">
-            <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-              <path d="M12 5v14M5 12h14" />
-            </svg>
+          <Button class="icon-button" aria-label="Ajouter une note">
+            <Icon name="plus" />
           </Button>
+          <Button class="icon-button" data-g-state="Focus" aria-label="Modifier le titre">
+            <Icon name="pencil" />
+          </Button>
+          <kbd class="kbd">⌘K</kbd>
+          <kbd class="kbd">⌥⌘R</kbd>
         </Specimen>
       </Section>
 
