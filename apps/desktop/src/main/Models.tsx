@@ -3,6 +3,7 @@ import { confirm } from "@ui-sdk/solid/alert-dialog";
 import { Button } from "@ui-sdk/solid/button";
 import { createSignal, For, onSettled, Show } from "solid-js";
 import type { ModelDto, ModelStateDto } from "@followgrid/protocol-ts";
+import { Icon } from "../components/Icon";
 import { useDaemonEvents } from "../events";
 import { cancelModel, deleteModel, errorMessage, installModel, listModels } from "../ipc";
 
@@ -13,17 +14,13 @@ interface Live {
   state: ModelStateDto;
 }
 
-const allFamilies = ["stt", "embeddings", "llm"] as const;
-
-type Family = (typeof allFamilies)[number];
-
 export const modelSize = (bytes: number) =>
   bytes >= 1e9
     ? `${(bytes / 1e9).toLocaleString(language(), { maximumFractionDigits: 1 })} ${t().models.gb}`
     : `${Math.round(bytes / 1e6)} ${t().models.mb}`;
 
-/** Why a model of this family is worth downloading, in plain words. */
-export const whyOf = (model: ModelDto) => t().models.why[model.family as Family];
+/** Why a model is worth downloading, in plain words. */
+export const whyOf = (model: ModelDto) => t().models.why[model.family as "stt" | "embeddings" | "llm"];
 
 /** A full-width progress bar; `waiting` shimmers while the size of the work is not known yet. */
 export function DownloadBar(props: { percent: number; label: string; waiting?: boolean }) {
@@ -42,8 +39,8 @@ export function DownloadBar(props: { percent: number; label: string; waiting?: b
   );
 }
 
-/** The models on this computer; `families` limits the groups shown and `title` replaces the heading. */
-export function Models(props: { families?: readonly Family[]; title?: string }) {
+/** The models on this computer, their downloads in progress and what can be done with each; one store serves every card. */
+export function createModels() {
   const [loaded, setLoaded] = createSignal(false);
   const [models, setModels] = createSignal<ModelDto[]>([]);
   const [live, setLive] = createSignal<Record<string, Live>>({});
@@ -105,108 +102,119 @@ export function Models(props: { families?: readonly Family[]; title?: string }) 
     if (yes) await act(() => deleteModel(model.id));
   };
 
-  const status = (model: ModelDto) =>
-    live()[model.id]?.state === "verifying" ? t().models.verifying : t().models.downloading(percent(model));
+  return {
+    loaded,
+    models,
+    live,
+    failures,
+    error,
+    busy,
+    anyBusy,
+    percent,
+    install,
+    remove,
+    stop: (model: ModelDto) => act(() => cancelModel(model.id)),
+  };
+}
 
+export type ModelsStore = ReturnType<typeof createModels>;
+
+/** The models of one family as compact cards: name and badges, then what to do with each. */
+export function ModelCards(props: { store: ModelsStore; family: ModelDto["family"]; optional?: boolean }) {
+  const { store } = props;
+  const status = (model: ModelDto) =>
+    store.live()[model.id]?.state === "verifying" ? t().models.verifying : t().models.downloading(store.percent(model));
   return (
-    <section class="models" aria-labelledby="models-title">
-      <h2 id="models-title">{props.title ?? t().models.title}</h2>
-      <Show when={loaded()} fallback={<p role="status">{t().models.loading}</p>}>
-        <p class="hint">{t().models.intro}</p>
-        <For each={props.families ?? allFamilies}>
-          {(family) => (
-            <Show when={models().some((m) => m.family === family)}>
-              <div class="model-group">
-                <h3 id={`models-${family}`}>{t().models.groups[family]}</h3>
-                <Show when={family === "llm"}>
-                  <p class="hint">{t().models.llmNote}</p>
+    <Show when={store.loaded()} fallback={<p role="status">{t().models.loading}</p>}>
+      <ul class="model-cards">
+        <For each={store.models().filter((model) => model.family === props.family)}>
+          {(model) => (
+            <li class="model-card">
+              <div class="model-main">
+                <div class="model-head">
+                  <strong>{model.name}</strong>
+                  <Show when={props.optional && !model.installed}>
+                    <span class="model-badge">{t().models.optional}</span>
+                  </Show>
+                  <Show when={model.installed}>
+                    <span class="model-size">{modelSize(model.size_bytes)}</span>
+                  </Show>
+                </div>
+                <Show when={model.installed || model.recommended}>
+                  <div class="model-badges">
+                    <Show when={model.installed}>
+                      <span class="model-badge" data-installed="true">
+                        <Icon name="check" size={12} />
+                        {t().models.installed}
+                      </span>
+                    </Show>
+                    <Show when={model.recommended}>
+                      <span class="model-badge">{t().models.recommended}</span>
+                    </Show>
+                  </div>
                 </Show>
-                <ul aria-labelledby={`models-${family}`}>
-                  <For each={models().filter((m) => m.family === family)}>
-                    {(model) => (
-                      <li class="model-row">
-                        <div class="model-head">
-                          <strong>{model.name}</strong>
-                          <Show when={model.recommended}>
-                            <span class="model-badge">{t().models.recommended}</span>
-                          </Show>
-                          <Show when={model.installed}>
-                            <span class="model-badge" data-installed="true">
-                              {t().models.installed}
-                            </span>
-                          </Show>
-                        </div>
-                        <p>{whyOf(model)}</p>
-                        <p class="hint">
-                          {modelSize(model.size_bytes)} · {t().models.ram(model.min_ram_gb)} · {model.license}
-                        </p>
-                        <Show when={busy(model)}>
-                          <DownloadBar
-                            percent={percent(model)}
-                            label={t().models.progressOf(model.name)}
-                            waiting={live()[model.id]?.state === "verifying"}
-                          />
-                          <p class="hint" role="status">
-                            {status(model)}
-                          </p>
-                        </Show>
-                        <Show when={model.load_failed}>
-                          <p role="alert">{t().models.loadFailed}</p>
-                        </Show>
-                        <Show when={!busy(model) && !model.installed && model.downloaded_bytes > 0}>
-                          <p class="hint">{t().models.kept(modelSize(model.downloaded_bytes))}</p>
-                        </Show>
-                        <Show when={failures()[model.id]}>
-                          {(message) => <p role="alert">{t().models.failed(message())}</p>}
-                        </Show>
-                        <div class="model-actions">
-                          <Show when={!busy(model) && !model.installed}>
-                            <Button
-                              type="button"
-                              aria-label={`${model.downloaded_bytes > 0 ? t().models.resume : t().models.download} ${model.name}`}
-                              disabled={anyBusy()}
-                              onClick={() => void install(model)}
-                            >
-                              {model.downloaded_bytes > 0 ? t().models.resume : t().models.download}
-                            </Button>
-                          </Show>
-                          <Show when={busy(model)}>
-                            <Button
-                              type="button"
-                              aria-label={`${t().models.stop} ${model.name}`}
-                              disabled={live()[model.id]?.state === "verifying"}
-                              onClick={() => void act(() => cancelModel(model.id))}
-                            >
-                              {t().models.stop}
-                            </Button>
-                          </Show>
-                          <Show when={model.installed}>
-                            <Button
-                              type="button"
-                              aria-label={`${t().models.remove} ${model.name}`}
-                              onClick={() => void remove(model)}
-                            >
-                              {t().models.remove}
-                            </Button>
-                          </Show>
-                        </div>
-                      </li>
-                    )}
-                  </For>
-                </ul>
+                <Show when={!model.installed}>
+                  <p class="hint">
+                    {modelSize(model.size_bytes)} · {t().models.fromApp}
+                  </p>
+                </Show>
+                <Show when={store.busy(model)}>
+                  <DownloadBar
+                    percent={store.percent(model)}
+                    label={t().models.progressOf(model.name)}
+                    waiting={store.live()[model.id]?.state === "verifying"}
+                  />
+                  <p class="hint" role="status">
+                    {status(model)}
+                  </p>
+                </Show>
+                <Show when={model.load_failed}>
+                  <p role="alert">{t().models.loadFailed}</p>
+                </Show>
+                <Show when={!store.busy(model) && !model.installed && model.downloaded_bytes > 0}>
+                  <p class="hint">{t().models.kept(modelSize(model.downloaded_bytes))}</p>
+                </Show>
+                <Show when={store.failures()[model.id]}>{(message) => <p role="alert">{t().models.failed(message())}</p>}</Show>
               </div>
-            </Show>
+              <div class="model-actions">
+                <Show when={!store.busy(model) && !model.installed}>
+                  <Button
+                    type="button"
+                    aria-label={`${model.downloaded_bytes > 0 ? t().models.resume : t().models.download} ${model.name}`}
+                    disabled={store.anyBusy()}
+                    onClick={() => void store.install(model)}
+                  >
+                    <Icon name="download" />
+                    {model.downloaded_bytes > 0 ? t().models.resume : t().models.download}
+                  </Button>
+                </Show>
+                <Show when={store.busy(model)}>
+                  <Button
+                    type="button"
+                    aria-label={`${t().models.stop} ${model.name}`}
+                    disabled={store.live()[model.id]?.state === "verifying"}
+                    onClick={() => void store.stop(model)}
+                  >
+                    {t().models.stop}
+                  </Button>
+                </Show>
+                <Show when={model.installed}>
+                  <Button
+                    type="button"
+                    data-variant="ghost"
+                    data-size="sm"
+                    aria-label={`${t().models.remove} ${model.name}`}
+                    onClick={() => void store.remove(model)}
+                  >
+                    {t().models.remove}
+                  </Button>
+                </Show>
+              </div>
+            </li>
           )}
         </For>
-        <Show when={anyBusy()}>
-          <p class="hint">{t().models.oneAtATime}</p>
-        </Show>
-        <Show when={error()}>
-          {(message) => (
-            <p role="alert">{message()}</p>
-          )}
-        </Show>
-      </Show>
-    </section>
+      </ul>
+      <Show when={store.error()}>{(message) => <p role="alert">{message()}</p>}</Show>
+    </Show>
   );
 }
