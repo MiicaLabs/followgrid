@@ -3,6 +3,7 @@ import { Icon } from "../components/Icon";
 import { Notice } from "../components/Notice";
 import { confirm } from "@ui-sdk/solid/alert-dialog";
 import { Input } from "@ui-sdk/solid/input";
+import { Button } from "@ui-sdk/solid/button";
 import { Menu, MenuContent, MenuItem, MenuTrigger } from "@ui-sdk/solid/menu";
 import { Tabs, TabsList, TabsPanel, TabsTab } from "@ui-sdk/solid/tabs";
 import { createEffect, createMemo, createSignal, onCleanup, Show } from "solid-js";
@@ -12,8 +13,6 @@ import {
   deleteMeeting,
   dispatchExpecting,
   errorMessage,
-  exportMarkdown,
-  exportToFolder,
   getMeetingSummary,
   listNotes,
   listSegments,
@@ -22,6 +21,7 @@ import {
 import { meetingMeta, preparationLabel } from "../format";
 import { ActionCards } from "./ActionCards";
 import { DownloadBar } from "./Models";
+import { ExportDialog } from "./ExportDialog";
 import { Moments } from "./Moments";
 import { NoteEditor } from "./NoteEditor";
 import { PlayerBar } from "./PlayerBar";
@@ -131,6 +131,7 @@ export function MeetingDetail(props: MeetingDetailProps) {
     seek(ms);
   };
 
+  const [exporting, setExporting] = createSignal(false);
   const [done, setDone] = createSignal<"copied" | "saved" | null>(null);
   let doneTimer: ReturnType<typeof setTimeout> | undefined;
   onCleanup(() => clearTimeout(doneTimer));
@@ -140,24 +141,6 @@ export function MeetingDetail(props: MeetingDetailProps) {
     setDone(what);
     clearTimeout(doneTimer);
     doneTimer = setTimeout(() => setDone(null), 2000);
-  };
-
-  const copyMarkdown = async () => {
-    try {
-      await navigator.clipboard.writeText(await exportMarkdown(props.meetingId));
-      confirmed("copied");
-    } catch (failure) {
-      setError(errorMessage(failure));
-    }
-  };
-
-  /** The shell asks for the folder; nothing is saved, and nothing is shown, when it is cancelled. */
-  const saveMarkdown = async () => {
-    try {
-      if ((await exportToFolder(props.meetingId)) !== null) confirmed("saved");
-    } catch (failure) {
-      setError(errorMessage(failure));
-    }
   };
 
   const remove = async () => {
@@ -208,11 +191,6 @@ export function MeetingDetail(props: MeetingDetailProps) {
     }
   };
 
-  const onExport = (value: unknown) => {
-    if (value === "copy") void copyMarkdown();
-    if (value === "export") void saveMarkdown();
-  };
-
   return (
     <>
       <Tabs class="meeting-detail" value={props.tab} onValueChange={(value) => props.onTab(value as MeetingTab)}>
@@ -227,16 +205,10 @@ export function MeetingDetail(props: MeetingDetailProps) {
               {done() === "copied" ? t().meeting.copied : done() === "saved" ? t().meeting.saved : ""}
             </span>
             <span class="toolbar-group">
-              <Menu onAction={onExport}>
-                <MenuTrigger>
-                  <Icon name="share" />
-                  {t().meeting.exporter}
-                </MenuTrigger>
-                <MenuContent>
-                  <MenuItem value="copy">{t().meeting.copy}</MenuItem>
-                  <MenuItem value="export">{t().meeting.export}</MenuItem>
-                </MenuContent>
-              </Menu>
+              <Button data-size="sm" onClick={() => setExporting(true)}>
+                <Icon name="share" />
+                {t().meeting.exporter}
+              </Button>
               <Menu onAction={(value) => value === "delete" && void remove()}>
                 <MenuTrigger class="icon-button" aria-label={t().meeting.actions}>
                   <Icon name="ellipsis" />
@@ -343,6 +315,17 @@ export function MeetingDetail(props: MeetingDetailProps) {
           onError={() => setPlayable(false)}
         />
       </Show>
+      <ExportDialog
+        open={exporting()}
+        onClose={() => setExporting(false)}
+        meetingId={props.meetingId}
+        title={props.title}
+        startedAtMs={props.meeting?.started_at_ms ?? Date.now()}
+        durationMs={props.meeting?.ended_at_ms ? props.meeting.ended_at_ms - props.meeting.started_at_ms : 0}
+        transcriptWords={segments().reduce((sum, segment) => sum + segment.text.split(/\s+/).filter(Boolean).length, 0)}
+        onCopied={() => confirmed("copied")}
+        onSaved={() => confirmed("saved")}
+      />
       <PlayerBar
         playable={playable()}
         playing={playing()}

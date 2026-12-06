@@ -11,6 +11,7 @@ import type {
   CommandReply,
   DeletionSummaryDto,
   Event,
+  ExportOptionsDto,
   MeetingDto,
   MeetingSummaryDto,
   ModelDto,
@@ -80,18 +81,35 @@ export async function listSegments(meetingId: string): Promise<SegmentDto[]> {
   return reply.data;
 }
 
-/** The meeting as Markdown, ready to paste into a notes app. */
-export async function exportMarkdown(meetingId: string): Promise<string> {
+/** The meeting as Markdown, ready to paste into a notes app; `options` picks the parts. */
+export async function exportMarkdown(meetingId: string, options?: ExportOptionsDto): Promise<string> {
   const reply = await dispatchExpecting(
-    { type: "export_markdown", meeting_id: meetingId },
+    { type: "export_markdown", meeting_id: meetingId, options },
     "markdown",
   );
   return reply.data;
 }
 
-/** Asks for a folder and saves the meeting there as a Markdown file: its name, or null if cancelled. */
-export function exportToFolder(meetingId: string): Promise<string | null> {
-  return invoke<string | null>("export_markdown_file", { meetingId });
+/** Where the shell can save an export; it resolves the folder itself. */
+export type ExportDestination = "downloads" | "last" | "choose";
+
+/** The names of the folders behind "downloads" and "last"; null when there is none. */
+export interface ExportDestinations {
+  downloads: string | null;
+  last: string | null;
+}
+
+export function exportDestinations(): Promise<ExportDestinations> {
+  return invoke<ExportDestinations>("export_destinations");
+}
+
+/** Saves the meeting as a Markdown file at the destination: the file's name, or null if the picker is cancelled. */
+export function exportToFolder(
+  meetingId: string,
+  options: ExportOptionsDto,
+  destination: ExportDestination,
+): Promise<string | null> {
+  return invoke<string | null>("export_markdown_file", { meetingId, options, destination });
 }
 
 /** `null` until the summary job has stored one. */

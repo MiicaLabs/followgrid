@@ -1,4 +1,6 @@
 import circle from "lucide-static/icons/circle.svg?raw";
+import copy from "lucide-static/icons/copy.svg?raw";
+import download from "lucide-static/icons/download.svg?raw";
 import ellipsis from "lucide-static/icons/ellipsis.svg?raw";
 import mic from "lucide-static/icons/mic.svg?raw";
 import monitorSpeaker from "lucide-static/icons/monitor-speaker.svg?raw";
@@ -15,9 +17,12 @@ import slidersHorizontal from "lucide-static/icons/sliders-horizontal.svg?raw";
 import square from "lucide-static/icons/square.svg?raw";
 import squareCheck from "lucide-static/icons/square-check.svg?raw";
 import triangleAlert from "lucide-static/icons/triangle-alert.svg?raw";
+import x from "lucide-static/icons/x.svg?raw";
 
 const ICONS = {
   circle,
+  copy,
+  download,
   ellipsis,
   mic,
   "monitor-speaker": monitorSpeaker,
@@ -34,6 +39,7 @@ const ICONS = {
   square,
   "square-check": squareCheck,
   "triangle-alert": triangleAlert,
+  x,
 } as const;
 
 export type IconName = keyof typeof ICONS;
