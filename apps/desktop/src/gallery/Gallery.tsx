@@ -24,6 +24,7 @@ import { Sidebar, type MeetingGroup } from "../components/Sidebar";
 import { PlayerBar } from "../main/PlayerBar";
 import { StatePill } from "../components/StatePill";
 import { Icon } from "../components/Icon";
+import { ExportDialog } from "../main/ExportDialog";
 import { Notice } from "../components/Notice";
 import { TokensV1 } from "./TokensV1";
 
@@ -188,6 +189,7 @@ export function Gallery() {
   const toast = createToaster();
   const [lastChoice, setLastChoice] = createSignal("—");
   const [query, setQuery] = createSignal("");
+  const [exporting, setExporting] = createSignal(false);
   const [selected, setSelected] = createSignal<string | null>("m3");
 
   const askConfirm = async () => {
@@ -223,6 +225,7 @@ export function Gallery() {
           <a href="#cartes">Cartes</a>
           <a href="#actions">Actions</a>
           <a href="#ecrans">Écrans</a>
+          <a href="#export">Export</a>
         </nav>
       </header>
 
@@ -789,7 +792,7 @@ export function Gallery() {
               selected={selected()}
               onSelect={setSelected}
               onNewRecording={() => undefined}
-              searchOpen={false}
+              searchOpen={size.live}
               onToggleSearch={() => undefined}
               waiting={2}
               onOpenWaiting={() => undefined}
@@ -862,6 +865,27 @@ export function Gallery() {
           )}
         </For>
         </div>
+      </Section>
+
+      <Section
+        id="export"
+        title="Export"
+        note="Le dialogue « Aperçu d'export » (860 de large) avec le Markdown d'exemple servi par la galerie ; Penpot : Aperçu d'export · Markdown, PDF, DOCX."
+      >
+        <Button data-variant="solid" onClick={() => setExporting(true)}>
+          Ouvrir l'export
+        </Button>
+        <ExportDialog
+          open={exporting()}
+          onClose={() => setExporting(false)}
+          meetingId="m3"
+          title="Point architecture release v1"
+          startedAtMs={1_796_466_600_000}
+          durationMs={1_082_000}
+          transcriptWords={2_873}
+          onCopied={() => undefined}
+          onSaved={() => undefined}
+        />
       </Section>
 
       <ToastRegion toaster={toast}>
