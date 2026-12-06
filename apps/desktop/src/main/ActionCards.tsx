@@ -4,6 +4,7 @@ import type { ActionCardDto } from "@followgrid/protocol-ts";
 import { ActionCardView } from "../components/ActionCardView";
 import { dispatchExpecting, errorMessage } from "../ipc";
 import { t } from "../i18n";
+import { Notice } from "../components/Notice";
 
 interface ActionCardsProps {
   cards: ActionCardDto[];
@@ -48,9 +49,9 @@ export function ActionCards(props: ActionCardsProps) {
       </ul>
       <Show when={error()}>
         {(message) => (
-          <p class="notice" role="alert">
+          <Notice role="alert">
             {message()}
-          </p>
+          </Notice>
         )}
       </Show>
     </section>

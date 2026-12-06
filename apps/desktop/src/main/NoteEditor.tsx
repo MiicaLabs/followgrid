@@ -1,4 +1,5 @@
 import { t } from "../i18n";
+import { Notice } from "../components/Notice";
 import { createEditor, toMarkdown, type FollowgridEditor, type JSONContent } from "@followgrid/editor-core";
 import { createSignal, onSettled, Show } from "solid-js";
 import { dispatch, errorMessage, listNotes } from "../ipc";
@@ -74,9 +75,9 @@ export function NoteEditor(props: NoteEditorProps) {
       <div class="editor" ref={(element) => (host = element)} />
       <Show when={error()}>
         {(message) => (
-          <p class="notice" role="alert">
+          <Notice role="alert">
             {message()}
-          </p>
+          </Notice>
         )}
       </Show>
     </section>

@@ -1,4 +1,5 @@
 import { t } from "../i18n";
+import { Notice } from "../components/Notice";
 import { confirm } from "@ui-sdk/solid/alert-dialog";
 import { Input } from "@ui-sdk/solid/input";
 import { Menu, MenuContent, MenuItem, MenuSeparator, MenuTrigger } from "@ui-sdk/solid/menu";
@@ -249,9 +250,9 @@ export function MeetingDetail(props: MeetingDetailProps) {
         </header>
         <Show when={error()}>
           {(message) => (
-            <p class="notice" role="alert">
+            <Notice role="alert">
               {message()}
-            </p>
+            </Notice>
           )}
         </Show>
         <Show when={props.meeting?.preparation}>

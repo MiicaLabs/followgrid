@@ -1,6 +1,8 @@
 import type { ActionCardDto } from "@followgrid/protocol-ts";
 import type { JSX } from "@solidjs/web";
 import { Show } from "solid-js";
+import { Icon } from "./Icon";
+import { Notice } from "./Notice";
 import { StatePill } from "./StatePill";
 
 interface ActionCardViewProps {
@@ -15,10 +17,7 @@ export function ActionCardView(props: ActionCardViewProps) {
     <li class="action-card" data-state={props.card.state}>
       <div class="action-card-head">
         <span class="icon-plate" aria-hidden="true">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
-            <path d="M21 3 3 10.5l7 3 3 7L21 3Z" />
-            <path d="m10 13.5 4-4" />
-          </svg>
+          <Icon name="send" size={20} />
         </span>
         <div class="action-card-title">
           <strong>{props.card.title}</strong>
@@ -30,9 +29,9 @@ export function ActionCardView(props: ActionCardViewProps) {
       <pre class="action-card-payload">{props.card.payload_json}</pre>
       <Show when={props.card.last_error}>
         {(message) => (
-          <p class="notice" role="alert">
+          <Notice role="alert">
             {message()}
-          </p>
+          </Notice>
         )}
       </Show>
       <Show when={props.actions}>

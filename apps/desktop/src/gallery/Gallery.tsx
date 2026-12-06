@@ -23,6 +23,8 @@ import { PopoverView } from "../components/PopoverView";
 import { Sidebar, type MeetingGroup } from "../components/Sidebar";
 import { PlayerBar } from "../main/PlayerBar";
 import { StatePill } from "../components/StatePill";
+import { Icon } from "../components/Icon";
+import { Notice } from "../components/Notice";
 import { TokensV1 } from "./TokensV1";
 
 /** Turn-taking levels for the sample popover: the other side speaks, then me. */
@@ -187,6 +189,7 @@ export function Gallery() {
           <a href="#couleurs">Couleurs</a>
           <a href="#typographie">Typographie</a>
           <a href="#formes">Formes</a>
+          <a href="#icones">Icônes</a>
           <a href="#boutons">Boutons</a>
           <a href="#etiquettes">Étiquettes</a>
           <a href="#champs">Champs</a>
@@ -273,6 +276,27 @@ export function Gallery() {
               <span class="g-box">
                 <span class="g-box-shape" data-radius="small-elements" data-shadow={name} />
                 <code>{name}</code>
+              </span>
+            )}
+          </For>
+        </Specimen>
+      </Section>
+
+      <Section id="icones" title="Icônes" note="Lucide, trait 1,5 (1,25 à 12 px) ; lecture, pause et arrêt sont pleins.">
+        <Specimen label="Icônes de l'application">
+          <For each={["mic", "send", "triangle-alert"] as const}>
+            {(name) => (
+              <span class="g-box">
+                <Icon name={name} size={20} />
+                <code>{name}</code>
+              </span>
+            )}
+          </For>
+          <For each={["play", "pause", "square"] as const}>
+            {(name) => (
+              <span class="g-box">
+                <Icon name={name} size={20} filled />
+                <code>{name} (plein)</code>
               </span>
             )}
           </For>
@@ -485,9 +509,9 @@ export function Gallery() {
 
       <Section id="retours" title="Retours à l'utilisateur">
         <Specimen label="Alerte (icône + libellé, jamais la couleur seule)">
-          <p class="notice" role="alert">
+          <Notice role="alert">
             La capture est simulée : rien n'est enregistré depuis votre micro.
-          </p>
+          </Notice>
         </Specimen>
         <Specimen label="Dialogue de confirmation · toast">
           <Button data-variant="destructive" onClick={askConfirm}>

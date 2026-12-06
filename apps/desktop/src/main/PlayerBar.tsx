@@ -1,6 +1,7 @@
 import { t } from "../i18n";
 import { Button } from "@ui-sdk/solid/button";
 import { Show } from "solid-js";
+import { Icon } from "../components/Icon";
 import { clock } from "./time";
 
 interface PlayerBarProps {
@@ -24,9 +25,7 @@ export function PlayerBar(props: PlayerBarProps) {
           aria-label={props.playing ? t().player.pause : t().player.play}
           onClick={props.onToggle}
         >
-          <svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor" aria-hidden="true">
-            <path d={props.playing ? "M7 5h3.5v14H7zM13.5 5H17v14h-3.5z" : "M8 5.5v13l11-6.5-11-6.5Z"} />
-          </svg>
+          <Icon name={props.playing ? "pause" : "play"} filled />
         </Button>
         <input
           class="player-slider"

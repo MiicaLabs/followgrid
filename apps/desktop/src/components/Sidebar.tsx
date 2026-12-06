@@ -3,6 +3,7 @@ import { Input } from "@ui-sdk/solid/input";
 import { For, Show } from "solid-js";
 import type { Warning } from "@followgrid/protocol-ts";
 import { t } from "../i18n";
+import { Notice } from "./Notice";
 import { warningText } from "../warnings";
 
 export interface MeetingRow {
@@ -101,16 +102,12 @@ export function Sidebar(props: SidebarProps) {
       </div>
       <Show when={props.warning}>
         {(current) => (
-          <p class="notice" role="status">
-            {warningText(current())}
-          </p>
+          <Notice role="status">{warningText(current())}</Notice>
         )}
       </Show>
       <Show when={props.error}>
         {(message) => (
-          <p class="notice" role="alert">
-            {message()}
-          </p>
+          <Notice role="alert">{message()}</Notice>
         )}
       </Show>
       <Button
