@@ -4,7 +4,7 @@ import { OverlayHost } from "@ui-sdk/solid/overlays";
 import { createMemo, createSignal, onSettled, Show } from "solid-js";
 import type { ActionCardDto, Event, MeetingDto, SearchHitDto, Warning } from "@followgrid/protocol-ts";
 import { useDaemonEvents } from "../events";
-import { dayLabel, defaultMeetingTitle, timeAndDuration } from "../format";
+import { dayLabel, defaultMeetingTitle, preparationSteps, timeAndDuration } from "../format";
 import {
   dispatch,
   dispatchExpecting,
@@ -56,6 +56,8 @@ export function App() {
     id: meeting.id,
     label: meeting.title,
     detail: timeAndDuration(meeting),
+    recording: meeting.status === "recording",
+    preparing: meeting.preparation ? preparationSteps(meeting.preparation) : undefined,
   });
 
   // The daemon matches titles as well as transcripts and notes, so hits cover every meeting.

@@ -85,7 +85,14 @@ const BUTTON_STATES = ["Repos", "Survol", "Focus", "Désactivé", "Chargement"] 
 const LIFECYCLE: ActionStateDto[] = ["draft", "pending_review", "approved", "executed"];
 
 const SAMPLE_GROUPS: MeetingGroup[] = [
-  { label: "Today", rows: [{ id: "m3", label: "Point produit — roadmap T1", detail: "09:30 · 42 min" }] },
+  {
+    label: "Today",
+    rows: [
+      { id: "m4", label: "Appel en cours", detail: "10:12 · in progress", recording: true },
+      { id: "m5", label: "Démo produit", detail: "09:50 · 38 min · Transcribing (1/3) · 42 %", preparing: [0.42, 0, 0] },
+      { id: "m3", label: "Point produit — roadmap T1", detail: "09:30 · 42 min" },
+    ],
+  },
   {
     label: "Yesterday",
     rows: [

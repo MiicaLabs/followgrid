@@ -564,3 +564,9 @@ code {
   background: var(--color-fill-pressed);
   color: var(--color-text-primary);
 }
+
+/* The gallery's section titles must not resize the sidebar's day headings. */
+.g-section .sidebar .day-heading {
+  font-size: var(--font-size-12);
+  font-weight: var(--font-weight-medium);
+}

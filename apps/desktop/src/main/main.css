@@ -27,12 +27,15 @@
 
 .settings-entry {
   justify-content: flex-start;
+  height: 32px;
   margin-top: auto;
+  padding-inline: var(--space-10);
+  font-weight: var(--font-weight-regular);
 }
 
 .sidebar .settings-entry[data-selected] {
-  background: var(--color-eggshell);
-  box-shadow: var(--shadow-subtle);
+  background: var(--color-fill-selected);
+  font-weight: var(--font-weight-semibold);
 }
 
 .meetings-scroll {
@@ -51,10 +54,11 @@
 }
 
 .day-heading {
-  padding: 0 var(--spacing-12);
-  color: var(--color-graphite);
-  font-size: 12px;
+  padding: 0 var(--space-10);
+  color: var(--color-text-muted);
+  font-size: var(--font-size-12);
   font-weight: var(--font-weight-medium);
+  letter-spacing: 0.1px;
 }
 
 .settings,
@@ -87,20 +91,45 @@
   width: 100%;
   height: auto;
   min-height: var(--button-height);
-  padding: var(--spacing-8) var(--spacing-12);
-  border-radius: var(--radius-small-elements);
+  padding: var(--space-8) var(--space-10);
+  border-radius: var(--radius-control);
   text-align: left;
   white-space: normal;
 }
 
 .sidebar .meeting:hover:not([data-disabled]) {
-  background: var(--color-stone);
+  background: var(--color-fill-hover);
 }
 
 .sidebar .meeting[data-selected],
 .sidebar .meeting[data-selected]:hover:not([data-disabled]) {
-  background: var(--color-eggshell);
-  box-shadow: var(--shadow-subtle);
+  background: var(--color-fill-selected);
+}
+
+.sidebar .meeting[data-selected] .meeting-id {
+  font-weight: var(--font-weight-semibold);
+}
+
+/* Recording: the time reads in ink. Preparation: the subtitle darkens and a three-step bar follows. */
+.meeting[data-state="recording"] .meeting-snippet {
+  color: var(--color-text-primary);
+}
+
+.meeting[data-state="preparing"] .meeting-snippet {
+  color: var(--color-text-secondary);
+}
+
+.prep-bar {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: var(--space-2);
+  width: 100%;
+  margin-top: var(--space-4);
+}
+
+.prep-bar > span {
+  height: 3px;
+  background: linear-gradient(to right, var(--color-text-primary) var(--fill), var(--color-border-hairline) var(--fill));
 }
 
 .live-card {
@@ -129,15 +158,17 @@
 }
 
 .meeting-id {
-  font-size: 13px;
+  font-size: var(--font-size-14);
   font-weight: var(--font-weight-medium);
 }
 
 .meeting-snippet {
   max-width: 100%;
   overflow: hidden;
-  color: var(--color-smoke-strong);
-  font-size: 12px;
+  color: var(--color-text-muted);
+  font-family: var(--font-geist-mono);
+  font-size: var(--font-size-12);
+  font-weight: var(--font-weight-regular);
   text-overflow: ellipsis;
   white-space: nowrap;
 }

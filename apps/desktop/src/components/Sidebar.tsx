@@ -10,6 +10,10 @@ export interface MeetingRow {
   id: string;
   label: string;
   detail: string;
+  /** The meeting is being recorded. */
+  recording?: boolean;
+  /** Progress of the three preparation steps, 0 to 1 each, while the meeting is prepared. */
+  preparing?: [number, number, number];
 }
 
 /** Rows under one day heading; a null label means no heading (search results). */
@@ -86,11 +90,19 @@ export function Sidebar(props: SidebarProps) {
                         class="meeting"
                         data-variant="ghost"
                         data-selected={props.selected === meeting.id ? "" : undefined}
+                        data-state={meeting.recording ? "recording" : meeting.preparing ? "preparing" : undefined}
                         aria-current={props.selected === meeting.id ? "true" : undefined}
                         onClick={() => props.onSelect(meeting.id)}
                       >
                         <span class="meeting-id">{meeting.label}</span>
                         <span class="meeting-snippet">{meeting.detail}</span>
+                        <Show when={meeting.preparing}>
+                          {(steps) => (
+                            <span class="prep-bar" aria-hidden="true">
+                              <For each={steps()}>{(fill) => <span style={{ "--fill": `${fill * 100}%` }} />}</For>
+                            </span>
+                          )}
+                        </Show>
                       </Button>
                     </li>
                   )}
