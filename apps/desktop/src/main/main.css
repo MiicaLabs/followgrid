@@ -279,7 +279,8 @@
   flex-direction: column;
   gap: var(--spacing-24);
   min-width: 0;
-  padding: 64px var(--space-40) 110px;
+  /* A sticky child stops inside this padding: the player dock rests 16 above the window edge. */
+  padding: 64px var(--space-40) var(--space-16);
   overflow-y: auto;
 }
 
@@ -361,7 +362,7 @@
    (clear to white) sits under it, out to the pane's edges, so the text scrolls away behind the bar. */
 .player-dock {
   position: sticky;
-  bottom: 16px;
+  bottom: 0;
   margin: auto -8px 0;
 }
 
