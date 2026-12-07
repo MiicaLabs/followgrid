@@ -8,6 +8,7 @@ import download from "lucide-static/icons/download.svg?raw";
 import ellipsis from "lucide-static/icons/ellipsis.svg?raw";
 import flag from "lucide-static/icons/flag.svg?raw";
 import info from "lucide-static/icons/info.svg?raw";
+import list from "lucide-static/icons/list.svg?raw";
 import loaderCircle from "lucide-static/icons/loader-circle.svg?raw";
 import lock from "lucide-static/icons/lock.svg?raw";
 import mail from "lucide-static/icons/mail.svg?raw";
@@ -28,6 +29,7 @@ import slidersHorizontal from "lucide-static/icons/sliders-horizontal.svg?raw";
 import sparkles from "lucide-static/icons/sparkles.svg?raw";
 import square from "lucide-static/icons/square.svg?raw";
 import squareCheck from "lucide-static/icons/square-check.svg?raw";
+import trash2 from "lucide-static/icons/trash-2.svg?raw";
 import triangleAlert from "lucide-static/icons/triangle-alert.svg?raw";
 import volume2 from "lucide-static/icons/volume-2.svg?raw";
 import webhook from "lucide-static/icons/webhook.svg?raw";
@@ -44,6 +46,7 @@ const ICONS = {
   ellipsis,
   flag,
   info,
+  list,
   "loader-circle": loaderCircle,
   lock,
   mail,
@@ -64,6 +67,7 @@ const ICONS = {
   sparkles,
   square,
   "square-check": squareCheck,
+  "trash-2": trash2,
   "triangle-alert": triangleAlert,
   "volume-2": volume2,
   webhook,

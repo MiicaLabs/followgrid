@@ -1,11 +1,11 @@
 import { t } from "../i18n";
 import { Icon } from "../components/Icon";
 import { Notice } from "../components/Notice";
-import { confirm } from "@ui-sdk/solid/alert-dialog";
 import { Input } from "@ui-sdk/solid/input";
 import { Button } from "@ui-sdk/solid/button";
 import { Menu, MenuContent, MenuItem, MenuTrigger } from "@ui-sdk/solid/menu";
 import { Tabs, TabsList, TabsPanel, TabsTab } from "@ui-sdk/solid/tabs";
+import { toast } from "@ui-sdk/solid/toast";
 import { createEffect, createMemo, createSignal, onCleanup, onSettled, Show } from "solid-js";
 import type {
   ActionCardDto,
@@ -25,9 +25,11 @@ import {
   listNotes,
   listSegments,
   renameMeeting,
+  revealExport,
 } from "../ipc";
 import { meetingMeta } from "../format";
 import { ActionCards } from "./ActionCards";
+import { DeleteDialog } from "./DeleteDialog";
 import { ExportDialog } from "./ExportDialog";
 import { PlayerBar } from "./PlayerBar";
 import { nextSpeed, rate, rewound, setRate, spaceTogglesPlay } from "./playerView";
@@ -175,11 +177,12 @@ export function MeetingDetail(props: MeetingDetailProps) {
   };
 
   const [exporting, setExporting] = createSignal(false);
-  const [done, setDone] = createSignal<"copied" | "saved" | null>(null);
+  const [deleting, setDeleting] = createSignal(false);
+  const [done, setDone] = createSignal<"copied" | null>(null);
   let doneTimer: ReturnType<typeof setTimeout> | undefined;
   onCleanup(() => clearTimeout(doneTimer));
 
-  const confirmed = (what: "copied" | "saved") => {
+  const confirmed = (what: "copied") => {
     setError(null);
     setDone(what);
     clearTimeout(doneTimer);
@@ -187,20 +190,25 @@ export function MeetingDetail(props: MeetingDetailProps) {
   };
 
   const remove = async () => {
-    const yes = await confirm({
-      title: t().meeting.deleteTitle,
-      description: t().meeting.deleteDescription,
-      confirmLabel: t().meeting.deleteConfirm,
-      cancelLabel: t().meeting.cancel,
-    });
-    if (!yes) return;
     try {
       await deleteMeeting(props.meetingId);
+      toast({ id: "deleted", title: t().meeting.deletedTitle, description: t().meeting.deletedText });
       props.onDeleted(props.meetingId);
     } catch (failure) {
       setError(errorMessage(failure));
     }
   };
+
+  const saved = (name: string, folder: string, format: string) =>
+    toast({
+      id: "export",
+      title: t().meeting.exportedTitle(format),
+      description: folder ? `${folder} · ${name}` : name,
+      action: {
+        label: t().meeting.reveal,
+        onAction: () => revealExport(name).catch((failure) => setError(errorMessage(failure))),
+      },
+    });
 
   // The title is edited in place; the list refreshes once the daemon announces the change.
   const [draft, setDraft] = createSignal(props.title);
@@ -247,14 +255,14 @@ export function MeetingDetail(props: MeetingDetailProps) {
           </TabsList>
           <span class="toolbar-actions">
             <span class="hint" role="status">
-              {done() === "copied" ? t().meeting.copied : done() === "saved" ? t().meeting.saved : ""}
+              {done() === "copied" ? t().meeting.copied : ""}
             </span>
             <span class="toolbar-group">
               <Button data-size="sm" onClick={() => setExporting(true)}>
                 <Icon name="share" />
                 {t().meeting.exporter}
               </Button>
-              <Menu onAction={(value) => value === "delete" && void remove()}>
+              <Menu onAction={(value) => value === "delete" && setDeleting(true)}>
                 <MenuTrigger class="icon-button" aria-label={t().meeting.actions}>
                   <Icon name="ellipsis" />
                 </MenuTrigger>
@@ -402,7 +410,16 @@ export function MeetingDetail(props: MeetingDetailProps) {
         durationMs={props.meeting?.ended_at_ms ? props.meeting.ended_at_ms - props.meeting.started_at_ms : 0}
         transcriptWords={segments().reduce((sum, segment) => sum + segment.text.split(/\s+/).filter(Boolean).length, 0)}
         onCopied={() => confirmed("copied")}
-        onSaved={() => confirmed("saved")}
+        onSaved={saved}
+      />
+      <DeleteDialog
+        open={deleting()}
+        onClose={() => setDeleting(false)}
+        onDelete={remove}
+        title={props.title}
+        durationMs={props.meeting?.ended_at_ms ? props.meeting.ended_at_ms - props.meeting.started_at_ms : 0}
+        notes={notes().length}
+        cards={props.cards}
       />
       <PlayerBar
         playable={playable()}

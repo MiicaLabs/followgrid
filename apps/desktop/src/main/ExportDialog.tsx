@@ -31,12 +31,15 @@ interface ExportDialogProps {
   /** Words in the stored transcript; 0 when there is none. */
   transcriptWords: number;
   onCopied: () => void;
-  onSaved: () => void;
+  /** The file's name, the folder's display name and the format's name. */
+  onSaved: (name: string, folder: string, format: string) => void;
 }
 
 type Part = "summary" | "notes" | "actions" | "timestamps" | "transcript";
 
 /** The switches the dialog opens with: everything but the full transcript. */
+const FORMAT_NAMES: Record<ExportFormatDto, string> = { md: "Markdown", pdf: "PDF", docx: "DOCX" };
+
 const OPENING: Record<Part, boolean> = {
   summary: true,
   notes: true,
@@ -118,8 +121,14 @@ export function ExportDialog(props: ExportDialogProps) {
   const save = async () => {
     setBusy(true);
     try {
-      if ((await exportToFolder(props.meetingId, options(), format(), destination())) !== null) {
-        props.onSaved();
+      const name = await exportToFolder(props.meetingId, options(), format(), destination());
+      if (name !== null) {
+        // The folder just written to is now the last one; Downloads keeps its translated name.
+        const folder =
+          destination() === "downloads"
+            ? t().exportDialog.downloads
+            : ((await exportDestinations().catch(() => null))?.last ?? "");
+        props.onSaved(name, folder, FORMAT_NAMES[format()]);
         props.onClose();
       }
     } catch (failure) {

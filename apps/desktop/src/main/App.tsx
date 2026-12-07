@@ -1,6 +1,7 @@
 import { t } from "../i18n";
 import { getCurrentWindow } from "@tauri-apps/api/window";
 import { OverlayHost } from "@ui-sdk/solid/overlays";
+import { AppToasts } from "../components/Toasts";
 import { createEffect, createMemo, createSignal, onSettled, Show } from "solid-js";
 import type { ActionCardDto, AiSettingsDto, Event, MeetingDto, SearchHitDto, Warning } from "@followgrid/protocol-ts";
 import { useDaemonEvents } from "../events";
@@ -417,6 +418,7 @@ export function App() {
           </div>
         </Show>
       </Show>
+      <AppToasts />
       <OverlayHost />
     </>
   );
