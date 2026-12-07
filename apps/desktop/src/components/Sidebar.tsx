@@ -1,10 +1,7 @@
 import { Button } from "@ui-sdk/solid/button";
 import { For, Show } from "solid-js";
-import type { Warning } from "@followgrid/protocol-ts";
 import { t } from "../i18n";
 import { Icon } from "./Icon";
-import { Notice } from "./Notice";
-import { warningText } from "../warnings";
 
 export interface MeetingRow {
   id: string;
@@ -48,8 +45,6 @@ interface SidebarProps {
   settingsOpen: boolean;
   onOpenSettings: () => void;
   mode: PrivacyMode;
-  warning: Warning | null;
-  error: string | null;
 }
 
 const MODE_TEXT = {
@@ -170,16 +165,6 @@ export function Sidebar(props: SidebarProps) {
           )}
         </For>
       </div>
-      <Show when={props.warning}>
-        {(current) => (
-          <Notice role="status">{warningText(current())}</Notice>
-        )}
-      </Show>
-      <Show when={props.error}>
-        {(message) => (
-          <Notice role="alert">{message()}</Notice>
-        )}
-      </Show>
       <div class="sidebar-foot">
         <hr class="sidebar-rule" />
         <Button

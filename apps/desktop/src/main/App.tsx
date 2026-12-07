@@ -1,9 +1,10 @@
 import { t } from "../i18n";
 import { getCurrentWindow } from "@tauri-apps/api/window";
 import { OverlayHost } from "@ui-sdk/solid/overlays";
-import { AppToasts } from "../components/Toasts";
+import { AppToasts, showProblem } from "../components/Toasts";
+import { commandProblem, warningProblem } from "./errorView";
 import { createEffect, createMemo, createSignal, onSettled, Show } from "solid-js";
-import type { ActionCardDto, AiSettingsDto, Event, MeetingDto, SearchHitDto, Warning } from "@followgrid/protocol-ts";
+import type { ActionCardDto, AiSettingsDto, Event, MeetingDto, SearchHitDto } from "@followgrid/protocol-ts";
 import { useDaemonEvents } from "../events";
 import { defaultMeetingTitle, groupLabel, meetingSubtitle, startTime } from "../format";
 import { preparationSteps } from "./preparationView";
@@ -69,8 +70,8 @@ export function App() {
   const [collapsed, setCollapsed] = createSignal(storedCollapsed());
   const [ai, setAi] = createSignal<AiSettingsDto | null>(null);
   const { digests, sync } = createDigests();
-  const [warning, setWarning] = createSignal<Warning | null>(null);
-  const [error, setError] = createSignal<string | null>(null);
+  // A failed command is said once in a toast; a repeat of the same failure updates that toast.
+  const fail = (failure: unknown) => showProblem(commandProblem(errorMessage(failure)));
   // Set by a play link and cleared when the user picks a meeting by hand.
   const [start, setStart] = createSignal<PlayStart | null>(null);
 
@@ -122,9 +123,8 @@ export function App() {
       sync(list);
       setLiveMeeting(list.find((meeting) => meeting.status === "recording")?.id ?? null);
       setLivePaused((await getCapture())?.paused ?? false);
-      setError(null);
     } catch (failure) {
-      setError(errorMessage(failure));
+      fail(failure);
     }
   };
 
@@ -132,9 +132,8 @@ export function App() {
     try {
       const fetched = await listActionCards(id);
       setCards((current) => [...current.filter((card) => card.meeting_id !== id), ...fetched]);
-      setError(null);
     } catch (failure) {
-      setError(errorMessage(failure));
+      fail(failure);
     }
   };
 
@@ -178,7 +177,7 @@ export function App() {
     try {
       await dispatch({ type });
     } catch (failure) {
-      setError(errorMessage(failure));
+      fail(failure);
     }
   };
 
@@ -192,7 +191,7 @@ export function App() {
       void refreshMeetings();
       select(reply.data.id);
     } catch (failure) {
-      setError(errorMessage(failure));
+      fail(failure);
     } finally {
       startInFlight = false;
     }
@@ -205,7 +204,7 @@ export function App() {
       setStart({ id: link.meeting_id, ms: link.seconds * 1000 });
       open(link.meeting_id);
     } catch (failure) {
-      setError(errorMessage(failure));
+      fail(failure);
     }
   };
 
@@ -229,9 +228,8 @@ export function App() {
       );
       setHits(reply.data);
       setFound((current) => new Map([...current, ...reply.data.map((hit): [string, string] => [hit.meeting_id, hit.title])]));
-      setError(null);
     } catch (failure) {
-      setError(errorMessage(failure));
+      fail(failure);
     }
   };
 
@@ -289,7 +287,6 @@ export function App() {
     if (event.type === "meeting_stopped") {
       setLiveMeeting(null);
       setLivePaused(false);
-      setWarning(null);
       void runSearch(query());
       focus(event.meeting_id);
     }
@@ -302,7 +299,7 @@ export function App() {
       const waiting = recent().filter((meeting) => (digests().get(meeting.id)?.waiting ?? 0) > 0).map((meeting) => meeting.id);
       sync(recent(), open === null ? waiting : [open, ...waiting]);
     }
-    if (event.type === "warning") setWarning({ code: event.code, message: event.message });
+    if (event.type === "warning") showProblem(warningProblem(event.code, event.message), () => openSettings("ai"));
   });
 
   const loadAi = () => {
@@ -367,8 +364,6 @@ export function App() {
               mode={mode()}
               settingsOpen={settingsOpen()}
               onOpenSettings={() => openSettings("general")}
-              warning={warning()}
-              error={error()}
             />
 
             <Show when={collapsed()}>

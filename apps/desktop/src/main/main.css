@@ -2327,3 +2327,65 @@
   flex: none;
   margin-top: 2px;
 }
+
+/* A problem toast wraps its text and folds the raw message under "Détails techniques". */
+.toasts [data-type="error"] [data-slot="toast-description"],
+.toasts [data-type="warning"] [data-slot="toast-description"] {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  white-space: normal;
+}
+
+/* Icon, text and close on the first row; the action sits under the text so the text keeps its width. */
+.toasts [data-type="error"],
+.toasts [data-type="warning"] {
+  display: grid;
+  grid-template-columns: 16px minmax(0, 1fr) 14px;
+  align-items: start;
+  row-gap: var(--space-8);
+}
+
+.toasts :is([data-type="error"], [data-type="warning"]) [data-slot="toast-action"] {
+  grid-column: 2;
+  grid-row: 2;
+  justify-self: start;
+}
+
+.toasts :is([data-type="error"], [data-type="warning"]) .toast-close {
+  grid-column: 3;
+  grid-row: 1;
+}
+
+.toast-details summary {
+  cursor: pointer;
+  color: rgb(255 255 255 / 0.8);
+}
+
+.toast-details code {
+  display: block;
+  padding: 6px var(--space-8);
+  border-radius: 6px;
+  background: rgb(255 255 255 / 0.08);
+  color: inherit;
+  max-height: 6rem;
+  margin-top: var(--space-4);
+  overflow: auto;
+  font-family: var(--font-geist-mono);
+  font-size: 11px;
+  overflow-wrap: anywhere;
+  user-select: text;
+}
+
+.field-details summary {
+  cursor: pointer;
+}
+
+.field-details code {
+  display: block;
+  margin-top: var(--space-4);
+  font-family: var(--font-geist-mono);
+  font-size: 11px;
+  overflow-wrap: anywhere;
+  user-select: text;
+}

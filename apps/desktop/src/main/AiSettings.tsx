@@ -390,7 +390,17 @@ export function AiSettings() {
                 <datalist id="ai-models">
                   <For each={models()}>{(id) => <option value={id} />}</For>
                 </datalist>
-                <Show when={modelsNote()}>{(n) => <p class="hint">{t().ai.modelsFailed(n())}</p>}</Show>
+                <Show when={modelsNote()}>
+                  {(n) => (
+                    <div class="hint">
+                      <p>{t().ai.modelsFailed}</p>
+                      <details class="field-details">
+                        <summary>{t().problems.details}</summary>
+                        <code>{n()}</code>
+                      </details>
+                    </div>
+                  )}
+                </Show>
                 <Show when={settingsError()}>
                   {(message) => (
                     <p id="ai-error" role="alert">
