@@ -1475,11 +1475,6 @@
   width: 28px;
 }
 
-.toolbar [data-slot="tabs-tab"][data-selected] {
-  background: var(--color-surface-canvas);
-  box-shadow: 0 1px 2px rgb(0 0 0 / 0.12);
-}
-
 /* A narrow pane: the tabs move left of the actions instead of running under them. */
 @container detail (max-width: 760px) {
   .toolbar {
