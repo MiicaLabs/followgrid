@@ -242,8 +242,11 @@ pub fn export_reveal(window: WebviewWindow, app: AppHandle, name: String) -> Res
     };
     #[cfg(target_os = "windows")]
     let mut command = {
+        use std::os::windows::process::CommandExt;
         let mut command = std::process::Command::new("explorer");
-        command.arg(format!("/select,{}", path.display()));
+        // Explorer parses `/select,"path"` itself: an argument quoted as a whole is not understood
+        // when the path has spaces. A Windows path cannot contain `"`, so it cannot close the quote.
+        command.raw_arg(format!("/select,\"{}\"", path.display()));
         command
     };
     #[cfg(not(any(target_os = "macos", target_os = "windows")))]
