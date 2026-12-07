@@ -29,6 +29,7 @@ import sparkles from "lucide-static/icons/sparkles.svg?raw";
 import square from "lucide-static/icons/square.svg?raw";
 import squareCheck from "lucide-static/icons/square-check.svg?raw";
 import triangleAlert from "lucide-static/icons/triangle-alert.svg?raw";
+import volume2 from "lucide-static/icons/volume-2.svg?raw";
 import webhook from "lucide-static/icons/webhook.svg?raw";
 import x from "lucide-static/icons/x.svg?raw";
 
@@ -64,6 +65,7 @@ const ICONS = {
   square,
   "square-check": squareCheck,
   "triangle-alert": triangleAlert,
+  "volume-2": volume2,
   webhook,
   x,
 } as const;
