@@ -1425,36 +1425,71 @@
   justify-self: end;
 }
 
-.toolbar-group {
+/* Both pills are 36 high: a 4 padding around 28 high controls, so the inner radius is 18 - 4 = 14. The
+   controls inside carry no border of their own: the pill's edge is the only one. */
+.toolbar-group,
+.toolbar [data-slot="tabs-list"] {
   display: flex;
   align-items: center;
+  box-sizing: border-box;
   gap: var(--space-2);
-  padding: var(--space-2) var(--space-4);
-  border-radius: 18px;
-  background: var(--material-chrome-fill);
-  -webkit-backdrop-filter: blur(var(--material-backdrop-blur));
-  backdrop-filter: blur(var(--material-backdrop-blur));
-}
-
-.toolbar [data-slot="tabs-list"] {
+  height: 36px;
   padding: var(--space-4);
   border-radius: 18px;
   background: var(--material-chrome-fill);
   -webkit-backdrop-filter: blur(var(--material-backdrop-blur));
   backdrop-filter: blur(var(--material-backdrop-blur));
-}
-
-.toolbar [data-slot="tabs-list"],
-.toolbar-group {
   box-shadow:
     inset 0 0 0 var(--border-hairline) var(--material-edge-hairline),
     inset 0 1px 0 var(--material-edge-highlight),
     0 4px 14px rgb(0 0 0 / 0.1);
 }
 
-.toolbar-group [data-slot="menu-trigger"]:not(.icon-button) {
+.toolbar [data-slot="tabs-tab"],
+.toolbar-group > :is([data-slot="button"], [data-slot="menu-trigger"], .icon-button) {
   --button-height: 28px;
+  height: 28px;
+  border: 0;
+  border-radius: 14px;
+  background: transparent;
   font-size: var(--font-size-13);
+}
+
+.toolbar-group > :is([data-slot="button"], [data-slot="menu-trigger"], .icon-button):hover:not([data-disabled]) {
+  background: var(--color-fill-hover);
+}
+
+.toolbar-group > .icon-button {
+  width: 28px;
+}
+
+.toolbar [data-slot="tabs-tab"][data-selected] {
+  background: var(--color-surface-canvas);
+  box-shadow: 0 1px 2px rgb(0 0 0 / 0.12);
+}
+
+/* A narrow pane: the tabs move left of the actions instead of running under them. */
+@container detail (max-width: 760px) {
+  .toolbar {
+    grid-template-columns: auto 1fr;
+  }
+
+  .toolbar [data-slot="tabs-list"] {
+    grid-column: 1;
+  }
+
+  .toolbar-actions {
+    grid-column: 2;
+  }
+}
+
+/* With the sidebar hidden, its buttons float at the top left: the toolbar starts after them. */
+.layout[data-collapsed] .toolbar {
+  padding-left: 78px;
+}
+
+:root[data-os="macos"] .layout[data-collapsed] .toolbar {
+  padding-left: 146px;
 }
 
 .toolbar .hint {
