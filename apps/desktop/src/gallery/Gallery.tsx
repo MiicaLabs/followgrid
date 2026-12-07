@@ -13,7 +13,9 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Switch, SwitchThumb } from "@ui-sdk/solid/switch";
 import { Tabs, TabsList, TabsPanel, TabsTab } from "@ui-sdk/solid/tabs";
 import { Textarea } from "@ui-sdk/solid/textarea";
-import { Toast, ToastAction, ToastRegion, ToastTitle, createToaster } from "@ui-sdk/solid/toast";
+import { Toast, ToastAction, ToastRegion, ToastTitle, createToaster, toast as appToast } from "@ui-sdk/solid/toast";
+import { AppToasts } from "../components/Toasts";
+import { DeleteDialog } from "../main/DeleteDialog";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@ui-sdk/solid/tooltip";
 import type { JSX } from "@solidjs/web";
 import { For, Show, createSignal } from "solid-js";
@@ -247,6 +249,17 @@ export function Gallery() {
   const [lastChoice, setLastChoice] = createSignal("—");
   const [query, setQuery] = createSignal("");
   const [exporting, setExporting] = createSignal(false);
+  const [deleting, setDeleting] = createSignal(false);
+  const showToasts = () => {
+    appToast({
+      id: "export",
+      title: "Export Markdown enregistré",
+      description: "Téléchargements · 2026-12-05 Point architecture release v1.md",
+      action: { label: "Afficher", onAction: () => setLastChoice("Afficher") },
+      duration: Infinity,
+    });
+    appToast({ id: "deleted", title: "Réunion supprimée définitivement", description: "Audio, transcription et notes effacés de cet ordinateur.", duration: Infinity });
+  };
   const [selected, setSelected] = createSignal<string | null>("m3");
 
   const askConfirm = async () => {
@@ -636,6 +649,21 @@ export function Gallery() {
           <span class="g-note">
             Dernier choix : <code>{lastChoice()}</code>
           </span>
+        </Specimen>
+        <Specimen label="Modale · Supprimer et toasts (page 04)">
+          <Button data-variant="destructive" onClick={() => setDeleting(true)}>
+            Supprimer… (modale)
+          </Button>
+          <Button onClick={showToasts}>Toasts export et suppression</Button>
+          <DeleteDialog
+            open={deleting()}
+            onClose={() => setDeleting(false)}
+            onDelete={async () => void setLastChoice("Supprimée")}
+            title="Point architecture release v1"
+            durationMs={1_082_000}
+            notes={2}
+            cards={[card("executed", { id: "card-done", kind: "linear_issue", title: "Tâche", source_quote: null, payload_json: "{}" })]}
+          />
         </Specimen>
         <Specimen label="Progression">
           <Progress value={60}>
@@ -1087,6 +1115,7 @@ export function Gallery() {
           </Toast>
         )}
       </ToastRegion>
+      <AppToasts />
       <OverlayHost />
     </div>
   );
