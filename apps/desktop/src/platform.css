@@ -20,7 +20,6 @@
 :root[data-os="windows"] {
   --surface-sidebar: color-mix(in srgb, var(--color-warm-taupe) 70%, transparent);
   --backdrop-glass: blur(var(--material-backdrop-blur));
-  --ui-radius: 4px;
 }
 
 /* Let the window material show through: macOS, and Windows 11 where Mica exists. */
