@@ -6,6 +6,7 @@ const COMMANDS: &[&str] = &[
     "take_play_link",
     "export_file",
     "export_destinations",
+    "export_reveal",
     "shortcut_get",
     "shortcut_set",
 ];

@@ -214,6 +214,47 @@ pub async fn export_file(
     .map_err(|error| error.to_string())?
 }
 
+/// `name` when it is a plain file name, never a path that could leave the folder.
+fn plain_name(name: &str) -> Option<&str> {
+    (std::path::Path::new(name).file_name()? == name).then_some(name)
+}
+
+/// Shows a file of the last export folder in Finder or Explorer; on Linux, opens the folder.
+#[tauri::command]
+pub fn export_reveal(window: WebviewWindow, app: AppHandle, name: String) -> Result<(), String> {
+    main_only(window.label())?;
+    let name = plain_name(&name).ok_or_else(|| "not a file name".to_owned())?;
+    let folder = app
+        .path()
+        .app_config_dir()
+        .ok()
+        .and_then(|dir| export_folder::read(&dir))
+        .ok_or_else(|| "no export folder".to_owned())?;
+    let path = folder.join(name);
+    if !path.is_file() {
+        return Err("the file is no longer there".to_owned());
+    }
+    #[cfg(target_os = "macos")]
+    let mut command = {
+        let mut command = std::process::Command::new("open");
+        command.arg("-R").arg(&path);
+        command
+    };
+    #[cfg(target_os = "windows")]
+    let mut command = {
+        let mut command = std::process::Command::new("explorer");
+        command.arg(format!("/select,{}", path.display()));
+        command
+    };
+    #[cfg(not(any(target_os = "macos", target_os = "windows")))]
+    let mut command = {
+        let mut command = std::process::Command::new("xdg-open");
+        command.arg(&folder);
+        command
+    };
+    command.spawn().map(drop).map_err(|error| error.to_string())
+}
+
 #[tauri::command]
 pub fn take_play_link(
     window: WebviewWindow,
@@ -247,6 +288,16 @@ pub async fn dispatch(
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn only_a_plain_file_name_can_be_revealed() {
+        assert_eq!(plain_name("notes.md"), Some("notes.md"));
+        assert_eq!(plain_name("../notes.md"), None);
+        assert_eq!(plain_name("/etc/passwd"), None);
+        assert_eq!(plain_name("a/b.md"), None);
+        assert_eq!(plain_name(".."), None);
+        assert_eq!(plain_name(""), None);
+    }
 
     #[test]
     fn a_play_link_is_handed_to_the_main_window_once_and_to_no_other() {

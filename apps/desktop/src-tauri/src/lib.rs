@@ -58,6 +58,7 @@ pub fn run() {
             commands::take_play_link,
             commands::export_file,
             commands::export_destinations,
+            commands::export_reveal,
             shortcut::shortcut_get,
             shortcut::shortcut_set
         ])

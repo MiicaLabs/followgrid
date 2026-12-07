@@ -298,3 +298,8 @@ const SHORTCUT_EVENT = "followgrid-shortcut";
 export function subscribeShortcut(handler: () => void): Promise<() => void> {
   return listen(SHORTCUT_EVENT, () => handler(), { target: getCurrentWindow().label });
 }
+
+/** Shows a just-exported file in Finder or Explorer, by its name in the last export folder. */
+export function revealExport(name: string): Promise<void> {
+  return invoke<void>("export_reveal", { name });
+}
