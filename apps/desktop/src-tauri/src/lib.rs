@@ -6,6 +6,7 @@ mod events;
 mod export_folder;
 mod pending;
 mod play_link;
+mod shortcut;
 mod state;
 mod tray;
 mod windows;
@@ -49,12 +50,16 @@ pub fn run() {
         .plugin(tauri_plugin_deep_link::init())
         .plugin(tauri_plugin_dialog::init())
         .plugin(tauri_plugin_os::init())
+        .plugin(tauri_plugin_notification::init())
+        .plugin(shortcut::plugin())
         .register_asynchronous_uri_scheme_protocol(audio_scheme::SCHEME, serve_audio)
         .invoke_handler(tauri::generate_handler![
             commands::dispatch,
             commands::take_play_link,
             commands::export_file,
-            commands::export_destinations
+            commands::export_destinations,
+            shortcut::shortcut_get,
+            shortcut::shortcut_set
         ])
         .on_window_event(windows::on_window_event)
         .setup(move |app| setup(app, paths, lock))
@@ -114,6 +119,7 @@ fn setup(app: &mut tauri::App, paths: AppPaths, lock: InstanceLock) -> Result<()
     events::forward(app.handle().clone(), daemon.handle().subscribe())?;
     app.manage(AppState::new(daemon, lock));
     tray::create(app.handle())?;
+    shortcut::register_saved(app.handle());
     let handle = app.handle().clone();
     app.deep_link().on_open_url(move |event| {
         let urls = event.urls();

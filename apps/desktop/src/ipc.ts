@@ -276,3 +276,25 @@ export function takePlayLink(): Promise<PlayLink | null> {
 export function subscribePlay(handler: () => void): Promise<() => void> {
   return listen(PLAY_EVENT, () => handler(), { target: getCurrentWindow().label });
 }
+
+/** The global shortcut that starts or stops the capture; `active` is false when the system refused it. */
+export interface ShortcutInfo {
+  accelerator: string;
+  active: boolean;
+}
+
+export function getShortcut(): Promise<ShortcutInfo> {
+  return invoke<ShortcutInfo>("shortcut_get");
+}
+
+/** Registers and saves a new shortcut; a refused one keeps the old and rejects. */
+export function setShortcut(accelerator: string): Promise<ShortcutInfo> {
+  return invoke<ShortcutInfo>("shortcut_set", { accelerator });
+}
+
+/** Event the shell sends the popover when the global shortcut is pressed. */
+const SHORTCUT_EVENT = "followgrid-shortcut";
+
+export function subscribeShortcut(handler: () => void): Promise<() => void> {
+  return listen(SHORTCUT_EVENT, () => handler(), { target: getCurrentWindow().label });
+}
