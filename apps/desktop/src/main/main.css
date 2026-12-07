@@ -166,7 +166,9 @@
 
 /* Board 3.6: the settings are 928 wide, the width of the content of a meeting. */
 .settings {
+  width: 100%;
   max-width: 58rem;
+  margin-inline: auto;
 }
 
 .settings h1 {
@@ -316,7 +318,14 @@
   display: flex;
   flex-direction: column;
   gap: var(--spacing-24);
-  max-width: 80rem;
+}
+
+/* The board's 928 px of content, centred in a wide pane; the toolbar keeps the pane's width. */
+.meeting-detail > :not(.toolbar, .player-dock) {
+  box-sizing: border-box;
+  width: 100%;
+  max-width: 928px;
+  margin-inline: auto;
 }
 
 .meeting-title {
@@ -384,10 +393,14 @@
 
 /* Pinned to the bottom of the scrolling detail pane, even when the meeting is short. The 120 px fade
    (clear to white) sits under it, out to the pane's edges, so the text scrolls away behind the bar. */
+/* 8 wider than the content on each side, centred with it. */
 .player-dock {
   position: sticky;
   bottom: 0;
-  margin: auto -8px 0;
+  align-self: center;
+  box-sizing: border-box;
+  width: min(100% + 16px, 944px);
+  margin: auto 0 0;
 }
 
 .player-dock::before {
@@ -1074,7 +1087,9 @@
 }
 
 .queue {
+  width: 100%;
   max-width: 566px;
+  margin-inline: auto;
   gap: var(--space-24);
 }
 
