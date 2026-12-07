@@ -1,3 +1,11 @@
+/* The main window never scrolls as a page: the sidebar list and the detail scroll on their own. The gallery
+   nests the layout deeper and keeps its page scroll. */
+:root:has(> body > #root > .layout),
+:root:has(> body > #root > .layout) body {
+  height: 100%;
+  overflow: hidden;
+}
+
 /* The window is white under the inset sidebar, as on the board, so the sidebar reads as a card. */
 .layout {
   background: var(--color-surface-canvas);
