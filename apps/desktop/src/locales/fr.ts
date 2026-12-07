@@ -282,6 +282,7 @@ export const fr: Messages = {
     speechCloudNeeds: "Nécessite un fournisseur cloud avec un modèle de reconnaissance vocale.",
     summaryTitle: "Compte rendu",
     summaryHint: "Généré à partir de la transcription, jamais à la place de vos notes.",
+    notTextModel: "Ce modèle ne rédige pas de texte (voix, image ou recherche) : le compte rendu échouera. Choisissez-en un autre dans la liste.",
     summaryModelHint: "Le modèle utilisé pour le compte rendu.",
     summaryOff: "Désactivé",
     summaryCloud: "Fournisseur cloud",

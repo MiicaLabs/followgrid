@@ -281,6 +281,7 @@ export const en = {
     speechCloudNeeds: "Needs a cloud provider with a speech-to-text model.",
     summaryTitle: "Summary",
     summaryHint: "Written from the transcript, never in place of your notes.",
+    notTextModel: "This model does not write text (voice, image or search): the summary will fail. Pick another one from the list.",
     summaryModelHint: "The model used for the summary.",
     summaryOff: "Off",
     summaryCloud: "Cloud provider",

@@ -2313,3 +2313,17 @@
   background: transparent;
   color: inherit;
 }
+
+/* A field's warning: icon and text in ink, never colour alone. */
+.field-warning {
+  display: flex;
+  align-items: flex-start;
+  gap: 6px;
+  color: var(--color-text-primary);
+  font-size: var(--font-size-13);
+}
+
+.field-warning .icon {
+  flex: none;
+  margin-top: 2px;
+}

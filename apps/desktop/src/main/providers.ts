@@ -77,3 +77,11 @@ export function providerLabel(baseUrl: string | null): string | null {
     return null;
   }
 }
+
+// Ids of models that do not write chat text: speech synthesis, transcription, embeddings, images, video, music,
+// moderation and realtime audio. Providers list them under `/models` next to the chat models.
+const NOT_TEXT =
+  /(^|[-_./])(tts|audio|transcribe|whisper|embed|embeddings?|image|imagen|dall-e|veo|lyria|music|moderation|realtime|live|aqa)([-_./]|$)/i;
+
+/** Whether a model id can write the summary, judged from its name. */
+export const isTextModel = (id: string): boolean => !NOT_TEXT.test(id);

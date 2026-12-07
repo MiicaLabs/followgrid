@@ -8,7 +8,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { createSignal, For, onSettled, Show } from "solid-js";
 import { Icon } from "../components/Icon";
 import { createModels, ModelCards } from "./Models";
-import { presets, providerLabel } from "./providers";
+import { isTextModel, presets, providerLabel } from "./providers";
 import type { AiSettingsDto } from "@followgrid/protocol-ts";
 import type { JSX } from "@solidjs/web";
 import {
@@ -186,7 +186,8 @@ export function AiSettings() {
 
   const modelItems = () => {
     const p = preset();
-    const ids = new Set([...(p ? (p.models ?? [p.model]) : []), ...models(), ...(model() ? [model()] : [])]);
+    // The saved model stays listed even when it cannot write text, so the warning below has something to point at.
+    const ids = new Set([...(p ? (p.models ?? [p.model]) : []), ...models().filter(isTextModel), ...(model() ? [model()] : [])]);
     return [...ids].map((id) => ({ value: id, label: id }));
   };
 
@@ -362,6 +363,12 @@ export function AiSettings() {
                       </SelectContent>
                     </Select>
                     <p class="hint">{t().ai.summaryModelHint}</p>
+                    <Show when={saved().model && !isTextModel(saved().model)}>
+                      <p class="field-warning" role="status">
+                        <Icon name="triangle-alert" size={14} />
+                        {t().ai.notTextModel}
+                      </p>
+                    </Show>
                   </Field>
                 </Show>
                 <Show when={presetId() === "custom" || preset()?.stt}>
