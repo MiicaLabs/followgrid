@@ -984,7 +984,6 @@ export function Gallery() {
               waiting={2}
               onOpenWaiting={() => undefined}
               onCollapse={() => undefined}
-              mode="local"
               settingsOpen={false}
               onOpenSettings={() => undefined}
             />

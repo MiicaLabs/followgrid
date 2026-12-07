@@ -6,7 +6,6 @@
   overflow: hidden;
 }
 
-/* The window is white under the inset sidebar, as on the board, so the sidebar reads as a card. */
 .layout {
   background: var(--color-surface-canvas);
   display: grid;
@@ -23,20 +22,15 @@
   display: none;
 }
 
-/* Inset 8 from the window edge on three sides: 264 wide inside a 272 column. */
+/* A flat full-height column; the header row centres its buttons on the traffic lights (y 32). */
 .sidebar {
   display: flex;
   flex-direction: column;
   gap: var(--space-12);
-  margin: var(--space-8) 0 var(--space-8) var(--space-8);
-  padding: var(--space-10);
+  padding: var(--space-16) var(--space-10) var(--space-10);
   overflow: hidden;
-  border: var(--border-hairline) solid var(--material-edge-hairline);
-  border-radius: var(--radius-panel);
+  border-right: var(--border-hairline) solid var(--material-edge-hairline);
   background: var(--material-sidebar-fill);
-  box-shadow:
-    inset 0 1px 0 var(--material-edge-highlight),
-    0 4px 16px rgb(0 0 0 / 0.08);
 }
 
 .sidebar-top {
@@ -44,7 +38,29 @@
   flex: none;
   align-items: center;
   justify-content: flex-end;
-  height: 28px;
+  gap: var(--space-2);
+}
+
+.brand {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: var(--space-8);
+  margin: 0;
+  padding-inline: var(--space-10);
+  font-size: var(--font-size-16);
+  font-weight: var(--font-weight-semibold);
+}
+
+/* Board "logo Followgrid": the waveform on a 22 px dark tile. */
+.brand-mark {
+  display: inline-grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  border-radius: 6px;
+  background: rgb(13 13 13);
+  color: #fff;
 }
 
 .sidebar .empty {
@@ -1123,7 +1139,8 @@
 
 .retention .hint,
 .capture-app .hint,
-.language-settings .hint {
+.language-settings .hint,
+.settings-step .hint {
   color: var(--color-smoke-strong);
   font-size: 12px;
 }
@@ -1350,12 +1367,27 @@
   font-size: var(--font-size-13);
 }
 
-/* Shown while the sidebar is collapsed; on macOS it clears the traffic lights. */
+/* The sidebar's header buttons while it is hidden, at the same place, on the toolbar's glass so content
+   scrolling under them stays readable. On macOS they clear the traffic lights. */
 .sidebar-reveal {
   position: absolute;
-  top: var(--space-16);
+  top: 14px;
   left: var(--space-16);
-  z-index: 2;
+  z-index: 4;
+  display: flex;
+  gap: var(--space-2);
+  padding: var(--space-2);
+  border-radius: 18px;
+  background: var(--material-chrome-fill);
+  -webkit-backdrop-filter: blur(var(--material-backdrop-blur));
+  backdrop-filter: blur(var(--material-backdrop-blur));
+  box-shadow:
+    inset 0 0 0 var(--border-hairline) var(--material-edge-hairline),
+    0 4px 14px rgb(0 0 0 / 0.1);
+}
+
+.sidebar-reveal .icon-button {
+  border-radius: 16px;
 }
 
 :root[data-os="macos"] .sidebar-reveal {
@@ -2396,4 +2428,26 @@
   font-size: 11px;
   overflow-wrap: anywhere;
   user-select: text;
+}
+
+/* Settings > Informations: label and value on one line. */
+.about-facts {
+  display: grid;
+  grid-template-columns: max-content 1fr;
+  gap: var(--space-6) var(--space-24);
+  margin: 0;
+  font-size: var(--font-size-13);
+}
+
+.about-facts dt {
+  color: var(--color-text-secondary);
+}
+
+.about-facts dd {
+  margin: 0;
+}
+
+.settings .privacy-mode {
+  padding: 0;
+  color: var(--color-text-primary);
 }

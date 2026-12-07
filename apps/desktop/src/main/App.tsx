@@ -20,7 +20,7 @@ import {
   takePlayLink,
 } from "../ipc";
 import { Icon } from "../components/Icon";
-import { Sidebar, type MeetingGroup, type MeetingRow, type PrivacyMode } from "../components/Sidebar";
+import { Sidebar, SidebarToggles, type MeetingGroup, type MeetingRow, type PrivacyMode } from "../components/Sidebar";
 import { rowNote, totalWaiting } from "./digest";
 import { createDigests } from "./digests";
 import { ActionsQueue } from "./ActionsQueue";
@@ -361,15 +361,17 @@ export function App() {
               waiting={totalWaiting(digests())}
               onOpenWaiting={openWaiting}
               onCollapse={() => setSidebarCollapsed(true)}
-              mode={mode()}
               settingsOpen={settingsOpen()}
               onOpenSettings={() => openSettings("general")}
             />
 
             <Show when={collapsed()}>
-              <button type="button" class="icon-button sidebar-reveal" aria-label={t().sidebar.expand} onClick={() => setSidebarCollapsed(false)}>
-                <Icon name="panel-left" />
-              </button>
+              <SidebarToggles
+                class="sidebar-reveal"
+                collapsed
+                onSearch={openSearch}
+                onToggle={() => setSidebarCollapsed(false)}
+              />
             </Show>
 
             <main class="detail">
@@ -379,7 +381,7 @@ export function App() {
               </div>
               <Show
                 when={!settingsOpen()}
-                fallback={<Settings meetingLive={liveMeeting() !== null} initialTab={settingsTab()} />}
+                fallback={<Settings meetingLive={liveMeeting() !== null} initialTab={settingsTab()} mode={mode()} />}
               >
                 <Show when={!queueOpen()} fallback={
                   <ActionsQueue

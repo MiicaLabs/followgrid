@@ -22,7 +22,7 @@ export interface MeetingGroup {
   rows: MeetingRow[];
 }
 
-/** What the footer says about where the data goes. */
+/** Where the data goes, as Settings > Informations says it. */
 export type PrivacyMode = "local" | "cloud-summary" | "cloud-speech";
 
 interface SidebarProps {
@@ -44,26 +44,46 @@ interface SidebarProps {
   onCollapse: () => void;
   settingsOpen: boolean;
   onOpenSettings: () => void;
-  mode: PrivacyMode;
 }
-
-const MODE_TEXT = {
-  local: () => t().sidebar.modeLocal,
-  "cloud-summary": () => t().sidebar.modeCloudSummary,
-  "cloud-speech": () => t().sidebar.modeCloudSpeech,
-} as const;
 
 /** ⌘ on macOS, Ctrl elsewhere. */
 export const modifierKey = () => (document.documentElement.dataset.os === "macos" ? "⌘" : "Ctrl+");
 
+/** Rechercher and the sidebar toggle: in the sidebar header, and on a pill while the sidebar is hidden. */
+export function SidebarToggles(props: { class: string; collapsed: boolean; onSearch: () => void; onToggle: () => void }) {
+  return (
+    <div class={props.class} data-tauri-drag-region>
+      <button
+        type="button"
+        class="icon-button"
+        aria-label={t().sidebar.searchEntry}
+        title={`${t().sidebar.searchEntry} (${modifierKey()}K)`}
+        onClick={props.onSearch}
+      >
+        <Icon name="search" />
+      </button>
+      <button
+        type="button"
+        class="icon-button"
+        aria-label={props.collapsed ? t().sidebar.expand : t().sidebar.collapse}
+        onClick={props.onToggle}
+      >
+        <Icon name="panel-left" />
+      </button>
+    </div>
+  );
+}
+
 export function Sidebar(props: SidebarProps) {
   return (
     <nav class="sidebar" aria-label={t().sidebar.meetings}>
-      <div class="sidebar-top">
-        <button type="button" class="icon-button" aria-label={t().sidebar.collapse} onClick={props.onCollapse}>
-          <Icon name="panel-left" />
-        </button>
-      </div>
+      <SidebarToggles class="sidebar-top" collapsed={false} onSearch={props.onToggleSearch} onToggle={props.onCollapse} />
+      <p class="brand">
+        <span class="brand-mark" aria-hidden="true">
+          <Icon name="audio-lines" size={15} />
+        </span>
+        Followgrid
+      </p>
       <Button
         class="new-recording"
         data-variant="solid"
@@ -74,17 +94,8 @@ export function Sidebar(props: SidebarProps) {
         {t().sidebar.newRecording}
       </Button>
       <div class="nav-entries">
-        {/* The row turns into the field in place; Escape gives the row back. */}
-        <Show
-          when={props.searchOpen || props.query !== ""}
-          fallback={
-            <Button class="nav-entry" data-variant="ghost" onClick={props.onToggleSearch}>
-              <Icon name="search" />
-              <span class="nav-label">{t().sidebar.searchEntry}</span>
-              <kbd class="kbd">{modifierKey()}K</kbd>
-            </Button>
-          }
-        >
+        {/* Rechercher in the header opens the field here; Escape closes it. */}
+        <Show when={props.searchOpen || props.query !== ""}>
           <div class="nav-entry nav-search">
             <Icon name="search" />
             <input
@@ -178,10 +189,6 @@ export function Sidebar(props: SidebarProps) {
           <span class="nav-label">{t().sidebar.settings}</span>
           <kbd class="kbd">{modifierKey()},</kbd>
         </Button>
-        <p class="privacy-mode">
-          <Icon name="shield-check" size={14} />
-          {MODE_TEXT[props.mode]()}
-        </p>
       </div>
     </nav>
   );
