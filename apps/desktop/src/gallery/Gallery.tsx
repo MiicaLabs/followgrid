@@ -14,7 +14,8 @@ import { Switch, SwitchThumb } from "@ui-sdk/solid/switch";
 import { Tabs, TabsList, TabsPanel, TabsTab } from "@ui-sdk/solid/tabs";
 import { Textarea } from "@ui-sdk/solid/textarea";
 import { Toast, ToastAction, ToastRegion, ToastTitle, createToaster, toast as appToast } from "@ui-sdk/solid/toast";
-import { AppToasts } from "../components/Toasts";
+import { AppToasts, showProblem } from "../components/Toasts";
+import { warningProblem } from "../main/errorView";
 import { DeleteDialog } from "../main/DeleteDialog";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@ui-sdk/solid/tooltip";
 import type { JSX } from "@solidjs/web";
@@ -655,6 +656,16 @@ export function Gallery() {
             Supprimer… (modale)
           </Button>
           <Button onClick={showToasts}>Toasts export et suppression</Button>
+          <Button
+            onClick={() =>
+              showProblem(
+                warningProblem("summary_failed", "the summary could not be written: erreur de fournisseur : provider returned HTTP 400:"),
+                () => setLastChoice("Réglages IA"),
+              )
+            }
+          >
+            Toast d'erreur
+          </Button>
           <DeleteDialog
             open={deleting()}
             onClose={() => setDeleting(false)}
@@ -976,8 +987,6 @@ export function Gallery() {
               mode="local"
               settingsOpen={false}
               onOpenSettings={() => undefined}
-              warning={null}
-              error={null}
             />
             <main class="detail">
               <Tabs class="meeting-detail" value="notes">
@@ -1103,7 +1112,7 @@ export function Gallery() {
           durationMs={1_082_000}
           transcriptWords={2_873}
           onCopied={() => undefined}
-          onSaved={() => undefined}
+          onSaved={(name, folder, format) => appToast({ id: "export", title: `Export ${format} enregistré`, description: `${folder} · ${name}`, action: { label: "Afficher", onAction: () => setLastChoice("Afficher") } })}
         />
       </Section>
 
