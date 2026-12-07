@@ -61,7 +61,7 @@ export function RetentionSettings() {
 
   return (
     <form
-      class="retention"
+      class="settings-step retention"
       aria-labelledby="retention-title"
       onSubmit={(event) => {
         event.preventDefault();
@@ -69,6 +69,9 @@ export function RetentionSettings() {
       }}
     >
       <h2 id="retention-title">{t().retention.title}</h2>
+      <p id="retention-help" class="hint">
+        {t().retention.help}
+      </p>
       <Show when={loaded()} fallback={<p role="status">{t().ai.loading}</p>}>
         <Field>
           <FieldLabel>{t().retention.keepLabel}</FieldLabel>
@@ -118,9 +121,6 @@ export function RetentionSettings() {
             onBlur={() => void save()}
           />
         </label>
-        <p id="retention-help" class="hint">
-          {t().retention.help}
-        </p>
         <Show when={error()}>
           {(message) => (
             <p id="retention-error" role="alert">

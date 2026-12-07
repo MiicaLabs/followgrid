@@ -1,6 +1,5 @@
 import { t } from "../i18n";
 import { Button } from "@ui-sdk/solid/button";
-import { Field, FieldLabel } from "@ui-sdk/solid/field";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@ui-sdk/solid/select";
 import { createMemo, createSignal, For, onSettled, Show } from "solid-js";
 import type { AudioAppsDto } from "@followgrid/protocol-ts";
@@ -49,32 +48,28 @@ export function CaptureApp() {
   };
 
   return (
-    <section class="capture-app" aria-labelledby="capture-app-title">
+    <section class="settings-step" aria-labelledby="capture-app-title">
       <h2 id="capture-app-title">{t().captureApp.title}</h2>
+      <p id="capture-app-help" class="hint">
+        {t().captureApp.help}
+      </p>
       <Show when={apps()} fallback={<p role="status">{t().ai.loading}</p>}>
         {(current) => (
-          <>
-            <Field>
-              <FieldLabel>{t().captureApp.label}</FieldLabel>
-              <Select
-                value={current().selected ?? WHOLE_SYSTEM}
-                items={items()}
-                aria-describedby="capture-app-help"
-                onValueChange={(value) => void choose(value as string | null)}
-              >
-                <SelectTrigger>
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  <For each={items()}>{(item) => <SelectItem value={item.value}>{item.label}</SelectItem>}</For>
-                </SelectContent>
-              </Select>
-            </Field>
+          <div class="settings-row">
+            <Select
+              value={current().selected ?? WHOLE_SYSTEM}
+              items={items()}
+              onValueChange={(value) => void choose(value as string | null)}
+            >
+              <SelectTrigger aria-labelledby="capture-app-title" aria-describedby="capture-app-help">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                <For each={items()}>{(item) => <SelectItem value={item.value}>{item.label}</SelectItem>}</For>
+              </SelectContent>
+            </Select>
             <Button onClick={() => void refresh()}>{t().captureApp.refresh}</Button>
-            <p id="capture-app-help" class="hint">
-              {t().captureApp.help}
-            </p>
-          </>
+          </div>
         )}
       </Show>
       <Show when={error()}>

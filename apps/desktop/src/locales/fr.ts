@@ -438,7 +438,6 @@ export const fr: Messages = {
   },
   captureApp: {
     title: "Son à enregistrer",
-    label: "Enregistrer",
     wholeSystem: "Tout le système",
     notRunning: (id) => `${id} (non lancée)`,
     refresh: "Actualiser la liste",
@@ -467,7 +466,6 @@ export const fr: Messages = {
   errors: { unexpected: "Erreur inattendue" },
   language: {
     title: "Langue",
-    label: "Langue",
     system: "Système",
     hint: "Système suit la langue de votre ordinateur. Le choix s'applique aux deux fenêtres à la fois.",
   },

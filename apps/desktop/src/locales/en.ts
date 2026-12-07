@@ -437,7 +437,6 @@ export const en = {
   },
   captureApp: {
     title: "Sound to record",
-    label: "Record",
     wholeSystem: "Whole system",
     notRunning: (id: string) => `${id} (not running)`,
     refresh: "Refresh the list",
@@ -466,7 +465,6 @@ export const en = {
   errors: { unexpected: "Unexpected error" },
   language: {
     title: "Language",
-    label: "Language",
     system: "System",
     hint: "System follows the language of your computer. The choice applies to both windows at once.",
   },

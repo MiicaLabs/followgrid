@@ -1124,34 +1124,30 @@
   list-style: none;
 }
 
-.retention,
-.capture-app,
-.language-settings {
-  display: flex;
-  flex-direction: column;
-  gap: var(--spacing-12);
+/* Général and Audio: the step title and its hint, then the controls at a form width. */
+.settings-step > :is([data-slot="select-trigger"], .settings-row, label, [data-slot="field"]) {
   max-width: 30rem;
+  margin-top: 10px;
 }
 
-.retention h2,
-.capture-app h2,
-.language-settings h2 {
-  font-size: var(--text-body);
-  font-weight: var(--font-weight-medium);
+.settings-row {
+  display: flex;
+  align-items: center;
+  gap: var(--space-8);
+}
+
+.settings-row > [data-slot="select-trigger"] {
+  flex: 1;
+  min-width: 0;
 }
 
 .retention label,
-.retention [data-slot="field"],
-.capture-app [data-slot="field"],
-.language-settings [data-slot="field"] {
+.retention [data-slot="field"] {
   display: flex;
   flex-direction: column;
   gap: var(--spacing-4);
 }
 
-.retention .hint,
-.capture-app .hint,
-.language-settings .hint,
 .settings-step .hint {
   color: var(--color-smoke-strong);
   font-size: 12px;
