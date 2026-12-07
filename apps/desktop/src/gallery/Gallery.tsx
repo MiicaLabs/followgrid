@@ -22,6 +22,7 @@ import { ActionCardView } from "../components/ActionCardView";
 import { PopoverView } from "../components/PopoverView";
 import { Sidebar, type MeetingGroup } from "../components/Sidebar";
 import { AiSettings } from "../main/AiSettings";
+import { PermissionOnboarding } from "../main/PermissionOnboarding";
 import { Moments } from "../main/Moments";
 import { PlayerBar } from "../main/PlayerBar";
 import { ActionCards } from "../main/ActionCards";
@@ -878,10 +879,15 @@ export function Gallery() {
         </Specimen>
       </Section>
 
-      <Section id="reglages" title="Réglages · IA" note="Board 3.6 : la vraie vue des réglages IA, branchée sur de fausses réponses du daemon (la galerie n'a pas de shell).">
+      <Section id="reglages" title="Réglages" note="Boards 3.6 et 3.7 : les vraies vues des réglages IA et Autorisations, branchée sur de fausses réponses du daemon (la galerie n'a pas de shell).">
         <Specimen label="Réglages · IA (3.6)">
           <div class="g-detail">
             <AiSettings />
+          </div>
+        </Specimen>
+        <Specimen label="Réglages · Autorisations (3.7)">
+          <div class="g-detail">
+            <PermissionOnboarding meetingLive={false} />
           </div>
         </Specimen>
       </Section>

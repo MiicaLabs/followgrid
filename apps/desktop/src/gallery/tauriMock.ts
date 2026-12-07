@@ -82,6 +82,8 @@ function aiReply(command: Record<string, unknown>): AiSettingsDto {
   return ai;
 }
 
+let shortcut = { accelerator: "CmdOrCtrl+Alt+R", active: true };
+
 const AI_COMMANDS = ["ai_settings_get", "ai_settings_set", "local_strict_set", "ai_key_set", "ai_key_clear"];
 
 /**
@@ -101,6 +103,22 @@ export function installTauriMock() {
         return { kind: "ai_models", data: ["gemini-2.5-flash-lite", "gemini-2.5-flash"] };
       }
       if (command === "dispatch" && args?.command?.type === "models_list") return { kind: "models", data: MODELS };
+      if (command === "dispatch" && args?.command?.type === "permissions_get") {
+        return {
+          kind: "permissions",
+          data: [
+            { kind: "microphone", status: "granted", settings_url: "x-apple.systempreferences:" },
+            { kind: "system_audio", status: "granted", settings_url: "x-apple.systempreferences:" },
+          ],
+        };
+      }
+      if (command === "dispatch" && args?.command?.type.startsWith("audio_test_")) return { kind: "ack" };
+      if (command === "shortcut_get") return shortcut;
+      if (command === "shortcut_set") {
+        shortcut = { accelerator: (args as { accelerator: string }).accelerator, active: true };
+        return shortcut;
+      }
+      if (command === "plugin:notification|notify") return null;
       if (command === "export_destinations") return { downloads: "Downloads", last: "Notes" };
       if (command === "export_file") return "2026-12-05 Point architecture release v1.md";
       if (command === "dispatch" && args?.command?.type === "export_markdown") {
