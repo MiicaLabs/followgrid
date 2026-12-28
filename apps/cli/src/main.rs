@@ -42,9 +42,10 @@ enum Command {
         format: Format,
     },
     /// Serve the MCP protocol on stdin/stdout, read-only. Proposing an action needs the
-    /// desktop app.
+    /// desktop app. No transcript text is served while Local Strict is on, whether set in
+    /// the app or with --local-strict.
     Mcp {
-        /// Hand out transcript text even with --local-strict. Only for a client you run
+        /// Hand out transcript text even with Local Strict on. Only for a client you run
         /// yourself: a client backed by a cloud model would send the transcript out.
         #[arg(long)]
         allow_transcripts: bool,

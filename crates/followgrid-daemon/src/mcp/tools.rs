@@ -12,7 +12,7 @@ const MAX_PAYLOAD_BYTES: usize = 64 * 1024;
 const MAX_TITLE_CHARS: usize = 200;
 const MAX_QUOTE_CHARS: usize = 2_000;
 const TRANSCRIPTS_WITHHELD: &str = "transcript text is not served while Local Strict is on; \
-    start the MCP server with --mcp-allow-transcripts to allow it";
+    start the MCP server with --allow-transcripts to allow it";
 
 /// Outcome of a tool run: `Err` carries a message the model can act on (`isError`).
 type ToolResult = Result<Value, String>;
