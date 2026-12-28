@@ -18,7 +18,7 @@
   --ui-overlay: var(--color-scrim);
   --ui-shadow: var(--shadow-subtle);
   --ui-radius: var(--radius-small-elements);
-  --ui-spacing: var(--spacing-unit);
+  --ui-spacing: var(--space-4);
   --ui-font-size: var(--font-size-14);
   --ui-line-height: 1.5;
   --ui-font-sans: var(--font-inter);

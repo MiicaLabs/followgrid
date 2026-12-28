@@ -9,9 +9,9 @@
 .popover {
   display: flex;
   flex-direction: column;
-  gap: var(--spacing-12);
+  gap: var(--space-12);
   height: 100%;
-  padding: var(--spacing-16);
+  padding: var(--space-16);
   overflow: hidden;
   font-size: var(--font-size-13);
 }
@@ -37,7 +37,7 @@
 .popover-head {
   display: flex;
   align-items: center;
-  gap: var(--spacing-12);
+  gap: var(--space-12);
   min-height: 24px;
 }
 
@@ -62,8 +62,8 @@
   flex: 1 1 auto;
   flex-direction: column;
   justify-content: center;
-  gap: var(--spacing-8);
-  padding-block: var(--spacing-12);
+  gap: var(--space-8);
+  padding-block: var(--space-12);
   border-block: 1px solid var(--color-border-hairline);
 }
 
@@ -107,8 +107,8 @@
   flex-direction: column;
   justify-content: center;
   align-items: center;
-  gap: var(--spacing-8);
-  padding: var(--spacing-16) var(--spacing-12) var(--spacing-12);
+  gap: var(--space-8);
+  padding: var(--space-16) var(--space-12) var(--space-12);
   border-radius: var(--radius-cards);
   background:
     radial-gradient(120% 90% at 50% 0%, color-mix(in srgb, var(--color-audio-me) 14%, transparent), transparent 70%),
@@ -157,7 +157,7 @@
 }
 
 .popover .capture {
-  gap: var(--spacing-8);
+  gap: var(--space-8);
   width: 100%;
   height: 40px;
   font-weight: var(--font-weight-medium);
@@ -174,7 +174,7 @@
 .controls {
   display: grid;
   grid-template-columns: 40px minmax(0, 1fr);
-  gap: var(--spacing-8);
+  gap: var(--space-8);
 }
 
 .ctrl {

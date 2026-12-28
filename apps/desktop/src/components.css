@@ -323,7 +323,7 @@
 [data-slot="alert-dialog-content"] > div:has(> [data-slot="alert-dialog-close"]) {
   display: flex;
   justify-content: flex-end;
-  gap: var(--spacing-8);
+  gap: var(--space-8);
 }
 
 /* Every question the app asks is a deletion, so the agreeing answer is the destructive one. */
@@ -456,7 +456,7 @@
 .secret {
   display: inline-flex;
   align-items: center;
-  gap: var(--spacing-8);
+  gap: var(--space-8);
   font-family: var(--font-geist-mono);
   font-size: var(--font-size-13);
 }
@@ -465,7 +465,7 @@
 .notice {
   display: flex;
   align-items: flex-start;
-  gap: var(--spacing-8);
+  gap: var(--space-8);
   padding: 12px 14px;
   border: 1px solid var(--color-border-strong);
   border-radius: var(--radius-control);
@@ -616,9 +616,9 @@
 .dev-pill {
   display: inline-flex;
   align-items: center;
-  gap: var(--spacing-8);
+  gap: var(--space-8);
   height: 28px;
-  padding-inline: var(--spacing-12);
+  padding-inline: var(--space-12);
   border: 1px solid var(--color-border-hairline);
   border-radius: var(--radius-tags);
   color: var(--color-text-secondary);
@@ -845,13 +845,13 @@
 }
 
 [data-slot="tabs-panel"] {
-  padding-top: var(--spacing-16);
+  padding-top: var(--space-16);
 }
 
 /* Toast — 7.12: neutral ink pill */
 [data-slot="toast"] {
   flex-wrap: nowrap;
-  padding: var(--spacing-8) 14px;
+  padding: var(--space-8) 14px;
   border: 0;
   border-radius: var(--radius-tags);
   background: var(--color-text-primary);
@@ -867,7 +867,7 @@
 
 [data-slot="toast-action"] {
   height: 28px;
-  padding-inline: var(--spacing-12);
+  padding-inline: var(--space-12);
   border-color: color-mix(in srgb, var(--color-text-inverse) 12%, transparent);
   background: transparent;
   box-shadow: none;

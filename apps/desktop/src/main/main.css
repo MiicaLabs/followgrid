@@ -64,7 +64,7 @@
 }
 
 .sidebar .empty {
-  padding: var(--spacing-8) var(--spacing-12);
+  padding: var(--space-8) var(--space-12);
   color: var(--color-text-muted);
 }
 
@@ -136,7 +136,7 @@
   display: flex;
   flex: 1;
   flex-direction: column;
-  gap: var(--spacing-16);
+  gap: var(--space-16);
   min-height: 0;
   overflow-y: auto;
 }
@@ -160,7 +160,7 @@
 .onboarding {
   display: flex;
   flex-direction: column;
-  gap: var(--spacing-16);
+  gap: var(--space-16);
   max-width: 40rem;
 }
 
@@ -178,7 +178,7 @@
 
 .onboarding {
   margin: 0 auto;
-  padding: var(--spacing-48) var(--spacing-24);
+  padding: var(--space-48) var(--space-24);
 }
 
 .meetings {
@@ -252,7 +252,7 @@
 .meeting.live {
   flex-direction: row;
   align-items: center;
-  gap: var(--spacing-8);
+  gap: var(--space-8);
 }
 
 .live-controls {
@@ -303,7 +303,7 @@
   container: detail / inline-size;
   display: flex;
   flex-direction: column;
-  gap: var(--spacing-24);
+  gap: var(--space-24);
   min-width: 0;
   /* A sticky child stops inside this padding: the player dock rests 16 above the window edge. */
   padding: 64px var(--space-40) var(--space-16);
@@ -317,7 +317,7 @@
 .meeting-detail {
   display: flex;
   flex-direction: column;
-  gap: var(--spacing-24);
+  gap: var(--space-24);
 }
 
 /* The board's 928 px of content, centred in a wide pane; the toolbar keeps the pane's width. */
@@ -389,7 +389,7 @@
   display: flex;
   flex-direction: column;
   align-items: flex-start;
-  gap: var(--spacing-8);
+  gap: var(--space-8);
 }
 
 .meeting-detail [data-slot="tabs-panel"] {
@@ -587,7 +587,7 @@
 .transcript {
   display: flex;
   flex-direction: column;
-  gap: var(--spacing-12);
+  gap: var(--space-12);
 }
 
 .summary .overview {
@@ -602,13 +602,13 @@
 .summary-section {
   display: flex;
   flex-direction: column;
-  gap: var(--spacing-8);
+  gap: var(--space-8);
 }
 
 .summary-head {
   display: flex;
   align-items: center;
-  gap: var(--spacing-8);
+  gap: var(--space-8);
 }
 
 /* The status and the menu sit at the right of the head. */
@@ -619,7 +619,7 @@
 .preparation {
   display: flex;
   flex-direction: column;
-  gap: var(--spacing-8);
+  gap: var(--space-8);
 }
 
 .summary-section h3 {
@@ -655,7 +655,7 @@
 .transcript ol {
   display: flex;
   flex-direction: column;
-  gap: var(--spacing-8);
+  gap: var(--space-8);
   margin: 0;
   padding: 0;
   list-style: none;
@@ -677,7 +677,7 @@
 .citations {
   display: inline-flex;
   flex-wrap: wrap;
-  gap: var(--spacing-4);
+  gap: var(--space-4);
 }
 
 .summary .hint {
@@ -996,7 +996,7 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: var(--spacing-12);
+  gap: var(--space-12);
 }
 
 .meeting-detail h1 {
@@ -1099,7 +1099,7 @@
 
 .editor {
   min-height: 12rem;
-  padding: var(--spacing-12) var(--spacing-16);
+  padding: var(--space-12) var(--space-16);
   border: 1px solid var(--color-border-control);
   border-radius: var(--radius-small-elements);
   background: var(--color-surface-canvas);
@@ -1117,13 +1117,13 @@
 .actions {
   display: flex;
   flex-direction: column;
-  gap: var(--spacing-12);
+  gap: var(--space-12);
 }
 
 .actions h2 {
   display: flex;
   align-items: center;
-  gap: var(--spacing-8);
+  gap: var(--space-8);
   font-size: var(--font-size-16);
   font-weight: var(--font-weight-semibold);
 }
@@ -1168,7 +1168,7 @@
 .actions ul {
   display: flex;
   flex-direction: column;
-  gap: var(--spacing-12);
+  gap: var(--space-12);
   margin: 0;
   padding: 0;
   list-style: none;
@@ -1195,7 +1195,7 @@
 .retention [data-slot="field"] {
   display: flex;
   flex-direction: column;
-  gap: var(--spacing-4);
+  gap: var(--space-4);
 }
 
 .settings-step .hint {
@@ -1206,9 +1206,9 @@
 .model-suggestion {
   display: flex;
   flex-direction: column;
-  gap: var(--spacing-12);
+  gap: var(--space-12);
   max-width: 36rem;
-  padding: var(--spacing-16);
+  padding: var(--space-16);
   border-radius: var(--radius-cards);
   background: var(--color-surface-canvas);
   box-shadow: var(--shadow-subtle);
@@ -1221,7 +1221,7 @@
 .suggestion-models {
   display: flex;
   flex-direction: column;
-  gap: var(--spacing-8);
+  gap: var(--space-8);
   margin: 0;
   padding: 0;
   list-style: none;
@@ -1230,8 +1230,8 @@
 .suggestion-model {
   display: flex;
   flex-direction: column;
-  gap: var(--spacing-4);
-  padding: var(--spacing-12);
+  gap: var(--space-4);
+  padding: var(--space-12);
   border: 1px solid transparent;
   border-radius: var(--radius-cards);
   background: var(--color-fill-selected);
@@ -1280,7 +1280,7 @@
 .suggestion-overall {
   display: flex;
   flex-direction: column;
-  gap: var(--spacing-4);
+  gap: var(--space-4);
 }
 
 @keyframes download-shimmer {
@@ -1759,7 +1759,7 @@
 .prep-card {
   display: flex;
   flex-direction: column;
-  gap: var(--spacing-16);
+  gap: var(--space-16);
   padding: 17px 19px;
   border: var(--border-hairline) solid var(--color-border-hairline);
   border-radius: var(--radius-panel);
@@ -1789,14 +1789,14 @@
 }
 
 .prep-steps {
-  gap: var(--spacing-16);
+  gap: var(--space-16);
 }
 
 .prep-step {
   display: flex;
   flex: 1;
   flex-direction: column;
-  gap: var(--spacing-8);
+  gap: var(--space-8);
   min-width: 0;
 }
 
@@ -1864,13 +1864,13 @@
 /* The summary card while it is written (board 3.3B). */
 .writing-steps {
   flex-direction: column;
-  gap: var(--spacing-8);
+  gap: var(--space-8);
 }
 
 .writing-steps li {
   display: flex;
   align-items: center;
-  gap: var(--spacing-8);
+  gap: var(--space-8);
   padding-block: 0;
   min-height: 21px;
   font-size: var(--font-size-14);
@@ -1902,7 +1902,7 @@
 }
 
 .summary.surface:has(.writing-steps) {
-  gap: var(--spacing-16);
+  gap: var(--space-16);
 }
 
 .writing-skeleton > span,
@@ -1917,7 +1917,7 @@
 .rail-skeleton h2 {
   display: flex;
   align-items: center;
-  gap: var(--spacing-8);
+  gap: var(--space-8);
   font-size: var(--font-size-16);
   font-weight: var(--font-weight-semibold);
 }
@@ -2018,7 +2018,7 @@
   display: flex;
   flex-wrap: wrap;
   justify-content: center;
-  gap: var(--spacing-8);
+  gap: var(--space-8);
 }
 
 .summary .repair-actions {
