@@ -4,18 +4,18 @@
  * @layer ui-sdk defaults whatever the import order.
  */
 :root {
-  --ui-background: var(--color-eggshell);
-  --ui-foreground: var(--color-ink);
-  --ui-muted: var(--color-warm-taupe);
-  --ui-muted-foreground: var(--color-smoke-strong);
-  --ui-border: var(--color-stone);
-  --ui-input: var(--color-control-edge);
+  --ui-background: var(--color-surface-canvas);
+  --ui-foreground: var(--color-text-primary);
+  --ui-muted: var(--color-surface-sunken);
+  --ui-muted-foreground: var(--color-text-muted);
+  --ui-border: var(--color-border-hairline);
+  --ui-input: var(--color-border-control);
   --ui-primary: var(--ui-foreground);
   --ui-primary-foreground: var(--ui-background);
   --ui-destructive: var(--color-danger);
   --ui-ring: var(--ui-input);
   --ui-ring-border: var(--ui-foreground);
-  --ui-overlay: var(--color-overlay);
+  --ui-overlay: var(--color-scrim);
   --ui-shadow: var(--shadow-subtle);
   --ui-radius: var(--radius-small-elements);
   --ui-spacing: var(--spacing-unit);
