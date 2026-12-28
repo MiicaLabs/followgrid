@@ -543,6 +543,17 @@ export function Gallery() {
               </SelectContent>
             </Select>
           </Field>
+          <Field>
+            <FieldLabel>Liste désactivée</FieldLabel>
+            <Select defaultValue="fr" disabled items={[{ value: "fr", label: "Français" }]}>
+              <SelectTrigger>
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="fr">Français</SelectItem>
+              </SelectContent>
+            </Select>
+          </Field>
         </div>
       </Section>
 
@@ -632,6 +643,28 @@ export function Gallery() {
           <span>
             <kbd class="kbd">⌘</kbd> <kbd class="kbd">W</kbd>
           </span>
+        </Specimen>
+        <Specimen label="Désactivé · interrupteur et radio">
+          <label data-slot="label">
+            <Switch disabled defaultChecked>
+              <SwitchThumb />
+            </Switch>
+            Activé
+          </label>
+          <label data-slot="label">
+            <Switch disabled>
+              <SwitchThumb />
+            </Switch>
+            Coupé
+          </label>
+          <RadioGroup aria-label="Choix désactivé">
+            <label data-slot="label">
+              <Radio value="off" disabled>
+                <RadioIndicator />
+              </Radio>
+              Indisponible
+            </label>
+          </RadioGroup>
         </Specimen>
       </Section>
 
