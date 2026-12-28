@@ -137,6 +137,7 @@ code {
   gap: var(--space-4);
 }
 
+/* The type, radius and shadow specimens show the website's scales, not the app's. */
 .g-type-sample[data-type='display'] {
   font-family: var(--font-waldenburg);
   font-size: var(--text-display);

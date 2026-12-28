@@ -24,11 +24,13 @@ whatever the import order.
 
 ## Two palettes
 
-`tokens.css` carries two colour palettes. The **desktop app** uses the neutral
-one, the design v1 names listed below, and `ui-sdk.css` maps it onto ui-sdk. The
-**website** uses the warm beige one (eggshell, warm taupe, stone, ink and their
-derived names), which the app does not read. `--color-danger`, `--color-success`
-and `--color-warning` serve both.
+`tokens.css` is grouped into shared, website and desktop app tokens. The
+**desktop app** uses the neutral palette and the scales listed below, and
+`ui-sdk.css` maps them onto ui-sdk. The **website** uses the warm beige palette
+(eggshell, warm taupe, stone, ink and their derived names) and its own type,
+radius and shadow scales, which the app only shows as specimens in its gallery.
+`--color-danger`, `--color-success`, `--color-warning`, the audio colours, the
+font families and weights and the motion tokens serve both.
 
 ## Website palette
 
@@ -54,11 +56,12 @@ and `--color-warning` serve both.
 `tests/contrast.test.ts` checks the WCAG ratios of the palette pairs:
 run `pnpm --filter @followgrid/design-tokens test` after changing a colour.
 
-## Design v1 names
+## Desktop app tokens
 
-`tokens.css` carries the app's tokens: `--color-surface-*`,
-`--color-text-*`, `--color-border-*`, `--color-fill-*`, `--color-audio-*`
-(my voice and system audio, with tints), `--color-danger-hover`, `--color-scrim`,
-`--color-focus-ring`, `--space-*`, `--radius-xs|control|card|panel|pill|badge`,
-`--border-*`, `--font-size-*`, `--font-weight-semibold`, `--opacity-*` and
-`--elevation-modal`.
+| Scale | Names |
+| :--- | :--- |
+| Colours | `--color-surface-*`, `--color-text-*`, `--color-border-*`, `--color-fill-*`, `--color-audio-*` and the role names next to them |
+| Text | `--font-size-11`, `12`, `12-5`, `13`, `14`, `16`, `20`, `24`, `32` |
+| Spacing | `--space-*`, named by pixel value |
+| Radius | `--radius-control`, `card`, `card-lg`, `group`, `panel`, `player`, `pill`, `badge`, and the small `sm`, `tile`, `kbd`, `xs`, `bar`, `swatch` |
+| Shadow | `--elevation-*`, plus the per-OS `float` and `popover` in `platform.css` |

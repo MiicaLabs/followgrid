@@ -1,11 +1,42 @@
 /*
- * Followgrid design tokens: warm cream editorial, light theme.
- * "Base" values are the palette and scales every interface shares; "derived"
- * values are the smallest additions needed for states, contrast and fluid type.
- * ui-sdk.css maps the design v1 colours onto ui-sdk.
+ * Followgrid design tokens, light theme, in three groups: shared by every interface, website only
+ * and desktop app only. ui-sdk.css maps the app's tokens onto ui-sdk.
  */
 :root {
   color-scheme: light;
+
+  /* ---------- Shared ---------- */
+
+  /* States and product audio colours */
+  --color-danger: #b42318;
+  --color-success: #2f7a3e;
+  --color-warning: #9a5b00;
+  --color-audio-me: #0447ff;
+  --color-audio-system: #ff4704;
+
+  /* Typography — families (Waldenburg falls back to Inter when absent) */
+  --font-waldenburg: 'Waldenburg', 'Inter Variable', 'Inter', ui-sans-serif, system-ui, -apple-system,
+    BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  --font-inter: 'Inter Variable', 'Inter', ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont,
+    'Segoe UI', Roboto, sans-serif;
+  --font-geist-mono: 'Geist Mono', 'JetBrains Mono', 'IBM Plex Mono', ui-monospace, SFMono-Regular, Menlo,
+    Monaco, Consolas, monospace;
+
+  /* Typography — weights */
+  --font-weight-light: 300;
+  --font-weight-regular: 400;
+  --font-weight-medium: 500;
+
+  /* Motion — mirror these in JS eases */
+  --ease-out-expo: cubic-bezier(0.16, 1, 0.3, 1);
+  --ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);
+  --duration-fast: 180ms;
+  --duration-base: 360ms;
+
+  /* ---------- Website: warm cream editorial ---------- */
+
+  /* "Base" values are the palette and scales; "derived" values are the smallest additions needed
+     for states, contrast and fluid type. The app's gallery only shows them as specimens. */
 
   /* Colours — base */
   --color-eggshell: #fdfcfc; /* canvas, text on ink */
@@ -22,70 +53,12 @@
   /* Colours — derived */
   --color-smoke-strong: #6f6962; /* helper text on taupe, placeholders */
   --color-control-edge: #8e877f; /* field, checkbox and off-switch edges (3:1) */
-  --color-danger: #b42318;
-  --color-success: #2f7a3e;
-  --color-warning: #9a5b00;
-  --color-overlay: rgb(20 19 18 / 0.32);
   --color-eggshell-glass: rgb(253 252 252 / 0.8);
   --color-ink-hairline: rgb(253 252 252 / 0.12);
-
-  /* Colours — design v1 (light only): surfaces, text, edges, fills, audio, danger */
-  --color-surface-canvas: #ffffff;
-  --color-surface-raised: #ffffff;
-  --color-surface-sidebar: #f9f9f9;
-  --color-surface-sunken: #f4f4f4;
-  --color-text-primary: #0d0d0d;
-  --color-text-secondary: #5d5d5d;
-  --color-text-muted: #707070;
-  --color-text-disabled: #8f8f8f;
-  --color-text-inverse: #ffffff;
-  --color-border-hairline: rgb(0 0 0 / 0.1);
-  --color-border-strong: #e6e6e6;
-  --color-border-control: #8f8f8f;
-  --color-fill-hover: rgb(0 0 0 / 0.05);
-  --color-fill-selected: rgb(0 0 0 / 0.06);
-  --color-fill-pressed: rgb(0 0 0 / 0.08);
-  --color-ink-inverse: #000000;
-  --color-scrim: rgb(0 0 0 / 0.5);
-  --color-focus-ring: rgb(13 13 13 / 0.2);
-  --color-audio-me: #0447ff;
-  --color-audio-me-tint: rgb(4 71 255 / 0.08);
-  --color-audio-system: #ff4704;
-  --color-audio-system-tint: rgb(255 71 4 / 0.08);
-  --color-danger-hover: #912018;
-  --color-primary-hover: #2b2b2b;
-  --color-secondary-hover: #f2f2f2;
-  --color-field-hover: #fafafa;
-  --color-border-emphasis: rgb(0 0 0 / 0.2); /* hovered field, slider knob */
-  --color-border-player: rgb(0 0 0 / 0.12);
-  --color-fill-track: rgb(0 0 0 / 0.14); /* switch, off */
-  --color-fill-lane: rgb(0 0 0 / 0.04);
-  --color-step-dot: #b1b2b5;
-  --color-canvas-veil: rgb(255 255 255 / 0.92); /* fade under the player bar */
-  --color-player-fill-macos: rgb(255 255 255 / 0.72);
-  --color-player-fill-windows: rgb(243 243 243 / 0.92);
-  /* On an ink surface (toasts) */
-  --color-text-inverse-secondary: rgb(255 255 255 / 0.8);
-  --color-text-inverse-muted: rgb(255 255 255 / 0.64);
-  --color-fill-inverse: rgb(255 255 255 / 0.12);
-  --color-fill-inverse-subtle: rgb(255 255 255 / 0.08);
 
   /* Audio sphere blends — derived, product visuals only */
   --sphere-pink: #ff8fc0;
   --sphere-peach: #ffd2bd;
-
-  /* Surfaces — aliases of the colours above */
-  --surface-eggshell-canvas: var(--color-eggshell);
-  --surface-warm-taupe: var(--color-warm-taupe);
-  --surface-stone-plate: var(--color-stone);
-
-  /* Typography — families (Waldenburg falls back to Inter when absent) */
-  --font-waldenburg: 'Waldenburg', 'Inter Variable', 'Inter', ui-sans-serif, system-ui, -apple-system,
-    BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
-  --font-inter: 'Inter Variable', 'Inter', ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont,
-    'Segoe UI', Roboto, sans-serif;
-  --font-geist-mono: 'Geist Mono', 'JetBrains Mono', 'IBM Plex Mono', ui-monospace, SFMono-Regular, Menlo,
-    Monaco, Consolas, monospace;
 
   /* Typography — scale */
   --text-caption: 10px;
@@ -117,50 +90,17 @@
   --text-display-xl: clamp(44px, 5.2vw, 80px);
   --tracking-display-em: -0.02em;
 
-  /* Typography — weights */
-  --font-weight-light: 300;
-  --font-weight-regular: 400;
-  --font-weight-medium: 500;
-
-  /* Spacing (4px base) */
-  --spacing-unit: 4px;
-  --spacing-4: 4px;
-  --spacing-8: 8px;
-  --spacing-12: 12px;
-  --spacing-16: 16px;
-  --spacing-20: 20px;
-  --spacing-24: 24px;
-  --spacing-28: 28px;
-  --spacing-32: 32px;
-  --spacing-36: 36px;
-  --spacing-40: 40px;
-  --spacing-48: 48px;
-  --spacing-56: 56px;
-  --spacing-64: 64px;
-  --spacing-72: 72px;
-  --spacing-96: 96px;
-  --spacing-160: 160px;
-
   /* Layout */
   --page-max-width: 1280px;
   --page-gutter: clamp(16px, 5vw, 64px);
   --section-gap: clamp(96px, 10vw, 125px);
   --card-padding: 32px;
-  --element-gap-sm: 8px;
-  --element-gap: 16px;
   --nav-height: 56px;
 
   /* Radii */
-  --radius-md: 4px;
   --radius-lg: 10px;
-  --radius-2xl: 16px;
-  --radius-2xl-2: 20px;
-  --radius-3xl: 24px;
-  --radius-3xl-2: 28px;
-  --radius-full: 9999px;
   --radius-tags: 9999px;
   --radius-cards: 20px;
-  --radius-inputs: 4px;
   --radius-buttons: 9999px;
   --radius-large-cards: 24px;
   --radius-small-elements: 8px;
@@ -168,14 +108,53 @@
   /* Shadows */
   --shadow-subtle: rgba(0, 0, 0, 0.4) 0px 0px 1px 0px, rgba(0, 0, 0, 0.04) 0px 1px 1px 0px,
     rgba(0, 0, 0, 0.04) 0px 2px 4px 0px;
-  --shadow-subtle-2: rgba(0, 0, 0, 0.075) 0px 0px 0px 0.5px inset;
-  --shadow-subtle-3: rgba(0, 0, 0, 0.1) 0px 0px 0px 0.5px inset;
   --shadow-subtle-4: rgba(0, 0, 0, 0.1) 0px 0px 0px 1px inset;
   --shadow-subtle-5: rgba(0, 0, 0, 0.4) 0px 0px 1px 0px, rgba(0, 0, 0, 0.04) 0px 2px 4px 0px;
   --shadow-subtle-6: rgba(255, 255, 255, 0.6) 0px 0px 0px 1px inset;
   --shadow-subtle-7: rgb(235, 232, 228) 0px 0px 0px 0.5px inset;
 
-  /* Design v1 scales */
+  /* ---------- Desktop app: design v1 ---------- */
+
+  /* Colours: surfaces, text, edges, fills, audio, danger */
+  --color-surface-canvas: #ffffff;
+  --color-surface-raised: #ffffff;
+  --color-surface-sidebar: #f9f9f9;
+  --color-surface-sunken: #f4f4f4;
+  --color-text-primary: #0d0d0d;
+  --color-text-secondary: #5d5d5d;
+  --color-text-muted: #707070;
+  --color-text-disabled: #8f8f8f;
+  --color-text-inverse: #ffffff;
+  --color-border-hairline: rgb(0 0 0 / 0.1);
+  --color-border-strong: #e6e6e6;
+  --color-border-control: #8f8f8f;
+  --color-border-emphasis: rgb(0 0 0 / 0.2); /* hovered field, slider knob */
+  --color-border-player: rgb(0 0 0 / 0.12);
+  --color-fill-hover: rgb(0 0 0 / 0.05);
+  --color-fill-selected: rgb(0 0 0 / 0.06);
+  --color-fill-pressed: rgb(0 0 0 / 0.08);
+  --color-fill-track: rgb(0 0 0 / 0.14); /* switch, off */
+  --color-fill-lane: rgb(0 0 0 / 0.04);
+  --color-step-dot: #b1b2b5;
+  --color-ink-inverse: #000000;
+  --color-scrim: rgb(0 0 0 / 0.5);
+  --color-focus-ring: rgb(13 13 13 / 0.2);
+  --color-audio-me-tint: rgb(4 71 255 / 0.08);
+  --color-audio-system-tint: rgb(255 71 4 / 0.08);
+  --color-danger-hover: #912018;
+  --color-primary-hover: #2b2b2b;
+  --color-secondary-hover: #f2f2f2;
+  --color-field-hover: #fafafa;
+  --color-canvas-veil: rgb(255 255 255 / 0.92); /* fade under the player bar */
+  --color-player-fill-macos: rgb(255 255 255 / 0.72);
+  --color-player-fill-windows: rgb(243 243 243 / 0.92);
+  /* On an ink surface (toasts) */
+  --color-text-inverse-secondary: rgb(255 255 255 / 0.8);
+  --color-text-inverse-muted: rgb(255 255 255 / 0.64);
+  --color-fill-inverse: rgb(255 255 255 / 0.12);
+  --color-fill-inverse-subtle: rgb(255 255 255 / 0.08);
+
+  /* Spacing */
   --space-2: 2px;
   --space-4: 4px;
   --space-6: 6px;
@@ -190,6 +169,8 @@
   --space-48: 48px;
   --space-64: 64px;
   --space-96: 96px;
+
+  /* Radii and borders */
   --radius-swatch: 2px; /* legend square */
   --radius-bar: 3px; /* speech bar in the overview strip */
   --radius-xs: 4px;
@@ -205,7 +186,8 @@
   --radius-pill: 999px;
   --radius-badge: 0;
   --border-hairline: 1px;
-  --border-focus: 2px;
+
+  /* Typography */
   --font-size-11: 11px; /* shortcut chip, recording pill, error details */
   --font-size-12: 12px;
   --font-size-12-5: 12.5px;
@@ -216,8 +198,9 @@
   --font-size-24: 24px;
   --font-size-32: 32px;
   --font-weight-semibold: 600;
-  --opacity-disabled: 0.45;
   --opacity-stopped: 0.4;
+
+  /* Elevations */
   --elevation-modal: 0 24px 48px rgb(0 0 0 / 0.2), 0 2px 6px rgb(0 0 0 / 0.08);
   --elevation-toast: 0 8px 24px rgb(0 0 0 / 0.12), 0 1px 2px rgb(0 0 0 / 0.06);
   --elevation-toolbar: 0 4px 14px rgb(0 0 0 / 0.1);
@@ -230,10 +213,4 @@
   --elevation-segment: 0 1px 2px rgb(0 0 0 / 0.12);
   --elevation-knob: 0 1px 2px rgb(0 0 0 / 0.18);
   --elevation-focus: 0 0 0 3px rgb(13 13 13 / 0.22);
-
-  /* Motion — mirror these in JS eases */
-  --ease-out-expo: cubic-bezier(0.16, 1, 0.3, 1);
-  --ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);
-  --duration-fast: 180ms;
-  --duration-base: 360ms;
 }
