@@ -14,18 +14,3 @@
   background: var(--color-surface-sidebar);
   font-size: var(--font-size-14);
 }
-
-.skeleton {
-  display: grid;
-  gap: var(--space-16);
-}
-
-.skeleton > span {
-  height: 14px;
-  border-radius: var(--radius-tile);
-  background: var(--color-surface-sunken);
-}
-
-.skeleton > span:last-child {
-  width: 60%;
-}

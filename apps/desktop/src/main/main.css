@@ -616,12 +616,6 @@
   margin-left: auto;
 }
 
-.preparation {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-8);
-}
-
 .summary-section h3 {
   color: var(--color-text-muted);
   font-size: var(--font-size-12);
