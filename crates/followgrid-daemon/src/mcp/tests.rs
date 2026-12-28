@@ -388,6 +388,41 @@ fn local_strict_withholds_transcripts_unless_the_user_opted_in() {
 }
 
 #[test]
+fn the_stored_local_strict_setting_applies_to_a_running_server() {
+    let f = fixture();
+    let running = read_only_server(&f, false, false);
+    let opted_in = read_only_server(&f, false, true);
+    let served = |server: &McpServer| {
+        let reply = call(
+            server,
+            "get_meeting",
+            json!({"meeting_id":"m1","include_transcript":true}),
+        );
+        let search = call(server, "search_meetings", json!({"query":"friday"}));
+        let hit = search["result"]["structuredContent"]["hits"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .any(|hit| hit["source_type"] == "transcript");
+        (reply["result"]["isError"] == false, hit)
+    };
+
+    assert_eq!(served(&running), (true, true));
+    f.store.set_local_strict(true).unwrap();
+    assert_eq!(served(&running), (false, false));
+    assert_eq!(served(&opted_in), (true, true));
+    f.store.set_local_strict(false).unwrap();
+    assert_eq!(served(&running), (true, true));
+
+    // A setting that cannot be read counts as on.
+    rusqlite::Connection::open(&f.db_path)
+        .unwrap()
+        .execute_batch("DROP TABLE settings")
+        .unwrap();
+    assert_eq!(served(&running), (false, false));
+}
+
+#[test]
 fn a_proposal_timestamp_must_be_a_non_negative_integer() {
     let f = fixture();
     let propose = |ts: Value| {

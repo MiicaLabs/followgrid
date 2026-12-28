@@ -1714,6 +1714,7 @@ dependencies = [
  "followgrid-os",
  "followgrid-protocol",
  "followgrid-store",
+ "rusqlite",
  "serde",
  "serde_json",
  "sha2 0.11.2",
