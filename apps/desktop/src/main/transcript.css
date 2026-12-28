@@ -1,0 +1,275 @@
+.transcript .line {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  padding: var(--space-12) var(--space-16);
+  border-radius: var(--radius-control);
+  --speaker: var(--color-text-primary);
+}
+
+.transcript .line[data-source="mic"] {
+  --speaker: var(--color-audio-me);
+  --speaker-tint: var(--color-audio-me-tint);
+}
+
+.transcript .line[data-source="system"] {
+  --speaker: var(--color-audio-system);
+  --speaker-tint: var(--color-audio-system-tint);
+}
+
+.transcript .line[data-active] {
+  background: var(--speaker-tint, var(--color-fill-hover));
+}
+
+.transcript .line[data-active]::before {
+  content: "";
+  position: absolute;
+  top: 50%;
+  left: 0;
+  width: 3px;
+  height: 40px;
+  border-radius: var(--radius-pill);
+  background: var(--speaker);
+  transform: translateY(-50%);
+}
+
+/* Overview: who spoke when, one lane per voice, the playhead across both. */
+.overview {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-8);
+  padding: 14px var(--space-16);
+  border: 1px solid var(--color-border-hairline);
+  border-radius: var(--radius-control);
+}
+
+.overview-legend {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-8) var(--space-16);
+  color: var(--color-text-secondary);
+  font-size: var(--font-size-13);
+}
+
+.overview-legend [data-source] {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-6);
+}
+
+.overview-legend [data-source]::before {
+  content: "";
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--color-audio-me);
+}
+
+.overview-legend [data-source="system"]::before {
+  background: var(--color-audio-system);
+}
+
+.overview-legend .hint {
+  color: var(--color-text-muted);
+}
+
+.strip {
+  position: relative;
+  height: 44px;
+  cursor: pointer;
+}
+
+.strip .lane {
+  position: absolute;
+  inset-inline: 0;
+  top: 0;
+  height: 14px;
+  border-radius: var(--radius-xs);
+  background: var(--color-fill-lane);
+  --lane: var(--color-audio-me);
+}
+
+.strip .lane[data-source="system"] {
+  top: 30px;
+  --lane: var(--color-audio-system);
+}
+
+.strip .bar {
+  position: absolute;
+  top: 0;
+  height: 14px;
+  border-radius: var(--radius-bar);
+  background: var(--lane);
+  opacity: 0.85;
+}
+
+.strip .playhead {
+  position: absolute;
+  top: -4px;
+  width: 2px;
+  height: 52px;
+  margin-left: -1px;
+  border-radius: var(--radius-pill);
+  background: var(--color-text-primary);
+  pointer-events: none;
+}
+
+.transcript-filters {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-8);
+}
+
+.transcript-filters .search {
+  display: flex;
+  align-items: center;
+  gap: var(--space-8);
+  width: 280px;
+  height: 32px;
+  padding: 0 var(--space-10);
+  border: 1px solid var(--color-border-hairline);
+  border-radius: var(--radius-control);
+  color: var(--color-text-muted);
+}
+
+.transcript-filters .search input {
+  flex: 1;
+  min-width: 0;
+  border: 0;
+  background: transparent;
+  color: var(--color-text-primary);
+  font: inherit;
+  font-size: var(--font-size-14);
+  outline: none;
+}
+
+.transcript-filters .search input::placeholder {
+  color: var(--color-text-muted);
+}
+
+.transcript-filters .search:focus-within {
+  border-color: var(--color-text-primary);
+}
+
+.transcript-filters .engine {
+  margin-left: auto;
+  color: var(--color-text-muted);
+  font-size: var(--font-size-13);
+}
+
+/* The lines and the markers rail sit side by side when the board's 928 px fit. */
+.transcript-columns {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-32);
+}
+
+@container detail (min-width: 928px) {
+  .transcript-columns {
+    display: grid;
+    grid-template-columns: minmax(0, 636px) 260px;
+    align-items: start;
+  }
+}
+
+.transcript-columns ol {
+  gap: var(--space-4);
+}
+
+/* A line and, under it, the markers taken on it (outside the tinted box, 2 px apart). */
+.line-item {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+}
+
+.line-item .line {
+  align-self: stretch;
+}
+
+/* The voice track here is 34 high (3 px padding), not the toolbar's 36. */
+.transcript-filters [data-slot="segmented-control"] {
+  height: 34px;
+  padding: 3px;
+}
+
+.line-time {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--color-text-muted);
+  font-family: var(--font-geist-mono);
+  font-size: var(--font-size-12);
+  cursor: pointer;
+}
+
+.line-time:hover {
+  color: var(--color-text-primary);
+}
+
+.rail {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-8);
+}
+
+.rail-card {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  padding: var(--space-10) var(--space-12);
+  border: 1px solid var(--color-border-hairline);
+  border-radius: var(--radius-control);
+  font-size: var(--font-size-14);
+}
+
+.rail-kind {
+  display: flex;
+  align-items: center;
+  gap: var(--space-6);
+}
+
+.rail-kind > span:first-child {
+  flex: 1;
+  color: var(--color-text-muted);
+  font-size: var(--font-size-12);
+  font-weight: var(--font-weight-medium);
+  letter-spacing: 0.1px;
+  text-transform: uppercase;
+}
+
+.line-head {
+  display: flex;
+  align-items: center;
+  gap: var(--space-8);
+}
+
+.transcript .speaker {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-6);
+  font-size: var(--font-size-14);
+  font-weight: var(--font-weight-semibold);
+}
+
+.transcript .line[data-source] .speaker::before {
+  content: "";
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--speaker);
+}
+
+.line-playing {
+  color: var(--color-text-secondary);
+  font-size: var(--font-size-12);
+  font-weight: var(--font-weight-medium);
+}
+
+.line-text {
+  font-size: var(--font-size-16);
+}

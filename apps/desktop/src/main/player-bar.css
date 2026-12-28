@@ -1,0 +1,110 @@
+/* Pinned to the bottom of the scrolling detail pane, even when the meeting is short. The 120 px fade
+   (clear to white) sits under it, out to the pane's edges, so the text scrolls away behind the bar. */
+/* 8 wider than the content on each side, centred with it. */
+.player-dock {
+  position: sticky;
+  bottom: 0;
+  align-self: center;
+  box-sizing: border-box;
+  width: min(100% + 16px, 944px);
+  margin: auto 0 0;
+}
+
+.player-dock::before {
+  content: "";
+  position: absolute;
+  inset: -52px -32px -16px;
+  background: linear-gradient(to bottom, transparent, var(--color-canvas-veil) 55%, var(--color-surface-canvas));
+  pointer-events: none;
+}
+
+/* Player bar: 52 high and rounded short of a pill; the fill and shadow follow the platform. */
+.player-bar {
+  --player-fill: var(--color-surface-raised);
+  --player-border: var(--color-border-player);
+  --player-shadow: var(--elevation-player);
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: var(--space-10);
+  height: 52px;
+  padding: 0 14px 0 var(--space-10);
+  border: var(--border-hairline) solid var(--player-border);
+  border-radius: var(--radius-player);
+  background: var(--player-fill);
+  box-shadow: var(--player-shadow);
+}
+
+:is(:root[data-os="macos"] .player-bar, .player-bar[data-os="macos"]) {
+  --player-fill: var(--color-player-fill-macos);
+  --player-border: var(--color-border-hairline);
+  --player-shadow: var(--elevation-player-macos);
+}
+
+:is(:root[data-os="windows"] .player-bar, .player-bar[data-os="windows"]) {
+  --player-fill: var(--color-player-fill-windows);
+  --player-border: var(--color-fill-pressed);
+  --player-shadow: var(--elevation-player-windows);
+}
+
+.player-bar .player-play {
+  flex: none;
+  width: 32px;
+  height: 32px;
+  padding: 0;
+  border-radius: 50%;
+}
+
+.player-back {
+  flex: none;
+  gap: 4px;
+  height: 28px;
+  padding-inline: 5px 6px;
+  border-radius: var(--radius-pill);
+  font-family: var(--font-geist-mono);
+  font-size: var(--font-size-12);
+}
+
+.player-speed {
+  flex: none;
+  height: 28px;
+  padding-inline: 8px;
+  border-radius: var(--radius-pill);
+  font-family: var(--font-geist-mono);
+  font-size: var(--font-size-12);
+  font-weight: var(--font-weight-regular);
+}
+
+.player-slider {
+  flex: 1;
+  height: 16px;
+  background: transparent;
+  appearance: none;
+}
+
+.player-slider::-webkit-slider-runnable-track {
+  height: 4px;
+  border-radius: var(--radius-pill);
+  background: linear-gradient(to right, var(--color-text-primary) var(--progress, 0%), var(--color-border-hairline) var(--progress, 0%));
+}
+
+.player-slider::-webkit-slider-thumb {
+  width: 12px;
+  height: 12px;
+  margin-top: -4px;
+  border: var(--border-hairline) solid var(--color-border-emphasis);
+  border-radius: 50%;
+  background: var(--color-surface-canvas);
+  appearance: none;
+}
+
+.player-time {
+  color: var(--color-text-muted);
+  font-family: var(--font-geist-mono);
+  font-size: var(--font-size-13);
+}
+
+.player-time-now {
+  flex: none;
+  color: var(--color-text-primary);
+}
