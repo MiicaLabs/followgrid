@@ -1,5 +1,5 @@
 /* Segmented tab and track: a 34 high pill (3 padding, 5 % ink) holding 28 high pill tabs; the selected tab has a shadow but no edge of its own. The toolbar's track is the
-   36 high glass pill (main.css). */
+   36 high glass pill (main/toolbar.css). */
 [data-slot="tabs-list"] {
   width: fit-content;
 }

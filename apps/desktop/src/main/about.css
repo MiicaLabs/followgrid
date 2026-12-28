@@ -1,0 +1,21 @@
+/* Settings > Informations: label and value on one line. */
+.about-facts {
+  display: grid;
+  grid-template-columns: max-content 1fr;
+  gap: var(--space-6) var(--space-24);
+  margin: 0;
+  font-size: var(--font-size-13);
+}
+
+.about-facts dt {
+  color: var(--color-text-secondary);
+}
+
+.about-facts dd {
+  margin: 0;
+}
+
+.settings .privacy-mode {
+  padding: 0;
+  color: var(--color-text-primary);
+}
