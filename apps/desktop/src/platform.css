@@ -5,20 +5,20 @@
 
 :root {
   /* Default (Linux): opaque token surfaces and no backdrop blur, which is slow on WebKitGTK. */
-  --surface-sidebar: var(--color-warm-taupe);
+  --surface-sidebar: var(--color-surface-sidebar);
   --backdrop-glass: none;
   --titlebar-inset: 0px;
 }
 
 :root[data-os="macos"] {
-  --surface-sidebar: color-mix(in srgb, var(--color-warm-taupe) 55%, transparent);
+  --surface-sidebar: color-mix(in srgb, var(--color-surface-sidebar) 55%, transparent);
   --backdrop-glass: blur(var(--material-backdrop-blur)) saturate(185%);
   /* Clears the native traffic lights of the overlay title bar. */
   --titlebar-inset: 40px;
 }
 
 :root[data-os="windows"] {
-  --surface-sidebar: color-mix(in srgb, var(--color-warm-taupe) 70%, transparent);
+  --surface-sidebar: color-mix(in srgb, var(--color-surface-sidebar) 70%, transparent);
   --backdrop-glass: blur(var(--material-backdrop-blur));
 }
 
@@ -49,7 +49,7 @@
 /* The reading and editing area stays opaque for legibility. */
 .detail,
 .onboarding {
-  background: var(--color-eggshell);
+  background: var(--color-surface-canvas);
 }
 
 :root:is([data-os="macos"], [data-os="windows"]) :is(
