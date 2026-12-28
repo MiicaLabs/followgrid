@@ -1,5 +1,5 @@
 use super::{McpServer, StoreProposalSink};
-use crate::config::StaticPolicy;
+use crate::config::ReadOnlyPolicy;
 use crate::event_loop::EventHub;
 use crate::testutil::FakeClock;
 use followgrid_domain::{
@@ -55,10 +55,14 @@ fn fixture() -> Fixture {
         .unwrap();
     let hub = EventHub::new();
     let proposals = StoreProposalSink::new(store.clone(), FakeClock::new(5_000), hub.clone());
+    let reads = ReadOnlyStore::open_default(&db_path).unwrap();
     let server = McpServer::new(
-        ReadOnlyStore::open_default(&db_path).unwrap(),
+        reads.clone(),
         Arc::new(proposals),
-        Arc::new(StaticPolicy::default()),
+        Arc::new(ReadOnlyPolicy {
+            store: reads,
+            forced: false,
+        }),
         false,
     );
     Fixture {

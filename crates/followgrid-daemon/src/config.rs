@@ -44,22 +44,6 @@ impl DaemonConfig {
     }
 }
 
-/// Fixed policy for processes that have no daemon (for example the MCP-only CLI).
-#[derive(Debug, Clone, Copy, Default)]
-pub struct StaticPolicy {
-    pub local_strict: bool,
-}
-
-impl PolicyProvider for StaticPolicy {
-    fn retention_policy(&self) -> RetentionPolicy {
-        RetentionPolicy::Keep
-    }
-
-    fn local_strict(&self) -> bool {
-        self.local_strict
-    }
-}
-
 /// Policy of a read-only process: the desktop app's stored setting, which `forced` can only
 /// tighten. Read on every call so a change applies to a process that is already running.
 pub(crate) struct ReadOnlyPolicy {
