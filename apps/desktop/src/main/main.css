@@ -685,37 +685,6 @@
   font-size: var(--font-size-14);
 }
 
-/* Time chip: a pill with a play glyph and a mono time. Playing inverts it. */
-.citation {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--space-4);
-  height: 22px;
-  padding: 0 var(--space-8) 0 var(--space-6);
-  border: 0;
-  border-radius: var(--radius-pill);
-  background: var(--color-surface-sunken);
-  color: var(--color-text-secondary);
-  font-family: var(--font-geist-mono);
-  font-size: var(--font-size-12);
-  cursor: pointer;
-}
-
-.citation:hover {
-  background: var(--color-fill-pressed);
-  color: var(--color-text-primary);
-}
-
-.citation[data-playing] {
-  background: var(--color-text-primary);
-  color: var(--color-text-inverse);
-}
-
-.citation:focus-visible {
-  outline: 2px solid var(--color-text-primary);
-  outline-offset: 1px;
-}
-
 .transcript .line {
   position: relative;
   display: flex;
