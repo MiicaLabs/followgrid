@@ -22,7 +22,15 @@ stylesheets you need.
 `ui-sdk.css` is unlayered, so it wins over ui-sdk's `@layer ui-sdk` defaults
 whatever the import order.
 
-## Rules the tokens encode
+## Two palettes
+
+`tokens.css` carries two colour palettes. The **desktop app** uses the neutral
+one, the design v1 names listed below, and `ui-sdk.css` maps it onto ui-sdk. The
+**website** uses the warm beige one (eggshell, warm taupe, stone, ink and their
+derived names), which the app does not read. `--color-danger`, `--color-success`
+and `--color-warning` serve both.
+
+## Website palette
 
 - **Surfaces:** eggshell is the canvas, warm taupe a card, stone a plate or track.
   Separators are 1px stone hairlines.
@@ -31,24 +39,26 @@ whatever the import order.
   state, never text to read.
 - **Edges:** fields, checkboxes and off switches use `control-edge` (3:1).
   `button-border` only outlines buttons that carry a visible label.
-- **Product colours:** `violet-spark` is my voice (microphone) and
-  `ember-orange` is system audio and the recording light. They only appear in
-  audio visuals, never on a button, link, focus ring, card or interface text.
+
+## Rules for both
+
+- **Product colours:** blue is my voice (microphone), orange is system audio and
+  the recording light (`--color-audio-*`; the website reads them as
+  `violet-spark` and `ember-orange`). They only appear in audio visuals, never on
+  a button, link, focus ring, card or interface text.
 - **States:** `danger`, `success` and `warning` always come with an icon or a
   label. Validated or executed actions show in ink, not green.
 - **Components:** take colours, radii, shadows and durations from the tokens,
   with no hard-coded values.
 
-`tests/contrast.test.ts` checks the WCAG ratios of these pairs:
+`tests/contrast.test.ts` checks the WCAG ratios of the palette pairs:
 run `pnpm --filter @followgrid/design-tokens test` after changing a colour.
 
 ## Design v1 names
 
-`tokens.css` also carries the design v1 tokens: `--color-surface-*`,
+`tokens.css` carries the app's tokens: `--color-surface-*`,
 `--color-text-*`, `--color-border-*`, `--color-fill-*`, `--color-audio-*`
 (my voice and system audio, with tints), `--color-danger-hover`, `--color-scrim`,
 `--color-focus-ring`, `--space-*`, `--radius-xs|control|card|panel|pill|badge`,
 `--border-*`, `--font-size-*`, `--font-weight-semibold`, `--opacity-*` and
-`--elevation-modal`. The older names keep their values until their last reader moves
-to the new ones; `--color-violet-spark` and `--color-ember-orange` already alias the
-audio tokens.
+`--elevation-modal`.
