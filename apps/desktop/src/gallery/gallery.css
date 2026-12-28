@@ -119,7 +119,7 @@ code {
 .g-chip {
   height: 56px;
   border-radius: var(--radius-sm);
-  box-shadow: var(--shadow-subtle-4);
+  box-shadow: inset 0 0 0 var(--border-hairline) var(--color-border-hairline);
 }
 
 .g-type {
@@ -274,7 +274,7 @@ code {
   width: 72px;
   height: 48px;
   background: var(--color-surface-sunken);
-  box-shadow: var(--shadow-subtle-4);
+  box-shadow: inset 0 0 0 var(--border-hairline) var(--color-border-hairline);
 }
 
 .g-box-shape[data-radius='small-elements'] {
@@ -466,7 +466,7 @@ code {
   overflow: hidden;
   border-radius: var(--radius-card-lg);
   background: var(--color-surface-canvas);
-  box-shadow: var(--shadow-subtle);
+  box-shadow: var(--elevation-card);
 }
 
 .frame-popover {
@@ -486,15 +486,15 @@ code {
 /* Forced states for the button matrix: hover and focus cannot be pressed on a static page. */
 [data-g-state='Focus'] {
   border-color: var(--color-text-primary);
-  box-shadow: var(--focus-ring);
+  box-shadow: var(--elevation-focus);
 }
 
 [data-slot='button'][data-g-state='Survol'] {
-  background: var(--button-secondary-hover);
+  background: var(--color-secondary-hover);
 }
 
 [data-slot='button'][data-variant='solid'][data-g-state='Survol'] {
-  background: var(--button-primary-hover);
+  background: var(--color-primary-hover);
 }
 
 [data-slot='button'][data-variant='ghost'][data-g-state='Survol'] {

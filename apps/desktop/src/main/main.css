@@ -59,8 +59,8 @@
   width: 22px;
   height: 22px;
   border-radius: var(--radius-tile);
-  background: rgb(13 13 13);
-  color: #fff;
+  background: var(--color-text-primary);
+  color: var(--color-text-inverse);
 }
 
 .sidebar .empty {
@@ -96,7 +96,7 @@
   height: 1px;
   margin: var(--space-8) 0 var(--space-2);
   border: 0;
-  background: rgb(0 0 0 / 0.08);
+  background: var(--color-fill-pressed);
 }
 
 .nav-entry {
@@ -246,7 +246,7 @@
   padding: 6px;
   border-radius: var(--radius-card-lg);
   background: var(--color-surface-canvas);
-  box-shadow: var(--shadow-subtle);
+  box-shadow: var(--elevation-card);
 }
 
 .meeting.live {
@@ -412,15 +412,15 @@
   content: "";
   position: absolute;
   inset: -52px -32px -16px;
-  background: linear-gradient(to bottom, rgb(255 255 255 / 0), rgb(255 255 255 / 0.92) 55%, #fff);
+  background: linear-gradient(to bottom, transparent, var(--color-canvas-veil) 55%, var(--color-surface-canvas));
   pointer-events: none;
 }
 
 /* Player bar: 52 high and rounded short of a pill; the fill and shadow follow the platform. */
 .player-bar {
-  --player-fill: #fff;
-  --player-border: rgb(0 0 0 / 0.12);
-  --player-shadow: 0 1px 3px rgb(0 0 0 / 0.1);
+  --player-fill: var(--color-surface-raised);
+  --player-border: var(--color-border-player);
+  --player-shadow: var(--elevation-player);
   position: relative;
   display: flex;
   align-items: center;
@@ -434,15 +434,15 @@
 }
 
 :is(:root[data-os="macos"] .player-bar, .player-bar[data-os="macos"]) {
-  --player-fill: rgb(255 255 255 / 0.72);
-  --player-border: rgb(0 0 0 / 0.1);
-  --player-shadow: 0 8px 24px rgb(0 0 0 / 0.12), 0 1px 2px rgb(0 0 0 / 0.06), inset 0 1px 0 rgb(255 255 255 / 0.8);
+  --player-fill: var(--color-player-fill-macos);
+  --player-border: var(--color-border-hairline);
+  --player-shadow: var(--elevation-player-macos);
 }
 
 :is(:root[data-os="windows"] .player-bar, .player-bar[data-os="windows"]) {
-  --player-fill: rgb(243 243 243 / 0.92);
-  --player-border: rgb(0 0 0 / 0.08);
-  --player-shadow: 0 2px 4px rgb(0 0 0 / 0.14);
+  --player-fill: var(--color-player-fill-windows);
+  --player-border: var(--color-fill-pressed);
+  --player-shadow: var(--elevation-player-windows);
 }
 
 .player-bar .player-play {
@@ -490,7 +490,7 @@
   width: 12px;
   height: 12px;
   margin-top: -4px;
-  border: var(--border-hairline) solid rgb(0 0 0 / 0.2);
+  border: var(--border-hairline) solid var(--color-border-emphasis);
   border-radius: 50%;
   background: var(--color-surface-canvas);
   appearance: none;
@@ -805,7 +805,7 @@
   top: 0;
   height: 14px;
   border-radius: var(--radius-xs);
-  background: rgba(0, 0, 0, 0.04);
+  background: var(--color-fill-lane);
   --lane: var(--color-audio-me);
 }
 
@@ -1211,7 +1211,7 @@
   padding: var(--space-16);
   border-radius: var(--radius-card-lg);
   background: var(--color-surface-canvas);
-  box-shadow: var(--shadow-subtle);
+  box-shadow: var(--elevation-card);
 }
 
 .model-suggestion[data-finished] {
@@ -1270,7 +1270,7 @@
   background-image: linear-gradient(
     90deg,
     transparent,
-    color-mix(in srgb, white 45%, transparent),
+    color-mix(in srgb, var(--color-surface-canvas) 45%, transparent),
     transparent
   );
   background-size: 200% 100%;
@@ -1441,7 +1441,7 @@
   backdrop-filter: blur(var(--material-backdrop-blur));
   box-shadow:
     inset 0 0 0 var(--border-hairline) var(--material-edge-hairline),
-    0 4px 14px rgb(0 0 0 / 0.1);
+    var(--elevation-toolbar);
 }
 
 .sidebar-reveal .icon-button {
@@ -1500,7 +1500,7 @@
   box-shadow:
     inset 0 0 0 var(--border-hairline) var(--material-edge-hairline),
     inset 0 1px 0 var(--material-edge-highlight),
-    0 4px 14px rgb(0 0 0 / 0.1);
+    var(--elevation-toolbar);
 }
 
 .toolbar [data-slot="tabs-tab"],
@@ -1697,7 +1697,7 @@
   height: 1px;
   margin: 0;
   border: 0;
-  background: rgb(0 0 0 / 0.08);
+  background: var(--color-fill-pressed);
 }
 
 .export-foot {
@@ -1727,7 +1727,7 @@
 }
 
 .nav-search:focus-within {
-  box-shadow: inset 0 0 0 var(--border-hairline) var(--color-text-primary), var(--focus-ring);
+  box-shadow: inset 0 0 0 var(--border-hairline) var(--color-text-primary), var(--elevation-focus);
 }
 
 .nav-search-input {
@@ -1852,7 +1852,7 @@
 .step-dot {
   border: 1px solid var(--color-text-disabled);
   border-radius: 50%;
-  background: #b1b2b5;
+  background: var(--color-step-dot);
 }
 
 .prep-line .step-dot {
@@ -2399,8 +2399,8 @@
   padding: 10px 14px;
   border-radius: var(--radius-group);
   background: var(--color-text-primary);
-  box-shadow: 0 8px 24px rgb(0 0 0 / 0.12), 0 1px 2px rgb(0 0 0 / 0.06);
-  color: #fff;
+  box-shadow: var(--elevation-toast);
+  color: var(--color-text-inverse);
 }
 
 .toast-text {
@@ -2417,7 +2417,7 @@
 
 .toasts [data-slot="toast-description"] {
   overflow: hidden;
-  color: rgb(255 255 255 / 0.64);
+  color: var(--color-text-inverse-muted);
   font-size: var(--font-size-12);
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -2428,7 +2428,7 @@
   padding-inline: 10px;
   border: 0;
   border-radius: var(--radius-sm);
-  background: rgb(255 255 255 / 0.12);
+  background: var(--color-fill-inverse);
   font-size: var(--font-size-13);
   font-weight: var(--font-weight-medium);
 }
@@ -2487,14 +2487,14 @@
 
 .toast-details summary {
   cursor: pointer;
-  color: rgb(255 255 255 / 0.8);
+  color: var(--color-text-inverse-secondary);
 }
 
 .toast-details code {
   display: block;
   padding: 6px var(--space-8);
   border-radius: var(--radius-tile);
-  background: rgb(255 255 255 / 0.08);
+  background: var(--color-fill-inverse-subtle);
   color: inherit;
   max-height: 6rem;
   margin-top: var(--space-4);

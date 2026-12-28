@@ -53,6 +53,22 @@
   --color-audio-system: #ff4704;
   --color-audio-system-tint: rgb(255 71 4 / 0.08);
   --color-danger-hover: #912018;
+  --color-primary-hover: #2b2b2b;
+  --color-secondary-hover: #f2f2f2;
+  --color-field-hover: #fafafa;
+  --color-border-emphasis: rgb(0 0 0 / 0.2); /* hovered field, slider knob */
+  --color-border-player: rgb(0 0 0 / 0.12);
+  --color-fill-track: rgb(0 0 0 / 0.14); /* switch, off */
+  --color-fill-lane: rgb(0 0 0 / 0.04);
+  --color-step-dot: #b1b2b5;
+  --color-canvas-veil: rgb(255 255 255 / 0.92); /* fade under the player bar */
+  --color-player-fill-macos: rgb(255 255 255 / 0.72);
+  --color-player-fill-windows: rgb(243 243 243 / 0.92);
+  /* On an ink surface (toasts) */
+  --color-text-inverse-secondary: rgb(255 255 255 / 0.8);
+  --color-text-inverse-muted: rgb(255 255 255 / 0.64);
+  --color-fill-inverse: rgb(255 255 255 / 0.12);
+  --color-fill-inverse-subtle: rgb(255 255 255 / 0.08);
 
   /* Audio sphere blends — derived, product visuals only */
   --sphere-pink: #ff8fc0;
@@ -203,6 +219,17 @@
   --opacity-disabled: 0.45;
   --opacity-stopped: 0.4;
   --elevation-modal: 0 24px 48px rgb(0 0 0 / 0.2), 0 2px 6px rgb(0 0 0 / 0.08);
+  --elevation-toast: 0 8px 24px rgb(0 0 0 / 0.12), 0 1px 2px rgb(0 0 0 / 0.06);
+  --elevation-toolbar: 0 4px 14px rgb(0 0 0 / 0.1);
+  --elevation-player: 0 1px 3px rgb(0 0 0 / 0.1);
+  --elevation-player-macos: 0 8px 24px rgb(0 0 0 / 0.12), 0 1px 2px rgb(0 0 0 / 0.06),
+    inset 0 1px 0 rgb(255 255 255 / 0.8);
+  --elevation-player-windows: 0 2px 4px rgb(0 0 0 / 0.14);
+  --elevation-card: rgba(0, 0, 0, 0.4) 0px 0px 1px 0px, rgba(0, 0, 0, 0.04) 0px 1px 1px 0px,
+    rgba(0, 0, 0, 0.04) 0px 2px 4px 0px;
+  --elevation-segment: 0 1px 2px rgb(0 0 0 / 0.12);
+  --elevation-knob: 0 1px 2px rgb(0 0 0 / 0.18);
+  --elevation-focus: 0 0 0 3px rgb(13 13 13 / 0.22);
 
   /* Motion — mirror these in JS eases */
   --ease-out-expo: cubic-bezier(0.16, 1, 0.3, 1);

@@ -21,12 +21,6 @@
 }
 
 /* Buttons — design v1 page 02. Every ui-sdk part that renders a button shares the look. */
-:root {
-  --focus-ring: 0 0 0 3px rgb(13 13 13 / 0.22);
-  --button-primary-hover: #2b2b2b;
-  --button-secondary-hover: #f2f2f2;
-}
-
 :is(
   [data-slot="button"],
   [data-slot="dialog-trigger"],
@@ -66,7 +60,7 @@
   [data-slot="popover-close"],
   [data-slot="tooltip-trigger"]
 ):hover:not([data-disabled]) {
-  background: var(--button-secondary-hover);
+  background: var(--color-secondary-hover);
 }
 
 :is(
@@ -82,7 +76,7 @@
 ):focus-visible {
   outline: none;
   border-color: var(--color-text-primary);
-  box-shadow: var(--focus-ring);
+  box-shadow: var(--elevation-focus);
 }
 
 :is(
@@ -142,7 +136,7 @@
   [data-slot="popover-close"],
   [data-slot="tooltip-trigger"]
 )[data-variant="solid"]:hover:not([data-disabled]) {
-  background: var(--button-primary-hover);
+  background: var(--color-primary-hover);
 }
 
 :is(
@@ -316,7 +310,7 @@
 .icon-button:focus-visible {
   outline: none;
   background: var(--color-surface-canvas);
-  box-shadow: var(--focus-ring);
+  box-shadow: var(--elevation-focus);
 }
 
 /* Confirm dialog: cancel comes first, the agreeing answer last and solid */
@@ -363,7 +357,7 @@
 }
 
 .badge[data-tone="human"] {
-  box-shadow: inset 0 0 0 1px var(--color-text-primary);
+  box-shadow: inset 0 0 0 var(--border-hairline) var(--color-text-primary);
   background: var(--color-surface-canvas);
   color: var(--color-text-primary);
 }
@@ -668,14 +662,14 @@
 }
 
 [data-slot="select-trigger"]:hover:not([data-disabled]) {
-  border-color: rgb(0 0 0 / 0.2);
-  background: #fafafa;
+  border-color: var(--color-border-emphasis);
+  background: var(--color-field-hover);
 }
 
 :is([data-slot="input"], [data-slot="textarea"], [data-slot="select-trigger"]):focus-visible {
   outline: none;
   border-color: var(--color-text-primary);
-  box-shadow: var(--focus-ring);
+  box-shadow: var(--elevation-focus);
 }
 
 :is([data-slot="input"], [data-slot="textarea"])[data-invalid] {
@@ -756,7 +750,7 @@
 
 [data-slot="radio"]:focus-visible {
   outline: none;
-  box-shadow: var(--focus-ring);
+  box-shadow: var(--elevation-focus);
 }
 
 /* Switch: 32 x 20, padding 2, a 16 px knob (ui-sdk moves it 12 px) */
@@ -765,7 +759,7 @@
   height: 20px;
   padding: 2px;
   border: 0;
-  background: rgb(0 0 0 / 0.14);
+  background: var(--color-fill-track);
 }
 
 [data-slot="switch"][data-checked] {
@@ -778,7 +772,7 @@
 
 [data-slot="switch"]:focus-visible {
   outline: none;
-  box-shadow: var(--focus-ring);
+  box-shadow: var(--elevation-focus);
 }
 
 [data-slot="switch-thumb"],
@@ -786,7 +780,7 @@
   width: 16px;
   height: 16px;
   background: var(--color-surface-canvas);
-  box-shadow: 0 1px 2px rgb(0 0 0 / 0.18);
+  box-shadow: var(--elevation-knob);
 }
 
 :is(label, [data-slot="label"]):has(> [data-slot="switch"]) {
@@ -833,14 +827,14 @@
 
 [data-slot="tabs-tab"][data-selected] {
   background: var(--color-surface-canvas);
-  box-shadow: 0 1px 2px rgb(0 0 0 / 0.12);
+  box-shadow: var(--elevation-segment);
 }
 
 [data-slot="segmented-control-indicator"] {
   border: 0;
   border-radius: var(--radius-pill);
   background: var(--color-surface-canvas);
-  box-shadow: 0 1px 2px rgb(0 0 0 / 0.12);
+  box-shadow: var(--elevation-segment);
 }
 
 [data-slot="tabs-panel"] {

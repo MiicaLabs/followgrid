@@ -124,10 +124,10 @@
   margin-bottom: 4px;
   border-radius: var(--radius-pill);
   background: linear-gradient(145deg, var(--color-audio-me), var(--color-audio-system));
-  color: #fff;
+  color: var(--color-text-inverse);
   box-shadow:
     0 0 0 6px color-mix(in srgb, var(--color-audio-me) 14%, transparent),
-    var(--shadow-subtle);
+    var(--elevation-card);
   animation: idle-breathe 3.2s var(--ease-in-out) infinite;
 }
 
@@ -135,7 +135,7 @@
   50% {
     box-shadow:
       0 0 0 11px color-mix(in srgb, var(--color-audio-me) 6%, transparent),
-      var(--shadow-subtle);
+      var(--elevation-card);
   }
 }
 
@@ -215,7 +215,7 @@
 .ctrl-stop:hover {
   background: var(--color-text-primary);
   color: var(--color-text-inverse);
-  box-shadow: var(--shadow-subtle);
+  box-shadow: var(--elevation-card);
 }
 
 .ctrl-stop svg {
