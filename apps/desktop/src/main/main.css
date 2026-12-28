@@ -345,6 +345,11 @@
   gap: var(--space-8);
 }
 
+.title-row h1 {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
 .title-row h1:has(.title-input) {
   flex: 1;
 }
@@ -517,11 +522,56 @@
 }
 
 /* The query sees the content box: 1008 wide minus the 40 padding on each side. */
+.actions-banner {
+  display: none;
+}
+
 @container detail (min-width: 928px) {
   .notes-layout {
     display: grid;
     grid-template-columns: minmax(0, 566px) 330px;
     align-items: start;
+  }
+}
+
+@container detail (max-width: 927px) {
+  .notes-layout > .actions {
+    display: none;
+  }
+
+  .actions-banner {
+    display: flex;
+    box-sizing: border-box;
+    align-items: center;
+    gap: var(--space-10);
+    min-height: 48px;
+    margin-bottom: var(--space-16);
+    padding: var(--space-10) var(--space-12);
+    border: var(--border-hairline) solid var(--color-border-hairline);
+    border-radius: var(--radius-control);
+    background: var(--color-surface-canvas);
+  }
+
+  .actions-banner-title {
+    flex: none;
+    color: var(--color-text-primary);
+    font-size: var(--font-size-14);
+    font-weight: var(--font-weight-medium);
+  }
+
+  .actions-banner-kinds {
+    flex: 1;
+    min-width: 0;
+    overflow: hidden;
+    color: var(--color-text-muted);
+    font-size: var(--font-size-13);
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .actions-banner > [data-slot="button"] {
+    flex: none;
+    margin-left: auto;
   }
 }
 
@@ -2466,6 +2516,27 @@
   font-size: 11px;
   overflow-wrap: anywhere;
   user-select: text;
+}
+
+@media (max-width: 1024px) {
+  .layout:not([data-collapsed]) {
+    grid-template-columns: 232px minmax(0, 1fr);
+  }
+
+  .meeting-id {
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    white-space: normal;
+  }
+
+  .detail {
+    padding: 64px 28px var(--space-16);
+  }
+
+  .toolbar {
+    margin: -52px -12px -8px;
+  }
 }
 
 /* Settings > Informations: label and value on one line. */
