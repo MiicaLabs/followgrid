@@ -1,0 +1,31 @@
+/* Card */
+.surface {
+  padding: 20px;
+  border: var(--border-hairline) solid var(--color-border-hairline);
+  border-radius: var(--radius-panel);
+  background: var(--color-surface-canvas);
+}
+
+/* Failed or generating states of a card */
+.banner {
+  padding: 12px 14px;
+  border: var(--border-hairline) solid var(--color-border-strong);
+  border-radius: var(--radius-control);
+  background: var(--color-surface-sidebar);
+  font-size: var(--font-size-14);
+}
+
+.skeleton {
+  display: grid;
+  gap: var(--space-16);
+}
+
+.skeleton > span {
+  height: 14px;
+  border-radius: var(--radius-tile);
+  background: var(--color-surface-sunken);
+}
+
+.skeleton > span:last-child {
+  width: 60%;
+}

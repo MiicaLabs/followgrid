@@ -1,0 +1,65 @@
+/* Fields: 36 high, radius 10, hairline; focus ink plus ring; the error stays achromatic. */
+:is([data-slot="input"], [data-slot="textarea"], [data-slot="select-trigger"]) {
+  padding-inline: 12px;
+  border: var(--border-hairline) solid var(--color-border-hairline);
+  border-radius: var(--radius-control);
+  background: var(--color-surface-canvas);
+  color: var(--color-text-primary);
+  font-size: var(--font-size-14);
+}
+
+:is([data-slot="input"], [data-slot="select-trigger"]) {
+  height: 36px;
+}
+
+[data-slot="textarea"] {
+  padding-block: var(--space-8);
+}
+
+:is([data-slot="input"], [data-slot="textarea"])::placeholder {
+  color: var(--color-text-muted);
+}
+
+[data-slot="select-trigger"] {
+  padding-inline: 12px 10px;
+}
+
+[data-slot="select-trigger"]:hover:not([data-disabled]) {
+  border-color: var(--color-border-emphasis);
+  background: var(--color-field-hover);
+}
+
+:is([data-slot="input"], [data-slot="textarea"], [data-slot="select-trigger"]):focus-visible {
+  outline: none;
+  border-color: var(--color-text-primary);
+  box-shadow: var(--elevation-focus);
+}
+
+:is([data-slot="input"], [data-slot="textarea"])[data-invalid] {
+  border: 1.5px solid var(--color-text-primary);
+}
+
+:is([data-slot="input"], [data-slot="textarea"], [data-slot="select-trigger"])[data-disabled] {
+  background: var(--color-surface-sunken);
+  color: var(--color-text-disabled);
+}
+
+[data-slot="field-label"] {
+  color: var(--color-text-primary);
+  font-size: var(--font-size-14);
+  font-weight: var(--font-weight-medium);
+}
+
+[data-slot="field-description"] {
+  color: var(--color-text-muted);
+  font-size: var(--font-size-13);
+}
+
+[data-slot="field-error"] {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-6);
+  color: var(--color-text-primary);
+  font-size: var(--font-size-13);
+  font-weight: var(--font-weight-medium);
+}

@@ -1,0 +1,16 @@
+/* Notice: an error or a warning, always with an icon and a label (never colour alone) */
+.notice {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-8);
+  padding: 12px 14px;
+  border: 1px solid var(--color-border-strong);
+  border-radius: var(--radius-control);
+  background: var(--color-surface-sidebar);
+  color: var(--color-text-primary);
+  font-size: var(--font-size-13);
+}
+
+.notice > .icon {
+  margin-top: 1px;
+}

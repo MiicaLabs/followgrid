@@ -1,0 +1,29 @@
+/* Toast: neutral ink pill */
+[data-slot="toast"] {
+  flex-wrap: nowrap;
+  padding: var(--space-8) 14px;
+  border: 0;
+  border-radius: var(--radius-pill);
+  background: var(--color-text-primary);
+  color: var(--color-text-inverse);
+  font-size: var(--font-size-13);
+}
+
+[data-slot="toast-title"] {
+  flex: 1 1 auto;
+  font-size: var(--font-size-13);
+  font-weight: var(--font-weight-medium);
+}
+
+[data-slot="toast-action"] {
+  height: 28px;
+  padding-inline: var(--space-12);
+  border-color: color-mix(in srgb, var(--color-text-inverse) 12%, transparent);
+  background: transparent;
+  box-shadow: none;
+  color: inherit;
+}
+
+[data-slot="toast-action"]:hover:not([data-disabled]) {
+  background: color-mix(in srgb, var(--color-text-inverse) 12%, transparent);
+}

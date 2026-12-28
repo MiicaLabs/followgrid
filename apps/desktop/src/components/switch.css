@@ -1,0 +1,33 @@
+/* Switch: 32 x 20, padding 2, a 16 px knob (ui-sdk moves it 12 px) */
+[data-slot="switch"] {
+  width: 32px;
+  height: 20px;
+  padding: 2px;
+  border: 0;
+  background: var(--color-fill-track);
+}
+
+[data-slot="switch"][data-checked] {
+  background: var(--color-text-primary);
+}
+
+[data-slot="switch"][data-disabled] {
+  background: var(--color-surface-sunken);
+}
+
+[data-slot="switch"]:focus-visible {
+  outline: none;
+  box-shadow: var(--elevation-focus);
+}
+
+[data-slot="switch-thumb"],
+[data-slot="switch-thumb"][data-checked] {
+  width: 16px;
+  height: 16px;
+  background: var(--color-surface-canvas);
+  box-shadow: var(--elevation-knob);
+}
+
+:is(label, [data-slot="label"]):has(> [data-slot="switch"]) {
+  align-items: center;
+}

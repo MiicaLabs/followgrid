@@ -1,0 +1,3 @@
+.waveform[data-dimmed] {
+  opacity: var(--opacity-stopped);
+}
