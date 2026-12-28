@@ -17,7 +17,7 @@
   --ui-ring-border: var(--ui-foreground);
   --ui-overlay: var(--color-scrim);
   --ui-shadow: var(--shadow-subtle);
-  --ui-radius: var(--radius-small-elements);
+  --ui-radius: var(--radius-sm);
   --ui-spacing: var(--space-4);
   --ui-font-size: var(--font-size-14);
   --ui-line-height: 1.5;
@@ -27,7 +27,7 @@
 
 /* Buttons stay pills, as on the site. */
 [data-slot='button'] {
-  border-radius: var(--radius-buttons);
+  border-radius: var(--radius-pill);
   font-weight: var(--font-weight-medium);
 }
 

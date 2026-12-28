@@ -174,10 +174,18 @@
   --space-48: 48px;
   --space-64: 64px;
   --space-96: 96px;
+  --radius-swatch: 2px; /* legend square */
+  --radius-bar: 3px; /* speech bar in the overview strip */
   --radius-xs: 4px;
+  --radius-kbd: 5px;
+  --radius-tile: 6px; /* brand tile, skeleton line, code block */
+  --radius-sm: 8px;
   --radius-control: 10px;
   --radius-card: 10px;
+  --radius-group: 12px; /* menu, list, option card, toast */
   --radius-panel: 16px;
+  --radius-card-lg: 20px; /* dialog, feature card */
+  --radius-player: 22px;
   --radius-pill: 999px;
   --radius-badge: 0;
   --border-hairline: 1px;

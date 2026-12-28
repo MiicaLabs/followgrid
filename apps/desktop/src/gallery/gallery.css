@@ -32,7 +32,7 @@
 .g-toc a {
   padding: var(--space-4) var(--space-12);
   border: 1px solid var(--color-border-hairline);
-  border-radius: var(--radius-tags);
+  border-radius: var(--radius-pill);
   color: var(--color-text-secondary);
   font-size: var(--font-size-13);
   text-decoration: none;
@@ -118,7 +118,7 @@ code {
 
 .g-chip {
   height: 56px;
-  border-radius: var(--radius-small-elements);
+  border-radius: var(--radius-sm);
   box-shadow: var(--shadow-subtle-4);
 }
 
@@ -371,7 +371,7 @@ code {
   content: "";
   width: 8px;
   height: 8px;
-  border-radius: var(--radius-full);
+  border-radius: var(--radius-pill);
 }
 
 .legend[data-source="mic"]::before {
@@ -421,7 +421,7 @@ code {
   flex: none;
   width: 40px;
   padding: 0;
-  border-radius: var(--radius-full);
+  border-radius: var(--radius-pill);
 }
 
 .player-time {
@@ -464,7 +464,7 @@ code {
 
 .frame {
   overflow: hidden;
-  border-radius: var(--radius-cards);
+  border-radius: var(--radius-card-lg);
   background: var(--color-surface-canvas);
   box-shadow: var(--shadow-subtle);
 }
