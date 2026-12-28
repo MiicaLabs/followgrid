@@ -373,14 +373,14 @@
   height: 24px;
   padding-inline: 10px;
   border-radius: var(--radius-tags);
-  background: var(--color-warm-taupe);
+  background: var(--color-surface-sunken);
   font-family: var(--font-geist-mono);
   font-size: 11px;
 }
 
 .rec[data-paused]::before {
   animation: none;
-  background: var(--color-ash);
+  background: var(--color-text-disabled);
 }
 
 .rec::before {
@@ -388,7 +388,7 @@
   width: 6px;
   height: 6px;
   border-radius: var(--radius-full);
-  background: var(--color-ember-orange);
+  background: var(--color-audio-system);
   animation: rec-pulse 2.4s var(--ease-in-out) infinite;
 }
 
@@ -518,8 +518,8 @@
   width: 40px;
   height: 40px;
   border-radius: var(--radius-lg);
-  background: var(--color-stone);
-  color: var(--color-ink);
+  background: var(--color-surface-sunken);
+  color: var(--color-text-primary);
 }
 
 /* Action card — 7.11, board 3.1: white card, kind plate, target, state badge, preview, buttons. */
@@ -619,9 +619,9 @@
   gap: var(--spacing-8);
   height: 28px;
   padding-inline: var(--spacing-12);
-  border: 1px solid var(--color-stone);
+  border: 1px solid var(--color-border-hairline);
   border-radius: var(--radius-tags);
-  color: var(--color-graphite);
+  color: var(--color-text-secondary);
   font-family: var(--font-geist-mono);
   font-size: 12px;
 }
@@ -631,7 +631,7 @@
   width: 6px;
   height: 6px;
   border-radius: var(--radius-full);
-  background: var(--color-graphite);
+  background: var(--color-text-secondary);
   animation: rec-pulse 2.4s var(--ease-in-out) infinite;
 }
 
@@ -854,8 +854,8 @@
   padding: var(--spacing-8) 14px;
   border: 0;
   border-radius: var(--radius-tags);
-  background: var(--color-ink);
-  color: var(--color-eggshell);
+  background: var(--color-text-primary);
+  color: var(--color-text-inverse);
   font-size: 13px;
 }
 
@@ -868,14 +868,14 @@
 [data-slot="toast-action"] {
   height: 28px;
   padding-inline: var(--spacing-12);
-  border-color: var(--color-ink-hairline);
+  border-color: color-mix(in srgb, var(--color-text-inverse) 12%, transparent);
   background: transparent;
   box-shadow: none;
   color: inherit;
 }
 
 [data-slot="toast-action"]:hover:not([data-disabled]) {
-  background: var(--color-ink-hairline);
+  background: color-mix(in srgb, var(--color-text-inverse) 12%, transparent);
 }
 
 .waveform[data-dimmed] {

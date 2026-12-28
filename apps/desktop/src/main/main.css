@@ -65,7 +65,7 @@
 
 .sidebar .empty {
   padding: var(--spacing-8) var(--spacing-12);
-  color: var(--color-smoke-strong);
+  color: var(--color-text-muted);
 }
 
 .new-recording {
@@ -245,7 +245,7 @@
   gap: 6px;
   padding: 6px;
   border-radius: var(--radius-cards);
-  background: var(--color-eggshell);
+  background: var(--color-surface-canvas);
   box-shadow: var(--shadow-subtle);
 }
 
@@ -262,7 +262,7 @@
 }
 
 .live-controls [data-variant="ghost"] {
-  background: var(--color-warm-taupe);
+  background: var(--color-surface-sunken);
 }
 
 .meeting-top {
@@ -712,7 +712,7 @@
 }
 
 .citation:focus-visible {
-  outline: 2px solid var(--color-ink);
+  outline: 2px solid var(--color-text-primary);
   outline-offset: 1px;
 }
 
@@ -1016,7 +1016,7 @@
 
 .meeting-detail .title-input:hover,
 .meeting-detail .title-input:focus-visible {
-  border-color: var(--color-smoke-strong);
+  border-color: var(--color-border-control);
 }
 
 /* "Vos notes": a head with the marker buttons above one card holding the lines and the editor. */
@@ -1100,13 +1100,13 @@
 .editor {
   min-height: 12rem;
   padding: var(--spacing-12) var(--spacing-16);
-  border: 1px solid var(--color-control-edge);
+  border: 1px solid var(--color-border-control);
   border-radius: var(--radius-small-elements);
-  background: var(--color-eggshell);
+  background: var(--color-surface-canvas);
 }
 
 .editor:focus-within {
-  border-color: var(--color-ink);
+  border-color: var(--color-text-primary);
 }
 
 .editor .ProseMirror {
@@ -1199,7 +1199,7 @@
 }
 
 .settings-step .hint {
-  color: var(--color-smoke-strong);
+  color: var(--color-text-muted);
   font-size: 12px;
 }
 
@@ -1210,12 +1210,12 @@
   max-width: 36rem;
   padding: var(--spacing-16);
   border-radius: var(--radius-cards);
-  background: var(--color-eggshell);
+  background: var(--color-surface-canvas);
   box-shadow: var(--shadow-subtle);
 }
 
 .model-suggestion[data-finished] {
-  background: color-mix(in srgb, var(--color-success) 10%, var(--color-eggshell));
+  background: color-mix(in srgb, var(--color-success) 10%, var(--color-surface-canvas));
 }
 
 .suggestion-models {
@@ -1234,12 +1234,12 @@
   padding: var(--spacing-12);
   border: 1px solid transparent;
   border-radius: var(--radius-cards);
-  background: color-mix(in srgb, var(--color-smoke-strong) 6%, transparent);
+  background: var(--color-fill-selected);
   transition: border-color 200ms ease, background 200ms ease;
 }
 
 .suggestion-model[data-state="active"] {
-  border-color: var(--color-ember-orange);
+  border-color: var(--color-audio-system);
 }
 
 .suggestion-model[data-state="ready"] {
@@ -1255,14 +1255,14 @@
   height: 8px;
   overflow: hidden;
   border-radius: var(--radius-full);
-  background: color-mix(in srgb, var(--color-smoke-strong) 18%, transparent);
+  background: var(--color-border-strong);
 }
 
 .download-bar span {
   display: block;
   height: 100%;
   border-radius: inherit;
-  background: var(--color-ember-orange);
+  background: var(--color-audio-system);
   transition: width 300ms ease;
 }
 
@@ -1309,7 +1309,7 @@
 }
 
 .model-suggestion .hint {
-  color: var(--color-smoke-strong);
+  color: var(--color-text-secondary);
   font-size: 12px;
 }
 

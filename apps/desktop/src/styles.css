@@ -11,8 +11,8 @@
 html,
 body {
   margin: 0;
-  background: var(--color-eggshell);
-  color: var(--color-ink);
+  background: var(--color-surface-canvas);
+  color: var(--color-text-primary);
 }
 
 body {
@@ -31,5 +31,5 @@ p {
 }
 
 .empty {
-  color: var(--color-smoke);
+  color: var(--color-text-muted);
 }
