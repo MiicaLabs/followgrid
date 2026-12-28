@@ -2,5 +2,10 @@ packages:
   - "packages/*"
   - "apps/desktop"
   - "apps/chrome-ext"
+  - "site"
 
 minimumReleaseAge: 1440
+
+overrides:
+  # 8.2 needs astro 7.5; remove when the site upgrades astro.
+  "@astrojs/mdx": 8.1.6

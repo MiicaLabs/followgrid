@@ -18,8 +18,8 @@ export default defineConfig({
   site: 'https://followgrid.sh',
   // Keep the landing page's whitespace: compression drops the spaces around inline links.
   compressHTML: false,
-  // In dev, the linked tokens package serves its fonts from the followgrid checkout.
-  vite: { server: { fs: { allow: ['.', '../followgrid'] } }, plugins: [waitlistCheck()] },
+  // In dev, the tokens package and its fonts are served from the workspace root.
+  vite: { server: { fs: { allow: ['..'] } }, plugins: [waitlistCheck()] },
   integrations: [
     starlight({
       title: 'Followgrid',

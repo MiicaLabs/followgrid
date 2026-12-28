@@ -40,6 +40,9 @@ jobs:
       - name: Desktop frontend builds
         if: runner.os == 'Linux'
         run: pnpm --filter desktop build
+      - name: Site builds
+        if: runner.os == 'Linux'
+        run: pnpm --filter followgrid-site build
       - name: Generated bindings are up to date
         if: runner.os == 'Linux'
         run: |

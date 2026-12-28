@@ -1,16 +1,16 @@
-# followgrid-site
+# Site
 
-Site de Followgrid : page d'accueil et documentation, avec Astro et Starlight. Dépôt privé.
+Site de Followgrid : page d'accueil et documentation, avec Astro et Starlight.
 
 ```bash
-pnpm install
+pnpm install     # depuis la racine du dépôt
 pnpm dev         # http://localhost:4321
 pnpm build       # sortie dans dist/
 pnpm preview
-pnpm check       # types (astro check)
+pnpm typecheck   # types (astro check)
 ```
 
-`@followgrid/design-tokens` est lié depuis le dépôt public voisin (`link:../followgrid/packages/design-tokens`). Clonez `followgrid/` à côté de ce dépôt et lancez-y `pnpm install`.
+`@followgrid/design-tokens` vient de `packages/design-tokens`, dans le même workspace pnpm. Les autres commandes se lancent depuis `site/`.
 
 ## Routes
 
@@ -41,7 +41,7 @@ public/favicon.svg
 
 ## Design system
 
-- Couleurs, typographie, espacements, rayons, ombres et polices viennent de `@followgrid/design-tokens`. Pour changer un token, modifiez le paquet dans `followgrid/`, jamais ici.
+- Couleurs, typographie, espacements, rayons, ombres et polices viennent de `@followgrid/design-tokens`. Pour changer un token, modifiez `packages/design-tokens`, jamais ici.
 - Le site est en thème clair uniquement, documentation comprise : `dark.css` n'est pas importé.
 - Le violet (`--color-violet-spark`) et l'orange (`--color-ember-orange`) restent réservés aux visuels audio. Dans Starlight, liens et états actifs sont en encre.
 
