@@ -1,6 +1,5 @@
 @import "./layout.css";
 @import "../components/sidebar.css";
-@import "./settings.css";
 @import "./meeting-list.css";
 @import "./meeting-detail.css";
 @import "./player-bar.css";
@@ -10,17 +9,15 @@
 @import "./meeting-head.css";
 @import "./your-notes.css";
 @import "./actions.css";
-@import "./settings-general.css";
+@import "./settings.css";
 @import "./model-suggestion.css";
 @import "./permissions.css";
 @import "./toolbar.css";
 @import "./export-dialog.css";
 @import "./search.css";
-@import "./settings-offset.css";
 @import "./preparation.css";
 @import "./repair.css";
 @import "./ai-settings.css";
 @import "./delete-dialog.css";
 @import "./field-warning.css";
 @import "./narrow-window.css";
-@import "./about.css";

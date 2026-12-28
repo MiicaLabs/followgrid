@@ -1,4 +1,0 @@
-/* Settings sit 56 below the top, not 64: they have no floating toolbar to clear. */
-.detail:has(> .settings) {
-  padding-top: 56px;
-}
