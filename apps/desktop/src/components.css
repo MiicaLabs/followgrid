@@ -112,7 +112,7 @@
 )[data-size="lg"] {
   --button-height: 48px;
   padding-inline: 22px;
-  font-size: 15px;
+  font-size: var(--font-size-16);
 }
 
 :is(
@@ -375,7 +375,7 @@
   border-radius: var(--radius-tags);
   background: var(--color-surface-sunken);
   font-family: var(--font-geist-mono);
-  font-size: 11px;
+  font-size: var(--font-size-11);
 }
 
 .rec[data-paused]::before {
@@ -458,7 +458,7 @@
   align-items: center;
   gap: var(--spacing-8);
   font-family: var(--font-geist-mono);
-  font-size: var(--text-mono);
+  font-size: var(--font-size-13);
 }
 
 /* Notice: an error or a warning, always with an icon and a label (never colour alone) */
@@ -623,7 +623,7 @@
   border-radius: var(--radius-tags);
   color: var(--color-text-secondary);
   font-family: var(--font-geist-mono);
-  font-size: 12px;
+  font-size: var(--font-size-12);
 }
 
 .dev-pill::before {
@@ -856,12 +856,12 @@
   border-radius: var(--radius-tags);
   background: var(--color-text-primary);
   color: var(--color-text-inverse);
-  font-size: 13px;
+  font-size: var(--font-size-13);
 }
 
 [data-slot="toast-title"] {
   flex: 1 1 auto;
-  font-size: 13px;
+  font-size: var(--font-size-13);
   font-weight: var(--font-weight-medium);
 }
 
