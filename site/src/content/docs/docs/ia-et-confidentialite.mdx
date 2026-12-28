@@ -55,9 +55,9 @@ Pour un modèle local, utilisez un serveur compatible OpenAI sur votre machine (
 
 Le mode Local Strict refuse toute requête réseau sortante.
 
-- Il ne s'active pas depuis un réglage de l'interface dans cette préversion. La ligne de commande l'expose avec `--local-strict` (voir [Ligne de commande et MCP](/docs/cli-et-mcp/)).
+- Il s'active dans Réglages > IA. La ligne de commande l'expose aussi avec `--local-strict` (voir [Ligne de commande et MCP](/docs/cli-et-mcp/)).
 - Une destination `localhost`, `127.0.0.1` ou `[::1]` reste autorisée : rien ne quitte la machine, et la requête n'est jamais routée par un proxy système. Les noms qui y ressemblent (`localhost.example`) restent refusés.
-- Sous `--local-strict`, le serveur MCP ne renvoie pas de texte issu des transcriptions, sauf `--allow-transcripts`.
+- Quand Local Strict est actif (réglage de l'application ou `--local-strict`), le serveur MCP ne renvoie pas de texte issu des transcriptions, sauf avec `--allow-transcripts`.
 
 ## Ce qui ne quitte jamais la machine
 

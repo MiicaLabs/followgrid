@@ -55,9 +55,9 @@ For a local model, use an OpenAI-compatible server on your machine (Ollama, llam
 
 Local Strict mode refuses every outbound network request.
 
-- The AI panel has no Local Strict switch in this preview. The command line exposes it as `--local-strict` (see [Command line and MCP](/en/docs/cli-et-mcp/)).
+- You turn it on in Settings > AI. The command line also exposes it as `--local-strict` (see [Command line and MCP](/en/docs/cli-et-mcp/)).
 - A `localhost`, `127.0.0.1` or `[::1]` destination stays allowed: nothing leaves the machine, and the request never goes through a system proxy. Look-alike names (`localhost.example`) are still refused.
-- Under `--local-strict`, the MCP server returns no transcript-derived text, unless `--allow-transcripts` is set.
+- While Local Strict is on (app setting or `--local-strict`), the MCP server returns no transcript-derived text, unless `--allow-transcripts` is set.
 
 ## What never leaves the machine
 
