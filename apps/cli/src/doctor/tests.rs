@@ -275,6 +275,42 @@ fn network_mode_reflects_local_strict() {
 }
 
 #[test]
+fn network_mode_reads_the_setting_stored_by_the_app() {
+    let f = fixture();
+    f.paths.ensure_dirs().unwrap();
+    let store = StoreHandle::open_default(f.paths.db_path()).unwrap();
+    store.set_local_strict(true).unwrap();
+    store.shutdown().unwrap();
+    let report = run_with(
+        &f,
+        Options::default(),
+        &granted(),
+        &InMemorySecretStore::new(),
+    );
+    assert!(
+        check(&report, "network_mode")
+            .detail
+            .contains("Local Strict on")
+    );
+}
+
+#[test]
+fn network_mode_does_not_claim_off_when_the_setting_is_unreadable() {
+    let f = fixture();
+    f.paths.ensure_dirs().unwrap();
+    fs::write(f.paths.db_path(), vec![0x42u8; 4096]).unwrap();
+    let report = run_with(
+        &f,
+        Options::default(),
+        &granted(),
+        &InMemorySecretStore::new(),
+    );
+    let network = check(&report, "network_mode");
+    assert_eq!(network.status, Status::Warn);
+    assert!(network.detail.contains("unknown"), "{}", network.detail);
+}
+
+#[test]
 fn a_model_folder_the_daemon_cannot_verify_does_not_count() {
     let f = fixture();
     f.paths.ensure_dirs().unwrap();
