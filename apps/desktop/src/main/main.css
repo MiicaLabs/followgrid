@@ -2347,11 +2347,6 @@
   margin-top: var(--space-20);
 }
 
-/* The board's scrim: black at .50 over the whole window. */
-[data-slot="alert-dialog-backdrop"] {
-  background: var(--color-scrim);
-}
-
 /* Toasts, board "Toasts · Confirmations et erreurs": ink, 460 wide, icon, title and detail, action, close. */
 .toasts {
   bottom: 88px;
