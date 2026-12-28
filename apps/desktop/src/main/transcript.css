@@ -191,12 +191,6 @@
   align-self: stretch;
 }
 
-/* The voice track here is 34 high (3 px padding), not the toolbar's 36. */
-.transcript-filters [data-slot="segmented-control"] {
-  height: 34px;
-  padding: 3px;
-}
-
 .line-time {
   padding: 0;
   border: 0;
