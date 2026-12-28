@@ -1,0 +1,117 @@
+.meetings {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.meeting {
+  flex-direction: column;
+  align-items: stretch;
+  justify-content: flex-start;
+  gap: 2px;
+  width: 100%;
+  height: auto;
+  min-height: var(--button-height);
+  padding: var(--space-8) var(--space-10);
+  border-radius: var(--radius-control);
+  text-align: left;
+  white-space: normal;
+}
+
+.sidebar .meeting:hover:not([data-disabled]) {
+  background: var(--color-fill-hover);
+}
+
+.sidebar .meeting[data-selected],
+.sidebar .meeting[data-selected]:hover:not([data-disabled]) {
+  background: var(--color-fill-selected);
+}
+
+.sidebar .meeting[data-selected] .meeting-id {
+  font-weight: var(--font-weight-semibold);
+}
+
+/* Recording: the time reads in ink. Preparation: the subtitle darkens and a three-step bar follows. */
+.meeting[data-state="recording"] .meeting-time {
+  color: var(--color-text-primary);
+}
+
+.meeting[data-state="recording"] .meeting-snippet,
+.meeting[data-state="preparing"] .meeting-snippet {
+  color: var(--color-text-secondary);
+}
+
+.prep-bar {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: var(--space-2);
+  width: 100%;
+  margin-top: var(--space-4);
+}
+
+.prep-bar > span {
+  height: 3px;
+  background: linear-gradient(to right, var(--color-text-primary) var(--fill), var(--color-border-hairline) var(--fill));
+}
+
+.live-card {
+  display: grid;
+  gap: 6px;
+  padding: 6px;
+  border-radius: var(--radius-card-lg);
+  background: var(--color-surface-canvas);
+  box-shadow: var(--elevation-card);
+}
+
+.meeting.live {
+  flex-direction: row;
+  align-items: center;
+  gap: var(--space-8);
+}
+
+.live-controls {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 6px;
+}
+
+.live-controls [data-variant="ghost"] {
+  background: var(--color-surface-sunken);
+}
+
+.meeting-top {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-8);
+}
+
+.meeting-id {
+  min-width: 0;
+  overflow: hidden;
+  font-size: var(--font-size-14);
+  font-weight: var(--font-weight-medium);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.meeting-time {
+  flex: none;
+  color: var(--color-text-muted);
+  font-family: var(--font-geist-mono);
+  font-size: var(--font-size-12);
+  font-weight: var(--font-weight-regular);
+}
+
+.meeting-snippet {
+  max-width: 100%;
+  overflow: hidden;
+  color: var(--color-text-muted);
+  font-size: var(--font-size-13);
+  font-weight: var(--font-weight-regular);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}

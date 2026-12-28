@@ -1,0 +1,23 @@
+/* The main window never scrolls as a page: the sidebar list and the detail scroll on their own. The gallery
+   nests the layout deeper and keeps its page scroll. */
+:root:has(> body > #root > .layout),
+:root:has(> body > #root > .layout) body {
+  height: 100%;
+  overflow: hidden;
+}
+
+.layout {
+  background: var(--color-surface-canvas);
+  display: grid;
+  /* minmax lets the detail shrink below its content's width instead of overflowing. */
+  grid-template-columns: 272px minmax(0, 1fr);
+  height: 100vh;
+}
+
+.layout[data-collapsed] {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.layout[data-collapsed] .sidebar {
+  display: none;
+}
