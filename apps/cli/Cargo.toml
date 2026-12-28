@@ -31,7 +31,10 @@ serde_json.workspace = true
 thiserror.workspace = true
 
 [dev-dependencies]
+ed25519-dalek.workspace = true
+followgrid-ai.workspace = true
 rusqlite.workspace = true
+sha2.workspace = true
 tempfile.workspace = true
 
 [lints]

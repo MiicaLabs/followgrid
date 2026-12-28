@@ -106,6 +106,12 @@ impl ModelSetup {
         self.load(Family::Stt, |model| self.loader.stt(model))
     }
 
+    /// Whether an installed speech model passes verification. Hashes its files, loads nothing.
+    #[must_use]
+    pub fn has_verified_stt(&self) -> bool {
+        self.load(Family::Stt, |_| Some(())).is_some()
+    }
+
     #[must_use]
     pub fn load_embedder(&self) -> Option<Arc<dyn EmbeddingProvider>> {
         self.load(Family::Embeddings, |model| self.loader.embedder(&model))

@@ -1,6 +1,11 @@
 use super::*;
+use ed25519_dalek::{Signer, SigningKey};
+use followgrid_ai::models::{MANIFEST_FILE, PRODUCTION_KEY_ID, SIGNATURE_FILE};
+use followgrid_ai::{Catalog, CatalogEntry, CatalogFile, Family, TrustAnchor, TrustedKey};
+use followgrid_domain::hex_lower;
 use followgrid_os::{FixedPermissionChecker, InMemorySecretStore, Secret, SecretError};
 use followgrid_store::StoreHandle;
+use sha2::{Digest, Sha256};
 use std::sync::atomic::{AtomicUsize, Ordering};
 use tempfile::TempDir;
 
@@ -37,6 +42,7 @@ fn run_with(
         free_space_kib: &free_gib,
         home: Some(f.dir.path().join("home")),
         os: "macos",
+        models: &ModelSetup::production(f.paths.models_dir()),
     };
     run(&f.paths, options, &env)
 }
@@ -325,6 +331,66 @@ fn a_model_folder_the_daemon_cannot_verify_does_not_count() {
 }
 
 #[test]
+fn an_installed_speech_model_that_verifies_counts() {
+    let f = fixture();
+    let weights = b"fake weights";
+    let key = SigningKey::from_bytes(&[9u8; 32]);
+    let entry = CatalogEntry {
+        id: "test-stt".into(),
+        family: Family::Stt,
+        name: "test-stt".into(),
+        version: "v1".into(),
+        min_ram_gb: 1,
+        license: "MIT".into(),
+        notice: String::new(),
+        files: vec![CatalogFile {
+            name: "weights.bin".into(),
+            size: weights.len() as u64,
+            sha256: hex_lower(&Sha256::digest(weights)),
+            url: "https://models.test/weights.bin".into(),
+        }],
+        signature: String::new(),
+    };
+    let manifest = entry.manifest();
+    let dir = f.paths.models_dir().join(&entry.id);
+    fs::create_dir_all(&dir).unwrap();
+    fs::write(dir.join("weights.bin"), weights).unwrap();
+    fs::write(
+        dir.join(MANIFEST_FILE),
+        serde_json::to_vec(&manifest).unwrap(),
+    )
+    .unwrap();
+    fs::write(
+        dir.join(SIGNATURE_FILE),
+        key.sign(&manifest.signing_payload()).to_bytes(),
+    )
+    .unwrap();
+
+    let mut models = ModelSetup::production(f.paths.models_dir());
+    models.catalog = Catalog {
+        entries: vec![entry],
+    };
+    models.anchor = TrustAnchor::with_keys(vec![TrustedKey {
+        id: PRODUCTION_KEY_ID.into(),
+        public_key: key.verifying_key().to_bytes(),
+        expires_at: None,
+    }]);
+    let permissions = granted();
+    let secrets = InMemorySecretStore::new();
+    let env = Env {
+        permissions: &permissions,
+        secrets: &secrets,
+        free_space_kib: &free_gib,
+        home: None,
+        os: "macos",
+        models: &models,
+    };
+    let report = run(&f.paths, Options::default(), &env);
+    let found = check(&report, "local_models");
+    assert_eq!(found.status, Status::Ok, "{}", found.detail);
+}
+
+#[test]
 fn low_disk_warns_and_unknown_is_not_a_failure() {
     let f = fixture();
     let env = |free: &'static dyn Fn(&Path) -> Option<u64>| {
@@ -336,6 +402,7 @@ fn low_disk_warns_and_unknown_is_not_a_failure() {
             free_space_kib: free,
             home: None,
             os: "linux",
+            models: &ModelSetup::production(f.paths.models_dir()),
         };
         run(&f.paths, Options::default(), &env)
     };
