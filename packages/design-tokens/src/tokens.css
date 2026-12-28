@@ -2,7 +2,7 @@
  * Followgrid design tokens: warm cream editorial, light theme.
  * "Base" values are the palette and scales every interface shares; "derived"
  * values are the smallest additions needed for states, contrast and fluid type.
- * dark.css swaps the colour values; ui-sdk.css maps them onto ui-sdk.
+ * ui-sdk.css maps the design v1 colours onto ui-sdk.
  */
 :root {
   color-scheme: light;

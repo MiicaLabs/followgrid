@@ -42,7 +42,7 @@ public/favicon.svg
 ## Design system
 
 - Couleurs, typographie, espacements, rayons, ombres et polices viennent de `@followgrid/design-tokens`. Pour changer un token, modifiez `packages/design-tokens`, jamais ici.
-- Le site est en thème clair uniquement, documentation comprise : `dark.css` n'est pas importé.
+- Le site est en thème clair uniquement, documentation comprise.
 - Le violet (`--color-violet-spark`) et l'orange (`--color-ember-orange`) restent réservés aux visuels audio. Dans Starlight, liens et états actifs sont en encre.
 
 ## Page d'accueil
