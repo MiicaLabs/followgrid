@@ -36,7 +36,7 @@
   /* ---------- Website: warm cream editorial ---------- */
 
   /* "Base" values are the palette and scales; "derived" values are the smallest additions needed
-     for states, contrast and fluid type. The app's gallery only shows them as specimens. */
+     for states, contrast and fluid type. */
 
   /* Colours — base */
   --color-eggshell: #fdfcfc; /* canvas, text on ink */
@@ -61,8 +61,6 @@
   --sphere-peach: #ffd2bd;
 
   /* Typography — scale */
-  --text-caption: 10px;
-  --leading-caption: 1.6;
   --text-body-sm: 14px;
   --leading-body-sm: 1.5;
   --tracking-body-sm: 0.14px;
@@ -75,17 +73,13 @@
   --leading-body-lg: 1.35;
   --text-heading-sm: 32px;
   --leading-heading-sm: 1.13;
-  --tracking-heading-sm: -0.64px;
   --text-heading: 36px;
   --leading-heading: 1.17;
-  --tracking-heading: -0.72px;
-  --text-display: 48px;
   --leading-display: 1.08;
-  --tracking-display: -0.96px;
   --text-mono: 13px;
   --leading-mono: 1.69;
 
-  /* Fluid display tiers — derived: same 300 weight, -0.02em tracking and 1.08 leading as --text-display */
+  /* Fluid display tiers — derived: 300 weight, -0.02em tracking, 1.08 leading (--leading-display) */
   --text-display-lg: clamp(36px, 4.2vw, 60px);
   --text-display-xl: clamp(44px, 5.2vw, 80px);
   --tracking-display-em: -0.02em;

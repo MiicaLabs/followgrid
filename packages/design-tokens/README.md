@@ -28,7 +28,7 @@ whatever the import order.
 **desktop app** uses the neutral palette and the scales listed below, and
 `ui-sdk.css` maps them onto ui-sdk. The **website** uses the warm beige palette
 (eggshell, warm taupe, stone, ink and their derived names) and its own type,
-radius and shadow scales, which the app only shows as specimens in its gallery.
+radius and shadow scales, which the app does not read.
 `--color-danger`, `--color-success`, `--color-warning`, the audio colours, the
 font families and weights and the motion tokens serve both.
 
