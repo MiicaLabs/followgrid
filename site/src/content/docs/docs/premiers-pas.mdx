@@ -1,0 +1,57 @@
+---
+title: Premiers pas
+description: Lancer Followgrid depuis les sources, enregistrer une première réunion et retrouver vos données.
+sidebar:
+  order: 2
+---
+
+Il n'existe pas encore d'installeur signé : la première version signée est planifiée (voir la [feuille de route](/docs/feuille-de-route/)). En attendant, on lance l'application depuis les sources.
+
+## Prérequis
+
+- Rust (via `rustup`) et Cargo, en version 1.91 ou plus récente.
+- Node.js 22.12 ou plus récent et pnpm.
+- Les dépendances système de Tauri v2 pour macOS ou Windows.
+- macOS 14.2 ou plus récent, ou Windows 10 ou 11, pour la capture réelle. Ailleurs, l'application enregistre du silence et affiche l'avertissement `capture_fallback`.
+
+## Lancer l'application
+
+```bash
+git clone https://github.com/followgrid/followgrid.git
+cd followgrid
+pnpm install
+pnpm --filter desktop tauri dev
+```
+
+L'application reste résidente : fermer la fenêtre principale ne quitte pas Followgrid. Elle vit dans la barre de menus ou la zone de notification, d'où vous ouvrez le popover ou la fenêtre principale, ou quittez.
+
+## Première réunion
+
+1. Ouvrez la fenêtre principale et vérifiez le micro dans « Permissions and audio test » (voir [Permissions](/docs/permissions/)).
+2. Ouvrez le popover depuis l'icône du tray, puis démarrez la réunion.
+3. Parlez et jouez un son : les deux jauges du popover (votre micro, l'audio système) doivent bouger.
+4. Prenez une note ou ajoutez un marqueur (voir [Capturer un appel](/docs/capture/)).
+5. Arrêtez la réunion. Elle apparaît dans la liste de la fenêtre principale.
+
+L'interface de l'application est en anglais dans cette préversion.
+
+## Où sont mes données
+
+Tout est local, dans le dossier de données de l'utilisateur :
+
+| Système | Dossier |
+| :--- | :--- |
+| macOS | `~/Library/Application Support/Followgrid` |
+| Windows | `%LOCALAPPDATA%\Followgrid` |
+
+Il contient `followgrid.db` (SQLite en mode WAL) et `blobs/sha256/` (l'audio). Les clés API et les jetons ne sont jamais écrits ici : ils vont dans le trousseau du système, sous le service `sh.followgrid.desktop`.
+
+Supprimer une réunion efface sa ligne, ses notes, sa transcription, son résumé, ses index de recherche et son audio.
+
+## Vérifier l'installation
+
+```bash
+cargo run -p followgrid-cli -- doctor
+```
+
+Voir [Ligne de commande et MCP](/docs/cli-et-mcp/).

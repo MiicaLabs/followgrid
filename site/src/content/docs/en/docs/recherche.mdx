@@ -1,0 +1,37 @@
+---
+title: Search
+description: Find a meeting by its title, notes, transcript or the meaning of a sentence, offline.
+sidebar:
+  order: 8
+---
+
+Search is local and works offline. It combines several sources into one ranking.
+
+## Sources
+
+| Source | Engine | What it finds |
+| :--- | :--- | :--- |
+| Titles | SQLite FTS5 | the words in a meeting's title |
+| Notes | SQLite FTS5 | your notes |
+| Transcripts | SQLite FTS5 | the spoken words |
+| Passages (semantic) | vectors and cosine similarity | an idea phrased differently |
+
+The first three sources ignore accents, and every word of the query must be present. Partial-word matching and typo tolerance are not supported.
+
+Results from each source are merged with Reciprocal Rank Fusion: titles are ranked together with notes and transcript passages.
+
+## Semantic search
+
+Once the transcript is final, Followgrid cuts the meeting into passages and computes a vector for each, locally, with the `multilingual-e5-small` model (384 dimensions, run in pure Rust). At search time, the query is turned into a vector the same way and the closest passages are added to the results.
+
+- Indexing starts on its own after the call and runs locally, including under Local Strict.
+- An indexing failure is an `indexing_failed` warning: it blocks neither the transcript nor the summary.
+- If computing the query vector fails, search falls back to full text only.
+- Vectors are tied to the model's name and version: vectors from different models are never compared.
+- Deleting a meeting erases its passages and vectors.
+
+In this preview, the embeddings model loads only from a signed folder, and the shipped trust key is empty (see [AI, keys and privacy](/en/docs/ia-et-confidentialite/)): with no model installed, no indexing runs and search stays full text. Meetings recorded before activation are not indexed retroactively.
+
+## From an agent
+
+The MCP server exposes `search_meetings` as full text (titles, notes, transcripts). It does no semantic search, and returns only notes when Local Strict withholds transcripts. See [Command line and MCP](/en/docs/cli-et-mcp/).

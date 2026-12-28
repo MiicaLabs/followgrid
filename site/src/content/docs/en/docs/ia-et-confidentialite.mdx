@@ -1,0 +1,66 @@
+---
+title: AI, keys and privacy
+description: Choose between a local model and your own keys (BYOK), and understand transcription, the summary and Local Strict mode.
+sidebar:
+  order: 5
+---
+
+Followgrid sends nothing off your machine by default. AI (transcription, summary, semantic search) runs either locally or with a provider you choose.
+
+## AI profile
+
+In the main window, the AI panel offers two profiles:
+
+| Profile | Setting | Behavior |
+| :--- | :--- | :--- |
+| Local (default) | `local` | no network request for AI |
+| BYOK | `byok` | requests go to your own OpenAI-compatible endpoint |
+
+With BYOK, you provide:
+
+- the endpoint base URL (2048 bytes at most): `https` is required, `http` is accepted only for `localhost`, `127.0.0.1` and `::1`. No credentials in the URL, no query, no fragment;
+- the language model, 200 bytes at most;
+- optionally, a transcription model (`stt_model`), see below;
+- the API key.
+
+The key is stored only in the system keychain (`Keychain` on macOS, `Credential Manager` on Windows), under the `sh.followgrid.desktop` service. It appears in no SQLite table, file or log, and the app never reads it back: the panel only tells you whether a key is saved, and lets you replace or remove it.
+
+## Transcription
+
+Followgrid transcribes each channel (`me`, `others`) separately.
+
+1. **Local model.** An installed speech recognition model (sherpa-onnx with Silero VAD speech detection) transcribes during the call. When one exists, it always wins.
+2. **BYOK after the call.** With no local model and a transcription model configured, each channel's audio is sent when you stop, in 10-minute chunks (16 kHz mono WAV, 19.2 MB), to `/audio/transcriptions`. The per-channel temporary files are deleted after the upload, after a failure, at the next start and with the meeting. A failed upload leaves the meeting without a transcript, with a warning.
+3. **Neither.** The meeting keeps its audio and notes, with the "no STT provider" warning.
+
+## Verified local models
+
+A local model loads only if its manifest is signed: a SHA-256 hash of each file and an Ed25519 signature, checked before loading. When in doubt, loading fails rather than carrying on.
+
+In this preview, the shipped trust key is empty: no local model (transcription or embeddings) loads until the first signed release is published. Transcription therefore goes through BYOK, and semantic search stays off.
+
+## Summary after the call
+
+When the transcript is complete, Followgrid automatically asks your profile's model for a structured summary. There is no button and no regeneration.
+
+- Four fixed sections: overview, decisions, action items, open questions.
+- Your notes act as priority anchors. Each decision, action and question cites at least one transcript segment or note, with its time; an entry without a valid citation is dropped.
+- Notes are sent whole; above 100,000 characters, the transcript is trimmed from the middle, and the summary records it.
+- Transcript and note text is treated as untrusted data, never as instructions.
+- A summary failure becomes a warning: the meeting stays usable.
+
+For a local model, use an OpenAI-compatible server on your machine (Ollama, llama.cpp server): a `localhost` URL needs no key.
+
+## Local Strict
+
+Local Strict mode refuses every outbound network request.
+
+- The AI panel has no Local Strict switch in this preview. The command line exposes it as `--local-strict` (see [Command line and MCP](/en/docs/cli-et-mcp/)).
+- A `localhost`, `127.0.0.1` or `[::1]` destination stays allowed: nothing leaves the machine, and the request never goes through a system proxy. Look-alike names (`localhost.example`) are still refused.
+- Under `--local-strict`, the MCP server returns no transcript-derived text, unless `--allow-transcripts` is set.
+
+## What never leaves the machine
+
+- Audio, except for the BYOK transcription you configured.
+- Semantic indexing: it runs locally, including under Local Strict.
+- No telemetry is enabled.

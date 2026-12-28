@@ -1,0 +1,68 @@
+---
+title: Command line and MCP
+description: The followgrid doctor, export and mcp commands, and how to connect a Model Context Protocol agent.
+sidebar:
+  order: 9
+---
+
+The `followgrid` binary groups three commands. From source, replace `followgrid` with `cargo run -p followgrid-cli --`.
+
+## Common options
+
+| Option | Effect |
+| :--- | :--- |
+| `--data-dir <path>` | use this folder instead of the user's data folder |
+| `--local-strict` | refuse every outbound network request |
+
+## `followgrid doctor`
+
+Checks the installation without sending anything off the machine: audio permissions, the data folder and database, free disk space, and the Chrome bridge (`sh.followgrid.nmh`).
+
+```bash
+followgrid doctor
+followgrid doctor --json
+followgrid doctor --check-keychain
+```
+
+- `--json`: machine-readable output.
+- `--check-keychain`: writes, reads back and deletes a probe secret in the keychain (the system may ask for permission).
+- Each check is `ok`, `warn` or `fail`, and the exit code reflects the result.
+- `doctor` does not modify an existing data folder: it only tests that it is writable.
+
+## `followgrid export`
+
+Prints a meeting as Markdown. See [Export to Markdown](/en/docs/export/).
+
+```bash
+followgrid export <meeting id> --format md
+```
+
+## `followgrid mcp`
+
+Starts a Model Context Protocol server on standard input and output, read-only. It opens the database without writing, and does not take the app's lock: the desktop app and the server can run together.
+
+Example configuration for an MCP client:
+
+```json
+{
+  "mcpServers": {
+    "followgrid": { "command": "followgrid", "args": ["mcp"] }
+  }
+}
+```
+
+### Tools
+
+| Tool | Role |
+| :--- | :--- |
+| `search_meetings` | full-text search across titles, notes and transcripts |
+| `list_meetings` | list meetings |
+| `get_meeting` | the detail of one meeting |
+| `propose_action_card` | propose an action card, to be approved in the app |
+
+### Safeguards
+
+- An agent can read and propose, never execute. A proposed card appears in the app, with its full content shown before approval. Only the desktop interface can approve or reject it.
+- `propose_action_card` needs the desktop app to be running.
+- Under `--local-strict`, the server returns no transcript-derived text (search then returns notes only). `--allow-transcripts` lifts this: keep it for a client you run yourself, because a client backed by a remote model would send the transcript out.
+- A present `source_ts_ms` timestamp must be a non-negative integer, otherwise the proposal is refused.

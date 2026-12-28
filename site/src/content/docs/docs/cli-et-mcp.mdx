@@ -1,0 +1,68 @@
+---
+title: Ligne de commande et MCP
+description: Les commandes followgrid doctor, export et mcp, et comment brancher un agent compatible Model Context Protocol.
+sidebar:
+  order: 9
+---
+
+Le binaire `followgrid` regroupe trois commandes. Depuis les sources, remplacez `followgrid` par `cargo run -p followgrid-cli --`.
+
+## Options communes
+
+| Option | Effet |
+| :--- | :--- |
+| `--data-dir <chemin>` | utilise ce dossier au lieu du dossier de données de l'utilisateur |
+| `--local-strict` | refuse toute requête réseau sortante |
+
+## `followgrid doctor`
+
+Vérifie l'installation sans rien envoyer hors de la machine : permissions audio, dossier de données et base, espace disque, et pont Chrome (`sh.followgrid.nmh`).
+
+```bash
+followgrid doctor
+followgrid doctor --json
+followgrid doctor --check-keychain
+```
+
+- `--json` : sortie lisible par une machine.
+- `--check-keychain` : écrit, relit puis supprime un secret de test dans le trousseau (le système peut demander une autorisation).
+- Chaque contrôle est `ok`, `warn` ou `fail`, et le code de sortie reflète le résultat.
+- `doctor` ne modifie pas un dossier de données existant : il se contente d'en tester l'écriture.
+
+## `followgrid export`
+
+Affiche une réunion en Markdown. Voir [Exporter en Markdown](/docs/export/).
+
+```bash
+followgrid export <id de la réunion> --format md
+```
+
+## `followgrid mcp`
+
+Démarre un serveur Model Context Protocol sur l'entrée et la sortie standard, en lecture seule. Il ouvre la base sans écrire, et ne prend pas le verrou de l'application : le bureau et le serveur peuvent tourner ensemble.
+
+Exemple de configuration pour un client MCP :
+
+```json
+{
+  "mcpServers": {
+    "followgrid": { "command": "followgrid", "args": ["mcp"] }
+  }
+}
+```
+
+### Outils
+
+| Outil | Rôle |
+| :--- | :--- |
+| `search_meetings` | recherche plein texte dans les titres, notes et transcriptions |
+| `list_meetings` | liste des réunions |
+| `get_meeting` | le détail d'une réunion |
+| `propose_action_card` | propose une carte d'action, à valider dans l'application |
+
+### Garde-fous
+
+- Un agent peut lire et proposer, jamais exécuter. Une carte proposée apparaît dans l'application, avec son contenu complet affiché avant approbation. Seule l'interface du bureau peut l'approuver ou la rejeter.
+- `propose_action_card` demande l'application de bureau en cours d'exécution.
+- Sous `--local-strict`, le serveur ne renvoie pas de texte issu des transcriptions (la recherche ne renvoie alors que des notes). `--allow-transcripts` lève cette retenue : réservez-la à un client que vous exécutez vous-même, car un client adossé à un modèle distant enverrait la transcription à l'extérieur.
+- Un horodatage `source_ts_ms` présent doit être un entier positif ou nul, sinon la proposition est refusée.
