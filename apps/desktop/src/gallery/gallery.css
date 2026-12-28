@@ -31,15 +31,15 @@
 
 .g-toc a {
   padding: var(--spacing-4) var(--spacing-12);
-  border: 1px solid var(--color-stone);
+  border: 1px solid var(--color-border-hairline);
   border-radius: var(--radius-tags);
-  color: var(--color-graphite);
+  color: var(--color-text-secondary);
   font-size: 13px;
   text-decoration: none;
 }
 
 .g-toc a:hover {
-  background: var(--color-warm-taupe);
+  background: var(--color-fill-hover);
 }
 
 .g-section {
@@ -58,28 +58,24 @@
 
 .g-section h3 {
   margin-top: var(--spacing-8);
-  color: var(--color-graphite);
+  color: var(--color-text-secondary);
   font-size: 13px;
   font-weight: var(--font-weight-medium);
 }
 
 .g-note {
-  color: var(--color-smoke);
+  color: var(--color-text-muted);
   font-size: 13px;
 }
 
-.surface .g-note {
-  color: var(--color-smoke-strong);
-}
-
 .g-label {
-  color: var(--color-graphite);
+  color: var(--color-text-secondary);
   font-size: 12px;
   font-weight: var(--font-weight-medium);
 }
 
 code {
-  color: var(--color-graphite);
+  color: var(--color-text-secondary);
   font-family: var(--font-geist-mono);
   font-size: 12px;
 }
@@ -89,7 +85,7 @@ code {
   flex-direction: column;
   gap: var(--spacing-8);
   padding-block: var(--spacing-12);
-  border-top: 1px solid var(--color-stone);
+  border-top: 1px solid var(--color-border-hairline);
 }
 
 .g-row {
@@ -124,66 +120,6 @@ code {
   height: 56px;
   border-radius: var(--radius-small-elements);
   box-shadow: var(--shadow-subtle-4);
-}
-
-.g-chip[data-color='eggshell'] {
-  background: var(--color-eggshell);
-}
-
-.g-chip[data-color='warm-taupe'] {
-  background: var(--color-warm-taupe);
-}
-
-.g-chip[data-color='stone'] {
-  background: var(--color-stone);
-}
-
-.g-chip[data-color='ink'] {
-  background: var(--color-ink);
-}
-
-.g-chip[data-color='graphite'] {
-  background: var(--color-graphite);
-}
-
-.g-chip[data-color='smoke'] {
-  background: var(--color-smoke);
-}
-
-.g-chip[data-color='ash'] {
-  background: var(--color-ash);
-}
-
-.g-chip[data-color='button-border'] {
-  background: var(--color-button-border);
-}
-
-.g-chip[data-color='violet-spark'] {
-  background: var(--color-violet-spark);
-}
-
-.g-chip[data-color='ember-orange'] {
-  background: var(--color-ember-orange);
-}
-
-.g-chip[data-color='smoke-strong'] {
-  background: var(--color-smoke-strong);
-}
-
-.g-chip[data-color='control-edge'] {
-  background: var(--color-control-edge);
-}
-
-.g-chip[data-color='danger'] {
-  background: var(--color-danger);
-}
-
-.g-chip[data-color='success'] {
-  background: var(--color-success);
-}
-
-.g-chip[data-color='warning'] {
-  background: var(--color-warning);
 }
 
 .g-type {
@@ -279,7 +215,7 @@ code {
 .g-space-bar {
   display: block;
   block-size: var(--spacing-16);
-  background: var(--color-ink);
+  background: var(--color-text-primary);
 }
 
 .g-space-bar[data-space='4'] {
@@ -337,7 +273,7 @@ code {
   display: block;
   width: 72px;
   height: 48px;
-  background: var(--color-warm-taupe);
+  background: var(--color-surface-sunken);
   box-shadow: var(--shadow-subtle-4);
 }
 
@@ -406,7 +342,7 @@ code {
   flex-wrap: wrap;
   align-items: center;
   gap: var(--spacing-16);
-  color: var(--color-graphite);
+  color: var(--color-text-secondary);
   font-size: 13px;
 }
 
@@ -439,11 +375,11 @@ code {
 }
 
 .legend[data-source="mic"]::before {
-  background: var(--color-violet-spark);
+  background: var(--color-audio-me);
 }
 
 .legend[data-source="system"]::before {
-  background: var(--color-ember-orange);
+  background: var(--color-audio-system);
 }
 
 .wave {
@@ -453,19 +389,19 @@ code {
 }
 
 .wave-voice {
-  fill: var(--color-violet-spark);
+  fill: var(--color-audio-me);
 }
 
 .wave-system {
-  fill: var(--color-ember-orange);
+  fill: var(--color-audio-system);
 }
 
 .wave-bar {
-  fill: var(--color-stone);
+  fill: var(--color-border-strong);
 }
 
 .wave-bar[data-played] {
-  fill: var(--color-ink);
+  fill: var(--color-text-primary);
 }
 
 .player {
@@ -489,7 +425,7 @@ code {
 }
 
 .player-time {
-  color: var(--color-graphite);
+  color: var(--color-text-secondary);
   font-family: var(--font-geist-mono);
   font-size: 12px;
 }
@@ -529,7 +465,7 @@ code {
 .frame {
   overflow: hidden;
   border-radius: var(--radius-cards);
-  background: var(--color-eggshell);
+  background: var(--color-surface-canvas);
   box-shadow: var(--shadow-subtle);
 }
 

@@ -45,21 +45,21 @@ const sampleHistory = {
 };
 
 const BASE_COLORS = [
-  ["eggshell", "Canvas, texte sur encre"],
-  ["warm-taupe", "Cartes, bandeaux, survol"],
-  ["stone", "Filets, plaques d'icône, pistes"],
-  ["ink", "Texte, boutons pleins, états actifs"],
-  ["graphite", "Texte secondaire fort, libellés"],
-  ["smoke", "Aide, sur eggshell uniquement"],
-  ["ash", "Décoration et désactivé, jamais du texte"],
-  ["button-border", "Contour des boutons"],
-  ["violet-spark", "Produit : ma voix (micro)"],
-  ["ember-orange", "Produit : audio système, REC"],
+  ["surface-canvas", "Fond de page, cartes"],
+  ["surface-sidebar", "Barre latérale, bandeaux"],
+  ["surface-sunken", "Plaques d'icône, désactivé"],
+  ["border-hairline", "Filets, contour des boutons"],
+  ["border-strong", "Pistes"],
+  ["text-primary", "Texte, boutons pleins, états actifs"],
+  ["text-secondary", "Texte secondaire fort, libellés"],
+  ["text-muted", "Aide, placeholders"],
+  ["text-disabled", "Désactivé, jamais du texte à lire"],
+  ["audio-me", "Produit : ma voix (micro)"],
+  ["audio-system", "Produit : audio système, REC"],
 ] as const;
 
 const DERIVED_COLORS = [
-  ["smoke-strong", "Aide sur taupe, placeholders"],
-  ["control-edge", "Bord des champs et cases (3:1)"],
+  ["border-control", "Bord des cases et boutons radio (3:1)"],
   ["danger", "Erreur, suppression"],
   ["success", "Succès (toujours avec icône ou libellé)"],
   ["warning", "Avertissement (toujours avec icône ou libellé)"],
@@ -302,13 +302,13 @@ export function Gallery() {
 
       <TokensV1 />
 
-      <Section id="couleurs" title="Couleurs" note="Le violet et l'orange n'apparaissent que dans les visuels audio : jamais sur un bouton, un lien ou du texte.">
+      <Section id="couleurs" title="Couleurs" note="Le bleu et l'orange n'apparaissent que dans les visuels audio : jamais sur un bouton, un lien ou du texte.">
         <h3>Palette</h3>
         <ul class="g-swatches">
           <For each={BASE_COLORS}>
             {([name, role]) => (
               <li class="g-swatch">
-                <span class="g-chip" data-color={name} />
+                <span class="g-chip" style={{ background: `var(--color-${name})` }} />
                 <strong>{name}</strong>
                 <code>{tokenValue(name)}</code>
                 <span class="g-note">{role}</span>
@@ -321,7 +321,7 @@ export function Gallery() {
           <For each={DERIVED_COLORS}>
             {([name, role]) => (
               <li class="g-swatch">
-                <span class="g-chip" data-color={name} />
+                <span class="g-chip" style={{ background: `var(--color-${name})` }} />
                 <strong>{name}</strong>
                 <code>{tokenValue(name)}</code>
                 <span class="g-note">{role}</span>
@@ -488,16 +488,16 @@ export function Gallery() {
         <Specimen label="Cartes">
           <div class="surface g-card">
             <strong>Carte posée</strong>
-            <span class="g-note">Taupe, rayon 20.</span>
+            <span class="g-note">Fond canvas, filet, rayon 16.</span>
           </div>
           <div class="surface g-card" data-raised="">
             <strong>Carte blanche</strong>
-            <span class="g-note">Eggshell + ombre subtile.</span>
+            <span class="g-note">Fond canvas, filet, rayon 16.</span>
           </div>
         </Specimen>
       </Section>
 
-      <Section id="champs" title="Champs de saisie" note="Bord control-edge ; au focus le bord passe à l'encre ; invalide : bord et message en danger.">
+      <Section id="champs" title="Champs de saisie" note="Bord hairline ; au focus le bord passe à l'encre, avec un anneau ; invalide : bord et message en danger.">
         <div class="g-grid">
           <Field>
             <FieldLabel>Titre de la réunion</FieldLabel>
@@ -687,7 +687,7 @@ export function Gallery() {
         </Specimen>
       </Section>
 
-      <Section id="audio" title="Audio" note="Seul endroit où le violet (ma voix) et l'orange (audio système) sont autorisés.">
+      <Section id="audio" title="Audio" note="Seul endroit où le bleu (ma voix) et l'orange (audio système) sont autorisés.">
         <Specimen label="Niveaux">
           <div class="g-meters">
             <Meter data-source="mic" value={62}>
