@@ -1,0 +1,165 @@
+/* Export dialog (board "Aperçu d'export"): 860 wide, two columns, a rule and a footer row. */
+.export-dialog {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-16);
+  box-sizing: border-box;
+  width: min(860px, calc(100vw - 48px));
+  max-height: calc(100vh - 48px);
+  padding: var(--space-24);
+  border: 0;
+  border-radius: var(--radius-card-lg);
+  background: var(--color-surface-canvas);
+  /* The hairline is a ring, so the content keeps the board's 812 px. */
+  box-shadow: inset 0 0 0 var(--border-hairline) var(--color-border-hairline), var(--elevation-modal);
+}
+
+.export-head {
+  display: flex;
+  align-items: center;
+  gap: var(--space-8);
+  min-height: 32px;
+}
+
+.export-head [data-slot="dialog-title"] {
+  flex: 1;
+  margin: 0;
+  font-size: var(--font-size-16);
+  font-weight: var(--font-weight-semibold);
+}
+
+.export-body {
+  display: flex;
+  flex: 1;
+  min-height: 497px;
+  gap: var(--space-24);
+}
+
+.export-options {
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  gap: 18px;
+  width: 260px;
+}
+
+.export-group {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-8);
+}
+
+.export-group:nth-child(2) {
+  gap: var(--space-12);
+}
+
+.export-label {
+  color: var(--color-text-secondary);
+  font-size: var(--font-size-13);
+  font-weight: var(--font-weight-medium);
+}
+
+.export-option {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-10);
+}
+
+.export-option-text {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  min-width: 0;
+}
+
+.export-option-label {
+  font-size: var(--font-size-14);
+}
+
+.export-option-hint {
+  color: var(--color-text-muted);
+  font-size: var(--font-size-12);
+}
+
+.export-group [data-slot="select-trigger"] {
+  justify-content: flex-start;
+  gap: var(--space-8);
+}
+
+.export-preview-pane {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: var(--space-8);
+  min-width: 0;
+}
+
+.export-preview-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-6);
+}
+
+.export-file {
+  overflow: hidden;
+  color: var(--color-text-muted);
+  font-size: var(--font-size-12);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.export-preview {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: var(--space-4);
+  min-height: 0;
+  margin: 0;
+  padding: var(--space-16) 18px;
+  overflow: auto;
+  border-radius: var(--radius-card);
+  background: var(--color-surface-sunken);
+  font-family: inherit;
+  font-size: var(--font-size-12);
+  line-height: 20px;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.export-preview span:empty {
+  min-height: 8px;
+}
+
+.export-heading {
+  font-weight: var(--font-weight-semibold);
+}
+
+.export-loading {
+  color: var(--color-text-muted);
+}
+
+.export-rule {
+  flex: none;
+  height: 1px;
+  margin: 0;
+  border: 0;
+  background: var(--color-fill-pressed);
+}
+
+.export-foot {
+  display: flex;
+  align-items: center;
+  gap: var(--space-8);
+}
+
+.export-local {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  gap: var(--space-8);
+  margin: 0;
+  color: var(--color-text-muted);
+  font-size: var(--font-size-13);
+}
