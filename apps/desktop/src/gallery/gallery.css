@@ -137,73 +137,33 @@ code {
   gap: var(--space-4);
 }
 
-/* The type, radius and shadow specimens show the website's scales, not the app's. */
-.g-type-sample[data-type='display'] {
+.g-type-sample[data-type='32'] {
   font-family: var(--font-waldenburg);
-  font-size: var(--text-display);
+  font-size: var(--font-size-32);
   font-weight: var(--font-weight-light);
-  line-height: var(--leading-display);
-  letter-spacing: var(--tracking-display);
+  line-height: 1.13;
+  letter-spacing: -0.64px;
 }
 
-.g-type-sample[data-type='heading'] {
+.g-type-sample[data-type='20'] {
   font-family: var(--font-waldenburg);
-  font-size: var(--text-heading);
-  font-weight: var(--font-weight-light);
-  line-height: var(--leading-heading);
-  letter-spacing: var(--tracking-heading);
+  font-size: var(--font-size-20);
+  font-weight: var(--font-weight-medium);
+  line-height: 1.35;
 }
 
-.g-type-sample[data-type='heading-sm'] {
-  font-family: var(--font-waldenburg);
-  font-size: var(--text-heading-sm);
-  font-weight: var(--font-weight-light);
-  line-height: var(--leading-heading-sm);
-  letter-spacing: var(--tracking-heading-sm);
-}
-
-.g-type-sample[data-type='body-lg'] {
+.g-type-sample[data-type='12-5'] {
   font-family: var(--font-inter);
-  font-size: var(--text-body-lg);
+  font-size: var(--font-size-12-5);
   font-weight: var(--font-weight-regular);
-  line-height: var(--leading-body-lg);
-}
-
-.g-type-sample[data-type='subheading'] {
-  font-family: var(--font-inter);
-  font-size: var(--text-subheading);
-  font-weight: var(--font-weight-regular);
-  line-height: var(--leading-subheading);
-}
-
-.g-type-sample[data-type='body'] {
-  font-family: var(--font-inter);
-  font-size: var(--text-body);
-  font-weight: var(--font-weight-regular);
-  line-height: var(--leading-body);
-  letter-spacing: var(--tracking-body);
-}
-
-.g-type-sample[data-type='body-sm'] {
-  font-family: var(--font-inter);
-  font-size: var(--text-body-sm);
-  font-weight: var(--font-weight-regular);
-  line-height: var(--leading-body-sm);
-  letter-spacing: var(--tracking-body-sm);
-}
-
-.g-type-sample[data-type='caption'] {
-  font-family: var(--font-inter);
-  font-size: var(--text-caption);
-  font-weight: var(--font-weight-regular);
-  line-height: var(--leading-caption);
+  line-height: 1.45;
 }
 
 .g-type-sample[data-type='mono'] {
   font-family: var(--font-geist-mono);
-  font-size: var(--text-mono);
+  font-size: var(--font-size-13);
   font-weight: var(--font-weight-regular);
-  line-height: var(--leading-mono);
+  line-height: 1.69;
 }
 
 .g-space {
@@ -274,44 +234,9 @@ code {
   display: block;
   width: 72px;
   height: 48px;
+  border-radius: var(--radius-sm);
   background: var(--color-surface-sunken);
   box-shadow: inset 0 0 0 var(--border-hairline) var(--color-border-hairline);
-}
-
-.g-box-shape[data-radius='small-elements'] {
-  border-radius: var(--radius-small-elements);
-}
-
-.g-box-shape[data-radius='lg'] {
-  border-radius: var(--radius-lg);
-}
-
-.g-box-shape[data-radius='cards'] {
-  border-radius: var(--radius-cards);
-}
-
-.g-box-shape[data-radius='large-cards'] {
-  border-radius: var(--radius-large-cards);
-}
-
-.g-box-shape[data-radius='buttons'] {
-  border-radius: var(--radius-buttons);
-}
-
-.g-box-shape[data-shadow='subtle'] {
-  box-shadow: var(--shadow-subtle);
-}
-
-.g-box-shape[data-shadow='subtle-4'] {
-  box-shadow: var(--shadow-subtle-4);
-}
-
-.g-box-shape[data-shadow='subtle-5'] {
-  box-shadow: var(--shadow-subtle-5);
-}
-
-.g-box-shape[data-shadow='subtle-6'] {
-  box-shadow: var(--shadow-subtle-6);
 }
 
 .g-card {

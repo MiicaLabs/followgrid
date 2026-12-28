@@ -65,27 +65,26 @@ const DERIVED_COLORS = [
   ["warning", "Avertissement (toujours avec icône ou libellé)"],
 ] as const;
 
+// Only what the v1 section above does not show.
 const TYPE_SCALE = [
-  ["display", "48 · 300", "Followgrid"],
-  ["heading", "36 · 300", "Chaque fait renvoie à son audio"],
-  ["heading-sm", "32 · 300", "Notes hybrides"],
-  ["body-lg", "20 · 400", "Le produit propose, vous décidez"],
-  ["subheading", "18 · 400", "Prêt à valider en 1 clic"],
-  ["body", "16 · 400", "Aucun participant n'est ajouté à l'appel."],
-  ["body-sm", "14 · 400", "Texte courant des contrôles et de l'interface."],
-  ["caption", "10 · 400", "LÉGENDE ET MENTION"],
+  ["32", "300 · Waldenburg", "Chaque fait renvoie à son audio"],
+  ["20", "500 · Waldenburg", "Le produit propose, vous décidez"],
+  ["12-5", "400 · Inter", "Aucun participant n'est ajouté à l'appel."],
   ["mono", "13 · Geist Mono", "04:12 · followgrid://play/m1?t=252"],
 ] as const;
 
 const SPACES = [4, 8, 12, 16, 20, 24, 32, 40, 48, 64, 96] as const;
 const RADII = [
-  ["small-elements", "8 · champs, lignes"],
-  ["lg", "10 · plaques d'icône"],
-  ["cards", "20 · cartes"],
-  ["large-cards", "24 · grandes cartes"],
-  ["buttons", "pilule · boutons, chips"],
+  ["swatch", "2 · légende"],
+  ["bar", "3 · barre de parole"],
+  ["kbd", "5 · raccourcis"],
+  ["tile", "6 · tuiles, code"],
+  ["sm", "8 · petits éléments"],
+  ["group", "12 · menus, toasts"],
+  ["card-lg", "20 · dialogues"],
+  ["player", "22 · lecteur"],
 ] as const;
-const SHADOWS = ["subtle", "subtle-4", "subtle-5", "subtle-6"] as const;
+const SHADOWS = ["card", "toolbar", "toast", "player", "player-macos", "player-windows", "segment", "knob", "focus"] as const;
 const BUTTON_TYPES = [
   ["Primaire", "solid"],
   ["Secondaire", undefined],
@@ -337,7 +336,7 @@ export function Gallery() {
             {([name, spec, sample]) => (
               <li>
                 <span class="g-label">
-                  {name} <code>{spec}</code>
+                  {name === "mono" ? name : `${name.replace("-", ",")} px`} <code>{spec}</code>
                 </span>
                 <span class="g-type-sample" data-type={name}>
                   {sample}
@@ -348,7 +347,7 @@ export function Gallery() {
         </ul>
       </Section>
 
-      <Section id="formes" title="Espacement, formes et ombres" note="Base de 4px. Rayons : 8 sur les champs, 20 sur les cartes, pilule sur les boutons.">
+      <Section id="formes" title="Espacement, formes et ombres" note="Base de 4px. Rayons : 10 sur les contrôles et les cartes, 20 sur les dialogues, pilule sur les boutons.">
         <Specimen label="Espacement">
           <For each={SPACES}>
             {(space) => (
@@ -363,7 +362,7 @@ export function Gallery() {
           <For each={RADII}>
             {([name, role]) => (
               <span class="g-box">
-                <span class="g-box-shape" data-radius={name} />
+                <span class="g-box-shape" style={{ "border-radius": `var(--radius-${name})` }} />
                 <code>{role}</code>
               </span>
             )}
@@ -373,7 +372,7 @@ export function Gallery() {
           <For each={SHADOWS}>
             {(name) => (
               <span class="g-box">
-                <span class="g-box-shape" data-radius="small-elements" data-shadow={name} />
+                <span class="g-box-shape" style={{ "box-shadow": `var(--elevation-${name})` }} />
                 <code>{name}</code>
               </span>
             )}
