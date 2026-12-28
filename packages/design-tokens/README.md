@@ -56,6 +56,10 @@ font families and weights and the motion tokens serve both.
 `tests/contrast.test.ts` checks the WCAG ratios of the palette pairs:
 run `pnpm --filter @followgrid/design-tokens test` after changing a colour.
 
+`tests/usage.test.ts` reads the desktop app's CSS and TSX and refuses raw
+colours, raw font sizes and radii, website tokens and variables defined nowhere.
+Use a desktop app token instead, or add one to that group of `tokens.css`.
+
 ## Desktop app tokens
 
 | Scale | Names |
