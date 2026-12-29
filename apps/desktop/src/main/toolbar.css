@@ -37,15 +37,19 @@
 }
 
 /* The header line is opaque across the pane, so content scrolling under it is not read between the controls.
-   It takes no clicks: the title bar under it still drags the window. */
+   It takes no clicks: the title bar under it still drags the window. As in Settings, a hairline shows once
+   content is under it. The sides are the pane's padding less the toolbar's own negative margin. */
 .toolbar::before {
   content: "";
   position: absolute;
   z-index: -1;
-  inset: calc(-1 * var(--space-16)) 0 calc(-1 * var(--space-6));
+  inset: calc(-1 * var(--space-16)) calc(-1 * var(--space-16)) calc(-1 * var(--space-6));
+  border-bottom: var(--border-hairline) solid transparent;
   background: var(--color-surface-canvas);
-  box-shadow: 0 0 0 100vmax var(--color-surface-canvas);
-  clip-path: inset(0 -100vmax);
+}
+
+.toolbar[data-scrolled]::before {
+  border-bottom-color: var(--color-border-hairline);
 }
 
 .toolbar [data-slot="tabs-list"] {

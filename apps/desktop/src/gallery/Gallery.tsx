@@ -28,8 +28,9 @@ import { AiSettings } from "../main/AiSettings";
 import { PermissionOnboarding } from "../main/PermissionOnboarding";
 import { Moments } from "../main/Moments";
 import { PlayerBar } from "../main/PlayerBar";
-import { ActionCards } from "../main/ActionCards";
+import { ActionBanner, ActionCards } from "../main/ActionCards";
 import { ActionsQueue } from "../main/ActionsQueue";
+import { SpeechLanes } from "../main/SpeechLanes";
 import { Summary } from "../main/Summary";
 import { Transcript } from "../main/Transcript";
 import { StatePill } from "../components/StatePill";
@@ -106,7 +107,7 @@ const BUTTON_TYPES = [
 const BUTTON_STATES = ["Repos", "Survol", "Focus", "Désactivé", "Chargement"] as const;
 const LIFECYCLE: ActionStateDto[] = ["draft", "pending_review", "approved", "executed", "rejected", "failed"];
 
-/** The main window at the size of the design board and at the smallest size the rail still fits beside the reading column. */
+/** The main window at the size of the design board and in a narrower one, where a call is being recorded. */
 const MAIN_FRAMES = [
   { width: 1280, height: 820, live: false },
   { width: 1100, height: 720, live: true },
@@ -805,8 +806,6 @@ export function Gallery() {
               notes={SAMPLE_MARKS}
               active={1}
               playing={false}
-              playedMs={90_000}
-              durationMs={1_080_000}
               meeting={{ status: "ready", voices_mixed: false, transcript_engine: "local" } as MeetingDto}
               onSeek={() => undefined}
               onOpenSettings={() => undefined}
@@ -826,8 +825,7 @@ export function Gallery() {
         </Specimen>
         <Specimen label="Préparation · Transcription en cours (3.3A)">
           <div class="g-detail">
-            <div class="notes-layout">
-              <section class="column">
+            <div class="column">
                 <Summary
                   summary={null}
                   meeting={preparing("transcribing")}
@@ -836,15 +834,13 @@ export function Gallery() {
                   onOpenSettings={() => undefined}
                   onSummarize={() => undefined}
                 />
-              </section>
               <ActionCards cards={[]} preparing onCard={() => undefined} />
             </div>
           </div>
         </Specimen>
         <Specimen label="Préparation · Compte rendu en cours (3.3B)">
           <div class="g-detail">
-            <div class="notes-layout">
-              <section class="column">
+            <div class="column">
                 <Summary
                   summary={null}
                   meeting={preparing("summarizing")}
@@ -853,7 +849,6 @@ export function Gallery() {
                   onOpenSettings={() => undefined}
                   onSummarize={() => undefined}
                 />
-              </section>
               <ActionCards cards={[]} preparing onCard={() => undefined} />
             </div>
           </div>
@@ -865,8 +860,6 @@ export function Gallery() {
               notes={[]}
               active={-1}
               playing={false}
-              playedMs={0}
-              durationMs={0}
               meeting={
                 {
                   status: "ready",
@@ -1032,26 +1025,25 @@ export function Gallery() {
                   </span>
                 </div>
                 <header class="meeting-head">
-                  <div class="meeting-title">
+                  <div class="meeting-kicker">
                     <p class="meeting-meta">Saturday 5 December · 09:30 · 42 min · Zoom</p>
-                    <div class="title-row">
-                      <h1>Point produit — roadmap T1</h1>
-                      <button type="button" class="icon-button" aria-label="Rename the meeting">
-                        <Icon name="pencil" />
-                      </button>
-                    </div>
-                    <p class="meeting-legend">
-                      <span data-source="mic">You</span>
-                      <span data-source="system">Call participants</span>
-                      <span class="badge">
-                        <Icon name="lock" size={12} />
+                    <span class="meeting-source">
+                      <span>
+                        <Icon name="lock" size={14} />
                         Captured locally
                       </span>
-                    </p>
+                    </span>
                   </div>
+                  <div class="title-row">
+                    <h1>Point produit — roadmap T1</h1>
+                    <button type="button" class="icon-button" aria-label="Rename the meeting">
+                      <Icon name="pencil" />
+                    </button>
+                  </div>
+                  <SpeechLanes segments={SAMPLE_SEGMENTS} durationMs={1_080_000} onSeek={() => undefined} />
                 </header>
-                <div class="notes-layout">
-                <section class="column notes" aria-label="Notes">
+                <div class="column">
+                  <ActionBanner cards={[card("pending_review")]} onOpen={() => undefined} />
                   <Summary
                     summary={SAMPLE_SUMMARY}
                     meeting={{ status: "ready" } as MeetingDto}
@@ -1062,53 +1054,25 @@ export function Gallery() {
                   />
                   <section class="your-notes" aria-label="Vos notes">
                     <div class="notes-head">
-                      <Icon name="pencil" />
                       <h2>Vos notes</h2>
-                      <span class="hint">jamais réécrites par l'IA</span>
-                      <span class="notes-marks">
-                        <Button data-variant="ghost" data-size="sm">+ Décision</Button>
-                        <Button data-variant="ghost" data-size="sm">+ Action</Button>
-                        <Button data-variant="ghost" data-size="sm">+ Question</Button>
-                      </span>
+                      <span class="hint">Jamais réécrites par l'IA.</span>
                     </div>
-                    <div class="notes-body surface">
-                      <Moments notes={SAMPLE_NOTES} onSeek={() => undefined} />
-                      <div class="editor" style={{ "--placeholder": '"Écrivez… Tapez / pour marquer une Décision, une Action ou une Question."' }}>
-                        <div class="ProseMirror">
-                          <p>
-                            <br />
-                          </p>
-                        </div>
+                    <div class="notes-marks">
+                      <span>Marquer ce moment</span>
+                      <Button data-size="sm">Décision</Button>
+                      <Button data-size="sm">Action</Button>
+                      <Button data-size="sm">Question</Button>
+                    </div>
+                    <Moments notes={SAMPLE_NOTES} onSeek={() => undefined} />
+                    <div class="editor" style={{ "--placeholder": '"Écrivez… Tapez / pour marquer une Décision, une Action ou une Question."' }}>
+                      <div class="ProseMirror">
+                        <p>
+                          <br />
+                        </p>
                       </div>
                     </div>
                   </section>
-                </section>
-                <section class="actions" aria-label="Action review">
-                  <h2>Actions to review</h2>
-                  <ul>
-                    <ActionCardView
-                      card={card("pending_review")}
-                      actions={
-                        <>
-                          <Button data-variant="solid">Approve</Button>
-                          <Button>Reject</Button>
-                        </>
-                      }
-                    />
-                  </ul>
-                </section>
                 </div>
-                <PlayerBar
-                  playable
-                  playing={false}
-                  playedMs={72_000}
-                  durationMs={252_000}
-                  rate={1}
-                  onToggle={() => undefined}
-                  onBack={() => undefined}
-                  onRate={() => undefined}
-                  onSeek={() => undefined}
-                />
               </Tabs>
             </main>
           </div>
