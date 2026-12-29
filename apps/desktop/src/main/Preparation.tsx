@@ -70,7 +70,7 @@ export function PreparationCard(props: { preparation: PreparationDto; settings: 
         {(settings) => (
           <p class="hint">
             {sent(settings()).audio
-              ? t().preparation.yourNotesCloud(providerLabel(settings().base_url) ?? t().repair.theProvider)
+              ? t().preparation.yourNotesCloud(providerLabel(settings().stt_base_url) ?? t().repair.theProvider)
               : t().preparation.yourNotes}
           </p>
         )}

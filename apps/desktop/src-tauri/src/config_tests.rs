@@ -282,14 +282,20 @@ fn all_commands() -> Vec<Command> {
             summary_language: "auto".into(),
             base_url: None,
             model: None,
+            stt_base_url: None,
             stt_model: None,
         },
         Command::LocalStrictSet { on: true },
         Command::AiKeySet {
             api_key: ApiKey::new("sk-test"),
+            transcription: false,
         },
-        Command::AiKeyClear,
-        Command::AiModelsList,
+        Command::AiKeyClear {
+            transcription: false,
+        },
+        Command::AiModelsList {
+            transcription: false,
+        },
         Command::ModelsList,
         Command::ModelInstall { id: "m".into() },
         Command::ModelCancel { id: "m".into() },
@@ -340,8 +346,8 @@ fn expected(command: &Command) -> (bool, bool) {
         | Command::AiSettingsSet { .. }
         | Command::LocalStrictSet { .. }
         | Command::AiKeySet { .. }
-        | Command::AiKeyClear
-        | Command::AiModelsList
+        | Command::AiKeyClear { .. }
+        | Command::AiModelsList { .. }
         | Command::ModelsList
         | Command::ModelInstall { .. }
         | Command::ModelCancel { .. }
@@ -431,14 +437,20 @@ fn only_main_may_manage_the_ai_profile_and_key() {
             summary_language: "auto".into(),
             base_url: Some("https://api.example.com/v1".into()),
             model: Some("gpt-x".into()),
+            stt_base_url: None,
             stt_model: None,
         },
         Command::LocalStrictSet { on: true },
         Command::AiKeySet {
             api_key: ApiKey::new("sk-test"),
+            transcription: false,
         },
-        Command::AiKeyClear,
-        Command::AiModelsList,
+        Command::AiKeyClear {
+            transcription: false,
+        },
+        Command::AiModelsList {
+            transcription: false,
+        },
     ];
     for command in &commands {
         assert!(is_allowed("main", command), "main: {command:?}");
@@ -450,6 +462,7 @@ fn only_main_may_manage_the_ai_profile_and_key() {
 fn command_debug_never_prints_the_api_key() {
     let command = Command::AiKeySet {
         api_key: ApiKey::new("sk-hunter2"),
+        transcription: true,
     };
     assert!(!format!("{command:?}").contains("hunter2"));
 }

@@ -109,7 +109,7 @@ function OldAi(props: { strict?: boolean }) {
             </div>
           </OldChoice>
           <OldChoice title={was.ai.speechCloud} off>
-            <p class="hint">{props.strict ? ai.strictBlocks : ai.speechCloudNoStt("Google Gemini")}</p>
+            <p class="hint">{props.strict ? ai.strictBlocks : was.ai.speechCloudNoStt("Google Gemini")}</p>
           </OldChoice>
         </RadioGroup>
       </section>
@@ -187,7 +187,7 @@ function Ai(props: { strict?: boolean }) {
           </More>
         </Choice>
         <Choice value="cloud" title="Avec un fournisseur cloud" off>
-          <p class="p10-help">{strict() ? ai.strictBlocks : ai.speechCloudNoStt("Google Gemini")}</p>
+          <p class="p10-help">{strict() ? ai.strictBlocks : was.ai.speechCloudNoStt("Google Gemini")}</p>
         </Choice>
         <Choice value="off" title={ai.speechOff} />
       </RadioGroup>
@@ -403,8 +403,8 @@ function Permissions() {
 
 const MODES: Record<PrivacyMode, { icon: IconName; title: string; text: string }> = {
   local: { icon: "lock", title: about.modeLocal, text: about.textLocal },
-  "cloud-summary": { icon: "triangle-alert", title: about.modeCloudSummary, text: about.textCloudSummary },
-  "cloud-speech": { icon: "triangle-alert", title: about.modeCloudSpeech, text: about.textCloudSpeech },
+  "cloud-summary": { icon: "triangle-alert", title: about.modeCloudSummary, text: was.about.textCloudSummary },
+  "cloud-speech": { icon: "triangle-alert", title: about.modeCloudSpeech, text: was.about.textCloudSpeech },
 };
 
 function About(props: { mode: PrivacyMode; proposed?: boolean }) {

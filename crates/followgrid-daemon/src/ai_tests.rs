@@ -1,6 +1,6 @@
 //! AI profile and BYOK key commands.
 
-use crate::llm::{PRESET_URLS, key_account};
+use crate::llm::{PRESET_URLS, key_account, stt_key_account};
 use crate::testutil::{Harness, harness};
 use crate::{CommandReply, DaemonError};
 use followgrid_domain::SummaryEngine;
@@ -173,7 +173,21 @@ fn endpoint(speech: &str, url: &str, model: &str, stt_model: Option<&str>) -> Co
         summary_language: "auto".into(),
         base_url: Some(url.into()),
         model: Some(model.into()),
+        stt_base_url: stt_model.map(|_| url.into()),
         stt_model: stt_model.map(Into::into),
+    }
+}
+
+/// Picks the transcription provider and leaves the summary's as it is.
+fn transcription(url: &str, stt_model: &str) -> Command {
+    Command::AiSettingsSet {
+        speech_engine: "cloud".into(),
+        summary_engine: "cloud".into(),
+        summary_language: "auto".into(),
+        base_url: None,
+        model: None,
+        stt_base_url: Some(url.into()),
+        stt_model: Some(stt_model.into()),
     }
 }
 
@@ -185,6 +199,7 @@ fn engines(speech: &str, summary: &str) -> Command {
         summary_language: "auto".into(),
         base_url: None,
         model: None,
+        stt_base_url: None,
         stt_model: None,
     }
 }
@@ -192,6 +207,14 @@ fn engines(speech: &str, summary: &str) -> Command {
 fn set_key(value: &str) -> Command {
     Command::AiKeySet {
         api_key: ApiKey::new(value),
+        transcription: false,
+    }
+}
+
+fn set_stt_key(value: &str) -> Command {
+    Command::AiKeySet {
+        api_key: ApiKey::new(value),
+        transcription: true,
     }
 }
 
@@ -228,10 +251,14 @@ fn key_is_stored_trimmed_reported_and_cleared() {
     );
     assert!(settings(&h, Command::AiSettingsGet).unwrap().key_stored);
 
-    assert!(!settings(&h, Command::AiKeyClear).unwrap().key_stored);
+    assert!(!settings(&h, Command::AiKeyClear {
+            transcription: false,
+        }).unwrap().key_stored);
     assert_eq!(store.get(&key_account(None)).unwrap(), None);
     // Clearing again is a no-op, not an error.
-    assert!(!settings(&h, Command::AiKeyClear).unwrap().key_stored);
+    assert!(!settings(&h, Command::AiKeyClear {
+            transcription: false,
+        }).unwrap().key_stored);
 }
 
 const GOOGLE: &str = "https://generativelanguage.googleapis.com/v1beta/openai";
@@ -246,7 +273,9 @@ fn each_preset_keeps_its_own_key() {
     // Another provider sees no key, and saving one there leaves the first untouched.
     assert!(!settings(&h, byok(CLAUDE, "claude-a")).unwrap().key_stored);
     assert!(settings(&h, set_key("claude-key")).unwrap().key_stored);
-    assert!(!settings(&h, Command::AiKeyClear).unwrap().key_stored);
+    assert!(!settings(&h, Command::AiKeyClear {
+            transcription: false,
+        }).unwrap().key_stored);
 
     assert!(settings(&h, byok(GOOGLE, "gemini-a")).unwrap().key_stored);
     let key = |url| store.get(&key_account(Some(url))).unwrap();
@@ -309,7 +338,9 @@ fn clearing_a_key_settles_an_old_key_first() {
     let (h, store) = with_store();
     save_endpoint(&h, GOOGLE);
     store.set(BYOK_LLM_KEY_ACCOUNT, "stale-key").unwrap();
-    assert!(!settings(&h, Command::AiKeyClear).unwrap().key_stored);
+    assert!(!settings(&h, Command::AiKeyClear {
+            transcription: false,
+        }).unwrap().key_stored);
     assert_eq!(store.get(&key_account(Some(GOOGLE))).unwrap(), None);
     assert_eq!(store.get(BYOK_LLM_KEY_ACCOUNT).unwrap(), None);
 }
@@ -340,7 +371,9 @@ fn opening_and_saving_the_settings_and_the_key_replies_never_read_the_keychain()
     assert!(settings(&h, set_key("google-key")).unwrap().key_stored);
     assert!(settings(&h, Command::AiSettingsGet).unwrap().key_stored);
     assert!(settings(&h, byok(GOOGLE, "gemini-b")).unwrap().key_stored);
-    assert!(!settings(&h, Command::AiKeyClear).unwrap().key_stored);
+    assert!(!settings(&h, Command::AiKeyClear {
+            transcription: false,
+        }).unwrap().key_stored);
     assert!(!settings(&h, Command::AiSettingsGet).unwrap().key_stored);
     assert_eq!(store.reads(), before);
 }
@@ -409,9 +442,10 @@ fn invalid_settings_are_rejected_and_nothing_is_persisted() {
         byok("http://api.example.com/v1", "gpt-x"),
         byok("https://user:hunter2@api.example.com/v1", "gpt-x"),
         byok("https://api.example.com/v1", "  "),
-        // A cloud engine needs an endpoint, and cloud transcription a speech model.
+        // A cloud summary needs an endpoint, and a transcription one is checked like it.
         engines("local", "cloud"),
-        endpoint("cloud", "https://api.example.com/v1", "gpt-x", None),
+        transcription("http://api.example.com/v1", "whisper-1"),
+        transcription("https://api.example.com/v1", "  "),
         engines("elsewhere", "off"),
         engines("local", "local"),
     ] {
@@ -437,7 +471,9 @@ fn an_unreachable_keychain_is_an_error_not_a_missing_key() {
     let h = harness(false, |a| a.secrets = Arc::new(UnavailableStore));
     // Opening the panel does not look for the key, so it works whatever the keychain does.
     assert!(!settings(&h, Command::AiSettingsGet).unwrap().key_stored);
-    for command in [set_key(KEY), Command::AiKeyClear] {
+    for command in [set_key(KEY), Command::AiKeyClear {
+            transcription: false,
+        }] {
         let err = settings(&h, command).unwrap_err().to_string();
         assert!(err.contains("unavailable"), "{err}");
         assert!(!err.contains(KEY), "{err}");
@@ -508,7 +544,9 @@ mod llm {
     }
 
     fn models(h: &Harness) -> std::result::Result<Vec<String>, DaemonError> {
-        match h.handle.dispatch(Command::AiModelsList)? {
+        match h.handle.dispatch(Command::AiModelsList {
+            transcription: false,
+        })? {
             CommandReply::AiModels(ids) => Ok(ids),
             other => panic!("unexpected reply: {other:?}"),
         }
@@ -786,7 +824,9 @@ mod llm {
             ["Bearer first-key", "Bearer second-key"]
         );
 
-        settings(&h, Command::AiKeyClear).unwrap();
+        settings(&h, Command::AiKeyClear {
+            transcription: false,
+        }).unwrap();
         assert!(h.handle.llm().complete("s", "hello").is_err());
         assert_eq!(recorder.urls().len(), 2);
     }
@@ -895,12 +935,16 @@ mod llm {
         assert!(settings(&h, set_key("google-key")).unwrap().key_stored);
 
         store.1.store(true, Ordering::SeqCst);
-        assert!(settings(&h, Command::AiKeyClear).is_err());
+        assert!(settings(&h, Command::AiKeyClear {
+            transcription: false,
+        }).is_err());
         assert!(settings(&h, Command::AiSettingsGet).unwrap().key_stored);
         h.handle.llm().complete("s", "hello").unwrap();
         assert_eq!(bearers(&recorder), ["Bearer google-key"]);
 
-        assert!(!settings(&h, Command::AiKeyClear).unwrap().key_stored);
+        assert!(!settings(&h, Command::AiKeyClear {
+            transcription: false,
+        }).unwrap().key_stored);
     }
 
     #[test]
@@ -947,30 +991,32 @@ mod llm {
 }
 
 #[test]
-fn the_speech_model_is_saved_trimmed_cleared_and_kept_without_an_endpoint() {
+fn each_step_keeps_its_own_endpoint_and_model() {
     let (h, _) = with_store();
-    let with_stt = |stt| endpoint("local", "https://api.example.com/v1", "gpt-x", stt);
+    settings(&h, byok("https://api.example.com/v1", "gpt-x")).unwrap();
+    let dto = settings(
+        &h,
+        transcription("https://stt.example.com/v1/", "  whisper-1 "),
+    )
+    .unwrap();
+    assert_eq!(dto.base_url.as_deref(), Some("https://api.example.com/v1"));
+    assert_eq!(dto.model.as_deref(), Some("gpt-x"));
     assert_eq!(
-        settings(&h, with_stt(Some("  whisper-1 ")))
-            .unwrap()
-            .stt_model
-            .as_deref(),
-        Some("whisper-1")
+        dto.stt_base_url.as_deref(),
+        Some("https://stt.example.com/v1")
     );
-    // Saving the engines alone changes nothing else.
-    assert_eq!(
-        settings(&h, engines("cloud", "off"))
-            .unwrap()
-            .stt_model
-            .as_deref(),
-        Some("whisper-1")
-    );
-    // A blank or absent value clears it; an oversized one is refused and changes nothing.
-    assert_eq!(settings(&h, with_stt(Some("  "))).unwrap().stt_model, None);
-    settings(&h, with_stt(Some("whisper-1"))).unwrap();
-    assert_eq!(settings(&h, with_stt(None)).unwrap().stt_model, None);
-    settings(&h, with_stt(Some("whisper-1"))).unwrap();
-    assert!(settings(&h, with_stt(Some(&"m".repeat(201)))).is_err());
+    assert_eq!(dto.stt_model.as_deref(), Some("whisper-1"));
+    // Saving the engines or the summary's endpoint leaves the transcription's alone.
+    for command in [
+        engines("off", "cloud"),
+        byok("https://other.example.com/v1", "m"),
+    ] {
+        let kept = settings(&h, command).unwrap();
+        assert_eq!(kept.stt_base_url, dto.stt_base_url);
+        assert_eq!(kept.stt_model, dto.stt_model);
+    }
+    let long = "m".repeat(201);
+    assert!(settings(&h, transcription("https://stt.example.com/v1", &long)).is_err());
     assert_eq!(
         settings(&h, Command::AiSettingsGet)
             .unwrap()
@@ -978,4 +1024,88 @@ fn the_speech_model_is_saved_trimmed_cleared_and_kept_without_an_endpoint() {
             .as_deref(),
         Some("whisper-1")
     );
+}
+
+#[test]
+fn cloud_transcription_with_no_provider_is_saved_and_has_nothing_to_send_to() {
+    let (h, _) = with_store();
+    let dto = settings(&h, engines("cloud", "off")).unwrap();
+    assert_eq!(dto.speech_engine, "cloud");
+    assert_eq!(dto.stt_base_url, None);
+    assert!(!dto.stt_key_stored);
+}
+
+#[test]
+fn a_preset_key_serves_both_steps_and_removing_it_removes_it_for_both() {
+    let (h, _) = with_store();
+    settings(&h, byok(GOOGLE, "gemini-a")).unwrap();
+    settings(&h, set_key("google-key")).unwrap();
+    let dto = settings(&h, transcription(GOOGLE, "gemini-transcribe-1")).unwrap();
+    assert!(dto.key_stored && dto.stt_key_stored);
+
+    let cleared = settings(
+        &h,
+        Command::AiKeyClear {
+            transcription: true,
+        },
+    )
+    .unwrap();
+    assert!(!cleared.key_stored && !cleared.stt_key_stored);
+}
+
+#[test]
+fn two_custom_endpoints_never_share_a_key() {
+    let (h, store) = with_store();
+    settings(&h, byok("https://chat.example.com/v1", "gpt-x")).unwrap();
+    settings(&h, set_key("chat-key")).unwrap();
+    let dto = settings(&h, transcription("https://stt.example.com/v1", "whisper-1")).unwrap();
+    assert!(dto.key_stored && !dto.stt_key_stored);
+
+    let dto = settings(&h, set_stt_key("stt-key")).unwrap();
+    assert!(dto.key_stored && dto.stt_key_stored);
+    let key = |account: String| store.get(&account).unwrap().unwrap().expose().to_owned();
+    assert_eq!(key(key_account(None)), "chat-key");
+    assert_eq!(key(stt_key_account(None)), "stt-key");
+
+    let cleared = settings(
+        &h,
+        Command::AiKeyClear {
+            transcription: true,
+        },
+    )
+    .unwrap();
+    assert!(cleared.key_stored && !cleared.stt_key_stored);
+}
+
+/// What the schema migration leaves behind for a custom endpoint that also transcribed.
+#[test]
+fn a_custom_endpoint_saved_by_an_earlier_version_keeps_its_key_for_transcription() {
+    let (h, store) = with_store();
+    let url = "https://api.example.com/v1";
+    let saved = &h.handle.shared.store;
+    saved
+        .set_ai_settings(AiSettings {
+            base_url: Some(url.into()),
+            model: Some("gpt-x".into()),
+            stt_base_url: Some(url.into()),
+            stt_model: Some("whisper-1".into()),
+            ..AiSettings::default()
+        })
+        .unwrap();
+    saved.set_key_stored(&key_account(None), true).unwrap();
+    saved.set_key_inherit_pending(true).unwrap();
+    store.set(&key_account(None), "old-key").unwrap();
+
+    // Said to be stored before anything is read from the keychain.
+    assert!(
+        settings(&h, Command::AiSettingsGet)
+            .unwrap()
+            .stt_key_stored
+    );
+    // A save that changes the summary's endpoint copies the key first.
+    let dto = settings(&h, byok("https://other.example.com/v1", "m")).unwrap();
+    assert!(dto.stt_key_stored);
+    let copied = store.get(&stt_key_account(None)).unwrap().unwrap();
+    assert_eq!(copied.expose(), "old-key");
+    assert!(!saved.key_inherit_pending().unwrap());
 }

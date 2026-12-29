@@ -17,6 +17,8 @@ const LOCAL_STRICT_KEY: &str = "local_strict";
 const BYOK_URL_KEY: &str = "byok_base_url";
 const BYOK_MODEL_KEY: &str = "byok_model";
 const BYOK_STT_MODEL_KEY: &str = "byok_stt_model";
+const BYOK_STT_URL_KEY: &str = "byok_stt_base_url";
+const KEY_INHERIT_KEY: &str = "byok_key_inherit";
 const CAPTURE_APP_KEY: &str = "capture_app";
 /// One row per keychain account: `1` when a key is stored, `0` when none is. The row only says
 /// whether a key exists, so the settings panel never has to read the keychain.
@@ -63,16 +65,18 @@ fn read(conn: &Connection) -> Result<AudioSettings> {
     })
 }
 
-/// Which engine transcribes and which summarizes, and the BYOK endpoint the cloud ones use. The
-/// API key is never here: it lives in the OS keychain.
+/// Which engine transcribes and which summarizes, and the BYOK endpoint of each. The API keys are
+/// never here: they live in the OS keychain.
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub struct AiSettings {
     pub speech: SpeechEngine,
     pub summary: SummaryEngine,
     pub summary_language: SummaryLanguage,
+    /// Endpoint and chat model of the summary.
     pub base_url: Option<String>,
     pub model: Option<String>,
-    /// Speech-to-text model of the endpoint; `None` means no BYOK transcription.
+    /// Endpoint and speech-to-text model of the transcription; `None` means none was picked.
+    pub stt_base_url: Option<String>,
     pub stt_model: Option<String>,
 }
 
@@ -109,6 +113,7 @@ fn read_ai(conn: &Connection) -> Result<AiSettings> {
             .unwrap_or_default(),
         base_url: get(conn, BYOK_URL_KEY)?,
         model: get(conn, BYOK_MODEL_KEY)?,
+        stt_base_url: get(conn, BYOK_STT_URL_KEY)?,
         stt_model: get(conn, BYOK_STT_MODEL_KEY)?,
     })
 }
@@ -123,6 +128,7 @@ fn write_ai(conn: &Connection, settings: &AiSettings) -> Result<()> {
     )?;
     put_or_delete(conn, BYOK_URL_KEY, settings.base_url.as_deref())?;
     put_or_delete(conn, BYOK_MODEL_KEY, settings.model.as_deref())?;
+    put_or_delete(conn, BYOK_STT_URL_KEY, settings.stt_base_url.as_deref())?;
     put_or_delete(conn, BYOK_STT_MODEL_KEY, settings.stt_model.as_deref())
 }
 
@@ -153,6 +159,16 @@ impl StoreHandle {
 
     pub fn set_legacy_key_settled(&self) -> Result<()> {
         self.write(|c| put(c, LEGACY_KEY_SETTLED_KEY, "1"))
+    }
+
+    /// Whether keys of endpoints saved by an earlier version still have to be copied to the
+    /// accounts those endpoints use now.
+    pub fn key_inherit_pending(&self) -> Result<bool> {
+        Ok(self.read(|c| get(c, KEY_INHERIT_KEY))?.is_some())
+    }
+
+    pub fn set_key_inherit_pending(&self, pending: bool) -> Result<()> {
+        self.write(move |c| put_or_delete(c, KEY_INHERIT_KEY, pending.then_some("1")))
     }
 
     /// The app whose sound is recorded (bundle id or executable name), or `None` for the
@@ -294,6 +310,7 @@ mod tests {
             summary_language: SummaryLanguage::Fr,
             base_url: Some("https://api.example.com/v1".to_owned()),
             model: Some("gpt-x".to_owned()),
+            stt_base_url: Some("https://stt.example.com/v1".to_owned()),
             stt_model: Some("whisper-x".to_owned()),
         };
         store.set_ai_settings(cloud.clone()).unwrap();

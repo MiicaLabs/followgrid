@@ -89,10 +89,15 @@ const MIGRATIONS: &[Migration] = &[
         sql: include_str!("migrations/0015_summary_failure.sql"),
         rebuilds_table: false,
     },
+    Migration {
+        version: 16,
+        sql: include_str!("migrations/0016_transcription_provider.sql"),
+        rebuilds_table: false,
+    },
 ];
 
 /// Highest schema version this build understands.
-pub const LATEST_VERSION: u32 = 15;
+pub const LATEST_VERSION: u32 = 16;
 
 /// Reads the database's current schema version.
 pub fn schema_version(conn: &Connection) -> Result<u32> {
@@ -395,6 +400,44 @@ mod tests {
             .query_row("SELECT count(*) FROM passages", [], |r| r.get(0))
             .unwrap();
         assert_eq!(left, 0);
+    }
+
+    #[test]
+    fn upgrading_from_schema_15_keeps_a_speech_model_on_the_endpoint_it_used() {
+        let upgraded = |rows: &[(&str, &str)]| {
+            let mut conn = Connection::open_in_memory().unwrap();
+            apply(&mut conn, &MIGRATIONS[..15]).unwrap();
+            for (key, value) in rows {
+                conn.execute("INSERT INTO settings (key, value) VALUES (?1, ?2)", [key, value])
+                    .unwrap();
+            }
+            migrate(&mut conn).unwrap();
+            let read = |key: &str| {
+                use rusqlite::OptionalExtension;
+                conn.query_row("SELECT value FROM settings WHERE key = ?1", [key], |r| {
+                    r.get::<_, String>(0)
+                })
+                .optional()
+                .unwrap()
+            };
+            (
+                read("byok_stt_base_url"),
+                read("byok_key_inherit"),
+                read("speech_engine"),
+            )
+        };
+        let url = ("byok_base_url", "https://api.example.com/v1");
+        assert_eq!(
+            upgraded(&[url, ("byok_stt_model", "whisper-1"), ("speech_engine", "local")]),
+            (
+                Some(url.1.to_owned()),
+                Some("1".to_owned()),
+                Some("local".to_owned())
+            )
+        );
+        // No speech model, no transcription endpoint: nobody is given a provider they did not pick.
+        assert_eq!(upgraded(&[url]), (None, Some("1".to_owned()), None));
+        assert_eq!(upgraded(&[]), (None, None, None));
     }
 
     #[test]

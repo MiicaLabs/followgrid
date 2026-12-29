@@ -4,19 +4,23 @@ import type { JSX } from "@solidjs/web";
 import { createSignal, For, Show, untrack } from "solid-js";
 import { Icon } from "../components/Icon";
 import { t } from "../i18n";
-import { isTextModel, presets } from "./providers";
+import { isTextModel, presets, speechPresets } from "./providers";
 import { Details, RowSelect, SettingRow } from "./SettingRow";
 
-const providers = () => [...presets.map((p) => ({ value: p.id, label: p.name })), { value: "custom", label: t().ai.custom }];
+/** The model entry that opens a field for an id the list does not have. */
+const OTHER = "__other";
 
-/** A provider, its models and its key, as rows. It saves nothing itself; `id` prefixes its DOM ids. */
+/** A step's provider, models and key, as rows. It saves nothing itself; `id` prefixes its DOM ids. */
 export function ProviderRows(props: {
   id: string;
-  /** The saved endpoint and models. */
+  /** Lists the providers that transcribe, and takes a typed model id. */
+  speech?: boolean;
+  /** The saved endpoint and model. */
   url: string;
   model: string;
-  stt: string;
   keyStored: boolean;
+  /** Said when the other step uses the same stored key. */
+  keyShared?: string;
   busy: boolean;
   /** The provider's live model list, and why it could not be read. */
   models: string[];
@@ -24,18 +28,21 @@ export function ProviderRows(props: {
   error?: string;
   keyError?: string;
   keyNote?: string | null;
-  onSave: (url: string, model: string, stt: string) => void;
+  onSave: (url: string, model: string) => void;
   onKey: (key: string) => Promise<boolean>;
   onRemoveKey: () => Promise<boolean>;
   children?: JSX.Element;
 }) {
+  const list = untrack(() => (props.speech ? speechPresets : presets));
+  const providers = () => [...list.map((p) => ({ value: p.id, label: p.name })), { value: "custom", label: t().ai.custom }];
   // Drafts: each starts from what is saved, and again once that changes.
   const [presetId, setPresetId] = createSignal(() =>
-    props.url ? (presets.find((p) => p.url === props.url)?.id ?? "custom") : "",
+    props.url ? (list.find((p) => p.url === props.url)?.id ?? "custom") : "",
   );
   const [baseUrl, setBaseUrl] = createSignal(() => props.url);
   const [model, setModel] = createSignal(() => props.model);
-  const [sttModel, setSttModel] = createSignal(() => props.stt);
+  // Whether the field for a model id the list lacks is open; a save closes it.
+  const [typingId, setTypingId] = createSignal(() => (props.model, false));
   const [apiKey, setApiKey] = createSignal("");
   // The stored key is shown as a state; Replace opens the field for a new one.
   const [replacing, setReplacing] = createSignal(false);
@@ -44,23 +51,22 @@ export function ProviderRows(props: {
   // The button that was used leaves the page, so the focus moves to what took its place.
   const focusSoon = (element: () => HTMLElement | undefined) => requestAnimationFrame(() => element()?.focus());
 
-  const preset = () => presets.find((p) => p.id === presetId());
+  const preset = () => list.find((p) => p.id === presetId());
 
   const pickProvider = (id: string) => {
     if (id === presetId()) return;
-    const p = presets.find((item) => item.id === id);
-    if (p) return void props.onSave(p.url, p.model, p.stt);
+    const p = list.find((item) => item.id === id);
+    if (p) return void props.onSave(p.url, p.model);
     // Custom starts empty and is saved once its URL and model are filled in.
     setPresetId(id);
     setBaseUrl("");
     setModel("");
-    setSttModel("");
   };
 
   const commitTyped = () => {
-    const same = baseUrl() === props.url && model() === props.model && sttModel() === props.stt;
+    const same = baseUrl() === props.url && model() === props.model;
     if (props.busy || same || !baseUrl() || !model()) return;
-    props.onSave(baseUrl(), model(), sttModel());
+    props.onSave(baseUrl(), model());
   };
 
   const saveKey = async (event: SubmitEvent) => {
@@ -74,12 +80,15 @@ export function ProviderRows(props: {
   const modelItems = () => {
     const p = preset();
     // The saved model stays listed even when it cannot write text, so the warning has something to point at.
-    const ids = new Set([...(p ? (p.models ?? [p.model]) : []), ...props.models.filter(isTextModel), ...(model() ? [model()] : [])]);
-    return [...ids].map((id) => ({ value: id, label: id }));
+    // The daemon already kept the live speech list to models that transcribe.
+    const live = props.speech ? props.models : props.models.filter(isTextModel);
+    const ids = new Set([...(p ? (p.models ?? [p.model]) : []), ...live, ...(props.model ? [props.model] : [])]);
+    const items = [...ids].map((id) => ({ value: id, label: id }));
+    return props.speech ? [...items, { value: OTHER, label: t().ai.otherModel }] : items;
   };
 
   // Once a preset is set up, the choice above names it, so its list folds away. Read once: nothing moves under the focus.
-  const folded = untrack(() => props.keyStored && presets.some((p) => p.url === props.url));
+  const folded = untrack(() => props.keyStored && list.some((p) => p.url === props.url));
 
   const providerRow = () => (
     <SettingRow id={`${props.id}-provider`} label={t().ai.provider}>
@@ -99,7 +108,7 @@ export function ProviderRows(props: {
   const invalid = () => (props.error ? "true" : undefined);
   const describedBy = () => (props.error ? `${props.id}-error` : undefined);
 
-  const typed = (name: "url" | "model" | "stt", label: string, value: () => string, set: (value: string) => void, help?: string) => (
+  const typed = (name: "url" | "model" | "model-id", label: string, value: () => string, set: (value: string) => void, help?: string) => (
     <SettingRow id={`${props.id}-${name}`} label={label} help={help}>
       <Input
         type="text"
@@ -118,7 +127,7 @@ export function ProviderRows(props: {
 
   return (
     <div class="set-sub">
-      <Show when={props.model && !isTextModel(props.model)}>
+      <Show when={!props.speech && props.model && !isTextModel(props.model)}>
         <p class="field-warning" role="status">
           <Icon name="triangle-alert" size={14} />
           {t().ai.notTextModel}
@@ -139,7 +148,7 @@ export function ProviderRows(props: {
         <SettingRow
           id={`${props.id}-key`}
           label={t().ai.apiKey}
-          help={props.keyStored && !replacing() ? undefined : keyLocked() ? t().ai.keyLocked : t().ai.noKey}
+          help={props.keyStored && !replacing() ? props.keyShared : keyLocked() ? t().ai.keyLocked : t().ai.noKey}
           below={
             <Show when={props.keyError}>
               <p id={`${props.id}-key-error`} class="field-error" role="alert">
@@ -226,17 +235,21 @@ export function ProviderRows(props: {
           <Show when={preset()}>
             <SettingRow id={`${props.id}-model`} label={t().ai.model}>
               <RowSelect
-                value={props.model}
+                value={typingId() ? OTHER : props.model}
                 items={modelItems()}
                 disabled={props.busy}
                 invalid={!!props.error}
                 describedBy={describedBy()}
                 labelledBy={`${props.id}-model`}
-                onChange={(value) => props.onSave(props.url, value, props.stt)}
+                onChange={(value) => {
+                  setTypingId(value === OTHER);
+                  if (value === OTHER) setModel("");
+                  else props.onSave(props.url, value);
+                }}
               />
             </SettingRow>
+            <Show when={typingId()}>{typed("model-id", t().ai.modelId, model, setModel)}</Show>
           </Show>
-          <Show when={presetId() === "custom" || preset()?.stt}>{typed("stt", t().ai.sttModel, sttModel, setSttModel)}</Show>
           <datalist id={`${props.id}-models`}>
             <For each={props.models}>{(id) => <option value={id} />}</For>
           </datalist>

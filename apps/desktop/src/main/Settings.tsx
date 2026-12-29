@@ -1,4 +1,5 @@
 import { Tabs, TabsList, TabsPanel, TabsTab } from "@ui-sdk/solid/tabs";
+import type { AiSettingsDto } from "@followgrid/protocol-ts";
 import { getVersion } from "@tauri-apps/api/app";
 import { createSignal, onSettled, Show } from "solid-js";
 import { Icon } from "../components/Icon";
@@ -9,20 +10,31 @@ import { t } from "../i18n";
 import { CaptureApp } from "./CaptureApp";
 import { LanguageSettings } from "./LanguageSettings";
 import { PermissionOnboarding } from "./PermissionOnboarding";
-import { privacyMode } from "./privacy";
+import { privacyMode, sent } from "./privacy";
+import { providerLabel } from "./providers";
 import { RetentionSettings } from "./RetentionSettings";
 import { Section, SettingRow } from "./SettingRow";
 
 export type SettingsTab = "general" | "permissions" | "audio" | "ai" | "about";
 
-const MODE: Record<PrivacyMode, { title: () => string; text: () => string }> = {
+const MODE: Record<PrivacyMode, { title: () => string; text: (settings: AiSettingsDto) => string }> = {
   local: { title: () => t().about.modeLocal, text: () => t().about.textLocal },
-  "cloud-summary": { title: () => t().about.modeCloudSummary, text: () => t().about.textCloudSummary },
-  "cloud-speech": { title: () => t().about.modeCloudSpeech, text: () => t().about.textCloudSpeech },
+  "cloud-summary": {
+    title: () => t().about.modeCloudSummary,
+    text: (settings) => t().about.textCloudSummary(providerLabel(settings.base_url) ?? t().repair.theProvider),
+  },
+  "cloud-speech": {
+    title: () => t().about.modeCloudSpeech,
+    text: (settings) =>
+      t().about.textCloudSpeech(
+        providerLabel(settings.stt_base_url) ?? t().repair.theProvider,
+        sent(settings).text ? providerLabel(settings.base_url) : null,
+      ),
+  },
 };
 
 /** Where the data goes, then the version, licence and project. */
-function About(props: { mode: PrivacyMode | null }) {
+function About(props: { settings: AiSettingsDto | null }) {
   const [version, setVersion] = createSignal("");
   getVersion().then(setVersion, () => undefined);
   const Fact = (fact: { name: string; value: string }) => (
@@ -33,15 +45,15 @@ function About(props: { mode: PrivacyMode | null }) {
   );
   return (
     <div class="set-page">
-      <Show when={props.mode}>
-        {(mode) => (
+      <Show when={props.settings}>
+        {(settings) => (
           <Section id="about-privacy" title={t().about.privacy}>
             <div class="set-row set-privacy">
               {/* No reassuring mark once something leaves the computer. */}
-              <Icon name={mode() === "local" ? "lock" : "triangle-alert"} size={16} />
+              <Icon name={privacyMode(settings()) === "local" ? "lock" : "triangle-alert"} size={16} />
               <div class="set-text">
-                <p class="set-label">{MODE[mode()].title()}</p>
-                <p class="set-help">{MODE[mode()].text()}</p>
+                <p class="set-label">{MODE[privacyMode(settings())].title()}</p>
+                <p class="set-help">{MODE[privacyMode(settings())].text(settings())}</p>
               </div>
             </div>
           </Section>
@@ -61,12 +73,9 @@ function About(props: { mode: PrivacyMode | null }) {
 /** Language, permissions and audio test, audio capture and retention, AI (profile and models), and About, one tab each. */
 export function Settings(props: { meetingLive: boolean; initialTab: SettingsTab }) {
   // Read again on every tab change, so About shows what was just chosen in the AI tab. Unknown shows nothing.
-  const [mode, setMode] = createSignal<PrivacyMode | null>(null);
+  const [ai, setAi] = createSignal<AiSettingsDto | null>(null);
   const loadMode = () => {
-    getAiSettings().then(
-      (settings) => setMode(privacyMode(settings)),
-      () => setMode(null),
-    );
+    getAiSettings().then(setAi, () => setAi(null));
   };
   // The header takes a hairline once the page has scrolled under it: this mark has then left the view.
   let top!: HTMLDivElement;
@@ -117,7 +126,7 @@ export function Settings(props: { meetingLive: boolean; initialTab: SettingsTab 
           <AiSettings />
         </TabsPanel>
         <TabsPanel class="settings-column" value="about">
-          <About mode={mode()} />
+          <About settings={ai()} />
         </TabsPanel>
       </Tabs>
     </section>

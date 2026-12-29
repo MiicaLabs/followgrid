@@ -108,14 +108,18 @@ fn configure(h: &Harness, summary: &str, url: &str, stt_model: Option<&str>) {
             summary_language: "auto".into(),
             base_url: Some(url.into()),
             model: Some("chat-model".into()),
+            stt_base_url: stt_model.map(|_| url.into()),
             stt_model: stt_model.map(Into::into),
         })
         .unwrap();
-    h.handle
-        .dispatch(Command::AiKeySet {
-            api_key: ApiKey::new("sk-secret"),
-        })
-        .unwrap();
+    for transcription in [false, true] {
+        h.handle
+            .dispatch(Command::AiKeySet {
+                api_key: ApiKey::new("sk-secret"),
+                transcription,
+            })
+            .unwrap();
+    }
 }
 
 fn summary(h: &Harness, id: &MeetingId) -> Option<MeetingSummaryDto> {

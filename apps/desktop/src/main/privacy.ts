@@ -2,7 +2,7 @@ import type { AiSettingsDto } from "@followgrid/protocol-ts";
 import type { PrivacyMode } from "../components/Sidebar";
 
 /** A server at this Mac's own address: Local Strict lets it through. Same hosts as `is_loopback_url` in followgrid-ai. */
-function onThisMac(url: string | null): boolean {
+export function onThisMac(url: string | null): boolean {
   try {
     return ["localhost", "127.0.0.1", "[::1]"].includes(new URL(url ?? "").hostname);
   } catch {
@@ -12,8 +12,11 @@ function onThisMac(url: string | null): boolean {
 
 /** What a call sends off this Mac with these settings: its audio, and its transcript with the notes. */
 export function sent(settings: AiSettingsDto): { audio: boolean; text: boolean } {
-  const away = !settings.local_strict && !onThisMac(settings.base_url);
-  return { audio: away && settings.speech_engine === "cloud", text: away && settings.summary_engine === "cloud" };
+  const away = (url: string | null) => !settings.local_strict && !onThisMac(url);
+  return {
+    audio: settings.speech_engine === "cloud" && !!settings.stt_base_url && away(settings.stt_base_url),
+    text: settings.summary_engine === "cloud" && away(settings.base_url),
+  };
 }
 
 export function privacyMode(settings: AiSettingsDto): PrivacyMode {

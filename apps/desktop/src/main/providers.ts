@@ -3,7 +3,8 @@ export type Preset = {
   name: string;
   url: string;
   model: string;
-  stt: string;
+  /** Models that transcribe an uploaded recording, the default first; none when the provider has no such call. */
+  speech?: string[];
   eu: boolean;
   /** Chat models known when the list was checked; the live list adds to them. Defaults to `[model]`. */
   models?: string[];
@@ -19,7 +20,7 @@ export const presets: Preset[] = [
     name: "Mistral (EU)",
     url: "https://api.eu.mistral.ai/v1",
     model: "mistral-small-2603",
-    stt: "",
+    speech: ["voxtral-mini-transcribe-latest", "voxtral-mini-transcribe-3-0", "voxtral-small-transcribe-3-0"],
     eu: true,
     note: "mistralTraining",
   },
@@ -28,7 +29,7 @@ export const presets: Preset[] = [
     name: "Scaleway",
     url: "https://api.scaleway.ai/v1",
     model: "mistral-small-3.2-24b-instruct-2506",
-    stt: "whisper-large-v3",
+    speech: ["whisper-large-v3"],
     eu: true,
   },
   {
@@ -36,19 +37,27 @@ export const presets: Preset[] = [
     name: "OVHcloud",
     url: "https://oai.endpoints.kepler.ai.cloud.ovh.net/v1",
     model: "Mistral-Small-3.2-24B-Instruct-2506",
-    stt: "whisper-large-v3",
+    speech: ["whisper-large-v3", "whisper-large-v3-turbo"],
     eu: true,
   },
-  // whisper-1 is the OpenAI speech model that returns timed segments.
-  { id: "openai", name: "OpenAI", url: "https://api.openai.com/v1", model: "gpt-5-mini", stt: "whisper-1", eu: false },
-  // No speech-to-text endpoint is documented for the next two: they summarise only.
+  { id: "openai", name: "OpenAI", url: "https://api.openai.com/v1", model: "gpt-5-mini", speech: ["gpt-transcribe"], eu: false },
+  {
+    id: "groq",
+    name: "Groq",
+    url: "https://api.groq.com/openai/v1",
+    model: "openai/gpt-oss-120b",
+    models: ["openai/gpt-oss-120b", "openai/gpt-oss-20b"],
+    speech: ["whisper-large-v3-turbo", "whisper-large-v3"],
+    eu: false,
+    checked: "2026-12",
+  },
   {
     id: "google",
     name: "Google Gemini (AI Studio)",
     url: "https://generativelanguage.googleapis.com/v1beta/openai",
     model: "gemini-3.8-flash",
     models: ["gemini-4-hydrogen", "gemini-4-carbon", "gemini-3.8-flash", "gemini-3.5-flash-lite"],
-    stt: "",
+    speech: ["gemini-transcribe-1"],
     eu: false,
     checked: "2026-12",
     note: "googleFree",
@@ -59,12 +68,45 @@ export const presets: Preset[] = [
     url: "https://api.anthropic.com/v1",
     model: "claude-sonnet-5-5",
     models: ["claude-opus-5-5", "claude-sonnet-5-5", "claude-haiku-5-5"],
-    stt: "",
     eu: false,
     checked: "2026-12",
     note: "anthropicCompat",
   },
 ];
+
+/** The presets that transcribe, EU ones first, shaped like `presets` with the speech models in place of the chat ones. */
+export const speechPresets: Preset[] = ["ovhcloud", "mistral", "scaleway", "groq", "openai", "google"].map((id) => {
+  const preset = presets.find((p) => p.id === id)!;
+  return { ...preset, model: preset.speech![0]!, models: preset.speech!, checked: "2026-12" };
+});
+
+const host = (url: string): string => {
+  try {
+    return new URL(url).hostname;
+  } catch {
+    return "";
+  }
+};
+
+const OPENAI = ["api.openai.com", "eu.api.openai.com"];
+
+// OpenAI's announced shutdown dates: https://developers.openai.com/api/docs/deprecations
+const RETIRING: Record<string, string> = {
+  "whisper-1": "2027-02-26",
+  "gpt-4o-transcribe": "2027-02-26",
+  "gpt-4o-mini-transcribe": "2027-02-26",
+  "gpt-4o-mini-transcribe-2025-12-15": "2027-02-26",
+  "gpt-4o-transcribe-diarize": "2027-02-26",
+  "gpt-4o-mini-transcribe-2025-03-20": "2027-01-20",
+};
+
+/** The day a saved speech model stops working, when the provider has said so. */
+export const retirement = (url: string, model: string): string | undefined =>
+  OPENAI.includes(host(url)) ? RETIRING[model] : undefined;
+
+/** Whether the reply carries no times, so each line is placed by its passage of about 30 s. */
+export const timedByPassage = (url: string, model: string): boolean =>
+  host(url) === "api.scaleway.ai" || (OPENAI.includes(host(url)) && !model.startsWith("whisper"));
 
 /** The provider's name for a sentence ("Google Gemini"), or the host of a custom endpoint; `null` with no endpoint. */
 export function providerLabel(baseUrl: string | null): string | null {

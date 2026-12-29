@@ -80,14 +80,18 @@ fn configure(h: &Harness, stt_model: Option<&str>) {
             summary_language: "auto".into(),
             base_url: Some("https://api.example.test/v1".into()),
             model: Some("chat-model".into()),
+            stt_base_url: stt_model.map(|_| "https://api.example.test/v1".into()),
             stt_model: stt_model.map(Into::into),
         })
         .unwrap();
-    h.handle
-        .dispatch(Command::AiKeySet {
-            api_key: ApiKey::new("sk-secret"),
-        })
-        .unwrap();
+    for transcription in [false, true] {
+        h.handle
+            .dispatch(Command::AiKeySet {
+                api_key: ApiKey::new("sk-secret"),
+                transcription,
+            })
+            .unwrap();
+    }
 }
 
 fn byok_harness(uploads: &Arc<Uploads>) -> Harness {
@@ -330,6 +334,7 @@ fn the_local_engine_uses_the_installed_model_and_uploads_nothing() {
             summary_language: "auto".into(),
             base_url: None,
             model: None,
+            stt_base_url: None,
             stt_model: None,
         })
         .unwrap();

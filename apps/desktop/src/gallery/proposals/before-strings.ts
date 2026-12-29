@@ -16,7 +16,13 @@ export const was = {
     why: { stt: "Transcrit la réunion après l'appel, sur ce Mac : votre audio n'est pas envoyé." },
     downloading: (percent: number) => `Téléchargement… ${percent} %`,
   },
+  about: {
+    textCloudSummary: "Le fournisseur choisi dans l'onglet IA les reçoit pour rédiger le compte rendu. L'audio reste sur ce Mac.",
+    textCloudSpeech:
+      "Le fournisseur choisi dans l'onglet IA reçoit l'audio de chaque appel. Avec un compte rendu cloud, la transcription et vos notes sont aussi envoyées.",
+  },
   ai: {
+    speechCloudNoStt: (provider: string) => `Indisponible pour la transcription avec ${provider}.`,
     strictHelpOn:
       "Followgrid n'envoie hors de ce Mac ni son, ni transcription, ni notes, et les fournisseurs cloud sont désactivés. Les modèles peuvent toujours être téléchargés. Un assistant branché par MCP lit encore vos titres, notes et actions, et vos transcriptions si vous lancez le serveur avec --allow-transcripts.",
     strictOn: "Activé",
