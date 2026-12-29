@@ -1,0 +1,140 @@
+/* Toasts held in the page. */
+.p11-toasts {
+  max-width: 100%;
+}
+
+.p11-toasts + .p11-toasts {
+  margin-top: var(--space-8);
+}
+
+.p11-toasts [data-slot="toast"] {
+  position: static;
+  margin: 0;
+  opacity: 1;
+  transform: none;
+  visibility: visible;
+}
+
+.p11-icon,
+.p11-bad {
+  display: inline-grid;
+  place-items: center;
+}
+
+/* Red on the ink toast is too faint: the error icon sits on a white disc. */
+.p11-bad {
+  width: 24px;
+  height: 24px;
+  border-radius: var(--radius-pill);
+  background: var(--color-surface-canvas);
+  color: var(--color-danger);
+}
+
+.prop-after .p11-toasts [data-type="error"] {
+  grid-template-columns: 24px minmax(0, 1fr) 14px;
+  border-radius: var(--radius-panel);
+}
+
+/* A long file name wraps instead of being cut. */
+.prop-after .p11-toasts [data-slot="toast-description"] {
+  overflow-wrap: anywhere;
+  white-space: normal;
+}
+
+.prop-after .p11-toasts [data-slot="toast-action"] {
+  height: 28px;
+  padding-inline: var(--space-12);
+  border-radius: var(--radius-pill);
+}
+
+/* On ink, the focus outline is white. */
+.prop-after .p11-toasts :is(:focus-visible, [data-g-state="Focus"]),
+.prop-after .p11-toasts [data-slot="toast-action"][data-g-state="Focus"] {
+  outline: 2px solid var(--color-text-inverse);
+  outline-offset: 2px;
+}
+
+.p11-old-copied {
+  display: flex;
+  justify-content: flex-end;
+  align-items: center;
+  gap: var(--space-12);
+  color: var(--color-text-muted);
+  font-size: var(--font-size-13);
+}
+
+.p11-live {
+  max-width: 17rem;
+}
+
+.p11-dialog {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-12);
+}
+
+.p11-dialog p {
+  margin: 0;
+}
+
+.p11-buttons {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: var(--space-8);
+}
+
+.p11-dialog-title {
+  font-size: var(--font-size-16);
+  font-weight: var(--font-weight-semibold);
+}
+
+.p11-error {
+  padding: var(--space-12);
+  border: var(--border-hairline) solid var(--color-danger);
+  border-radius: var(--radius-control);
+  font-size: var(--font-size-13);
+}
+
+.p11-error p {
+  display: flex;
+  gap: var(--space-8);
+}
+
+.p11-error .icon {
+  flex: none;
+  margin-top: 2px;
+  color: var(--color-danger);
+}
+
+.p11-error summary {
+  width: fit-content;
+  margin-top: var(--space-4);
+  color: var(--color-text-secondary);
+  cursor: pointer;
+}
+
+.p11-preview {
+  position: relative;
+  height: 168px;
+  overflow-y: auto;
+  padding: var(--space-12) var(--space-16) var(--space-24);
+  border: var(--border-hairline) solid var(--color-border-hairline);
+  border-radius: var(--radius-control);
+  font-size: var(--font-size-13);
+}
+
+.p11-preview p + p {
+  margin-top: var(--space-6);
+}
+
+.p11-preview .p11-preview-head {
+  margin-top: var(--space-16);
+  font-weight: var(--font-weight-semibold);
+}
+
+/* The cut bottom edge fades: there is more below. */
+.p11-preview[data-fade] {
+  -webkit-mask-image: linear-gradient(to bottom, black calc(100% - var(--space-24)), transparent);
+  mask-image: linear-gradient(to bottom, black calc(100% - var(--space-24)), transparent);
+}
