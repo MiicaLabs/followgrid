@@ -2,7 +2,7 @@
    for the frame's own width. Traffic lights and the header line are centred 32 px from the top. */
 .prop-win {
   position: relative;
-  height: 340px;
+  height: 400px;
   overflow: hidden;
   border: var(--border-hairline) solid var(--color-border-hairline);
   border-radius: var(--radius-card-lg);
@@ -74,7 +74,7 @@
 /* ---------- Proposal ---------- */
 
 .prop-after .prop-win[data-narrow] .layout:not([data-collapsed]) {
-  grid-template-columns: 264px minmax(0, 1fr);
+  grid-template-columns: 272px minmax(0, 1fr);
 }
 
 /* The logo and name join the header row, right of the traffic lights. */
@@ -125,7 +125,7 @@
 }
 
 .prop-after .prop-win .layout[data-collapsed] .toolbar {
-  padding-left: 264px;
+  padding-left: 272px;
 }
 
 /* The Settings tabs: a grey track and a white selected pill, without glass or shadow around. */

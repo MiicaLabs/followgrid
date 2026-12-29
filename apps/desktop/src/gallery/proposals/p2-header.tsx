@@ -124,7 +124,7 @@ export const header: ProposalSpec = {
     <>
       <p class="prop-hint">
         Les trois pastilles en haut à gauche simulent les boutons de fenêtre du Mac. À 900 px, la barre latérale passe de
-        232 à 264 px pour que la ligne tienne.
+        232 à 272 px pour que la ligne tienne.
       </p>
       <For each={CASES}>
         {(size) => (
