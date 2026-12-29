@@ -149,12 +149,11 @@ export function App() {
     } catch {
       // The sidebar still follows the button for this session.
     }
-    // The toggle that was pressed goes away with its header: its twin takes the focus.
-    setTimeout(() => {
-      if (document.activeElement === document.body) {
-        document.querySelector<HTMLButtonElement>(`${value ? ".sidebar-reveal" : ".sidebar-top"} button:last-child`)?.focus();
-      }
-    }, 0);
+    // The header that held the focus goes away: the toggle of the other one takes it.
+    if (document.activeElement?.closest(".sidebar-top, .sidebar-reveal")) {
+      const twin = value ? ".sidebar-reveal" : ".sidebar .sidebar-top";
+      setTimeout(() => document.querySelector<HTMLButtonElement>(`${twin} button:last-child`)?.focus(), 0);
+    }
   };
 
   // The field appears on the next render, so it takes focus after it.
