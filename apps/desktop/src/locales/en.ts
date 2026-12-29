@@ -332,7 +332,7 @@ export const en = {
     speechPickAfter: "You then pick who receives the audio of the call. Nothing is sent before that.",
     speechNoProvider: "Pick a provider: until then no audio is sent and calls are not transcribed.",
     speechNoKey: (provider: string) =>
-      `Save the ${provider} key: until then no audio is sent and calls are not transcribed. Once it is saved, ${provider} receives the audio of the call, everyone's voices included.`,
+      `Save the ${provider} key: until then no audio is sent and calls are not transcribed. After that it receives the audio of the call, everyone's voices included.`,
     speechOnThisMac: "The server is on this Mac: the audio of the call does not leave it.",
     timedByPassage: "With this model, the time of each line is approximate: by passages of about 30 seconds.",
     modelRetires: (day: string) => `OpenAI retires this model on ${day}. Pick another one before then.`,

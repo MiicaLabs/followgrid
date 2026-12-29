@@ -148,14 +148,19 @@ export function ProviderRows(props: {
         <SettingRow
           id={`${props.id}-key`}
           label={t().ai.apiKey}
-          help={props.keyStored && !replacing() ? props.keyShared : keyLocked() ? t().ai.keyLocked : t().ai.noKey}
+          help={props.keyStored && !replacing() ? undefined : keyLocked() ? t().ai.keyLocked : t().ai.noKey}
           below={
-            <Show when={props.keyError}>
-              <p id={`${props.id}-key-error`} class="field-error" role="alert">
-                <Icon name="circle-alert" size={14} />
-                {props.keyError}
-              </p>
-            </Show>
+            <>
+              <Show when={props.keyStored && props.keyShared}>
+                <p class="set-help">{props.keyShared}</p>
+              </Show>
+              <Show when={props.keyError}>
+                <p id={`${props.id}-key-error`} class="field-error" role="alert">
+                  <Icon name="circle-alert" size={14} />
+                  {props.keyError}
+                </p>
+              </Show>
+            </>
           }
         >
           <span class="set-saved" role="status">

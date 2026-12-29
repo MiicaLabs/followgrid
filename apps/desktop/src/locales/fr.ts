@@ -333,7 +333,7 @@ export const fr: Messages = {
     speechPickAfter: "Vous choisissez ensuite qui reçoit l'audio de l'appel. Rien n'est envoyé avant.",
     speechNoProvider: "Choisissez un fournisseur : aucun audio n'est envoyé et les appels ne sont pas transcrits d'ici là.",
     speechNoKey: (provider: string) =>
-      `Enregistrez la clé de ${provider} : d'ici là, aucun audio n'est envoyé et les appels ne sont pas transcrits. Une fois la clé enregistrée, ${provider} reçoit l'audio de l'appel, toutes les voix comprises.`,
+      `Enregistrez la clé de ${provider} : d'ici là, aucun audio n'est envoyé et les appels ne sont pas transcrits. Ensuite, il recevra l'audio de l'appel, toutes les voix comprises.`,
     speechOnThisMac: "Le serveur est sur ce Mac : l'audio de l'appel ne le quitte pas.",
     timedByPassage: "Avec ce modèle, l'heure de chaque réplique est approximative : par passages d'environ 30 secondes.",
     modelRetires: (day: string) => `OpenAI arrête ce modèle le ${day}. Choisissez-en un autre avant cette date.`,
