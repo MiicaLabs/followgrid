@@ -1,0 +1,187 @@
+.p10-window {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: var(--space-12);
+  padding: var(--space-24);
+  border: var(--border-hairline) solid var(--color-border-hairline);
+  border-radius: var(--radius-card-lg);
+  background: var(--color-surface-canvas);
+}
+
+.p10-window p,
+.p10-window section {
+  margin: 0;
+}
+
+.p10-title {
+  font-size: var(--font-size-24);
+  font-weight: var(--font-weight-semibold);
+}
+
+/* The Settings tabs of block 2: a grey track and a white selected pill. */
+.prop-after .p10-window [data-slot="tabs-list"] {
+  background: var(--color-surface-sunken);
+}
+
+.p10-section {
+  padding-top: var(--space-8);
+  font-size: var(--font-size-16);
+  font-weight: var(--font-weight-semibold);
+}
+
+.p10-name {
+  font-weight: var(--font-weight-medium);
+}
+
+.p10-help {
+  color: var(--color-text-secondary);
+  font-size: var(--font-size-13);
+}
+
+.p10-strict {
+  display: flex;
+  align-items: center;
+  gap: var(--space-12);
+}
+
+.p10-strict > .icon {
+  flex: none;
+  align-self: flex-start;
+  margin-top: 2px;
+}
+
+.p10-strict > div {
+  flex: 1;
+  min-width: 0;
+}
+
+.p10-old-model,
+.p10-line {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-8);
+}
+
+.p10-line > p,
+.p10-line > span:not(.p10-saved, .icon) {
+  flex: 1;
+  min-width: 0;
+}
+
+.p10-line > [data-slot="select-trigger"] {
+  flex: 1;
+}
+
+/* One card per group, its choices told apart by hairlines. */
+.prop-after .surface.p10-group {
+  display: flex;
+  flex-direction: column;
+  padding-block: var(--space-4);
+}
+
+.p10-choice {
+  padding-block: var(--space-10);
+}
+
+.p10-choice + .p10-choice {
+  border-top: var(--border-hairline) solid var(--color-border-hairline);
+}
+
+.p10-choice > label {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-8);
+  font-weight: var(--font-weight-medium);
+}
+
+.p10-choice-body,
+.p10-block,
+.p10-more > div {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: var(--space-8);
+}
+
+.p10-choice-body {
+  padding: var(--space-4) 0 0 var(--space-24);
+}
+
+.p10-block > [data-slot="select-trigger"] {
+  width: 100%;
+}
+
+.p10-field {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  color: var(--color-text-primary);
+  font-size: var(--font-size-13);
+  font-weight: var(--font-weight-medium);
+}
+
+.p10-more summary {
+  width: fit-content;
+  padding-block: var(--space-4);
+  color: var(--color-text-secondary);
+  font-size: var(--font-size-13);
+  font-weight: var(--font-weight-medium);
+  cursor: pointer;
+}
+
+.p10-more > div {
+  color: var(--color-text-secondary);
+  font-size: var(--font-size-13);
+}
+
+.p10-more [data-slot="button"] {
+  align-self: flex-start;
+}
+
+.p10-saved {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-6);
+  min-width: 6.5rem;
+  font-size: var(--font-size-13);
+}
+
+.p10-line > [data-slot="input"] {
+  flex: 1;
+  min-width: 0;
+}
+
+.p10-menu {
+  max-width: 20rem;
+  margin: var(--space-8) 0 0;
+  padding: var(--space-4);
+  border: var(--border-hairline) solid var(--color-border-hairline);
+  border-radius: var(--radius-group);
+  box-shadow: var(--elevation-card);
+  list-style: none;
+}
+
+.p10-menu li {
+  display: flex;
+  align-items: center;
+  gap: var(--space-8);
+  padding: var(--space-4) var(--space-8);
+  border-radius: var(--radius-tile);
+}
+
+.p10-menu li[data-current] {
+  background: var(--color-surface-sunken);
+}
+
+.p10-check {
+  display: inline-flex;
+  width: 14px;
+}
+
+.p10-window .about-facts a {
+  color: var(--color-text-primary);
+  overflow-wrap: anywhere;
+}
