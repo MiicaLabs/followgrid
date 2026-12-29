@@ -1,3 +1,4 @@
+use followgrid_daemon::Line;
 use followgrid_protocol::{Command, ExportFormatDto, ExportOptionsDto};
 use serde::{Deserialize, Serialize};
 use tauri::{AppHandle, Manager, State, WebviewWindow};
@@ -190,6 +191,26 @@ pub fn export_destinations(
             .and_then(|dir| export_folder::read(&dir))
             .and_then(|dir| export_folder::display_name(&dir)),
     })
+}
+
+/// The lines of the PDF or DOCX file a meeting would be saved as, for the dialog's preview.
+#[tauri::command]
+pub async fn export_preview(
+    window: WebviewWindow,
+    state: State<'_, AppState>,
+    meeting_id: String,
+    options: ExportOptionsDto,
+    format: ExportFormatDto,
+) -> Result<Vec<Line>, String> {
+    main_only(window.label())?;
+    let handle = state.handle();
+    tauri::async_runtime::spawn_blocking(move || {
+        handle
+            .export_preview(&meeting_id, options, format)
+            .map_err(|error| error.to_string())
+    })
+    .await
+    .map_err(|error| error.to_string())?
 }
 
 /// Saves a meeting as a Markdown, PDF or DOCX file in the chosen place, and returns the file's name; `None`

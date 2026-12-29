@@ -58,6 +58,7 @@ pub fn run() {
             commands::dispatch,
             commands::take_play_link,
             commands::export_file,
+            commands::export_preview,
             commands::export_destinations,
             commands::export_reveal,
             commands::popover_open,

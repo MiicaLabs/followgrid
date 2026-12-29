@@ -6,6 +6,7 @@
     "allow-dispatch",
     "allow-take-play-link",
     "allow-export-file",
+    "allow-export-preview",
     "allow-export-destinations",
     "allow-export-reveal",
     "allow-shortcut-get",
