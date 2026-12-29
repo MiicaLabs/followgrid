@@ -168,6 +168,69 @@
   box-shadow: none;
 }
 
+/* Fields: one height, a visible edge; invalid is danger, focus stays the ink outline. */
+.prop-after :is([data-slot="input"], [data-slot="select-trigger"]) {
+  height: 32px;
+  border-color: var(--color-border-control);
+}
+
+.prop-after [data-slot="input"][data-invalid] {
+  border: var(--border-hairline) solid var(--color-danger);
+}
+
+.prop-after [data-slot="input"][data-disabled] {
+  border-color: var(--color-border-hairline);
+}
+
+.prop-after [data-slot="field-error"] {
+  color: var(--color-danger);
+}
+
+/* Off tracks reach 3:1 on white; disabled keeps on and off apart, at 40 %. */
+.prop-after [data-slot="switch"]:not([data-checked]) {
+  background: var(--color-border-control);
+}
+
+.prop-after [data-slot="switch"][data-disabled] {
+  box-shadow: none;
+  opacity: var(--opacity-stopped);
+}
+
+.prop-after [data-slot="switch"][data-disabled][data-checked] {
+  background: var(--color-text-primary);
+}
+
+.prop-after [data-slot="switch"][data-disabled] [data-slot="switch-thumb"] {
+  background: var(--color-surface-canvas);
+}
+
+.prop-after [data-slot="radio"][data-disabled] {
+  background: var(--color-surface-canvas);
+  opacity: var(--opacity-stopped);
+}
+
+.prop-after [data-slot="radio"][data-disabled][data-checked] {
+  border-color: var(--color-text-primary);
+  background: var(--color-text-primary);
+}
+
+/* One card. */
+.prop-after :is(.action-card, .surface, .banner) {
+  padding: var(--space-16);
+  border: var(--border-hairline) solid var(--color-border-hairline);
+  border-radius: var(--radius-panel);
+  background: var(--color-surface-canvas);
+}
+
+.prop-after .action-card-preview {
+  border-radius: var(--radius-control);
+}
+
+/* The whole text is readable before deciding. */
+.prop-after .action-card-preview p {
+  display: block;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .prop-after [data-slot="button"]:active:not([data-disabled]) {
     transform: none;
