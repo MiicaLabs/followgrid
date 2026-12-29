@@ -87,11 +87,8 @@ function Banner(props: { state: State }) {
   return (
     <aside class="surface p12-banner" data-failed={is("failed") ? "" : undefined} aria-label={TITLES[props.state]}>
       <p class="p12-title" role="status">
-        <Show when={is("finished")}>
-          <Icon name="check" />
-        </Show>
         <Show when={is("failed")}>
-          <Icon name="circle-alert" />
+          <Icon name="circle-alert" size={14} />
         </Show>
         {TITLES[props.state]}
       </p>

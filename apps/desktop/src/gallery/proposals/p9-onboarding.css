@@ -85,10 +85,14 @@
 
 .p9-row {
   display: grid;
-  grid-template-columns: 24px minmax(0, 1fr) auto;
+  grid-template-columns: minmax(0, 1fr) auto;
   align-items: center;
   column-gap: var(--space-12);
   padding-block: var(--space-10);
+}
+
+.p9-row[data-numbered] {
+  grid-template-columns: 16px minmax(0, 1fr) auto;
 }
 
 .p9-row + .p9-row {
@@ -96,14 +100,9 @@
 }
 
 .p9-mark {
-  display: grid;
-  place-items: center;
   align-self: start;
-  width: 24px;
-  height: 24px;
-  border-radius: var(--radius-pill);
-  background: var(--color-surface-sunken);
-  font-size: var(--font-size-12);
+  color: var(--color-text-secondary);
+  font-size: var(--font-size-14);
   font-weight: var(--font-weight-semibold);
 }
 
@@ -133,8 +132,12 @@
   display: flex;
   flex-direction: column;
   gap: var(--space-8);
-  grid-column: 2 / -1;
+  grid-column: 1 / -1;
   padding-top: var(--space-8);
+}
+
+.p9-row[data-numbered] .p9-extra {
+  grid-column: 2 / -1;
 }
 
 .p9-meters {
@@ -153,14 +156,6 @@
   gap: var(--space-8);
 }
 
-.p9-meters [data-source="mic"] .icon {
-  color: var(--color-audio-me);
-}
-
-.p9-meters [data-source="system"] .icon {
-  color: var(--color-audio-system);
-}
-
 .prop-after .badge.p9-danger {
   background: color-mix(in srgb, var(--color-danger) 8%, var(--color-surface-canvas));
   color: var(--color-danger);
@@ -174,7 +169,6 @@
   font-size: var(--font-size-13);
 }
 
-.p9-done .icon,
 .p9-error .icon {
   flex: none;
   margin-top: 2px;

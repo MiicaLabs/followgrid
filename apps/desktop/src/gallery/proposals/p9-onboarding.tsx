@@ -13,10 +13,10 @@ const words = fr.permissions;
 
 export type Setup = "new" | "denied" | "ready" | "failed" | "silent";
 
-const meter = (source: "mic" | "system", icon: IconName, name: string) => (
+const meter = (source: "mic" | "system", name: string, icon?: IconName) => (
   <Meter data-source={source} value={0}>
     <MeterLabel>
-      <Icon name={icon} size={14} />
+      <Show when={icon}>{(glyph) => <Icon name={glyph()} size={14} />}</Show>
       {name}
     </MeterLabel>
     <MeterTrack>
@@ -84,8 +84,8 @@ export function OldPermissions(props: { setup: Setup; recording?: boolean }) {
         <h2>{words.levelsTitle}</h2>
         <p class="hint">{words.levelsText}</p>
         <div class="levels">
-          {meter("mic", "mic", words.mic)}
-          {meter("system", "volume-2", words.system)}
+          {meter("mic", words.mic, "mic")}
+          {meter("system", words.system, "volume-2")}
           <div class="levels-foot">
             <p>
               <Show when={props.setup === "ready"}>
@@ -110,23 +110,25 @@ export function OldPermissions(props: { setup: Setup; recording?: boolean }) {
 
 /* ---------- Après ---------- */
 
-function State(props: { tone?: "ok" | "danger"; children: string }) {
+function State(props: { tone?: "danger"; children: string }) {
   return (
     <span class={props.tone === "danger" ? "badge p9-danger" : "badge"}>
-      <Show when={props.tone}>
-        <Icon name={props.tone === "ok" ? "check" : "circle-alert"} size={12} />
+      <Show when={props.tone === "danger"}>
+        <Icon name="circle-alert" size={14} />
       </Show>
       {props.children}
     </span>
   );
 }
 
-export function Row(props: { mark: JSX.Element; title: string; badge?: JSX.Element; text: string; action?: JSX.Element; children?: JSX.Element }) {
+export function Row(props: { mark?: number; title: string; badge?: JSX.Element; text: string; action?: JSX.Element; children?: JSX.Element }) {
   return (
-    <li class="p9-row">
-      <span class="p9-mark" aria-hidden="true">
-        {props.mark}
-      </span>
+    <li class="p9-row" data-numbered={props.mark ? "" : undefined}>
+      <Show when={props.mark}>
+        <span class="p9-mark" aria-hidden="true">
+          {props.mark}
+        </span>
+      </Show>
       <div class="p9-text">
         <p class="p9-name">
           <strong>{props.title}</strong>
@@ -142,14 +144,14 @@ export function Row(props: { mark: JSX.Element; title: string; badge?: JSX.Eleme
   );
 }
 
-/** The three steps: two permissions and the test. In Settings the numbers give way to icons. */
-export function Steps(props: { setup: Setup; icons?: boolean }) {
+/** The three steps: two permissions and the test. Settings has the same rows without numbers. */
+export function Steps(props: { setup: Setup; plain?: boolean }) {
   const refused = () => props.setup === "denied" || props.setup === "failed";
-  const mark = (step: number, icon: IconName) => (props.icons ? <Icon name={icon} size={14} /> : step);
+  const mark = (step: number) => (props.plain ? undefined : step);
   return (
     <ul class="surface p9-list">
       <Row
-        mark={mark(1, "mic")}
+        mark={mark(1)}
         title={words.microphone}
         badge={
           refused() ? (
@@ -157,7 +159,7 @@ export function Steps(props: { setup: Setup; icons?: boolean }) {
           ) : props.setup === "new" ? (
             <State>{words.notAsked}</State>
           ) : (
-            <State tone="ok">{words.granted}</State>
+            <State>{words.granted}</State>
           )
         }
         text={refused() ? "Sans le micro, votre voix ne sera pas enregistrée." : "Capte votre voix, séparément du son de l'appel."}
@@ -168,11 +170,11 @@ export function Steps(props: { setup: Setup; icons?: boolean }) {
         }
       />
       <Row
-        mark={mark(2, "volume-2")}
+        mark={mark(2)}
         title={words.systemAudio}
         badge={
           props.setup === "ready" ? (
-            <State tone="ok">Vérifié par le test</State>
+            <State>Vérifié par le test</State>
           ) : props.setup === "silent" ? (
             <State tone="danger">Aucun son reçu</State>
           ) : (
@@ -191,18 +193,17 @@ export function Steps(props: { setup: Setup; icons?: boolean }) {
         }
       />
       <Row
-        mark={mark(3, "audio-lines")}
+        mark={mark(3)}
         title="Tester le son"
         text="Parlez, puis lancez une vidéo : chaque ligne doit bouger à son tour. macOS peut alors demander votre accord."
         action={<Button>{props.setup === "ready" || props.setup === "silent" ? "Relancer le test" : words.startTest}</Button>}
       >
         <div class="p9-meters" role="group" aria-label={words.testLevels}>
-          {meter("mic", "mic", "Votre micro")}
-          {meter("system", "volume-2", "Son de l'appel")}
+          {meter("mic", "Votre micro")}
+          {meter("system", "Son de l'appel")}
         </div>
         <Show when={props.setup === "ready"}>
           <p class="p9-done" role="status">
-            <Icon name="check" size={14} />
             Votre micro et le son de l'appel sont bien séparés.
           </p>
         </Show>
@@ -248,13 +249,11 @@ function Screen(props: { setup: Setup }) {
         <p class="p9-section">Plus tard</p>
         <ul class="surface p9-list">
           <Row
-            mark={<Icon name="info" size={14} />}
             title={words.notifications}
             text="Pour vous proposer d'enregistrer quand un appel commence."
             action={<Button>{words.allow}</Button>}
           />
           <Row
-            mark={<Icon name="sliders-horizontal" size={14} />}
             title="Raccourci ⌥⌘R"
             text="Démarrer ou arrêter depuis n'importe quelle application."
             action={<Button data-variant="ghost">{words.edit}</Button>}

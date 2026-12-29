@@ -9,6 +9,7 @@ import { For, Show } from "solid-js";
 import { ActionCardView } from "../../components/ActionCardView";
 import { Icon } from "../../components/Icon";
 import { StatePill } from "../../components/StatePill";
+import { fr } from "../../locales/fr";
 import type { ProposalSpec } from ".";
 import { Pair } from "./parts";
 import "./p4-components.css";
@@ -170,21 +171,120 @@ function Focused() {
   );
 }
 
+/** The same lines before and after the icon rule, then every icon that stays. */
+function Icons(props: { proposed?: boolean }) {
+  const old = () => !props.proposed;
+  return (
+    <div class="prop-stack">
+      <div class="prop-row">
+        <Show when={old()}>
+          <Icon name="sparkles" />
+        </Show>
+        <strong>Compte rendu</strong>
+        <Show
+          when={old()}
+          fallback={<span class="prop-hint">Généré par IA</span>}
+        >
+          <span class="badge">
+            <Icon name="sparkles" size={12} />
+            Généré par IA
+          </span>
+        </Show>
+      </div>
+      <div class="prop-row">
+        <Show when={old()}>
+          <span class="icon-plate">
+            <Icon name="mail" />
+          </span>
+        </Show>
+        E-mail pour Claire Dubois
+      </div>
+      <div class="prop-row">
+        <Show when={old()}>
+          <Icon name="pencil" />
+        </Show>
+        <strong>Vos notes</strong>
+      </div>
+      <div class="prop-row">
+        <Button>
+          <Show when={old()}>
+            <Icon name="share" />
+          </Show>
+          Exporter
+        </Button>
+        <Button data-variant="destructive">
+          <Show when={old()}>
+            <Icon name="trash-2" />
+          </Show>
+          Supprimer
+        </Button>
+      </div>
+      <Show when={props.proposed}>
+        <p class="prop-subtitle">Celles qui restent</p>
+        <div class="prop-row">
+          <For each={KEPT}>
+            {([icon, label]) => (
+              <button type="button" class="icon-button" aria-label={label} title={label}>
+                <Icon name={icon} />
+              </button>
+            )}
+          </For>
+        </div>
+        <For each={STATES_KEPT}>
+          {([icon, text]) => (
+            <p class="prop-kept" data-icon={icon}>
+              <Icon name={icon} size={14} />
+              {text}
+            </p>
+          )}
+        </For>
+      </Show>
+    </div>
+  );
+}
+
+const KEPT = [
+  ["search", "Rechercher"],
+  ["x", "Fermer"],
+  ["play", "Écouter"],
+  ["ellipsis", "Autres actions"],
+  ["download", "Télécharger"],
+] as const;
+
+const STATES_KEPT = [
+  ["circle-alert", "L'export a échoué."],
+  ["triangle-alert", "On n'entend pas votre micro."],
+  ["lock", "Capturé localement"],
+] as const;
+
 const LIFECYCLE: ActionStateDto[] = ["draft", "pending_review", "approved", "executed", "rejected", "failed"];
 
 function Badges(props: { proposed?: boolean }) {
   return (
     <div class="prop-stack">
       <div class="prop-row">
-        <For each={LIFECYCLE}>{(state) => <StatePill state={state} />}</For>
+        <For each={LIFECYCLE}>
+          {(state) => (
+            <Show when={props.proposed} fallback={<StatePill state={state} />}>
+              <span class="badge" data-tone="status">
+                <Show when={state === "failed"}>
+                  <Icon name="circle-alert" size={14} />
+                </Show>
+                {fr.actionStates[state]}
+              </span>
+            </Show>
+          )}
+        </For>
       </div>
       <div class="prop-row">
         <span class="badge" data-tone="human">
-          <Icon name="pencil" size={12} />
+          <Show when={!props.proposed}>
+            <Icon name="pencil" size={12} />
+          </Show>
           Noté par vous
         </span>
         <span class="badge">
-          <Icon name="lock" size={12} />
+          <Icon name="lock" size={props.proposed ? 14 : 12} />
           Capturé localement
         </span>
       </div>
@@ -293,7 +393,7 @@ function Group(props: { label: string; note?: string; stack?: boolean; before: J
 export const components: ProposalSpec = {
   id: "p4-composants",
   title: "Un seul style par composant",
-  why: "Des boutons en pilule en trois hauteurs, une seule carte, un seul champ et un focus bien visible, pour que rien ne se ressemble à tort.",
+  why: "Des boutons en pilule en trois hauteurs, une seule carte, un seul champ, un focus d'une seule ligne et peu d'icônes, pour que rien ne se ressemble à tort.",
   covers: ["O5", "F3 (libellé et texte complet)", "F10", "F11", "F12", "F13", "F17"],
   Body: () => (
     <>
@@ -309,6 +409,12 @@ export const components: ProposalSpec = {
         note="Sur un contrôle à bordure, la bordure devient un trait encre de 2 px, sans écart ni décalage. Sans bordure, un seul trait. Autour d'un bouton noir le trait est gris, autour d'un rouge il est noir, sur fond sombre il est blanc. Essayez avec la touche Tabulation."
         before={<Focused />}
         after={<Focused />}
+      />
+      <Group
+        label="Icônes"
+        note="Une icône ne reste que sur un bouton sans texte, pour une action connue de tous ou pour un état à remarquer (erreur, alerte, cadenas). Plus d'étincelles, ni d'icône à côté d'un titre, d'un mot ou dans une pastille. 16 px sur les boutons, 14 px pour les états, un seul trait. Le logo ne change pas."
+        before={<Icons />}
+        after={<Icons proposed />}
       />
       <Group
         label="Interrupteurs et boutons radio"

@@ -72,6 +72,21 @@
   width: 10rem;
 }
 
+.prop-kept {
+  display: flex;
+  align-items: center;
+  gap: var(--space-8);
+  font-size: var(--font-size-13);
+}
+
+.prop-kept[data-icon="circle-alert"] {
+  color: var(--color-danger);
+}
+
+.prop-kept[data-icon="triangle-alert"] {
+  color: var(--color-warning);
+}
+
 .prop-list {
   margin: 0;
   padding: 0;

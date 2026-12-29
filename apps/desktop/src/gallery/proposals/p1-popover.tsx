@@ -156,7 +156,7 @@ function After(props: { state: State }) {
         line="L'enregistrement n'a pas démarré."
         mark={
           <span class="pop-alert">
-            <Icon name="triangle-alert" />
+            <Icon name="triangle-alert" size={14} />
           </span>
         }
         rows={[["Réessayer", "⌥⌘R"], ...FOOT]}

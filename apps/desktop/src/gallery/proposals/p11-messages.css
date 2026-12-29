@@ -21,17 +21,12 @@
   place-items: center;
 }
 
-/* Red on the ink toast is too faint: the error icon sits on a white disc. */
+/* The danger red, lightened so it reads on the ink toast. */
 .p11-bad {
-  width: 24px;
-  height: 24px;
-  border-radius: var(--radius-pill);
-  background: var(--color-surface-canvas);
-  color: var(--color-danger);
+  color: color-mix(in srgb, var(--color-danger) 55%, var(--color-surface-canvas));
 }
 
 .prop-after .p11-toasts [data-type="error"] {
-  grid-template-columns: 24px minmax(0, 1fr) 14px;
   border-radius: var(--radius-panel);
 }
 

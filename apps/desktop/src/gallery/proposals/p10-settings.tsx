@@ -150,7 +150,6 @@ function Choice(props: { value: string; title: string; off?: boolean; badge?: st
         {props.title}
         <Show when={props.badge}>
           <span class="badge">
-            <Icon name="check" size={12} />
             {props.badge}
           </span>
         </Show>
@@ -167,7 +166,6 @@ function Ai(props: { strict?: boolean }) {
   return (
     <>
       <section class="surface p10-strict">
-        <Icon name={strict() ? "shield-check" : "info"} size={18} />
         <div>
           <p class="p10-name">{ai.strict}</p>
           <p class="p10-help">
@@ -245,7 +243,6 @@ function Ai(props: { strict?: boolean }) {
         <div class="p10-line">
           <p class="p10-help">{ai.semanticHint}</p>
           <Button>
-            <Icon name="download" />
             {fr.models.download}
           </Button>
         </div>
@@ -350,10 +347,7 @@ function Audio(props: { days: string }) {
           <div class="p10-line">
             <Input value={days()} onValueChange={setDays} inputmode="numeric" />
             <span class="p10-saved" role="status">
-              <Show when={!invalid()}>
-                <Icon name="check" size={14} />
-                {fr.ai.saved}
-              </Show>
+              <Show when={!invalid()}>{fr.ai.saved}</Show>
             </span>
           </div>
           <Show when={invalid()}>
@@ -383,16 +377,14 @@ function Audio(props: { days: string }) {
 function Permissions() {
   return (
     <>
-      <Steps setup="denied" icons />
+      <Steps setup="denied" plain />
       <ul class="surface p9-list">
         <Row
-          mark={<Icon name="info" size={14} />}
           title={fr.permissions.notifications}
           text="Pour vous proposer d'enregistrer quand un appel commence."
           action={<Button>{fr.permissions.allow}</Button>}
         />
         <Row
-          mark={<Icon name="sliders-horizontal" size={14} />}
           title="Raccourci ⌥⌘R"
           text="Démarrer ou arrêter depuis n'importe quelle application."
           action={null}
@@ -413,13 +405,13 @@ function Permissions() {
 
 const MODES: Record<PrivacyMode, { icon: IconName; old: string; title: string; text: string }> = {
   local: {
-    icon: "shield-check",
+    icon: "lock",
     old: about.modeLocal,
     title: "Vos réunions restent sur ce Mac",
     text: "Enregistrements, transcriptions et notes sont stockés ici. Aucun fournisseur d'IA ne les reçoit.",
   },
   "cloud-summary": {
-    icon: "info",
+    icon: "triangle-alert",
     old: about.modeCloudSummary,
     title: "La transcription et vos notes quittent ce Mac",
     text: "Le fournisseur choisi dans l'onglet IA les reçoit pour rédiger le compte rendu. L'audio reste sur ce Mac.",
@@ -452,7 +444,7 @@ function About(props: { mode: PrivacyMode; proposed?: boolean }) {
           }
         >
           <div class="surface p10-strict">
-            <Icon name={mode().icon} size={18} />
+            <Icon name={mode().icon} size={14} />
             <div>
               <p class="p10-name">{mode().title}</p>
               <p class="p10-help">{mode().text}</p>

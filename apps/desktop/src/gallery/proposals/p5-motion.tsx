@@ -44,7 +44,6 @@ function Demo(props: { title: string; timing: string; onReplay: () => void; befo
         </div>
         <span class="prop-after">
           <Button aria-label={`Rejouer : ${props.title}`} onClick={props.onReplay}>
-            <Icon name="rotate-ccw" />
             Rejouer
           </Button>
         </span>
@@ -264,7 +263,6 @@ function Receipt() {
             }
           >
             <p class="prop-receipt" role="status" ref={(element) => (receipt = element)}>
-              <Icon name="check" />
               <span>E-mail pour Claire Dubois</span>
               <time>Validée à 14:32</time>
             </p>

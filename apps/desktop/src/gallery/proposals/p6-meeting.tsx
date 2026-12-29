@@ -139,7 +139,6 @@ function After(props: { width: number; tab: "notes" | "transcription" }) {
           fallback={<Turns names={names()} onRename={(person, name) => setNames((old) => renamed(old, person, name))} />}
         >
           <section class="banner prop-todo" aria-label="Propositions à valider">
-            <Icon name="square-check" />
             <p>
               <strong>2 actions à valider</strong>
               <span>Un e-mail et une tâche, préparés par l'IA</span>
@@ -149,10 +148,7 @@ function After(props: { width: number; tab: "notes" | "transcription" }) {
           <section class="prop-summary" aria-label="Compte rendu">
             <div class="prop-section-head">
               <h2>Compte rendu</h2>
-              <span class="badge">
-                <Icon name="sparkles" size={12} />
-                Généré par IA
-              </span>
+              <span class="prop-hint">Généré par IA</span>
               <button type="button" class="icon-button" aria-label="Actions du compte rendu">
                 <Icon name="ellipsis" />
               </button>

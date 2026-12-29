@@ -41,15 +41,21 @@ function Delete(props: { proposed?: boolean }) {
       <p data-slot="alert-dialog-description">{fr.meeting.deleteDescription(MEETING.title)}</p>
       <ul class="delete-list">
         <li>
-          <Icon name="audio-lines" size={14} />
+          <Show when={!props.proposed}>
+            <Icon name="audio-lines" size={14} />
+          </Show>
           {fr.meeting.deleteAudioFor("42 min")}
         </li>
         <li>
-          <Icon name="list" size={14} />
+          <Show when={!props.proposed}>
+            <Icon name="list" size={14} />
+          </Show>
           {fr.meeting.deleteTranscript}
         </li>
         <li>
-          <Icon name="pencil" size={14} />
+          <Show when={!props.proposed}>
+            <Icon name="pencil" size={14} />
+          </Show>
           {fr.meeting.deleteNotes(2)}
         </li>
       </ul>
@@ -70,7 +76,6 @@ function Delete(props: { proposed?: boolean }) {
         >
           <Button>{fr.meeting.cancel}</Button>
           <Button data-variant="destructive">
-            <Icon name="trash-2" />
             {fr.meeting.deleteConfirm}
           </Button>
         </Show>
@@ -188,7 +193,9 @@ function Export(props: { proposed?: boolean }) {
             <span class="export-label">{words.destination}</span>
             <Select defaultValue="downloads" items={DESTINATIONS}>
               <SelectTrigger aria-label={words.destination}>
-                <Icon name="download" size={14} />
+                <Show when={!props.proposed}>
+                  <Icon name="download" size={14} />
+                </Show>
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
@@ -219,17 +226,23 @@ function Export(props: { proposed?: boolean }) {
       <hr class="export-rule" />
       <footer class="export-foot">
         <p class="export-local">
-          <Icon name="shield-check" size={14} />
+          <Show when={!props.proposed}>
+            <Icon name="shield-check" size={14} />
+          </Show>
           {words.local}
         </p>
         <Show when={!props.proposed || markdown()}>
           <Button disabled={!markdown()}>
-            <Icon name="copy" />
+            <Show when={!props.proposed}>
+              <Icon name="copy" />
+            </Show>
             {words.copy}
           </Button>
         </Show>
         <Button data-variant="solid">
-          <Icon name="share" />
+          <Show when={!props.proposed}>
+            <Icon name="share" />
+          </Show>
           {words.export}
         </Button>
       </footer>

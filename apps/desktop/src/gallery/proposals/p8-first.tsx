@@ -3,7 +3,6 @@ import type { ActionCardDto } from "@followgrid/protocol-ts";
 import type { JSX } from "@solidjs/web";
 import { For, Show } from "solid-js";
 import { ActionCardView } from "../../components/ActionCardView";
-import { Icon } from "../../components/Icon";
 import { ActionList } from "../../main/ActionCards";
 import type { ProposalSpec } from ".";
 import { CARDS, GROUPS, MEETING } from "./data";
@@ -112,7 +111,6 @@ function Actions(props: { width: number; height: number; state: Queue; proposed?
               <ul>
                 <Show when={props.state === "approved"}>
                   <li class="prop-receipt" role="status">
-                    <Icon name="check" />
                     <span>E-mail pour Claire Dubois</span>
                     <time>Validée à 14:32</time>
                   </li>

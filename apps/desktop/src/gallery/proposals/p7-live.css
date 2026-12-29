@@ -17,10 +17,6 @@
   display: none;
 }
 
-.prop-progress .step-icon .icon {
-  animation: none;
-}
-
 .prop-cards {
   display: flex;
   flex-wrap: wrap;

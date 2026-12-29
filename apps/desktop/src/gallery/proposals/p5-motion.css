@@ -88,7 +88,7 @@
   background: var(--color-surface-canvas);
 }
 
-.prop-receipt span:not(.icon) {
+.prop-receipt span {
   flex: 1;
   min-width: 0;
 }

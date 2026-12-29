@@ -20,7 +20,7 @@ const FILE = `2026-12-05 ${MEETING.title}.pdf`;
 /** The markup of components/Toasts.tsx, held in the page instead of the bottom of the window. */
 function Toast(props: {
   type?: "error" | "warning";
-  icon: IconName;
+  icon?: IconName;
   title: string;
   text?: string;
   details?: string;
@@ -32,9 +32,13 @@ function Toast(props: {
   return (
     <div class="toasts p11-toasts">
       <div data-slot="toast" data-type={props.type} role="group" aria-label={props.title}>
-        <span class={props.proposed && props.type === "error" ? "p11-bad" : "p11-icon"}>
-          <Icon name={props.icon} />
-        </span>
+        <Show when={props.icon}>
+          {(icon) => (
+            <span class={props.proposed && props.type === "error" ? "p11-bad" : "p11-icon"}>
+              <Icon name={icon()} size={props.proposed ? 14 : 16} />
+            </span>
+          )}
+        </Show>
         <span class="toast-text">
           <span data-slot="toast-title">{props.title}</span>
           <Show when={props.text}>
@@ -56,7 +60,7 @@ function Toast(props: {
         </Show>
         {props.children}
         <button type="button" class="toast-close" aria-label={meeting.closeToast}>
-          <Icon name="x" size={14} />
+          <Icon name="x" size={props.proposed ? 16 : 14} />
         </button>
       </div>
     </div>
@@ -111,7 +115,9 @@ function ExportError(props: { proposed?: boolean }) {
       </Show>
       <div class="p11-buttons">
         <Button data-variant="solid">
-          <Icon name="share" />
+          <Show when={!props.proposed}>
+            <Icon name="share" />
+          </Show>
           {exporting.export}
         </Button>
       </div>
@@ -202,7 +208,6 @@ export const messages: ProposalSpec = {
         after={
           <>
             <Toast
-              icon="check"
               title={meeting.exportedTitle("PDF")}
               text={`${exporting.downloads} · ${FILE}`}
               action="Afficher dans le Finder"
@@ -223,7 +228,7 @@ export const messages: ProposalSpec = {
             </Button>
           </div>
         }
-        after={<Toast icon="check" title="Compte rendu copié" proposed />}
+        after={<Toast title="Compte rendu copié" proposed />}
       />
       <Pair
         label="Erreur avec détails et action"

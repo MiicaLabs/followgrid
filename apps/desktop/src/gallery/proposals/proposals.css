@@ -264,6 +264,30 @@
   }
 }
 
+/* An icon stays on a control without a label and on a state to notice; the words say the rest. */
+.prop-after
+  :is(
+    .sidebar .nav-entry > .icon,
+    .toolbar-group > [data-slot="button"] .icon,
+    .summary-head > .icon,
+    .summary-head .badge .icon,
+    .action-card .icon-plate,
+    .action-card-head .badge .icon,
+    .prep-card .step-icon,
+    .prep-card .step-dot
+  ) {
+  display: none;
+}
+
+/* "Généré par IA" matters: it stays, as plain text. */
+.prop-after .summary-head .badge {
+  padding: 0;
+  border: 0;
+  background: none;
+  box-shadow: none;
+  color: var(--color-text-secondary);
+}
+
 /* Section labels in normal case. */
 .prop-after :is(.day-heading, .summary-section h3, .rail-kind > span:first-child) {
   letter-spacing: 0;

@@ -21,7 +21,7 @@
 
 .p12-title .icon {
   flex: none;
-  margin-top: 3px;
+  margin-top: 4px;
 }
 
 .p12-banner[data-failed] .p12-title .icon {
