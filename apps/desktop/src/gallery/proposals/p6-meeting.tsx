@@ -141,7 +141,13 @@ const Head = () => (
         Capturé localement
       </span>
     </p>
-    <VoiceLine segments={SEGMENTS} totalMs={DURATION} />
+    <button
+      type="button"
+      class="prop-seek"
+      aria-label={`Qui a parlé quand : vous ${talkShare(SEGMENTS).mic} %, les autres ${talkShare(SEGMENTS).system} %. Cliquez pour vous y rendre`}
+    >
+      <VoiceLine segments={SEGMENTS} totalMs={DURATION} />
+    </button>
   </header>
 );
 
@@ -205,8 +211,9 @@ export const meeting: ProposalSpec = {
   Body: () => (
     <>
       <p class="prop-hint">
-        Dans la transcription, la frise « qui a parlé quand » n'est plus un encadré à part : c'est la ligne de l'en-tête,
-        cliquable comme aujourd'hui. Les données sont des exemples.
+        Deux choix à valider : le rail des actions devient un bandeau, et dans la transcription le rail « Repères »
+        disparaît (vos repères restent sous les phrases et dans l'onglet Notes). La frise « qui a parlé quand » devient la
+        ligne de l'en-tête, cliquable comme aujourd'hui. Les données sont des exemples.
       </p>
       <For each={CASES}>
         {(shown) => (
