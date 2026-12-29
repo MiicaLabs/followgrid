@@ -43,63 +43,6 @@
   min-height: 160px;
 }
 
-.prop-after .prop-rail .live-card {
-  gap: var(--space-8);
-  padding: var(--space-10);
-}
-
-.prop-live-head {
-  display: flex;
-  align-items: center;
-  gap: var(--space-8);
-  font-size: var(--font-size-13);
-}
-
-.prop-live-head strong {
-  flex: 1;
-  font-weight: var(--font-weight-semibold);
-}
-
-.prop-live-head time {
-  font-variant-numeric: tabular-nums;
-}
-
-.prop-live-dot {
-  width: 8px;
-  height: 8px;
-  border-radius: 50%;
-  background: var(--color-audio-system);
-}
-
-.prop-meter {
-  display: grid;
-  grid-template-columns: 4.5rem 1fr;
-  align-items: center;
-  gap: var(--space-8);
-  color: var(--color-text-secondary);
-  font-size: var(--font-size-12);
-}
-
-.prop-meter i {
-  height: 6px;
-  overflow: hidden;
-  border-radius: var(--radius-pill);
-  background: var(--color-surface-sunken);
-}
-
-/* Levels move with transform only. */
-.prop-meter b {
-  display: block;
-  height: 100%;
-  background: var(--color-audio-me);
-  transform-origin: left;
-  transition: transform 100ms linear;
-}
-
-.prop-meter[data-source="system"] b {
-  background: var(--color-audio-system);
-}
-
 .prop-cross {
   display: grid;
 }
@@ -206,10 +149,4 @@
   padding-left: var(--space-20);
   font-size: var(--font-size-13);
   line-height: 1.8;
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .prop-meter b {
-    transition: none;
-  }
 }

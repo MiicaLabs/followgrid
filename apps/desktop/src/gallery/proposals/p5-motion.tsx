@@ -6,7 +6,7 @@ import { ActionCardView } from "../../components/ActionCardView";
 import { Icon } from "../../components/Icon";
 import type { ProposalSpec } from ".";
 import { SUMMARY } from "./data";
-import { Pair } from "./parts";
+import { LiveCard, Pair } from "./parts";
 import "./p5-motion.css";
 
 const EASE = "cubic-bezier(.23,1,.32,1)";
@@ -97,15 +97,6 @@ function Recording() {
     });
   };
 
-  const meter = (label: string, source: "mic" | "system", value: number) => (
-    <div class="prop-meter" data-source={source}>
-      <span>{label}</span>
-      <i aria-hidden="true">
-        <b style={{ transform: `scaleX(${value})` }} />
-      </i>
-    </div>
-  );
-
   return (
     <Demo
       title="Début et fin d'enregistrement"
@@ -145,19 +136,11 @@ function Recording() {
                 </Button>
               }
             >
-              <div class="live-card" ref={(element) => (card = element)}>
-                <p class="prop-live-head">
-                  <span class="prop-live-dot" aria-hidden="true" />
-                  <strong>Enregistrement</strong>
-                  <time>00:0{Math.min(3, Math.floor((step() * 150) / 700))}</time>
-                </p>
-                {meter("Vous", "mic", level()[0])}
-                {meter("Les autres", "system", level()[1])}
-                <div class="live-controls">
-                  <Button>Pause</Button>
-                  <Button data-variant="solid">Arrêter</Button>
-                </div>
-              </div>
+              <LiveCard
+                ref={(element) => (card = element)}
+                time={`00:0${Math.min(3, Math.floor((step() * 150) / 700))}`}
+                levels={level()}
+              />
             </Show>
           </div>
         </div>
