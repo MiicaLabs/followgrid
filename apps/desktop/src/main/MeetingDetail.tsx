@@ -35,7 +35,7 @@ import { PlayerBar } from "./PlayerBar";
 import { nextSpeed, rate, rewound, setRate, spaceTogglesPlay } from "./playerView";
 import { Summary } from "./Summary";
 import { Transcript } from "./Transcript";
-import { parseEngine } from "./transcriptView";
+import { activeLine, parseEngine } from "./transcriptView";
 import { YourNotes } from "./YourNotes";
 
 /** Where a play link asks the player to begin, for one meeting. */
@@ -58,18 +58,6 @@ interface MeetingDetailProps {
   onCard: (card: ActionCardDto) => void;
   onDeleted: (meetingId: string) => void;
   onOpenSettings: () => void;
-}
-
-/** The line being played: the last one that started, while it has not ended. */
-function activeLine(segments: SegmentDto[], ms: number): number {
-  let found = -1;
-  for (let i = 0; i < segments.length; i++) {
-    const segment = segments[i];
-    if (segment && segment.start_ms <= ms) found = i;
-    else break;
-  }
-  const segment = segments[found];
-  return segment && ms <= segment.end_ms ? found : -1;
 }
 
 export function MeetingDetail(props: MeetingDetailProps) {

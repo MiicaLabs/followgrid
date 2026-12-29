@@ -59,6 +59,18 @@ export function lineAt(segments: SegmentDto[], ms: number): number {
   return found;
 }
 
+/**
+ * The line being played: the latest one still being spoken at `ms`, or -1. The two voices overlap, so a
+ * long passage stays the played one after a short answer inside it has ended.
+ */
+export function activeLine(segments: SegmentDto[], ms: number): number {
+  for (let i = segments.length - 1; i >= 0; i--) {
+    const segment = segments[i]!;
+    if (segment.start_ms <= ms && ms <= segment.end_ms) return i;
+  }
+  return -1;
+}
+
 /** The notes taken at a moment (a tagged note or one with a time), in time order. */
 export const moments = (notes: NoteDto[]) =>
   notes.filter((n) => n.timestamp_ms !== 0 || n.tag !== null).sort((a, b) => a.timestamp_ms - b.timestamp_ms);
