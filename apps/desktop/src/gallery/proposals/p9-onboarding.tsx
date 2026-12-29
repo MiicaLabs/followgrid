@@ -250,7 +250,7 @@ function Screen(props: { setup: Setup }) {
         <ul class="surface p9-list">
           <Row
             title={words.notifications}
-            text="Pour vous proposer d'enregistrer quand un appel commence."
+            text={words.notificationsText}
             action={<Button>{words.allow}</Button>}
           />
           <Row

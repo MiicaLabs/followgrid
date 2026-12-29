@@ -379,7 +379,7 @@ function Permissions() {
       <ul class="surface p9-list">
         <Row
           title={fr.permissions.notifications}
-          text="Pour vous proposer d'enregistrer quand un appel commence."
+          text={fr.permissions.notificationsText}
           action={<Button>{fr.permissions.allow}</Button>}
         />
         <Row
