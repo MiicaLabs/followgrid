@@ -211,24 +211,8 @@ export function VoiceLine(props: { segments?: SegmentDto[]; totalMs?: number }) 
   );
 }
 
-/** One level of the live card; the fill moves with transform only. */
-const Level = (props: { label: string; source: "mic" | "system"; value: number }) => (
-  <div class="prop-meter" data-source={props.source}>
-    <span>{props.label}</span>
-    <i role="meter" aria-label={`Niveau, ${props.label}`} aria-valuemin="0" aria-valuemax="100" aria-valuenow={Math.round(props.value * 100)}>
-      <b style={{ transform: `scaleX(${props.value})` }} />
-    </i>
-  </div>
-);
-
-/** The proposed sidebar card while recording: state, timer, one level per voice, the two controls. */
-export function LiveCard(props: {
-  paused?: boolean;
-  time: string;
-  levels: [mic: number, others: number];
-  warning?: string;
-  ref?: (element: HTMLDivElement) => void;
-}) {
+/** The proposed sidebar card while recording: state, timer, the two controls, and a sound not heard. */
+export function LiveCard(props: { paused?: boolean; time: string; warning?: string; ref?: (element: HTMLDivElement) => void }) {
   return (
     <div class="live-card" ref={(element) => props.ref?.(element)} data-paused={props.paused ? "" : undefined}>
       <p class="prop-live-head">
@@ -236,9 +220,8 @@ export function LiveCard(props: {
         <strong>{props.paused ? "En pause" : "Enregistrement"}</strong>
         <time>{props.time}</time>
       </p>
-      <Show when={!props.paused} fallback={<p class="prop-live-still">Rien n'est enregistré.</p>}>
-        <Level label="Vous" source="mic" value={props.levels[0]} />
-        <Level label="Les autres" source="system" value={props.levels[1]} />
+      <Show when={props.paused}>
+        <p class="prop-live-still">Rien n'est enregistré.</p>
       </Show>
       <Show when={props.warning}>
         {(message) => (

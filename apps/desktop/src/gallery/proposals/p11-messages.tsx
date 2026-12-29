@@ -271,7 +271,7 @@ export const messages: ProposalSpec = {
         before={<Toast type="warning" icon="triangle-alert" title={problems.captureFallback.title} text={problems.captureFallback.text} />}
         after={
           <div class="p11-live">
-            <LiveCard time="12:04" levels={[0, 0]} warning={fr.warnings.captureFallback} />
+            <LiveCard time="12:04" warning={fr.warnings.captureFallback} />
           </div>
         }
       />

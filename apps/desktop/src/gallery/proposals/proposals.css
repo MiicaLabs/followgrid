@@ -312,40 +312,12 @@
   background: var(--color-audio-system);
 }
 
-.live-card[data-paused] .prop-live-dot {
+[data-paused] .prop-live-dot {
   background: var(--color-text-disabled);
 }
 
 .live-card[data-paused] time {
   color: var(--color-text-muted);
-}
-
-.prop-meter {
-  display: grid;
-  grid-template-columns: 4.5rem 1fr;
-  align-items: center;
-  gap: var(--space-8);
-  color: var(--color-text-secondary);
-  font-size: var(--font-size-12);
-}
-
-.prop-meter i {
-  height: 6px;
-  overflow: hidden;
-  border-radius: var(--radius-pill);
-  background: var(--color-surface-sunken);
-}
-
-.prop-meter b {
-  display: block;
-  height: 100%;
-  background: var(--color-audio-me);
-  transform-origin: left;
-  transition: transform 100ms linear;
-}
-
-.prop-meter[data-source="system"] b {
-  background: var(--color-audio-system);
 }
 
 .prop-live-still {
@@ -366,12 +338,6 @@
 .prop-live-warning .icon {
   flex: none;
   margin-top: 1px;
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .prop-meter b {
-    transition: none;
-  }
 }
 
 /* The proposed card stands where the start button was. */

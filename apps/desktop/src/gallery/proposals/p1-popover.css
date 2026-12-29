@@ -62,49 +62,21 @@
   line-height: 22px;
 }
 
-.pop:has([data-paused]) .pop-time {
+.pop[data-paused] .pop-time {
   color: var(--color-text-muted);
 }
 
-.pop-levels {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-6);
+.pop-mark {
+  display: inline-grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
 }
 
-.pop-levels .waveform {
-  height: 40px;
-}
-
-/* A resting line while paused: no room held for levels that cannot move. */
-.pop-levels[data-paused] .waveform {
-  height: 10px;
-}
-
-.pop-legend {
-  display: flex;
-  gap: var(--space-16);
-  color: var(--color-text-secondary);
-  font-size: var(--font-size-12);
-}
-
-.pop-legend span {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--space-6);
-}
-
-.pop-legend span::before,
 .pop-dot {
-  content: "";
   width: 8px;
   height: 8px;
   border-radius: 50%;
-  background: var(--color-audio-me);
-}
-
-.pop-legend span[data-source="system"]::before,
-.pop-dot {
   background: var(--color-audio-system);
 }
 

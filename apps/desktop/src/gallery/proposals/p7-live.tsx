@@ -9,7 +9,7 @@ import { PlayerBar } from "../../main/PlayerBar";
 import { PreparationCard } from "../../main/Preparation";
 import { Summary } from "../../main/Summary";
 import type { ProposalSpec } from ".";
-import { GROUPS, NOTES, SEGMENTS } from "./data";
+import { GROUPS, NOT_HEARD, NOTES, SEGMENTS } from "./data";
 import { LiveCard, MeetingPage, Notes, OldNotes, Pair, VoiceLine, Win } from "./parts";
 import "./p7-live.css";
 
@@ -131,8 +131,6 @@ function Before(props: { width: number; stage: Stage }) {
   );
 }
 
-const LEVELS: [number, number] = [0.25, 0.7];
-
 function After(props: { width: number; stage: Stage }) {
   return (
     <Win
@@ -143,9 +141,7 @@ function After(props: { width: number; stage: Stage }) {
       label="Réunion en cours, version proposée"
       groups={groups(props.stage)}
       selected="live"
-      card={
-        live(props.stage) ? <LiveCard paused={props.stage === "paused"} time="12:48" levels={LEVELS} /> : undefined
-      }
+      card={live(props.stage) ? <LiveCard paused={props.stage === "paused"} time="12:48" /> : undefined}
     >
       <MeetingPage bare={live(props.stage)} waiting={0}>
         <header class="prop-head">
@@ -221,7 +217,7 @@ const Card = (props: { label: string; children: JSX.Element }) => (
 );
 
 const CASES: { label: string; width: number; stage: Stage }[] = [
-  { label: "En enregistrement, fenêtre de 1280 px (chrono et niveaux d'exemple)", width: 1280, stage: "recording" },
+  { label: "En enregistrement, fenêtre de 1280 px (chrono d'exemple)", width: 1280, stage: "recording" },
   { label: "En pause, fenêtre de 900 px", width: 900, stage: "paused" },
   { label: "Après l'arrêt : transcription, 1280 px", width: 1280, stage: "transcribing" },
   { label: "Puis compte rendu, 900 px : la même progression", width: 900, stage: "summarizing" },
@@ -230,17 +226,16 @@ const CASES: { label: string; width: number; stage: Stage }[] = [
 export const liveMeeting: ProposalSpec = {
   id: "p7-en-cours",
   title: "Pendant la réunion",
-  why: "L'enregistrement se voit d'un coup d'œil : une carte avec le chrono et un niveau par voix prend la place du bouton de démarrage. Vos notes passent devant, sans carte vide, sans export ni lecteur tant que l'appel dure.",
+  why: "L'enregistrement se voit d'un coup d'œil : une carte avec le point rouge-orangé, le chrono, Pause et Arrêter prend la place du bouton de démarrage, sans niveaux ni onde. Vos notes passent devant, sans carte vide, sans export ni lecteur tant que l'appel dure.",
   covers: ["F2", "S1", "N3a (silence)", "N8a", "N8b", "N8c", "N8d", "N8e", "N8f"],
   Body: () => (
     <>
       <p class="prop-hint">
-        Le chrono et les niveaux sont des exemples figés. L'alerte de silence n'existe pas encore : elle reste à
-        développer.
+        Le chrono est un exemple figé. L'alerte quand un son n'arrive pas n'existe pas encore : elle reste à développer.
       </p>
       <Pair label={CASES[0]!.label} stack before={<Before {...CASES[0]!} />} after={<After {...CASES[0]!} />} />
       <Pair
-        label="La carte : en enregistrement, en pause, et quand les autres ne s'entendent pas"
+        label="La carte : en enregistrement, en pause, et quand un son n'arrive pas"
         stack
         before={
           <div class="prop-cards">
@@ -257,18 +252,17 @@ export const liveMeeting: ProposalSpec = {
         }
         after={
           <div class="prop-cards">
-            <Card label="En enregistrement (niveaux d'exemple)">
-              <LiveCard time="12:48" levels={LEVELS} />
+            <Card label="En enregistrement">
+              <LiveCard time="12:48" />
             </Card>
             <Card label="En pause">
-              <LiveCard paused time="12:48" levels={LEVELS} />
+              <LiveCard paused time="12:48" />
             </Card>
-            <Card label="Silence d'un côté">
-              <LiveCard
-                time="12:48"
-                levels={[0.25, 0]}
-                warning="Aucun son des autres depuis 1 min. Vérifiez que l'appel s'entend sur cet ordinateur."
-              />
+            <Card label="Son de l'appel absent">
+              <LiveCard time="12:48" warning={NOT_HEARD.call} />
+            </Card>
+            <Card label="Micro absent">
+              <LiveCard time="12:48" warning={NOT_HEARD.mic} />
             </Card>
           </div>
         }

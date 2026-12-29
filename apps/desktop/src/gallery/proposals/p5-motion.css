@@ -40,7 +40,7 @@
   align-self: center;
   gap: var(--space-12);
   width: 248px;
-  min-height: 160px;
+  min-height: 112px;
 }
 
 .prop-cross {

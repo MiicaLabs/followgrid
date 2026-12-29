@@ -56,29 +56,22 @@ function Demo(props: { title: string; timing: string; onReplay: () => void; befo
 
 /* S3: recording start and stop. */
 
-/** Example levels, one step every 150 ms. */
-const LEVELS: [mic: number, others: number][] = [
-  [0.1, 0.5], [0.1, 0.8], [0.15, 0.6], [0.1, 0.9], [0.1, 0.4], [0.3, 0.2], [0.7, 0.1], [0.9, 0.1],
-  [0.6, 0.15], [0.8, 0.1], [0.4, 0.2], [0.2, 0.6], [0.1, 0.7], [0.1, 0.5], [0.5, 0.2], [0.75, 0.1],
-];
-
 function Recording() {
   const [on, setOn] = createSignal(true);
-  const [step, setStep] = createSignal(7);
+  const [seconds, setSeconds] = createSignal(2);
   const time = timeline();
   let card: HTMLDivElement | undefined;
-  const level = () => LEVELS[step() % LEVELS.length]!;
 
   const replay = () => {
     time.clear();
     setOn(false);
-    setStep(0);
+    setSeconds(0);
     time.at(500, () => {
       setOn(true);
       flush();
       enter(card!, { opacity: 0, transform: "translateY(6px)" }, 200);
     });
-    LEVELS.forEach((_, i) => time.at(700 + i * 150, () => setStep(i)));
+    [1, 2].forEach((second) => time.at(500 + second * 1000, () => setSeconds(second)));
     time.at(3400, () => {
       const out = card!.animate(reduced() ? [{ opacity: 1 }, { opacity: 0 }] : [{ opacity: 1, transform: "none" }, { opacity: 0, transform: "translateY(6px)" }], {
         duration: 200,
@@ -93,7 +86,7 @@ function Recording() {
     });
     time.at(4400, () => {
       setOn(true);
-      setStep(7);
+      setSeconds(2);
     });
   };
 
@@ -136,11 +129,7 @@ function Recording() {
                 </Button>
               }
             >
-              <LiveCard
-                ref={(element) => (card = element)}
-                time={`00:0${Math.min(3, Math.floor((step() * 150) / 700))}`}
-                levels={level()}
-              />
+              <LiveCard ref={(element) => (card = element)} time={`00:0${seconds()}`} />
             </Show>
           </div>
         </div>

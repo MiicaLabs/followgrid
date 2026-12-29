@@ -16,6 +16,12 @@ export const GROUPS: MeetingGroup[] = [
   },
 ];
 
+/** A sound that is not reaching the recording, and what to do about it. */
+export const NOT_HEARD = {
+  call: "On n'entend pas le son de l'appel depuis 1 min. Vérifiez que l'appel s'entend sur cet ordinateur.",
+  mic: "On n'entend pas votre micro depuis 1 min. Vérifiez le micro choisi sur ce Mac.",
+};
+
 export const MEETING = {
   title: "Point projet — Atelier Nord",
   meta: "Samedi 5 décembre · 09:30 · 42 min",

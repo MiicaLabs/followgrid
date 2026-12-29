@@ -6,15 +6,17 @@ import { PopoverView } from "../../components/PopoverView";
 import { Waveform } from "../../components/Waveform";
 import { t } from "../../i18n";
 import type { ProposalSpec } from ".";
+import { NOT_HEARD } from "./data";
 import { Pair } from "./parts";
 import "./p1-popover.css";
 
-type State = "idle" | "recording" | "paused" | "error" | "saved";
+type State = "idle" | "recording" | "paused" | "silent" | "error" | "saved";
 
 const STATES: [State, string][] = [
   ["idle", "Au repos"],
   ["recording", "En enregistrement"],
   ["paused", "En pause"],
+  ["silent", "Quand le son de l'appel n'arrive pas"],
   ["error", "En cas d'erreur"],
   ["saved", "Après l'arrêt"],
 ];
@@ -31,11 +33,12 @@ const TITLE = "Point projet — Atelier Nord";
 
 /** Today's popover, in its fixed 380 × 460 window. */
 function Before(props: { state: State }) {
-  const capturing = () => props.state === "recording" || props.state === "paused";
+  const capturing = () => ["recording", "paused", "silent"].includes(props.state);
   const status = () =>
     ({
       idle: t().popover.ready,
       recording: t().popover.recording,
+      silent: t().popover.recording,
       paused: t().popover.paused,
       error: "Accès au micro refusé. Autorisez Followgrid dans les réglages.",
       saved: t().popover.meetingSaved,
@@ -47,7 +50,7 @@ function Before(props: { state: State }) {
         paused={props.state === "paused"}
         title={capturing() ? TITLE : ""}
         elapsedMs={768_000}
-        history={props.state === "recording" ? HISTORY : SILENT}
+        history={props.state === "recording" ? HISTORY : props.state === "silent" ? { mic: HISTORY.mic, system: [] } : SILENT}
         status={status()}
         warning={null}
         onToggleCapture={nothing}
@@ -57,9 +60,18 @@ function Before(props: { state: State }) {
   );
 }
 
-function Shell(props: { label: string; title: string; line: string; mark?: JSX.Element; time?: string; rows: Row[]; children?: JSX.Element }) {
+function Shell(props: {
+  label: string;
+  title: string;
+  line: string;
+  mark?: JSX.Element;
+  time?: string;
+  paused?: boolean;
+  rows: Row[];
+  children?: JSX.Element;
+}) {
   return (
-    <div class="pop" role="group" aria-label={`Popover proposé : ${props.label}`}>
+    <div class="pop" data-paused={props.paused ? "" : undefined} role="group" aria-label={`Popover proposé : ${props.label}`}>
       <div class="pop-head">
         {props.mark ?? (
           <span class="brand-mark" role="img" aria-label="Followgrid">
@@ -85,18 +97,22 @@ function Shell(props: { label: string; title: string; line: string; mark?: JSX.E
   );
 }
 
-const Levels = (props: { paused?: boolean }) => (
-  <div class="pop-levels" data-paused={props.paused ? "" : undefined}>
-    <Waveform mic={props.paused ? [] : HISTORY.mic} system={props.paused ? [] : HISTORY.system} />
-    <p class="pop-legend">
-      <span data-source="mic">Vous</span>
-      <span data-source="system">Les autres</span>
-    </p>
-  </div>
-);
-
 type Row = [label: string, keys?: string];
 const FOOT: Row[] = [["Ouvrir Followgrid"], ["Réglages", "⌘,"]];
+
+/** The recording dot, where the logo stands at rest. */
+const Dot = () => (
+  <span class="pop-mark">
+    <span class="prop-live-dot" aria-hidden="true" />
+  </span>
+);
+
+const Running = () => (
+  <div class="pop-actions">
+    <Button aria-keyshortcuts="Meta+Shift+P">Pause</Button>
+    <Button data-variant="solid">Arrêter</Button>
+  </div>
+);
 
 function After(props: { state: State }) {
   const views: Record<State, () => JSX.Element> = {
@@ -110,33 +126,27 @@ function After(props: { state: State }) {
       </Shell>
     ),
     recording: () => (
-      <Shell label="en enregistrement" title="Enregistrement" line={TITLE} time="12:48" rows={FOOT}>
-        <Levels />
-        <div class="pop-actions">
-          <Button aria-keyshortcuts="Meta+Shift+P">
-            <Icon name="pause" filled />
-            Pause
-          </Button>
-          <Button data-variant="solid">
-            <Icon name="square" filled />
-            Arrêter
-          </Button>
-        </div>
+      <Shell label="en enregistrement" title="Enregistrement" line={TITLE} time="12:48" mark={<Dot />} rows={FOOT}>
+        <Running />
       </Shell>
     ),
     paused: () => (
-      <Shell label="en pause" title="En pause" line="Rien n'est enregistré." time="12:48" rows={FOOT}>
-        <Levels paused />
+      <Shell label="en pause" title="En pause" line="Rien n'est enregistré." time="12:48" paused mark={<Dot />} rows={FOOT}>
         <div class="pop-actions">
           <Button data-variant="solid" aria-keyshortcuts="Meta+Shift+P">
-            <Icon name="play" filled />
             Reprendre
           </Button>
-          <Button>
-            <Icon name="square" filled />
-            Arrêter
-          </Button>
+          <Button>Arrêter</Button>
         </div>
+      </Shell>
+    ),
+    silent: () => (
+      <Shell label="son de l'appel absent" title="Enregistrement" line={TITLE} time="12:48" mark={<Dot />} rows={FOOT}>
+        <p class="prop-live-warning" role="status">
+          <Icon name="triangle-alert" size={14} />
+          {NOT_HEARD.call}
+        </p>
+        <Running />
       </Shell>
     ),
     error: () => (
@@ -175,8 +185,8 @@ function After(props: { state: State }) {
 export const popover: ProposalSpec = {
   id: "p1-popover",
   title: "Le popover de la barre des menus",
-  why: "Une petite carte de 300 px, haute comme son contenu : l'état en titre, un bouton principal, puis des lignes de menu. Plus d'orbe, de dégradé ni de grand vide.",
-  covers: ["O1", "F7", "F8", "F9 (Enregistrer, Vous / Les autres)"],
+  why: "Une petite carte de 300 px, haute comme son contenu : l'état en titre, un bouton principal, puis des lignes de menu. Plus d'orbe, de dégradé ni de niveaux pendant l'enregistrement : seul un son qui n'arrive pas est signalé, avec quoi faire.",
+  covers: ["O1", "F7", "F8", "F9 (Enregistrer)"],
   Body: () => (
     <For each={STATES}>
       {([state, label]) => (
