@@ -2,78 +2,377 @@ import { Button } from "@ui-sdk/solid/button";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@ui-sdk/solid/select";
 import { Switch, SwitchThumb } from "@ui-sdk/solid/switch";
 import type { JSX } from "@solidjs/web";
-import { createEffect, createSignal, For, Show } from "solid-js";
+import { createEffect, createSignal, For, onCleanup, Show } from "solid-js";
+import octagonAlert from "lucide-static/icons/octagon-alert.svg?raw";
 import { Icon, type IconName } from "../../components/Icon";
-import { Notice } from "../../components/Notice";
 import { fr } from "../../locales/fr";
+import { DownloadBar } from "../../main/Models";
+import { PlayerBar } from "../../main/PlayerBar";
 import type { ProposalSpec } from ".";
-import { MEETING } from "./data";
-import { LiveCard, Pair } from "./parts";
+import { DURATION, MEETING, NOT_HEARD, NOTES } from "./data";
+import { LiveCard, MeetingPage, Notes, Pair, Win } from "./parts";
 import "../../main/export-dialog.css";
+import "../../main/model-suggestion.css";
 import "./p11-messages.css";
 
 const { problems, meeting, exportDialog: exporting } = fr;
 
 const RAW = 'provider returned HTTP 400: {"error":{"message":"models/gemini-x is not found for API version v1beta"}}';
 const FILE = `2026-12-05 ${MEETING.title}.pdf`;
+const DENIED = "permission denied: export_file";
 
-/** The markup of components/Toasts.tsx, held in the page instead of the bottom of the window. */
-function Toast(props: {
+/* ---------- Today: the markup of components/Toasts.tsx, held in the page ---------- */
+
+function OldToast(props: {
   type?: "error" | "warning";
-  icon?: IconName;
+  icon: IconName;
   title: string;
-  text?: string;
+  text: string;
   details?: string;
+  open?: boolean;
   action?: string;
-  proposed?: boolean;
-  focused?: boolean;
-  children?: JSX.Element;
 }) {
   return (
     <div class="toasts p11-toasts">
       <div data-slot="toast" data-type={props.type} role="group" aria-label={props.title}>
-        <Show when={props.icon}>
-          {(icon) => (
-            <span class={props.proposed && props.type === "error" ? "p11-bad" : "p11-icon"}>
-              <Icon name={icon()} size={props.proposed ? 14 : 16} />
-            </span>
-          )}
-        </Show>
+        <Icon name={props.icon} />
         <span class="toast-text">
           <span data-slot="toast-title">{props.title}</span>
-          <Show when={props.text}>
-            <span data-slot="toast-description">
-              <span>{props.text}</span>
-              <Show when={props.details}>
-                <details class="toast-details" open={!props.proposed}>
-                  <summary>{problems.details}</summary>
-                  <code>{props.details}</code>
-                </details>
-              </Show>
-            </span>
-          </Show>
+          <span data-slot="toast-description">
+            <span>{props.text}</span>
+            <Show when={props.details}>
+              <details class="toast-details" open={props.open}>
+                <summary>{problems.details}</summary>
+                <code>{props.details}</code>
+              </details>
+            </Show>
+          </span>
         </span>
         <Show when={props.action}>
-          <button type="button" data-slot="toast-action" data-g-state={props.focused ? "Focus" : undefined}>
+          <button type="button" data-slot="toast-action">
             {props.action}
           </button>
         </Show>
-        {props.children}
         <button type="button" class="toast-close" aria-label={meeting.closeToast}>
-          <Icon name="x" size={props.proposed ? 16 : 14} />
+          <Icon name="x" size={14} />
         </button>
       </div>
     </div>
   );
 }
 
+/* ---------- Proposed: one message for every state ---------- */
+
+type State = "info" | "success" | "progress" | "warning" | "error";
+
+const STATE_NAMES: Record<State, string> = {
+  info: "Information",
+  success: "Réussite",
+  progress: "En cours",
+  warning: "À vérifier",
+  error: "Erreur",
+};
+
+/** One silhouette per state, so colour is never the only difference. */
+const GLYPHS: Record<State, () => JSX.Element> = {
+  info: () => <Icon name="info" size={18} />,
+  success: () => <Icon name="check" size={18} />,
+  progress: () => <Icon name="loader-circle" size={18} />,
+  warning: () => <Icon name="triangle-alert" size={18} />,
+  error: () => <span class="icon p11-octagon" aria-hidden="true" innerHTML={octagonAlert} />,
+};
+
+interface MessageProps {
+  state: State;
+  title: string;
+  text: string;
+  /** Only when the app knows how far it is. */
+  percent?: number;
+  details?: string;
+  open?: boolean;
+  action?: string;
+  onAction?: () => void;
+  /** Draws the keyboard focus on the action. */
+  focused?: boolean;
+  children?: JSX.Element;
+}
+
+function Message(props: MessageProps) {
+  return (
+    <div class="p11-card" data-state={props.state} role="group" aria-label={`${STATE_NAMES[props.state]} : ${props.title}`}>
+      <span class="p11-mark">{GLYPHS[props.state]()}</span>
+      <div class="p11-body">
+        <p class="p11-title">{props.title}</p>
+        <p class="p11-text">{props.text}</p>
+        <Show when={props.percent !== undefined}>
+          <DownloadBar percent={props.percent!} label={props.title} />
+        </Show>
+        <Show when={props.details}>
+          <details open={props.open}>
+            <summary>{problems.details}</summary>
+            <code>{props.details}</code>
+          </details>
+        </Show>
+        <Show when={props.action}>
+          <Button data-size="sm" data-g-state={props.focused ? "Focus" : undefined} onClick={() => props.onAction?.()}>
+            {props.action}
+          </Button>
+        </Show>
+      </div>
+      <button type="button" class="icon-button p11-close" aria-label={meeting.closeToast}>
+        <Icon name="x" />
+      </button>
+      {props.children}
+    </div>
+  );
+}
+
 const Note = (props: { children: string }) => <p class="prop-hint">{props.children}</p>;
 
-const STACK = [
-  [problems.captureFallback, "triangle-alert", "warning"],
-  [problems.audioNotSaved, "circle-alert", "error"],
-  [problems.indexing, "triangle-alert", "warning"],
-] as const;
+const EXPORTED: MessageProps = {
+  state: "success",
+  title: meeting.exportedTitle("PDF"),
+  text: `Dans ${exporting.downloads} : ${FILE}`,
+  action: "Afficher dans le Finder",
+};
+const INDEXING: MessageProps = {
+  state: "info",
+  title: problems.indexing.title,
+  text: "Rien à faire : cette réunion reste trouvable par ses mots exacts.",
+};
+const NO_MODEL: MessageProps = {
+  state: "warning",
+  title: problems.noSttProvider.title,
+  text: "La réunion est enregistrée ; installez un modèle pour la transcrire.",
+  action: problems.openAiSettings,
+};
+const NO_SUMMARY: MessageProps = {
+  state: "error",
+  title: problems.summaryModel.title,
+  text: "Le fournisseur a refusé la demande : choisissez un autre modèle, puis régénérez.",
+  details: RAW,
+  action: problems.openAiSettings,
+};
+const DOWNLOADING: MessageProps = {
+  state: "progress",
+  title: "Téléchargement de la transcription",
+  text: "281 Mo sur 673 Mo, environ 2 min.",
+  percent: 42,
+  action: fr.models.cancel,
+};
+const VERIFYING: MessageProps = {
+  state: "progress",
+  title: "Vérification du fichier",
+  text: "Rien à faire, la transcription sera prête juste après.",
+};
+const READY: MessageProps = {
+  state: "success",
+  title: "Transcription prête",
+  text: "Vos prochaines réunions seront transcrites sur cet ordinateur.",
+};
+const FAILED: MessageProps = {
+  state: "error",
+  title: "Le téléchargement a échoué",
+  text: "Vérifiez votre connexion internet, puis réessayez.",
+  action: "Réessayer",
+};
+
+/* ---------- 1. Every state ---------- */
+
+const OVERVIEW: { name: string; when: string; stays: string; message: MessageProps }[] = [
+  { name: "Information", when: "quelque chose à savoir, rien à faire", stays: "8 secondes", message: INDEXING },
+  { name: "Réussite", when: "ce que vous avez demandé est fait", stays: "5 secondes", message: EXPORTED },
+  { name: "En cours, avancement connu", when: "téléchargement d'un modèle", stays: "jusqu'à la fin", message: DOWNLOADING },
+  { name: "En cours, durée inconnue", when: "le fichier reçu est vérifié", stays: "jusqu'à la fin", message: VERIFYING },
+  { name: "À vérifier", when: "c'est enregistré, mais il manque quelque chose", stays: "jusqu'à fermeture ou correction", message: NO_MODEL },
+  { name: "Erreur", when: "ce qui était attendu n'a pas pu se faire", stays: "jusqu'à fermeture ou correction", message: NO_SUMMARY },
+];
+
+function Overview() {
+  return (
+    <div class="prop-case">
+      <h4>Tous les états</h4>
+      <div class="prop-after p11-grid">
+        <For each={OVERVIEW}>
+          {(entry) => (
+            <div class="p11-cell">
+              <p class="p11-state">{entry.name}</p>
+              <p class="prop-hint">
+                Quand : {entry.when}. Reste : {entry.stays}.
+              </p>
+              <Message {...entry.message} />
+            </div>
+          )}
+        </For>
+      </div>
+      <ul class="p11-rules">
+        <li>Un seul bouton au plus. « Annuler » n'est proposé que pour un téléchargement : supprimer une réunion et écarter une action sont définitifs.</li>
+        <li>La durée d'une réussite ou d'une information est suspendue au survol, au focus et quand la fenêtre est en arrière-plan.</li>
+        <li>Lecteur d'écran : une erreur est annoncée tout de suite, les autres états à la première pause.</li>
+        <li>Clavier : F6 (fn + F6 sur un portable) va aux messages, Tab passe au bouton puis à la croix, Échap ferme, F6 revient.</li>
+      </ul>
+    </div>
+  );
+}
+
+/* ---------- 3. One operation in one message ---------- */
+
+type Step = "download" | "verify" | "ready" | "failed";
+
+const STEPS: Record<Step, MessageProps> = { download: DOWNLOADING, verify: VERIFYING, ready: READY, failed: FAILED };
+
+function Replay() {
+  const [step, setStep] = createSignal<Step>("ready");
+  const [percent, setPercent] = createSignal(0);
+  // The first paint does not move; only a replay does.
+  const [played, setPlayed] = createSignal(false);
+  let timer: ReturnType<typeof setInterval> | undefined;
+  onCleanup(() => clearInterval(timer));
+  // 100 ms ticks: 2.5 s of download, then 1.2 s of checking. A failure stops the download on the way.
+  const play = (fails: boolean) => {
+    clearInterval(timer);
+    let tick = 0;
+    setPercent(0);
+    setStep("download");
+    setPlayed(true);
+    timer = setInterval(() => {
+      tick += 1;
+      if (fails && tick === 11) setStep("failed");
+      else if (tick < 25) setPercent(tick * 4);
+      else if (tick === 25) setStep("verify");
+      else if (tick === 37) setStep("ready");
+      if (tick === 37 || (fails && tick === 11)) clearInterval(timer);
+    }, 100);
+  };
+  return (
+    <div class="prop-case">
+      <h4>Une opération, un seul message du début à la fin</h4>
+      <div class="prop-after p11-replay" data-played={played() ? "" : undefined}>
+        <div class="p11-row">
+          <Button data-size="sm" onClick={() => play(false)}>
+            Rejouer
+          </Button>
+          <Button data-size="sm" onClick={() => play(true)}>
+            Rejouer avec un échec
+          </Button>
+        </div>
+        <Show when={step()} keyed>
+          {(current) => (
+            <Message
+              {...STEPS[current]}
+              percent={current === "download" ? percent() : undefined}
+              text={current === "download" ? `${Math.round(percent() * 6.73)} Mo sur 673 Mo.` : STEPS[current].text}
+              onAction={current === "failed" ? () => play(false) : undefined}
+            />
+          )}
+        </Show>
+        <p class="p11-sr" aria-live="polite">
+          {STEPS[step()].title}
+        </p>
+      </div>
+      <Note>La croix masque le message et le téléchargement continue. « Annuler » l'arrête et garde les fichiers reçus.</Note>
+    </div>
+  );
+}
+
+/* ---------- 4. Several at once ---------- */
+
+const OTHERS: MessageProps[] = [NO_MODEL, EXPORTED, INDEXING];
+
+function Stack() {
+  const [open, setOpen] = createSignal(false);
+  return (
+    <div class="prop-case">
+      <h4>Plusieurs messages à la fois</h4>
+      <div class="prop-after p11-stack">
+        <Message {...NO_SUMMARY}>
+          <button
+            type="button"
+            class="p11-more"
+            aria-expanded={open() ? "true" : "false"}
+            aria-controls="p11-others"
+            onClick={() => setOpen(!open())}
+          >
+            {open() ? "Réduire" : `${OTHERS.length} autres messages`}
+          </button>
+        </Message>
+        <div id="p11-others" class="p11-stack">
+          <Show when={open()}>
+            <For each={OTHERS}>{(message) => <Message {...message} />}</For>
+          </Show>
+        </div>
+      </div>
+      <Note>Le plus important est devant : erreur, puis à vérifier, en cours, réussite, information.</Note>
+    </div>
+  );
+}
+
+/* ---------- 5. In the window ---------- */
+
+const nothing = () => undefined;
+
+function Place(props: { width: number; recording?: boolean; label: string }) {
+  return (
+    <div class="p11-placed">
+      <p class="prop-hint">
+        {props.width} px, {props.label}
+      </p>
+      <div class="prop-after">
+        <Win
+          width={props.width}
+          height={520}
+          proposed
+          label={`Place des messages, ${props.label}`}
+          card={props.recording ? <LiveCard time="12:04" warning={NOT_HEARD.call} /> : undefined}
+        >
+          <MeetingPage bare={props.recording}>
+            <Notes notes={NOTES} />
+          </MeetingPage>
+          <Show when={!props.recording}>
+            <PlayerBar
+              os="macos"
+              playable
+              playing={false}
+              playedMs={252_000}
+              durationMs={DURATION}
+              rate={1}
+              onToggle={nothing}
+              onBack={nothing}
+              onRate={nothing}
+              onSeek={nothing}
+            />
+          </Show>
+          <div class="p11-corner" data-player={props.recording ? undefined : ""}>
+            <Message {...(props.recording ? READY : EXPORTED)} />
+          </div>
+        </Win>
+      </div>
+    </div>
+  );
+}
+
+/* ---------- 6. The system notification ---------- */
+
+function SystemNotification() {
+  return (
+    <div class="prop-case">
+      <h4>Notification de macOS (maquette : c'est le système qui la dessine)</h4>
+      <div class="p11-system" role="group" aria-label="Maquette de la notification système">
+        <span class="brand-mark" aria-hidden="true">
+          <Icon name="audio-lines" size={15} />
+        </span>
+        <div>
+          <p>
+            <strong>Followgrid</strong>
+            <span>maintenant</span>
+          </p>
+          <p>{fr.permissions.notificationTest}</p>
+        </div>
+      </div>
+      <Note>C'est la seule que l'application envoie : quand vous autorisez les notifications au premier lancement.</Note>
+    </div>
+  );
+}
 
 /* ---------- Export: the error ---------- */
 
@@ -101,17 +400,21 @@ function ExportError(props: { proposed?: boolean }) {
         <span class="export-label">{exporting.destination}</span>
         <Destination />
       </div>
-      <Show when={props.proposed} fallback={<Notice role="status">permission denied: export_file</Notice>}>
-        <div class="p11-error" role="status">
-          <p>
-            <Icon name="circle-alert" size={14} />
-            L'export a échoué. Choisissez un autre dossier, puis réessayez.
+      <Show
+        when={props.proposed}
+        fallback={
+          <p class="notice" role="status">
+            <Icon name="triangle-alert" />
+            {DENIED}
           </p>
-          <details>
-            <summary>{problems.details}</summary>
-            <code>permission denied: export_file</code>
-          </details>
-        </div>
+        }
+      >
+        <Message
+          state="error"
+          title="L'export a échoué"
+          text="Choisissez un autre dossier, puis réessayez."
+          details={DENIED}
+        />
       </Show>
       <div class="p11-buttons">
         <Button data-variant="solid">
@@ -198,27 +501,18 @@ function Transcript(props: { proposed?: boolean }) {
 export const messages: ProposalSpec = {
   id: "p11-messages",
   title: "Messages",
-  why: "Un message à la fois. Une réussite s'efface toute seule, une erreur reste jusqu'à ce que vous la fermiez et dit quoi faire.",
+  why: "Chaque message montre son état d'un coup d'œil, dit ce qui s'est passé et quoi faire. Une réussite part toute seule, une alerte ou une erreur reste.",
   covers: ["F18", "N2c", "N2d", "N3a", "N3b", "N3c", "N3d", "N9f"],
   Body: () => (
     <>
+      <Overview />
       <Pair
-        label="Réussite : export enregistré"
-        before={<Toast icon="download" title={meeting.exportedTitle("PDF")} text={`${exporting.downloads} · ${FILE}`} action={meeting.reveal} />}
-        after={
-          <>
-            <Toast
-              title={meeting.exportedTitle("PDF")}
-              text={`${exporting.downloads} · ${FILE}`}
-              action="Afficher dans le Finder"
-              proposed
-            />
-            <Note>Disparaît toute seule.</Note>
-          </>
-        }
+        label="Export terminé"
+        before={<OldToast icon="download" title={meeting.exportedTitle("PDF")} text={`${exporting.downloads} · ${FILE}`} action={meeting.reveal} />}
+        after={<Message {...EXPORTED} />}
       />
       <Pair
-        label="Copie du compte rendu"
+        label="Compte rendu copié"
         before={
           <div class="p11-old-copied">
             <span>{meeting.copied}</span>
@@ -228,13 +522,56 @@ export const messages: ProposalSpec = {
             </Button>
           </div>
         }
-        after={<Toast title="Compte rendu copié" proposed />}
+        after={<Message state="success" title="Compte rendu copié" text="Collez-le où vous voulez." />}
       />
       <Pair
-        label="Erreur avec détails et action"
+        label="Modèle en téléchargement, puis prêt"
         before={
           <>
-            <Toast
+            <div class="surface p11-dialog">
+              <p>{fr.models.downloading(42)}</p>
+              <DownloadBar percent={42} label={fr.models.progressOf("Parakeet")} />
+            </div>
+            <div class="surface p11-dialog">
+              <p class="p11-dialog-title">{fr.suggestion.doneTitle}</p>
+              <p class="prop-hint">{fr.suggestion.doneBody}</p>
+            </div>
+          </>
+        }
+        after={
+          <>
+            <Message {...DOWNLOADING} />
+            <Message {...READY} />
+          </>
+        }
+      />
+      <Pair
+        label="Son de l'appel non entendu, pendant l'enregistrement"
+        before={
+          <>
+            <OldToast
+              type="warning"
+              icon="triangle-alert"
+              title={problems.captureSourceLost.title}
+              text={problems.captureSourceLost.text}
+            />
+            <Note>Disparaît après 8 secondes. Un silence sans coupure n'est signalé nulle part.</Note>
+          </>
+        }
+        after={
+          <>
+            <div class="p11-live">
+              <LiveCard time="12:04" warning={NOT_HEARD.call} />
+            </div>
+            <Note>Pas de message flottant : l'alerte reste avec l'enregistrement tant que le son ne revient pas.</Note>
+          </>
+        }
+      />
+      <Pair
+        label="Compte rendu non généré, détails fermés"
+        before={
+          <>
+            <OldToast
               type="error"
               icon="circle-alert"
               title={problems.summaryModel.title}
@@ -242,55 +579,35 @@ export const messages: ProposalSpec = {
               details={RAW}
               action={problems.openAiSettings}
             />
-            <Note>Disparaît après 8 secondes, même si vous lisez les détails.</Note>
+            <Note>Disparaît après 8 secondes.</Note>
           </>
         }
-        after={
-          <>
-            <Toast
-              type="error"
-              icon="circle-alert"
-              title={problems.summaryModel.title}
-              text={problems.summaryModel.text}
-              details={RAW}
-              action={problems.openAiSettings}
-              proposed
-              focused
-            />
-            <Note>Reste affiché. Au clavier, F6 amène sur le message (fn + F6 sur un portable), puis Tab sur le bouton.</Note>
-          </>
-        }
+        after={<Message {...NO_SUMMARY} focused />}
       />
       <Pair
-        label="Plusieurs messages"
+        label="Compte rendu non généré, détails ouverts"
         before={
-          <>
-            <For each={STACK}>
-              {([words, icon, type]) => <Toast type={type} icon={icon} title={words.title} text={words.text} />}
-            </For>
-          </>
+          <OldToast
+            type="error"
+            icon="circle-alert"
+            title={problems.summaryModel.title}
+            text={problems.summaryModel.text}
+            details={RAW}
+            action={problems.openAiSettings}
+            open
+          />
         }
-        after={
-          <>
-            <Toast type="error" icon="circle-alert" title={problems.audioNotSaved.title} text={problems.audioNotSaved.text} proposed>
-              <button type="button" data-slot="toast-action" aria-label="+2, voir les autres messages">
-                +2
-              </button>
-            </Toast>
-            <Note>« +2 » déplie les deux autres. L'alerte de silence n'est plus un message : elle reste avec l'enregistrement.</Note>
-          </>
-        }
+        after={<Message {...NO_SUMMARY} open />}
       />
-      <Pair
-        label="Alerte pendant l'enregistrement"
-        before={<Toast type="warning" icon="triangle-alert" title={problems.captureFallback.title} text={problems.captureFallback.text} />}
-        after={
-          <div class="p11-live">
-            <LiveCard time="12:04" warning={fr.warnings.captureFallback} />
-          </div>
-        }
-      />
-      <Pair label="Échec d'un export" before={<ExportError />} after={<ExportError proposed />} />
+      <Pair label="Export impossible" before={<ExportError />} after={<ExportError proposed />} />
+      <Replay />
+      <Stack />
+      <div class="prop-case">
+        <h4>Où ils s'affichent : en bas à droite, jamais sur le lecteur ni sur les boutons d'enregistrement</h4>
+        <Place width={1280} recording label="pendant un enregistrement" />
+        <Place width={900} label="au-dessus du lecteur" />
+      </div>
+      <SystemNotification />
       <Pair
         label="Aperçu de l'export quand on ajoute la transcription (essayez l'interrupteur dans « Après »)"
         before={<Transcript />}
