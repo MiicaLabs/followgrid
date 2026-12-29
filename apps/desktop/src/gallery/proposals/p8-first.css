@@ -1,0 +1,60 @@
+/* First run: one button in the pane, so the sidebar's start button and the empty queue entry leave. */
+.prop-after .prop-first :is(.new-recording, .nav-entries .nav-entry[data-disabled]) {
+  display: none;
+}
+
+.prop-welcome {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-12);
+  max-width: 420px;
+  margin: auto;
+  text-align: center;
+}
+
+.prop-welcome .prop-voice {
+  width: 240px;
+}
+
+.prop-welcome h1 {
+  margin: var(--space-8) 0 0;
+  font-size: var(--font-size-24);
+  font-weight: var(--font-weight-semibold);
+}
+
+.prop-welcome p {
+  margin: 0;
+}
+
+.prop-welcome .rec-dot {
+  width: 10px;
+  height: 10px;
+}
+
+/* The queue is the open page, even once it is empty. */
+.prop-after .prop-queue .nav-entries [data-slot="button"] {
+  background: var(--color-fill-selected);
+  color: var(--color-text-primary);
+  font-weight: var(--font-weight-semibold);
+  opacity: 1;
+}
+
+.prop-after .prop-queue .queue {
+  max-width: 640px;
+  min-height: 100%;
+}
+
+/* Every card here waits for a decision: the page title says so once. */
+.prop-after .prop-queue .action-card-head > .badge {
+  display: none;
+}
+
+/* The whole text, with its paragraphs. */
+.prop-after .prop-queue .action-card-preview p {
+  white-space: pre-line;
+}
+
+.prop-queue .prop-receipt {
+  margin: 0;
+}
