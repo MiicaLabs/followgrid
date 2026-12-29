@@ -55,9 +55,7 @@
 :root:is([data-os="macos"], [data-os="windows"]) :is(
     [data-slot="popover-content"],
     [data-slot="select-content"],
-    [data-slot="menu-content"],
-    [data-slot="dialog-content"],
-    [data-slot="alert-dialog-content"]
+    [data-slot="menu-content"]
   ) {
   background: var(--material-popover-fill);
   border-color: var(--material-edge-hairline);

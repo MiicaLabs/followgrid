@@ -1,3 +1,16 @@
+/* Every dialog: one opaque surface, told apart from the white veil by its edge and shadow. */
+:is([data-slot="dialog-content"], [data-slot="alert-dialog-content"]) {
+  border: var(--border-hairline) solid var(--color-border-hairline);
+  border-radius: var(--radius-card-lg);
+  background: var(--color-surface-canvas);
+  box-shadow: var(--elevation-modal);
+}
+
+:is([data-slot="dialog-title"], [data-slot="alert-dialog-title"]) {
+  font-size: var(--font-size-16);
+  font-weight: var(--font-weight-semibold);
+}
+
 /* Confirm dialog: cancel comes first, the agreeing answer last and solid */
 [data-slot="alert-dialog-content"] > div:has(> [data-slot="alert-dialog-close"]) {
   display: flex;
