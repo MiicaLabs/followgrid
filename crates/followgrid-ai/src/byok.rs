@@ -456,7 +456,12 @@ mod tests {
             200,
             r#"{"data":[{"id":"models/gemini-a"},{"id":"gemini-a"},{"id":"models/gemini-b"},{"id":"models/"}]}"#,
         );
-        let ids = list_models("https://api.example.test/v1", &key(), &guarded(t, false), false);
+        let ids = list_models(
+            "https://api.example.test/v1",
+            &key(),
+            &guarded(t, false),
+            false,
+        );
         assert_eq!(ids.unwrap(), ["gemini-a", "gemini-b"]);
     }
 
@@ -489,7 +494,13 @@ mod tests {
     #[test]
     fn list_models_reports_errors_without_the_key() {
         let unauthorized = FakeTransport::replying(401, "{}");
-        let err = list_models("https://x.test", &key(), &guarded(unauthorized, false), false).unwrap_err();
+        let err = list_models(
+            "https://x.test",
+            &key(),
+            &guarded(unauthorized, false),
+            false,
+        )
+        .unwrap_err();
         assert!(!err.to_string().contains("sk-super-secret"));
         let malformed = FakeTransport::replying(200, r#"{"models":[]}"#);
         assert!(list_models("https://x.test", &key(), &guarded(malformed, false), false).is_err());

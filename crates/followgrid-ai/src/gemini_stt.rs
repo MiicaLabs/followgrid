@@ -196,8 +196,7 @@ impl SttProvider for GeminiSttProvider {
             return Err(AiError::BadResponse("this model does not transcribe".into()).into());
         }
 
-        let duration_ms = i64::try_from(request.samples.len() as u64 * 1_000)
-            .unwrap_or(i64::MAX)
+        let duration_ms = i64::try_from(request.samples.len() as u64 * 1_000).unwrap_or(i64::MAX)
             / i64::from(STT_SAMPLE_RATE_HZ);
         let mut segments = Vec::new();
         for transcription in parts.into_iter().filter_map(|p| p.audio_transcription) {
@@ -352,10 +351,7 @@ mod tests {
             word("ici", "4s", "4.400s"),
         ]
         .join(",");
-        let fake = Fake::replying(
-            200,
-            &reply(&format!(r#"{{"text":"x","words":[{words}]}}"#)),
-        );
+        let fake = Fake::replying(200, &reply(&format!(r#"{{"text":"x","words":[{words}]}}"#)));
         let segments = run(&provider(&fake, false, "gemini-transcribe-1"), &[0.0; 160]).unwrap();
         assert_eq!(
             timed(&segments),
@@ -370,7 +366,11 @@ mod tests {
     #[test]
     fn text_without_words_spans_the_chunk_and_silence_makes_nothing() {
         let fake = Fake::replying(200, &reply(r#"{"text":" hello "}"#));
-        let segments = run(&provider(&fake, false, "gemini-transcribe-1"), &[0.0; 32_000]).unwrap();
+        let segments = run(
+            &provider(&fake, false, "gemini-transcribe-1"),
+            &[0.0; 32_000],
+        )
+        .unwrap();
         assert_eq!(timed(&segments), [(10_000, 12_000, "hello")]);
 
         let fake = Fake::replying(200, r#"{"candidates":[{"finishReason":"STOP"}]}"#);

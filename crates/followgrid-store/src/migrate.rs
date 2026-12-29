@@ -408,8 +408,11 @@ mod tests {
             let mut conn = Connection::open_in_memory().unwrap();
             apply(&mut conn, &MIGRATIONS[..15]).unwrap();
             for (key, value) in rows {
-                conn.execute("INSERT INTO settings (key, value) VALUES (?1, ?2)", [key, value])
-                    .unwrap();
+                conn.execute(
+                    "INSERT INTO settings (key, value) VALUES (?1, ?2)",
+                    [key, value],
+                )
+                .unwrap();
             }
             migrate(&mut conn).unwrap();
             let read = |key: &str| {
@@ -428,7 +431,11 @@ mod tests {
         };
         let url = ("byok_base_url", "https://api.example.com/v1");
         assert_eq!(
-            upgraded(&[url, ("byok_stt_model", "whisper-1"), ("speech_engine", "local")]),
+            upgraded(&[
+                url,
+                ("byok_stt_model", "whisper-1"),
+                ("speech_engine", "local")
+            ]),
             (
                 Some(url.1.to_owned()),
                 Some("1".to_owned()),

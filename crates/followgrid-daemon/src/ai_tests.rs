@@ -251,14 +251,28 @@ fn key_is_stored_trimmed_reported_and_cleared() {
     );
     assert!(settings(&h, Command::AiSettingsGet).unwrap().key_stored);
 
-    assert!(!settings(&h, Command::AiKeyClear {
-            transcription: false,
-        }).unwrap().key_stored);
+    assert!(
+        !settings(
+            &h,
+            Command::AiKeyClear {
+                transcription: false,
+            }
+        )
+        .unwrap()
+        .key_stored
+    );
     assert_eq!(store.get(&key_account(None)).unwrap(), None);
     // Clearing again is a no-op, not an error.
-    assert!(!settings(&h, Command::AiKeyClear {
-            transcription: false,
-        }).unwrap().key_stored);
+    assert!(
+        !settings(
+            &h,
+            Command::AiKeyClear {
+                transcription: false,
+            }
+        )
+        .unwrap()
+        .key_stored
+    );
 }
 
 const GOOGLE: &str = "https://generativelanguage.googleapis.com/v1beta/openai";
@@ -273,9 +287,16 @@ fn each_preset_keeps_its_own_key() {
     // Another provider sees no key, and saving one there leaves the first untouched.
     assert!(!settings(&h, byok(CLAUDE, "claude-a")).unwrap().key_stored);
     assert!(settings(&h, set_key("claude-key")).unwrap().key_stored);
-    assert!(!settings(&h, Command::AiKeyClear {
-            transcription: false,
-        }).unwrap().key_stored);
+    assert!(
+        !settings(
+            &h,
+            Command::AiKeyClear {
+                transcription: false,
+            }
+        )
+        .unwrap()
+        .key_stored
+    );
 
     assert!(settings(&h, byok(GOOGLE, "gemini-a")).unwrap().key_stored);
     let key = |url| store.get(&key_account(Some(url))).unwrap();
@@ -338,9 +359,16 @@ fn clearing_a_key_settles_an_old_key_first() {
     let (h, store) = with_store();
     save_endpoint(&h, GOOGLE);
     store.set(BYOK_LLM_KEY_ACCOUNT, "stale-key").unwrap();
-    assert!(!settings(&h, Command::AiKeyClear {
-            transcription: false,
-        }).unwrap().key_stored);
+    assert!(
+        !settings(
+            &h,
+            Command::AiKeyClear {
+                transcription: false,
+            }
+        )
+        .unwrap()
+        .key_stored
+    );
     assert_eq!(store.get(&key_account(Some(GOOGLE))).unwrap(), None);
     assert_eq!(store.get(BYOK_LLM_KEY_ACCOUNT).unwrap(), None);
 }
@@ -371,9 +399,16 @@ fn opening_and_saving_the_settings_and_the_key_replies_never_read_the_keychain()
     assert!(settings(&h, set_key("google-key")).unwrap().key_stored);
     assert!(settings(&h, Command::AiSettingsGet).unwrap().key_stored);
     assert!(settings(&h, byok(GOOGLE, "gemini-b")).unwrap().key_stored);
-    assert!(!settings(&h, Command::AiKeyClear {
-            transcription: false,
-        }).unwrap().key_stored);
+    assert!(
+        !settings(
+            &h,
+            Command::AiKeyClear {
+                transcription: false,
+            }
+        )
+        .unwrap()
+        .key_stored
+    );
     assert!(!settings(&h, Command::AiSettingsGet).unwrap().key_stored);
     assert_eq!(store.reads(), before);
 }
@@ -471,9 +506,12 @@ fn an_unreachable_keychain_is_an_error_not_a_missing_key() {
     let h = harness(false, |a| a.secrets = Arc::new(UnavailableStore));
     // Opening the panel does not look for the key, so it works whatever the keychain does.
     assert!(!settings(&h, Command::AiSettingsGet).unwrap().key_stored);
-    for command in [set_key(KEY), Command::AiKeyClear {
+    for command in [
+        set_key(KEY),
+        Command::AiKeyClear {
             transcription: false,
-        }] {
+        },
+    ] {
         let err = settings(&h, command).unwrap_err().to_string();
         assert!(err.contains("unavailable"), "{err}");
         assert!(!err.contains(KEY), "{err}");
@@ -824,9 +862,13 @@ mod llm {
             ["Bearer first-key", "Bearer second-key"]
         );
 
-        settings(&h, Command::AiKeyClear {
-            transcription: false,
-        }).unwrap();
+        settings(
+            &h,
+            Command::AiKeyClear {
+                transcription: false,
+            },
+        )
+        .unwrap();
         assert!(h.handle.llm().complete("s", "hello").is_err());
         assert_eq!(recorder.urls().len(), 2);
     }
@@ -935,16 +977,29 @@ mod llm {
         assert!(settings(&h, set_key("google-key")).unwrap().key_stored);
 
         store.1.store(true, Ordering::SeqCst);
-        assert!(settings(&h, Command::AiKeyClear {
-            transcription: false,
-        }).is_err());
+        assert!(
+            settings(
+                &h,
+                Command::AiKeyClear {
+                    transcription: false,
+                }
+            )
+            .is_err()
+        );
         assert!(settings(&h, Command::AiSettingsGet).unwrap().key_stored);
         h.handle.llm().complete("s", "hello").unwrap();
         assert_eq!(bearers(&recorder), ["Bearer google-key"]);
 
-        assert!(!settings(&h, Command::AiKeyClear {
-            transcription: false,
-        }).unwrap().key_stored);
+        assert!(
+            !settings(
+                &h,
+                Command::AiKeyClear {
+                    transcription: false,
+                }
+            )
+            .unwrap()
+            .key_stored
+        );
     }
 
     #[test]
@@ -1097,11 +1152,7 @@ fn a_custom_endpoint_saved_by_an_earlier_version_keeps_its_key_for_transcription
     store.set(&key_account(None), "old-key").unwrap();
 
     // Said to be stored before anything is read from the keychain.
-    assert!(
-        settings(&h, Command::AiSettingsGet)
-            .unwrap()
-            .stt_key_stored
-    );
+    assert!(settings(&h, Command::AiSettingsGet).unwrap().stt_key_stored);
     // A save that changes the summary's endpoint copies the key first.
     let dto = settings(&h, byok("https://other.example.com/v1", "m")).unwrap();
     assert!(dto.stt_key_stored);

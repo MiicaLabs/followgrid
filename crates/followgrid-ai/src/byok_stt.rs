@@ -89,7 +89,9 @@ pub fn byok_stt_provider(
 
 /// What the request carries besides the model and the audio, which differs by provider.
 fn request_fields(base_url: &str, model: &str) -> &'static [(&'static str, &'static str)] {
-    let rest = base_url.split_once("://").map_or(base_url, |(_, rest)| rest);
+    let rest = base_url
+        .split_once("://")
+        .map_or(base_url, |(_, rest)| rest);
     match rest.split('/').next().unwrap_or_default() {
         // Segments are timed only when asked for; `response_format` is not documented.
         "api.mistral.ai" | "api.eu.mistral.ai" => &[("timestamp_granularities", "segment")],
@@ -358,7 +360,10 @@ mod tests {
             format("json")
         );
         assert_eq!(
-            fields("https://api.eu.mistral.ai/v1", "voxtral-mini-transcribe-latest"),
+            fields(
+                "https://api.eu.mistral.ai/v1",
+                "voxtral-mini-transcribe-latest"
+            ),
             [None, Some("segment".to_owned())]
         );
         for url in [

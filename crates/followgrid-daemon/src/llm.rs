@@ -164,10 +164,7 @@ pub(crate) fn settle_legacy_key(store: &StoreHandle, secrets: &dyn SecretStore) 
     }
     if store.key_inherit_pending()? {
         let used = [
-            settings
-                .base_url
-                .as_deref()
-                .map(|u| key_account(Some(u))),
+            settings.base_url.as_deref().map(|u| key_account(Some(u))),
             settings
                 .stt_base_url
                 .as_deref()
