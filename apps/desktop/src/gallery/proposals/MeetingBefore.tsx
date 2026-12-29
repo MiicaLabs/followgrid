@@ -3,23 +3,24 @@ import { Button } from "@ui-sdk/solid/button";
 import { SegmentedControl, SegmentedControlIndicator, SegmentedControlItem } from "@ui-sdk/solid/segmented-control";
 import { For, Show } from "solid-js";
 import { Icon } from "../../components/Icon";
+import { t } from "../../i18n";
 import { Citation } from "../../main/Citation";
 import { clock } from "../../main/time";
 import { laneBars, lineAt, moments, talkShare } from "../../main/transcriptView";
 import { DURATION, NOTES, SEGMENTS } from "./data";
 
-const VOICES = [
-  ["mic", "Vous"],
-  ["system", "Les autres"],
-] as const;
-const KINDS: Record<string, string> = { decision: "Décision", action: "Action", question: "Question" };
+const SOURCES = ["mic", "system"] as const;
+const name = (source: string) => (source === "mic" ? t().transcript.you : t().transcript.others);
+const kind = (tag: string | null) => t().moments.kinds[tag ?? "marker"] ?? tag ?? "";
 const nothing = () => undefined;
 
 /** The banner shown in a narrow window, where the rail did not fit. */
 export const BeforeBanner = () => (
   <section class="actions-banner">
-    <strong class="actions-banner-title">2 actions à valider</strong>
-    <span class="actions-banner-kinds">E-mail · Tâche</span>
+    <strong class="actions-banner-title">{t().actions.bannerWaiting(2)}</strong>
+    <span class="actions-banner-kinds">
+      {t().actions.bannerKinds.email} · {t().actions.bannerKinds.task}
+    </span>
     <Button data-size="sm">Ouvrir</Button>
   </section>
 );
@@ -64,18 +65,18 @@ export function BeforeTranscript() {
     <section class="transcript">
       <div class="speech-overview">
         <div class="overview-legend">
-          <For each={VOICES}>
-            {([source, name]) => (
+          <For each={SOURCES}>
+            {(source) => (
               <span data-source={source}>
-                {name} {share[source]} %
+                {name(source)} · {share[source]} %
               </span>
             )}
           </For>
-          <span class="hint">Cliquez sur la frise pour aller à un instant</span>
+          <span class="hint">{t().transcript.seekHint}</span>
         </div>
         <div class="strip">
-          <For each={VOICES}>
-            {([source]) => (
+          <For each={SOURCES}>
+            {(source) => (
               <span class="lane" data-source={source}>
                 <For each={laneBars(SEGMENTS, source, DURATION)}>
                   {(bar) => <span class="bar" style={{ left: `${bar.left * 100}%`, width: `${bar.width * 100}%` }} />}
@@ -89,15 +90,15 @@ export function BeforeTranscript() {
       <div class="transcript-filters">
         <label class="search">
           <Icon name="search" />
-          <input type="search" placeholder="Chercher dans la transcription" />
+          <input type="search" placeholder={t().transcript.searchPlaceholder} />
         </label>
         <SegmentedControl value="all">
           <SegmentedControlIndicator />
           <SegmentedControlItem value="all">Tous</SegmentedControlItem>
-          <SegmentedControlItem value="mic">Vous</SegmentedControlItem>
-          <SegmentedControlItem value="system">Les autres</SegmentedControlItem>
+          <SegmentedControlItem value="mic">{t().transcript.you}</SegmentedControlItem>
+          <SegmentedControlItem value="system">{t().transcript.others}</SegmentedControlItem>
         </SegmentedControl>
-        <span class="engine">Transcrit sur cet ordinateur</span>
+        <span class="engine">{t().transcript.engineLocal}</span>
       </div>
       <div class="transcript-columns">
         <ol>
@@ -106,12 +107,12 @@ export function BeforeTranscript() {
               <li class="line-item">
                 <div class="line" data-source={line.source} data-active={index() === 1 ? "" : undefined}>
                   <div class="line-head">
-                    <span class="speaker">{line.source === "mic" ? "Vous" : "Les autres"}</span>
+                    <span class="speaker">{name(line.source)}</span>
                     <button type="button" class="line-time">
                       {clock(line.start_ms).padStart(5, "0")}
                     </button>
                     <Show when={index() === 1}>
-                      <span class="line-playing">en lecture</span>
+                      <span class="line-playing">{t().transcript.playing}</span>
                     </Show>
                   </div>
                   <span class="line-text">{line.text}</span>
@@ -119,7 +120,7 @@ export function BeforeTranscript() {
                 <For each={marks.filter((note) => lineAt(SEGMENTS, note.timestamp_ms) === index())}>
                   {(note) => (
                     <span class="badge" data-tone="human">
-                      Noté par vous · {KINDS[note.tag ?? ""] ?? "Repère"}
+                      {t().transcript.notedByYou(kind(note.tag))}
                     </span>
                   )}
                 </For>
@@ -133,7 +134,7 @@ export function BeforeTranscript() {
             {(note) => (
               <div class="rail-card">
                 <div class="rail-kind">
-                  <span>{KINDS[note.tag ?? ""] ?? "Repère"}</span>
+                  <span>{kind(note.tag)}</span>
                   <Citation atMs={note.timestamp_ms} kind="note" onSeek={nothing} />
                 </div>
                 <span>{note.content_md}</span>

@@ -175,14 +175,14 @@
   /* The summary card: boxed, with a bar against what the user noted. */
   .summary {
     gap: 20px;
-    padding: var(--space-16);
+    padding: var(--space-20);
     border: var(--border-hairline) solid var(--color-border-hairline);
     border-radius: var(--radius-panel);
     background: var(--color-surface-canvas);
   }
 
   .summary .overview {
-    line-height: normal;
+    line-height: inherit;
   }
 
   .summary-head {
@@ -384,7 +384,7 @@
   }
 
   .line-text {
-    line-height: normal;
+    line-height: inherit;
   }
 
   .rail {
