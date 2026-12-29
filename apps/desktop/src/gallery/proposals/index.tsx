@@ -4,6 +4,7 @@ import { popover } from "./p1-popover";
 import { header } from "./p2-header";
 import { dialogs } from "./p3-dialogs";
 import { components } from "./p4-components";
+import { motion } from "./p5-motion";
 import "./proposals.css";
 
 /** One block of the section. To add one, write a file that exports a spec and append it below. */
@@ -16,7 +17,7 @@ export interface ProposalSpec {
   Body: () => JSX.Element;
 }
 
-const PROPOSALS: ProposalSpec[] = [popover, header, dialogs, components];
+const PROPOSALS: ProposalSpec[] = [popover, header, dialogs, components, motion];
 
 export function Proposals() {
   return (
