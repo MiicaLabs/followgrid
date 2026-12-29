@@ -16,8 +16,3 @@
   border-color: var(--color-danger-hover);
   background: var(--color-danger-hover);
 }
-
-/* The scrim: black at .50 over the whole window. */
-[data-slot="alert-dialog-backdrop"] {
-  background: var(--color-scrim);
-}

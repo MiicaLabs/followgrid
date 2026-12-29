@@ -131,7 +131,7 @@
   --color-fill-lane: rgb(0 0 0 / 0.04);
   --color-step-dot: #b1b2b5;
   --color-ink-inverse: #000000;
-  --color-scrim: rgb(0 0 0 / 0.5);
+  --color-scrim: rgb(255 255 255 / 0.7); /* veil behind every dialog */
   --color-focus-ring: rgb(13 13 13 / 0.2);
   --color-audio-me-tint: rgb(4 71 255 / 0.08);
   --color-audio-system-tint: rgb(255 71 4 / 0.08);
