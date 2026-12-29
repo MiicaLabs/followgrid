@@ -12,8 +12,8 @@
   background: var(--color-surface-canvas);
 }
 
-/* The app's line under the steps speaks of the transcription only; the line below serves both stages. */
-.prop-progress .prep-card > .hint {
+/* The app's line under the steps speaks of the transcription: the summary stage has its own below. */
+.prop-progress[data-stage="summarizing"] .prep-card > .hint {
   display: none;
 }
 

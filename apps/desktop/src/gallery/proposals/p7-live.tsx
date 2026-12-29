@@ -84,7 +84,7 @@ function Before(props: { width: number; stage: Stage }) {
   return (
     <Win
       width={props.width}
-      height={720}
+      height={live(props.stage) ? 720 : 820}
       label="Réunion en cours, version actuelle"
       groups={groups(props.stage)}
       selected="live"
@@ -137,7 +137,7 @@ function After(props: { width: number; stage: Stage }) {
   return (
     <Win
       width={props.width}
-      height={720}
+      height={live(props.stage) ? 720 : 820}
       proposed
       class="prop-editorial"
       label="Réunion en cours, version proposée"
@@ -177,9 +177,11 @@ function After(props: { width: number; stage: Stage }) {
           </Show>
         </header>
         <Show when={!live(props.stage)}>
-          <div class="prop-progress">
+          <div class="prop-progress" data-stage={props.stage}>
             <PreparationCard preparation={preparation(props.stage)!} settings={SETTINGS} />
-            <p class="prop-hint">Vos notes restent modifiables. Elles ne seront jamais écrasées.</p>
+            <Show when={props.stage === "summarizing"}>
+              <p class="prop-hint">Vos notes restent modifiables. Elles ne seront jamais écrasées.</p>
+            </Show>
           </div>
         </Show>
         <Notes notes={NOTES} />
