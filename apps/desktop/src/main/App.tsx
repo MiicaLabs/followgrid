@@ -200,6 +200,7 @@ export function App() {
   const newRecording = async () => {
     if (startInFlight) return;
     startInFlight = true;
+    setCaptureWarning(null);
     try {
       const reply = await dispatchExpecting({ type: "meeting_start", title: defaultMeetingTitle() }, "meeting");
       setLiveMeeting(reply.data.id);
