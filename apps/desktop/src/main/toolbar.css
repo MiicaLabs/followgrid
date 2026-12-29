@@ -36,10 +36,20 @@
   pointer-events: auto;
 }
 
+/* The header line is opaque across the pane, so content scrolling under it is not read between the controls.
+   It takes no clicks: the title bar under it still drags the window. */
+.toolbar::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  inset: calc(-1 * var(--space-16)) 0 calc(-1 * var(--space-6));
+  background: var(--color-surface-canvas);
+  box-shadow: 0 0 0 100vmax var(--color-surface-canvas);
+  clip-path: inset(0 -100vmax);
+}
+
 .toolbar [data-slot="tabs-list"] {
   grid-column: 2;
-  /* Opaque, unlike the Settings track: content scrolls under this one. */
-  background: var(--color-surface-sunken);
 }
 
 .toolbar-actions {

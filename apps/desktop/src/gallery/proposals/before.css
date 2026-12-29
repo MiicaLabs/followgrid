@@ -33,7 +33,6 @@
   /* The header buttons floated on a glass pill while the sidebar was hidden. */
   .sidebar-reveal {
     top: 14px;
-    left: var(--space-16);
     height: auto;
     padding: var(--space-2);
     border-radius: var(--radius-pill);
@@ -45,6 +44,10 @@
 
   .sidebar-reveal .icon-button {
     border-radius: var(--radius-pill);
+  }
+
+  .toolbar::before {
+    content: none;
   }
 
   .toolbar {
