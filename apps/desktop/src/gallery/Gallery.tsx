@@ -39,11 +39,19 @@ import { Notice } from "../components/Notice";
 import { TokensV1 } from "./TokensV1";
 import { Proposals } from "./proposals";
 
-/** Turn-taking levels for the sample popover: the other side speaks, then me. */
-const sampleHistory = {
-  mic: Array.from({ length: 64 }, (_, i) => (i < 36 ? 0.05 : 0.3 + 0.6 * Math.abs(Math.sin(i / 2.3)))),
-  system: Array.from({ length: 64 }, (_, i) => (i < 36 ? 0.3 + 0.6 * Math.abs(Math.sin(i / 1.7)) : 0.06)),
-};
+const POPOVER_IDLE = { capture: null, elapsedMs: 0, saved: null, failure: null, warning: null };
+const POPOVER_STATES = [
+  POPOVER_IDLE,
+  { ...POPOVER_IDLE, capture: { title: "Discovery call, Acme", paused: false }, elapsedMs: 768_000 },
+  {
+    ...POPOVER_IDLE,
+    capture: { title: "Weekly sync", paused: true },
+    elapsedMs: 1_325_000,
+    warning: { code: "capture_source_lost", message: "" },
+  },
+  { ...POPOVER_IDLE, saved: { meetingId: "m1", title: "Weekly sync", durationMs: 2_520_000 } },
+  { ...POPOVER_IDLE, failure: { kind: "start" as const, message: "Microphone access was denied." } },
+];
 
 const BASE_COLORS = [
   ["surface-canvas", "Fond de page, cartes"],
@@ -965,37 +973,22 @@ export function Gallery() {
         </Specimen>
       </Section>
 
-      <Section id="ecrans" title="Écrans" note="Les vraies vues de l'app avec des données d'exemple : le popover de la barre de menus (380×460) et la fenêtre principale.">
+      <Section id="ecrans" title="Écrans" note="Les vraies vues de l'app avec des données d'exemple : le popover de la barre de menus (300 px de large, haut comme son contenu) et la fenêtre principale.">
         <div class="g-frames">
-          <div class="frame frame-popover">
-            <PopoverView capturing={false} paused={false} onTogglePause={() => undefined} title="" elapsedMs={0} history={{ mic: [], system: [] }} status="Ready" warning={null} onToggleCapture={() => undefined} />
-          </div>
-          <div class="frame frame-popover">
-            <PopoverView
-              capturing
-              paused={false}
-              onTogglePause={() => undefined}
-              title="Discovery call, Acme"
-              elapsedMs={768_000}
-              history={sampleHistory}
-              status="Recording"
-              warning={{ code: "capture_simulated", message: "" }}
-              onToggleCapture={() => undefined}
-            />
-          </div>
-          <div class="frame frame-popover">
-            <PopoverView
-              capturing
-              paused
-              onTogglePause={() => undefined}
-              title="Weekly sync"
-              elapsedMs={1_325_000}
-              history={{ mic: [], system: [] }}
-              status="Recording"
-              warning={{ code: "capture_fallback", message: "" }}
-              onToggleCapture={() => undefined}
-            />
-          </div>
+          <For each={POPOVER_STATES}>
+            {(state) => (
+              <div class="frame frame-tray">
+                <PopoverView
+                  {...state}
+                  onStart={() => undefined}
+                  onStop={() => undefined}
+                  onTogglePause={() => undefined}
+                  onRetry={() => undefined}
+                  onOpen={() => undefined}
+                />
+              </div>
+            )}
+          </For>
         </div>
         <div class="g-frames-wide">
         <For each={MAIN_FRAMES}>

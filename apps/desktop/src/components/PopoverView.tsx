@@ -1,117 +1,166 @@
 import { Button } from "@ui-sdk/solid/button";
-import { Show } from "solid-js";
-import type { AudioSourceDto, Warning } from "@followgrid/protocol-ts";
+import { createEffect, Show } from "solid-js";
+import type { Warning } from "@followgrid/protocol-ts";
+import { durationLabel } from "../format";
 import { t } from "../i18n";
+import type { PopoverTarget } from "../ipc";
+import { warningProblem } from "../main/errorView";
 import { clock } from "../main/time";
-import { warningText } from "../warnings";
 import { Icon } from "./Icon";
-import { Notice } from "./Notice";
-import { Waveform } from "./Waveform";
+import { modifierKey } from "./Sidebar";
 
-interface PopoverViewProps {
-  capturing: boolean;
-  paused: boolean;
-  title: string;
+export interface PopoverViewProps {
+  /** The meeting being recorded. */
+  capture: { title: string; paused: boolean } | null;
   /** Recorded time, paused time not counted. */
   elapsedMs: number;
-  /** Recent peaks per source, oldest first. */
-  history: Record<AudioSourceDto, number[]>;
-  status: string;
+  /** The meeting that was just stopped. */
+  saved: { meetingId: string; title: string; durationMs: number } | null;
+  /** What failed last: a start, reading the daemon, or any other command. */
+  failure: { kind: "start" | "daemon" | "command"; message: string } | null;
   warning: Warning | null;
   /** A start or stop is under way. */
   busy?: boolean;
-  onToggleCapture: () => void;
+  onStart: () => void;
+  onStop: () => void;
   onTogglePause: () => void;
+  onRetry: () => void;
+  /** Opens the main window, on a place when one is named. */
+  onOpen: (to?: PopoverTarget) => void;
 }
 
-const Legend = () => (
-  <div class="popover-legend">
-    <span class="legend" data-source="mic">
-      {t().popover.myVoice}
-    </span>
-    <span class="legend" data-source="system">
-      {t().popover.systemAudio}
-    </span>
-  </div>
-);
-
-/** The tray popover: start, pause and stop, plus live levels. No transcript ever shows here. */
+/** The menu bar panel: the state, one main button, then menu rows. No transcript ever shows here. */
 export function PopoverView(props: PopoverViewProps) {
+  // A failed start or an unreachable daemon takes the whole panel; a recording stays on screen.
+  const failed = () => (!props.capture && props.failure?.kind !== "command" ? props.failure : null);
+  const saved = () => (!props.capture && !failed() ? props.saved : null);
+  const paused = () => props.capture?.paused ?? false;
+  const title = () => {
+    const words = t().popover;
+    if (props.capture) return paused() ? words.paused : words.recording;
+    if (failed()) return failed()?.kind === "daemon" ? words.noAnswer : words.notStarted;
+    return saved() ? words.meetingSaved : words.ready;
+  };
+  const line = () => {
+    if (props.capture) return paused() ? t().popover.notRecorded : props.capture.title;
+    return failed()?.message ?? saved()?.title ?? t().popover.noBot;
+  };
+  // Beside the state: a warning from the daemon, or a command that failed while the panel stays.
+  const note = () => {
+    if (props.failure && !failed()) return props.failure.message;
+    if (!props.warning) return null;
+    const words = t().problems[warningProblem(props.warning.code, props.warning.message).id];
+    return `${words.title}. ${words.text}`;
+  };
+  const main = () => {
+    const meeting = saved();
+    if (failed()) {
+      return { label: t().popover.retry, run: failed()?.kind === "start" ? props.onStart : props.onRetry };
+    }
+    if (meeting) {
+      return { label: t().popover.showMeeting, run: () => props.onOpen({ view: "meeting", meeting_id: meeting.meetingId }) };
+    }
+    return { label: t().popover.start, run: props.onStart };
+  };
+
+  let view!: HTMLElement;
+  let focused = false;
+  // A state change replaces the pressed button: the keyboard goes on from the first one, once the
+  // command is over and its buttons can take the focus.
+  createEffect(
+    () => [title(), props.busy] as const,
+    ([, busy]) => {
+      if (!busy && focused && !view.contains(document.activeElement)) {
+        view.querySelector<HTMLElement>("button")?.focus();
+      }
+    },
+  );
+
   return (
-    <main class="popover">
-      <Show when={props.warning}>
-        {(current) => (
-          <Notice role="alert" title={warningText(current())}>
-            <span class="notice-text">{warningText(current())}</span>
-          </Notice>
+    <main class="tray" ref={(element) => (view = element)} onFocusIn={() => (focused = true)}>
+      <div class="tray-head" data-paused={paused() ? "" : undefined} data-failed={failed() ? "" : undefined}>
+        <Show
+          when={props.capture || failed()}
+          fallback={
+            <span class="brand-mark" role="img" aria-label="Followgrid">
+              <Icon name="audio-lines" size={15} />
+            </span>
+          }
+        >
+          <span class="tray-mark" aria-hidden="true">
+            <Show when={failed()} fallback={<span class="tray-dot" />}>
+              <Icon name="triangle-alert" size={14} />
+            </Show>
+          </span>
+        </Show>
+        <strong class="tray-title" role="status">
+          {title()}
+        </strong>
+        <Show when={props.capture}>
+          <time class="tray-time">{clock(props.elapsedMs)}</time>
+        </Show>
+        <p class="tray-line">
+          <span title={line()}>{line()}</span>
+          <Show when={saved()}>{(meeting) => <span class="tray-length">· {durationLabel(meeting().durationMs)}</span>}</Show>
+        </p>
+      </div>
+
+      <Show when={note()}>
+        {(text) => (
+          <p class="tray-note" data-tone={props.failure ? "error" : undefined} role="alert">
+            <Icon name="triangle-alert" size={14} />
+            <span title={text()}>{text()}</span>
+          </p>
         )}
       </Show>
 
       <Show
-        when={props.capturing}
+        when={props.capture}
         fallback={
-          <>
-            <header class="popover-head">
-              <strong class="popover-title">Followgrid</strong>
-            </header>
-
-            <section class="idle-hero">
-              <strong class="idle-title">{t().popover.idleTitle}</strong>
-              <p class="idle-lead">{t().popover.idleLead}</p>
-              <Legend />
-            </section>
-
-            <Button class="capture" data-variant="solid" data-size="lg" disabled={props.busy} onClick={props.onToggleCapture}>
-              <span class="capture-dot" aria-hidden="true" />
-              {t().popover.start}
-            </Button>
-          </>
+          <Button class="tray-main" data-variant="solid" disabled={props.busy} onClick={() => main().run()}>
+            <Show when={!failed() && !saved()}>
+              <span class="tray-dot" aria-hidden="true" />
+            </Show>
+            {main().label}
+          </Button>
         }
       >
-        <header class="popover-head">
-          <span class="rec" data-paused={props.paused ? "" : undefined}>
-            {props.paused ? t().popover.paused : "REC"}
-          </span>
-          <strong class="popover-title" title={props.title}>
-            {props.title}
-          </strong>
-          <time class="popover-timer">{clock(props.elapsedMs)}</time>
-        </header>
-
-        <section class="popover-wave" aria-label={t().popover.audioLevels}>
-          <Waveform mic={props.paused ? [] : props.history.mic} system={props.paused ? [] : props.history.system} />
-          <Legend />
-        </section>
-
-        <div class="controls">
-          <button
-            type="button"
-            class="ctrl"
-            aria-label={props.paused ? t().popover.resume : t().popover.pause}
+        <div class="tray-actions">
+          <Button
+            data-variant={paused() ? "solid" : undefined}
             aria-keyshortcuts="Control+Shift+P Meta+Shift+P"
             disabled={props.busy}
             onClick={props.onTogglePause}
           >
-            <Icon name={props.paused ? "play" : "pause"} filled />
-          </button>
-          <button
-            type="button"
-            class="ctrl ctrl-wide ctrl-stop"
-            aria-label={t().popover.stop}
-            disabled={props.busy}
-            onClick={props.onToggleCapture}
-          >
+            {paused() ? t().sidebar.resume : t().sidebar.pause}
+          </Button>
+          <Button data-variant={paused() ? undefined : "solid"} disabled={props.busy} onClick={props.onStop}>
             {props.busy ? t().popover.stopping : t().popover.stopShort}
-          </button>
+          </Button>
         </div>
       </Show>
 
-      {/* Routine states are already visible in the controls; only feedback and errors get a line. */}
-      <Show when={![t().popover.ready, t().popover.paused, t().popover.recording].includes(props.status)}>
-        <p class="status" role="status">
-          {props.status}
-        </p>
-      </Show>
+      <div class="tray-rows">
+        <Show when={saved()}>
+          <button type="button" class="tray-row" disabled={props.busy} onClick={props.onStart}>
+            {t().popover.newRecording}
+          </button>
+        </Show>
+        <button type="button" class="tray-row" onClick={() => props.onOpen()}>
+          {t().popover.open}
+        </button>
+        <button
+          type="button"
+          class="tray-row"
+          aria-keyshortcuts="Meta+, Control+,"
+          onClick={() => props.onOpen({ view: "settings" })}
+        >
+          {t().sidebar.settings}
+          <span class="tray-keys" aria-hidden="true">
+            {modifierKey()},
+          </span>
+        </button>
+      </div>
     </main>
   );
 }

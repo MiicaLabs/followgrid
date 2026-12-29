@@ -2,12 +2,10 @@ import { Button } from "@ui-sdk/solid/button";
 import type { JSX } from "@solidjs/web";
 import { For, Show } from "solid-js";
 import { Icon } from "../Icon";
-import { PopoverView } from "../../components/PopoverView";
-import { Waveform } from "../../components/Waveform";
-import { t } from "../../i18n";
 import type { ProposalSpec } from ".";
 import { NOT_HEARD } from "./data";
 import { Pair } from "./parts";
+import { PopoverBefore } from "./PopoverBefore";
 import "./p1-popover.css";
 
 type State = "idle" | "recording" | "paused" | "silent" | "error" | "saved";
@@ -27,34 +25,29 @@ const HISTORY = {
   system: Array.from({ length: 64 }, (_, i) => (i < 36 ? 0.3 + 0.6 * Math.abs(Math.sin(i / 1.7)) : 0.06)),
 };
 const SILENT = { mic: [], system: [] };
-const nothing = () => undefined;
 
 const TITLE = "Point projet — Atelier Nord";
 
-/** Today's popover, in its fixed 380 × 460 window. */
+/** The popover the app had, in its fixed 380 × 460 window. */
 function Before(props: { state: State }) {
   const capturing = () => ["recording", "paused", "silent"].includes(props.state);
   const status = () =>
     ({
-      idle: t().popover.ready,
-      recording: t().popover.recording,
-      silent: t().popover.recording,
-      paused: t().popover.paused,
+      idle: "",
+      recording: "",
+      silent: "",
+      paused: "",
       error: "Accès au micro refusé. Autorisez Followgrid dans les réglages.",
-      saved: t().popover.meetingSaved,
+      saved: "Réunion enregistrée",
     })[props.state];
   return (
     <div class="frame frame-popover">
-      <PopoverView
+      <PopoverBefore
         capturing={capturing()}
         paused={props.state === "paused"}
         title={capturing() ? TITLE : ""}
-        elapsedMs={768_000}
         history={props.state === "recording" ? HISTORY : props.state === "silent" ? { mic: HISTORY.mic, system: [] } : SILENT}
         status={status()}
-        warning={null}
-        onToggleCapture={nothing}
-        onTogglePause={nothing}
       />
     </div>
   );

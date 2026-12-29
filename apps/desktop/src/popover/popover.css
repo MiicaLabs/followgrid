@@ -1,217 +1,167 @@
-/* The popover window never scrolls: the layout fits the window. */
+/* The popover window never scrolls, and takes the height of its view. */
 .popover-window,
-.popover-window body,
+.popover-window body {
+  height: 100%;
+  overflow: hidden;
+}
+
+/* The edge stays on the window's own shape, whatever the view measures at that instant. */
 .popover-window #root {
   height: 100%;
   overflow: hidden;
+  border: var(--border-hairline) solid var(--color-border-hairline);
+  border-radius: var(--radius-panel);
 }
 
-.popover {
+.tray {
   display: flex;
   flex-direction: column;
   gap: var(--space-12);
-  height: 100%;
-  padding: var(--space-16);
-  overflow: hidden;
+  padding: var(--space-12) var(--space-16) var(--space-6);
   font-size: var(--font-size-13);
 }
 
-.popover > * {
-  flex: none;
-  min-width: 0;
-}
-
-.popover .notice {
-  padding: 6px 10px;
-  font-size: var(--font-size-12);
-  line-height: 1.4;
-}
-
-.popover .notice-text {
-  display: -webkit-box;
-  overflow: hidden;
-  -webkit-box-orient: vertical;
-  -webkit-line-clamp: 2;
-}
-
-.popover-head {
-  display: flex;
+/* Mark, then the state and its timer; the detail line runs under both. */
+.tray-head {
+  display: grid;
+  grid-template-columns: 22px minmax(0, 1fr) auto;
   align-items: center;
-  gap: var(--space-12);
-  min-height: 24px;
+  column-gap: var(--space-10);
+  padding-top: var(--space-2);
 }
 
-.popover-title {
-  min-width: 0;
-  overflow: hidden;
-  font-size: var(--font-size-14);
-  font-weight: var(--font-weight-medium);
-  text-overflow: ellipsis;
-  white-space: nowrap;
+.tray-mark {
+  display: inline-grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  color: var(--color-danger);
 }
 
-.popover-timer {
-  margin-left: auto;
-  font-family: var(--font-geist-mono);
-  font-size: var(--font-size-14);
-  font-variant-numeric: tabular-nums;
-}
-
-.popover-wave {
-  display: flex;
-  flex: 1 1 auto;
-  flex-direction: column;
-  justify-content: center;
-  gap: var(--space-8);
-  padding-block: var(--space-12);
-  border-block: 1px solid var(--color-border-hairline);
-}
-
-.waveform {
-  width: 100%;
-  height: 56px;
-}
-
-.popover-legend {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 6px 14px;
-  color: var(--color-text-secondary);
-  font-size: var(--font-size-12);
-  font-weight: var(--font-weight-medium);
-}
-
-.legend {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-}
-
-.legend::before {
-  content: "";
+.tray-dot {
   width: 8px;
   height: 8px;
-  border-radius: var(--radius-swatch);
-  background: var(--color-audio-me);
-}
-
-.legend[data-source="system"]::before {
+  border-radius: 50%;
   background: var(--color-audio-system);
 }
 
-/* Idle: what Followgrid records, then one call to action. */
-.idle-hero {
-  display: flex;
-  flex: 1 1 auto;
-  flex-direction: column;
-  justify-content: center;
-  align-items: center;
-  gap: var(--space-8);
-  padding: var(--space-16) var(--space-12) var(--space-12);
-  border-radius: var(--radius-card-lg);
-  background:
-    radial-gradient(120% 90% at 50% 0%, color-mix(in srgb, var(--color-audio-me) 14%, transparent), transparent 70%),
-    var(--color-surface-sunken);
-  text-align: center;
+.tray-head[data-paused] .tray-dot {
+  background: var(--color-text-disabled);
 }
 
-.idle-title {
+.tray-title {
+  font-size: var(--font-size-14);
+  font-weight: var(--font-weight-semibold);
+  line-height: 22px;
+}
+
+.tray-time {
   font-size: var(--font-size-16);
-  font-weight: var(--font-weight-medium);
+  font-variant-numeric: tabular-nums;
+  font-weight: var(--font-weight-semibold);
+  line-height: 22px;
 }
 
-.idle-lead {
-  margin: 0;
+.tray-head[data-paused] .tray-time {
+  color: var(--color-text-muted);
+}
+
+.tray-line {
+  display: flex;
+  grid-column: 2 / -1;
+  gap: var(--space-4);
+  min-width: 0;
   color: var(--color-text-secondary);
-  font-size: var(--font-size-12-5);
+  line-height: 1.4;
+  white-space: nowrap;
+}
+
+.tray-line > :first-child {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.tray-length {
+  flex: none;
+}
+
+/* Why it failed is read whole, within three lines. */
+.tray-head[data-failed] .tray-line {
+  white-space: normal;
+}
+
+.tray-head[data-failed] .tray-line > span,
+.tray-note > span {
+  display: -webkit-box;
+  overflow: hidden;
+  overflow-wrap: anywhere;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+}
+
+.tray-note {
+  display: flex;
+  gap: var(--space-6);
+  color: var(--color-warning);
+  font-size: var(--font-size-12);
   line-height: 1.45;
 }
 
-.idle-hero .popover-legend {
-  justify-content: center;
-  margin-top: 4px;
+.tray-note > span {
+  -webkit-line-clamp: 4;
 }
 
-.popover .capture {
-  gap: var(--space-8);
+.tray-note[data-tone="error"] {
+  color: var(--color-danger);
+}
+
+.tray-note .icon {
+  flex: none;
+  margin-top: 1px;
+}
+
+.tray .tray-main {
   width: 100%;
 }
 
-.capture-dot {
-  width: 8px;
-  height: 8px;
-  border-radius: var(--radius-pill);
-  background: var(--color-audio-system);
-  box-shadow: 0 0 0 3px color-mix(in srgb, var(--color-audio-system) 30%, transparent);
-}
-
-.controls {
+.tray-actions {
   display: grid;
-  grid-template-columns: 40px minmax(0, 1fr);
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: var(--space-8);
 }
 
-.ctrl {
-  display: inline-flex;
+.tray-rows {
+  display: flex;
+  flex-direction: column;
+  padding-top: var(--space-6);
+  border-top: var(--border-hairline) solid var(--color-border-hairline);
+}
+
+.tray-row {
+  display: flex;
   align-items: center;
-  justify-content: center;
-  gap: 6px;
-  min-width: 0;
-  height: 40px;
-  padding: 0;
-  overflow: hidden;
+  justify-content: space-between;
+  height: 28px;
+  /* The text keeps the panel's edges; only the hover fill goes past them. */
+  margin-inline: calc(-1 * var(--space-6));
+  padding: 0 var(--space-6);
   border: 0;
-  border-radius: var(--radius-pill);
-  background: var(--color-fill-hover);
+  border-radius: var(--radius-tile);
+  background: transparent;
   color: var(--color-text-primary);
   font: inherit;
-  font-weight: var(--font-weight-medium);
-  white-space: nowrap;
-  cursor: pointer;
-  transition:
-    background-color 150ms var(--ease-in-out),
-    transform 150ms var(--ease-in-out);
+  text-align: left;
 }
 
-.ctrl-wide {
-  padding: 0 12px;
+.tray-row:hover:not(:disabled) {
+  background: var(--color-fill-hover);
 }
 
-.ctrl:active {
-  transform: scale(0.97);
+.tray-row:disabled {
+  color: var(--color-text-disabled);
 }
 
-.ctrl:hover {
-  background: var(--color-fill-pressed);
-}
-
-.ctrl-stop,
-.ctrl-stop:hover {
-  background: var(--color-text-primary);
-  color: var(--color-text-inverse);
-  box-shadow: var(--elevation-card);
-}
-
-.ctrl:disabled {
-  opacity: 0.6;
-  cursor: default;
-}
-
-.status {
-  overflow: hidden;
+.tray-keys {
   color: var(--color-text-muted);
   font-size: var(--font-size-12);
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .ctrl {
-    transition: none;
-  }
-
-  .ctrl:active {
-    transform: none;
-  }
 }

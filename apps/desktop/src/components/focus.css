@@ -17,7 +17,7 @@
 }
 
 /* An ink line would vanish on a black fill: a grey one around it reads 3:1 on both sides. */
-:is([data-variant="solid"], [data-slot="switch"][data-checked], [data-slot="radio"][data-checked], .citation[data-playing], .ctrl-stop):focus-visible {
+:is([data-variant="solid"], [data-slot="switch"][data-checked], [data-slot="radio"][data-checked], .citation[data-playing]):focus-visible {
   outline-color: var(--color-border-control);
   outline-offset: 0;
 }

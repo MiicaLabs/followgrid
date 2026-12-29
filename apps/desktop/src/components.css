@@ -18,7 +18,6 @@
 @import "./components/switch.css";
 @import "./components/tabs.css";
 @import "./components/toast.css";
-@import "./components/waveform.css";
 @import "./components/citation.css";
 @import "./components/text.css";
 /* Last: the focus line wins over every component. */
