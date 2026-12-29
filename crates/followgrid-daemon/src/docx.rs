@@ -1,7 +1,7 @@
 //! A document as a DOCX: a ZIP of three XML parts, stored without compression, so no archive
 //! library is needed.
 
-use followgrid_domain::Block;
+use followgrid_domain::{Block, LineKind, lines_of};
 use std::fmt::Write as _;
 
 const CONTENT_TYPES: &str = r#"<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
@@ -66,33 +66,21 @@ fn paragraph(
 
 fn document_xml(blocks: &[Block]) -> String {
     let mut body = String::new();
-    for block in blocks {
-        match block {
-            Block::Title(text) => paragraph(&mut body, text, 40, true, false, None, false),
-            Block::Meta(text) => paragraph(&mut body, text, 20, false, true, None, false),
-            Block::Heading { level, text } => {
-                let size = if *level <= 2 { 28 } else { 23 };
-                paragraph(&mut body, text, size, true, false, Some(*level), false);
-            }
-            Block::Paragraph(text) | Block::Note(text) => {
-                for line in text.lines() {
-                    paragraph(&mut body, line, 21, false, false, None, false);
-                }
-            }
-            Block::List(items) => {
-                for item in items {
-                    paragraph(
-                        &mut body,
-                        &format!("• {}", item.plain()),
-                        21,
-                        false,
-                        false,
-                        None,
-                        true,
-                    );
-                }
-            }
-        }
+    for line in lines_of(blocks) {
+        let (size, bold, grey, outline) = match line.kind {
+            LineKind::Title => (40, true, false, None),
+            LineKind::Meta => (20, false, true, None),
+            LineKind::Heading => (28, true, false, Some(2)),
+            LineKind::Subheading => (23, true, false, Some(3)),
+            LineKind::Text | LineKind::Item => (21, false, false, None),
+        };
+        let item = line.kind == LineKind::Item;
+        let text = if item {
+            format!("• {}", line.text)
+        } else {
+            line.text
+        };
+        paragraph(&mut body, &text, size, bold, grey, outline, item);
     }
     format!(
         "<?xml version=\"1.0\" encoding=\"UTF-8\" standalone=\"yes\"?>\n<w:document xmlns:w=\"http://schemas.openxmlformats.org/wordprocessingml/2006/main\"><w:body>{body}<w:sectPr><w:pgSz w:w=\"11906\" w:h=\"16838\"/><w:pgMar w:top=\"1134\" w:right=\"1134\" w:bottom=\"1134\" w:left=\"1134\" w:header=\"709\" w:footer=\"709\" w:gutter=\"0\"/></w:sectPr></w:body></w:document>"

@@ -223,6 +223,56 @@ pub enum Block {
     List(Vec<Item>),
 }
 
+/// What a line of the paged formats is, which gives it its style.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize)]
+#[serde(rename_all = "lowercase")]
+pub enum LineKind {
+    Title,
+    Meta,
+    Heading,
+    Subheading,
+    Text,
+    Item,
+}
+
+/// One line of the paged formats, without its bullet.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize)]
+pub struct Line {
+    pub kind: LineKind,
+    pub text: String,
+}
+
+/// The document as the PDF and DOCX files hold it. Their writers and the export preview all read
+/// this list, so the preview cannot say more or less than the file.
+#[must_use]
+pub fn lines_of(blocks: &[Block]) -> Vec<Line> {
+    let mut lines = Vec::new();
+    for block in blocks {
+        let mut push = |kind, text: &str| {
+            lines.push(Line {
+                kind,
+                text: text.to_owned(),
+            });
+        };
+        match block {
+            Block::Title(text) => push(LineKind::Title, text),
+            Block::Meta(text) => push(LineKind::Meta, text),
+            Block::Heading { level, text } if *level <= 2 => push(LineKind::Heading, text),
+            Block::Heading { text, .. } => push(LineKind::Subheading, text),
+            // A line break in the text starts a new line.
+            Block::Paragraph(text) | Block::Note(text) => {
+                text.lines().for_each(|line| push(LineKind::Text, line));
+            }
+            Block::List(items) => {
+                items
+                    .iter()
+                    .for_each(|item| push(LineKind::Item, &item.plain()));
+            }
+        }
+    }
+    lines
+}
+
 /// A list line. `at_ms` leads the line and `cites` follow it; both are empty without timestamps.
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct Item {
@@ -864,6 +914,36 @@ My own **note**
         for left_out in ["Pending", "Rejected", "Failed", "secret@example.com"] {
             assert!(!md.contains(left_out), "{left_out}");
         }
+    }
+
+    #[test]
+    fn the_paged_lines_keep_the_text_as_the_files_write_it() {
+        let blocks = build_document(
+            &meeting("Weekly"),
+            None,
+            &[note(0, None, "## Mine\n\n**kept**")],
+            &[segment(AudioSource::System, 12_000, "hi")],
+            &[],
+            &ExportOptions {
+                language: ExportLanguage::Fr,
+                ..ExportOptions::default()
+            },
+        );
+        let lines: Vec<_> = lines_of(&blocks)
+            .into_iter()
+            .map(|line| (line.kind, line.text))
+            .collect();
+        let expected = [
+            (LineKind::Title, "Weekly"),
+            (LineKind::Meta, "2023-11-14 22:13 UTC · 1:02:05"),
+            (LineKind::Heading, "Vos notes"),
+            (LineKind::Text, "## Mine"),
+            (LineKind::Text, ""),
+            (LineKind::Text, "**kept**"),
+            (LineKind::Heading, "Transcription"),
+            (LineKind::Item, "[0:12] Participants à l'appel: hi"),
+        ];
+        assert_eq!(lines, expected.map(|(kind, text)| (kind, text.to_owned())));
     }
 
     #[test]

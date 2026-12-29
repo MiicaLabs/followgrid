@@ -5,7 +5,7 @@
 //! any other character becomes `?`. Upgrade by embedding a TrueType font when a language outside
 //! that set must be exported.
 
-use crate::markdown::Block;
+use crate::markdown::{Block, LineKind, lines_of};
 use std::fmt::Write as _;
 
 const PAGE_WIDTH: f32 = 595.0;
@@ -159,6 +159,18 @@ fn literal(bytes: &[u8]) -> String {
     out
 }
 
+/// `text` as the PDF shows it: a character its two fonts cannot write becomes `?`.
+#[must_use]
+pub fn pdf_text(text: &str) -> String {
+    text.chars()
+        .map(|c| match winansi(c) {
+            b'?' => '?',
+            b' ' => ' ',
+            _ => c,
+        })
+        .collect()
+}
+
 fn encode(text: &str) -> Vec<u8> {
     text.chars().map(winansi).collect()
 }
@@ -206,27 +218,22 @@ const ITEM: Style = Style {
     grey: 0.0,
 };
 
-fn heading_style(level: u8) -> Style {
-    if level <= 2 {
-        Style {
-            bold: true,
-            size: 14.0,
-            leading: 20.0,
-            before: 12.0,
-            after: 4.0,
-            grey: 0.0,
-        }
-    } else {
-        Style {
-            bold: true,
-            size: 11.5,
-            leading: 16.0,
-            before: 6.0,
-            after: 3.0,
-            grey: 0.0,
-        }
-    }
-}
+const HEADING: Style = Style {
+    bold: true,
+    size: 14.0,
+    leading: 20.0,
+    before: 12.0,
+    after: 4.0,
+    grey: 0.0,
+};
+const SUBHEADING: Style = Style {
+    bold: true,
+    size: 11.5,
+    leading: 16.0,
+    before: 6.0,
+    after: 3.0,
+    grey: 0.0,
+};
 
 /// Pages being filled from the top down: the finished ones and the one in progress.
 struct Layout {
@@ -288,25 +295,22 @@ impl Layout {
 #[must_use]
 pub fn pdf_of(title: &str, blocks: &[Block]) -> Vec<u8> {
     let mut layout = Layout::new();
-    for block in blocks {
-        match block {
-            Block::Title(text) => layout.paragraph(&encode(text), &TITLE, 0.0, false),
-            Block::Meta(text) => layout.paragraph(&encode(text), &META, 0.0, false),
-            Block::Heading { level, text } => {
-                layout.paragraph(&encode(text), &heading_style(*level), 0.0, false);
-            }
-            Block::Paragraph(text) | Block::Note(text) => {
-                // A line break in the text starts a new line.
-                for line in text.lines() {
-                    layout.paragraph(&encode(line), &BODY, 0.0, false);
-                }
-            }
-            Block::List(items) => {
-                for item in items {
-                    layout.paragraph(&encode(&item.plain()), &ITEM, HANGING, true);
-                }
-                layout.skip(5.0);
-            }
+    let mut lines = lines_of(blocks).into_iter().peekable();
+    while let Some(line) = lines.next() {
+        let style = match line.kind {
+            LineKind::Title => &TITLE,
+            LineKind::Meta => &META,
+            LineKind::Heading => &HEADING,
+            LineKind::Subheading => &SUBHEADING,
+            LineKind::Text => &BODY,
+            LineKind::Item => &ITEM,
+        };
+        let item = line.kind == LineKind::Item;
+        let indent = if item { HANGING } else { 0.0 };
+        layout.paragraph(&encode(&line.text), style, indent, item);
+        // A little room after a list.
+        if item && lines.peek().is_none_or(|next| next.kind != LineKind::Item) {
+            layout.skip(5.0);
         }
     }
 
@@ -399,6 +403,7 @@ mod tests {
         assert_eq!(encode("é…’日"), [0xE9, 0x85, 0x92, b'?']);
         assert_eq!(encode("a\tb\u{202F}c"), b"a b c");
         assert_eq!(literal(&encode("é")), "(\\351)");
+        assert_eq!(pdf_text("é…’日?\u{202F}"), "é…’?? ");
     }
 
     #[test]
