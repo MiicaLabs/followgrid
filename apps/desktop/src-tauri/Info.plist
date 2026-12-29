@@ -3,8 +3,8 @@
 <plist version="1.0">
 <dict>
   <key>NSMicrophoneUsageDescription</key>
-  <string>Followgrid records your microphone during a meeting to transcribe it on this device.</string>
+  <string>Followgrid records your microphone during a meeting so it can be transcribed. The audio leaves this Mac only if you choose cloud transcription.</string>
   <key>NSAudioCaptureUsageDescription</key>
-  <string>Followgrid records the audio played by your computer during a meeting to transcribe it on this device.</string>
+  <string>Followgrid records the audio played by your Mac during a meeting so it can be transcribed. The audio leaves this Mac only if you choose cloud transcription.</string>
 </dict>
 </plist>
