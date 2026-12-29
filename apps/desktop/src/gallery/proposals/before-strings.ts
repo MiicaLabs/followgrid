@@ -36,5 +36,7 @@ export const was = {
   },
   permissions: {
     recording: "Appuyez sur le raccourci…",
+    mic: "Ma voix",
+    system: "Audio système",
   },
 };

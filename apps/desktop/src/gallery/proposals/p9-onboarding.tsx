@@ -85,8 +85,8 @@ export function OldPermissions(props: { setup: Setup; recording?: boolean }) {
         <h2>{words.levelsTitle}</h2>
         <p class="hint">{words.levelsText}</p>
         <div class="levels">
-          {meter("mic", words.mic, "mic")}
-          {meter("system", words.system, "volume-2")}
+          {meter("mic", was.permissions.mic, "mic")}
+          {meter("system", was.permissions.system, "volume-2")}
           <div class="levels-foot">
             <p>
               <Show when={props.setup === "ready"}>
