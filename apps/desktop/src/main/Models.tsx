@@ -19,9 +19,6 @@ export const modelSize = (bytes: number) =>
     ? `${(bytes / 1e9).toLocaleString(language(), { maximumFractionDigits: 1 })} ${t().models.gb}`
     : `${Math.round(bytes / 1e6)} ${t().models.mb}`;
 
-/** Why a model is worth downloading, in plain words. */
-export const whyOf = (model: ModelDto) => t().models.why[model.family as "stt" | "embeddings" | "llm"];
-
 /** A full-width progress bar; `waiting` shimmers while the size of the work is not known yet. */
 export function DownloadBar(props: { percent: number; label: string; waiting?: boolean }) {
   return (

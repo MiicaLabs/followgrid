@@ -4,7 +4,6 @@
   .banner,
   .action-card,
   .prep-card,
-  .model-suggestion,
   .untranscribed,
   .notes-body,
   .speech-overview,
@@ -19,7 +18,7 @@
 }
 
 /* A card inside a card takes the smaller radius. */
-:is(.surface, .action-card, .model-suggestion) :is(.banner, .suggestion-model) {
+:is(.surface, .action-card) .banner {
   border-radius: var(--radius-control);
 }
 

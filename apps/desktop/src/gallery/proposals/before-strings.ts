@@ -3,8 +3,18 @@ export const was = {
   language: {
     hint: "Système suit la langue de votre ordinateur. Le choix s'applique aux deux fenêtres à la fois.",
   },
+  suggestion: {
+    title: "Préparons Followgrid pour cet ordinateur",
+    lead: (size: string) =>
+      `La transcription est réglée sur cet ordinateur : votre audio n'en sort pas. Il lui faut le modèle ci-dessous (${size}, téléchargé une seule fois). Rien n'est téléchargé sans votre accord.`,
+    ready: "Prêt",
+    overall: (done: string, total: string) => `${done} sur ${total}`,
+  },
   models: {
     recommended: "Recommandé pour cet ordinateur",
+    groups: { stt: "Transcription" },
+    why: { stt: "Transcrit la réunion après l'appel, sur ce Mac : votre audio n'est pas envoyé." },
+    downloading: (percent: number) => `Téléchargement… ${percent} %`,
   },
   ai: {
     strictHelpOn:
