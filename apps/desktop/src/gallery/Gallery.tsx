@@ -37,6 +37,7 @@ import { Icon } from "../components/Icon";
 import { ExportDialog } from "../main/ExportDialog";
 import { Notice } from "../components/Notice";
 import { TokensV1 } from "./TokensV1";
+import { Proposals } from "./proposals";
 
 /** Turn-taking levels for the sample popover: the other side speaks, then me. */
 const sampleHistory = {
@@ -281,6 +282,7 @@ export function Gallery() {
           </p>
         </div>
         <nav class="g-toc" aria-label="Sections">
+          <a href="#propositions">Propositions</a>
           <a href="#v1">Design v1</a>
           <a href="#couleurs">Couleurs</a>
           <a href="#typographie">Typographie</a>
@@ -298,6 +300,8 @@ export function Gallery() {
           <a href="#export">Export</a>
         </nav>
       </header>
+
+      <Proposals />
 
       <TokensV1 />
 

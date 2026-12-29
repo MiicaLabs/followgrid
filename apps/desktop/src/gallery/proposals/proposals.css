@@ -1,0 +1,171 @@
+/* The "Propositions" section of the gallery. Everything is scoped to its own classes, so the rest of
+   the gallery and the app look as before. */
+
+.prop-section {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-48);
+  scroll-margin-top: var(--space-16);
+}
+
+.prop-intro,
+.prop-block-head {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-8);
+  max-width: 46rem;
+}
+
+.prop-intro > h2 {
+  font-size: var(--font-size-24);
+  font-weight: var(--font-weight-semibold);
+}
+
+.prop-hint {
+  color: var(--color-text-muted);
+  font-size: var(--font-size-13);
+}
+
+.prop-toc {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-8);
+}
+
+.prop-toc a {
+  padding: var(--space-6) var(--space-12);
+  border-radius: var(--radius-pill);
+  background: var(--color-surface-sunken);
+  color: var(--color-text-primary);
+  font-size: var(--font-size-13);
+  font-weight: var(--font-weight-medium);
+  text-decoration: none;
+}
+
+.prop-block {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-24);
+  padding-top: var(--space-32);
+  border-top: var(--border-hairline) solid var(--color-border-hairline);
+  scroll-margin-top: var(--space-16);
+}
+
+.prop-block-head h3 {
+  display: flex;
+  align-items: center;
+  gap: var(--space-10);
+  margin: 0;
+  font-size: var(--font-size-20);
+  font-weight: var(--font-weight-semibold);
+}
+
+.prop-number {
+  display: inline-grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border-radius: var(--radius-pill);
+  background: var(--color-text-primary);
+  color: var(--color-text-inverse);
+  font-size: var(--font-size-13);
+}
+
+.prop-case {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-10);
+}
+
+.prop-case > h4 {
+  margin: 0;
+  font-size: var(--font-size-14);
+  font-weight: var(--font-weight-semibold);
+}
+
+.prop-pair {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-items: start;
+  gap: var(--space-24);
+}
+
+.prop-pair[data-stack] {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.prop-side {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: var(--space-8);
+  min-width: 0;
+}
+
+.prop-tag {
+  align-self: flex-start;
+  padding: var(--space-2) var(--space-8);
+  border-radius: var(--radius-tile);
+  background: var(--color-surface-sunken);
+  color: var(--color-text-secondary);
+  font-size: var(--font-size-12);
+  font-weight: var(--font-weight-semibold);
+}
+
+.prop-tag[data-after] {
+  background: var(--color-text-primary);
+  color: var(--color-text-inverse);
+}
+
+/* ---------- The proposed look, shared by every "Après" ---------- */
+
+.prop-after [data-slot="button"] {
+  border-radius: var(--radius-pill);
+  --button-height: 32px;
+  transition:
+    background-color var(--duration-fast) var(--ease-out-expo),
+    transform 120ms cubic-bezier(0.23, 1, 0.32, 1);
+}
+
+.prop-after [data-slot="button"][data-size="sm"] {
+  --button-height: 28px;
+}
+
+.prop-after [data-slot="button"][data-size="lg"] {
+  --button-height: 40px;
+  font-size: var(--font-size-14);
+}
+
+.prop-after [data-slot="button"]:active:not([data-disabled]) {
+  transform: scale(0.97);
+}
+
+/* One focus style: a 2 px ink outline, 2 px away. */
+.prop-after :focus-visible {
+  outline: 2px solid var(--color-text-primary);
+  outline-offset: 2px;
+  box-shadow: none;
+}
+
+.prop-after [data-slot="button"]:focus-visible {
+  border-color: var(--color-border-hairline);
+}
+
+.prop-after [data-slot="button"][data-variant]:focus-visible {
+  border-color: transparent;
+}
+
+.prop-after .badge {
+  border-radius: var(--radius-tile);
+}
+
+.prop-after .badge[data-tone="human"] {
+  background: var(--color-surface-sunken);
+  box-shadow: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .prop-after [data-slot="button"]:active:not([data-disabled]) {
+    transform: none;
+  }
+}

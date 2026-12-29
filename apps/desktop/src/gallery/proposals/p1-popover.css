@@ -1,0 +1,154 @@
+/* Old window 380 wide, proposal 300 wide: both at their real size. */
+.prop-popover .prop-pair {
+  grid-template-columns: 380px 300px;
+  gap: var(--space-48);
+}
+
+@media (max-width: 760px) {
+  .prop-popover .prop-pair {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+.pop {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-12);
+  width: 300px;
+  padding: var(--space-12) var(--space-12) var(--space-6);
+  border: var(--border-hairline) solid var(--color-border-hairline);
+  border-radius: var(--radius-panel);
+  background: var(--color-surface-canvas);
+  box-shadow: var(--elevation-popover);
+  font-size: var(--font-size-13);
+}
+
+/* Mark, then the state and its timer; the detail line runs under both, on one line. */
+.pop-head {
+  display: grid;
+  grid-template-columns: 22px minmax(0, 1fr) auto;
+  align-items: center;
+  column-gap: var(--space-10);
+  padding: var(--space-2) var(--space-4) 0;
+}
+
+.pop-alert {
+  display: inline-grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  color: var(--color-danger);
+}
+
+.pop-title {
+  font-size: var(--font-size-14);
+  font-weight: var(--font-weight-semibold);
+  line-height: 22px;
+}
+
+.pop-line {
+  grid-column: 2 / -1;
+  overflow: hidden;
+  color: var(--color-text-secondary);
+  line-height: 1.4;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.pop-time {
+  font-size: var(--font-size-16);
+  font-variant-numeric: tabular-nums;
+  font-weight: var(--font-weight-semibold);
+  line-height: 22px;
+}
+
+.pop:has([data-paused]) .pop-time {
+  color: var(--color-text-muted);
+}
+
+.pop-levels {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-6);
+  padding-inline: var(--space-4);
+}
+
+.pop-levels .waveform {
+  height: 40px;
+}
+
+/* A resting line while paused: no room held for levels that cannot move. */
+.pop-levels[data-paused] .waveform {
+  height: 10px;
+}
+
+.pop-legend {
+  display: flex;
+  gap: var(--space-16);
+  color: var(--color-text-secondary);
+  font-size: var(--font-size-12);
+}
+
+.pop-legend span {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-6);
+}
+
+.pop-legend span::before,
+.pop-dot {
+  content: "";
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--color-audio-me);
+}
+
+.pop-legend span[data-source="system"]::before,
+.pop-dot {
+  background: var(--color-audio-system);
+}
+
+.pop .pop-main {
+  width: 100%;
+}
+
+.pop .pop-main > .pop-keys {
+  color: var(--color-text-inverse-muted);
+}
+
+.pop-actions {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-8);
+}
+
+.pop-rows {
+  display: flex;
+  flex-direction: column;
+  padding-top: var(--space-6);
+  border-top: var(--border-hairline) solid var(--color-border-hairline);
+}
+
+.pop-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  height: 28px;
+  padding: 0 var(--space-4);
+  border: 0;
+  border-radius: var(--radius-tile);
+  background: transparent;
+  color: var(--color-text-primary);
+  font: inherit;
+  text-align: left;
+}
+
+.pop-row:hover {
+  background: var(--color-fill-hover);
+}
+
+.pop-keys {
+  color: var(--color-text-muted);
+  font-size: var(--font-size-12);
+}
