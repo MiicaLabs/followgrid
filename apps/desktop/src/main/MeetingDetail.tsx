@@ -243,6 +243,12 @@ export function MeetingDetail(props: MeetingDetailProps) {
     }
   };
 
+  /** The banner leaves with the Notes panel: focus goes on to the tab it opened. */
+  const openActions = () => {
+    props.onTab("actions");
+    setTimeout(() => document.querySelector<HTMLElement>(".toolbar [role=tab][aria-selected=true]")?.focus());
+  };
+
   /** Puts the meeting back in the post-call work; the list refreshes on the daemon's event. */
   const again = async (type: "meeting_transcribe" | "meeting_summarize") => {
     setError(null);
@@ -321,11 +327,12 @@ export function MeetingDetail(props: MeetingDetailProps) {
                   onValueChange={setDraft}
                   onBlur={() => void rename()}
                   onKeyDown={(event) => {
-                    if (event.key === "Enter") event.currentTarget.blur();
-                    if (event.key === "Escape") {
-                      setDraft(props.title);
-                      event.currentTarget.blur();
-                    }
+                    if (event.key !== "Enter" && event.key !== "Escape") return;
+                    if (event.key === "Escape") setDraft(props.title);
+                    const row = event.currentTarget.closest(".title-row");
+                    event.currentTarget.blur();
+                    // Back to the button that opened the field.
+                    setTimeout(() => row?.querySelector<HTMLElement>(".icon-button")?.focus());
                   }}
                 />
               </h1>
@@ -345,7 +352,7 @@ export function MeetingDetail(props: MeetingDetailProps) {
           <TabsPanel value="notes">
             {/* The parts above the notes come and go; the notes themselves never remount or move. */}
             <div class="column">
-              <ActionBanner cards={props.cards} onOpen={() => props.onTab("actions")} />
+              <ActionBanner cards={props.cards} onOpen={openActions} />
               <Summary
                 summary={summary()}
                 meeting={props.meeting}
