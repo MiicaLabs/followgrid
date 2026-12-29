@@ -128,7 +128,7 @@ export const fr: Messages = {
   actionStates: {
     draft: "Brouillon",
     pending_review: "Proposée",
-    approved: "Approuvée",
+    approved: "Validée",
     executed: "Exécutée",
     rejected: "Refusée",
     failed: "Échec",

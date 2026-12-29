@@ -126,7 +126,7 @@ export const en = {
   actionStates: {
     draft: "Draft",
     pending_review: "Proposed",
-    approved: "Approved",
+    approved: "Validated",
     executed: "Executed",
     rejected: "Rejected",
     failed: "Failed",
