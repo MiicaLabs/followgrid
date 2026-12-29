@@ -4,7 +4,7 @@ import { OverlayHost } from "@ui-sdk/solid/overlays";
 import { AppToasts, showProblem } from "../components/Toasts";
 import { commandProblem, warningProblem } from "./errorView";
 import { createEffect, createMemo, createSignal, onSettled, Show } from "solid-js";
-import type { ActionCardDto, AiSettingsDto, Event, MeetingDto, SearchHitDto } from "@followgrid/protocol-ts";
+import type { ActionCardDto, Event, MeetingDto, SearchHitDto } from "@followgrid/protocol-ts";
 import { useDaemonEvents } from "../events";
 import { defaultMeetingTitle, groupLabel, meetingSubtitle, startTime } from "../format";
 import { preparationSteps } from "./preparationView";
@@ -12,7 +12,6 @@ import {
   dispatch,
   dispatchExpecting,
   errorMessage,
-  getAiSettings,
   getCapture,
   listActionCards,
   listMeetings,
@@ -20,7 +19,7 @@ import {
   takePlayLink,
 } from "../ipc";
 import { Icon } from "../components/Icon";
-import { Sidebar, SidebarToggles, type MeetingGroup, type MeetingRow, type PrivacyMode } from "../components/Sidebar";
+import { Sidebar, SidebarToggles, type MeetingGroup, type MeetingRow } from "../components/Sidebar";
 import { rowNote, totalWaiting } from "./digest";
 import { createDigests } from "./digests";
 import { ActionsQueue } from "./ActionsQueue";
@@ -68,7 +67,6 @@ export function App() {
   const [reviewedTick, setReviewedTick] = createSignal(0);
   const [searchOpen, setSearchOpen] = createSignal(false);
   const [collapsed, setCollapsed] = createSignal(storedCollapsed());
-  const [ai, setAi] = createSignal<AiSettingsDto | null>(null);
   const { digests, sync } = createDigests();
   // A failed command is said once in a toast; a repeat of the same failure updates that toast.
   const fail = (failure: unknown) => showProblem(commandProblem(errorMessage(failure)));
@@ -302,21 +300,6 @@ export function App() {
     if (event.type === "warning") showProblem(warningProblem(event.code, event.message), () => openSettings("ai"));
   });
 
-  const loadAi = () => {
-    getAiSettings().then(setAi, () => setAi(null));
-  };
-  createEffect(settingsOpen, (open) => {
-    if (!open) loadAi();
-  });
-
-  // Local until the settings say otherwise: audio leaves the computer only with a cloud speech engine.
-  const mode = createMemo<PrivacyMode>(() => {
-    const settings = ai();
-    if (!settings || settings.local_strict) return "local";
-    if (settings.speech_engine === "cloud") return "cloud-speech";
-    return settings.summary_engine === "cloud" ? "cloud-summary" : "local";
-  });
-
   const openWaiting = () => {
     setSettingsOpen(false);
     setQueueOpen(true);
@@ -381,7 +364,7 @@ export function App() {
               </div>
               <Show
                 when={!settingsOpen()}
-                fallback={<Settings meetingLive={liveMeeting() !== null} initialTab={settingsTab()} mode={mode()} />}
+                fallback={<Settings meetingLive={liveMeeting() !== null} initialTab={settingsTab()} />}
               >
                 <Show when={!queueOpen()} fallback={
                   <ActionsQueue

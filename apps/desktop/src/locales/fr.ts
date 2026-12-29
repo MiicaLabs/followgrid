@@ -36,11 +36,14 @@ export const fr: Messages = {
   },
   about: {
     privacy: "Confidentialité",
-    modeLocal: "Mode local · tout reste sur cet ordinateur",
-    modeCloudSummary: "Compte rendu cloud · l'audio reste sur cet ordinateur",
-    modeCloudSpeech: "Transcription cloud · l'audio quitte cet ordinateur",
-    privacyText:
-      "Les enregistrements, les transcriptions et vos notes sont stockés sur cet ordinateur. Avec un compte rendu cloud, la transcription est envoyée au fournisseur choisi dans l'onglet IA ; avec une transcription cloud, l'audio l'est aussi.",
+    modeLocal: "Vos réunions restent sur ce Mac",
+    textLocal:
+      "Enregistrements, transcriptions et notes sont stockés ici. Followgrid ne les envoie pas hors de ce Mac. Un assistant que vous branchez par MCP peut lire vos notes et vos transcriptions.",
+    modeCloudSummary: "La transcription et vos notes quittent ce Mac",
+    textCloudSummary: "Le fournisseur choisi dans l'onglet IA les reçoit pour rédiger le compte rendu. L'audio reste sur ce Mac.",
+    modeCloudSpeech: "L'audio quitte ce Mac",
+    textCloudSpeech:
+      "Le fournisseur choisi dans l'onglet IA reçoit l'audio de chaque appel. Avec un compte rendu cloud, la transcription et vos notes sont aussi envoyées.",
     app: "Application",
     version: "Version",
     licence: "Licence",

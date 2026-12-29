@@ -34,11 +34,14 @@ export const en = {
   },
   about: {
     privacy: "Privacy",
-    modeLocal: "Local mode · everything stays on this computer",
-    modeCloudSummary: "Cloud summary · the audio stays on this computer",
-    modeCloudSpeech: "Cloud transcription · the audio leaves this computer",
-    privacyText:
-      "Recordings, transcripts and your notes are stored on this computer. With a cloud summary, the transcript is sent to the provider chosen in the AI tab; with cloud transcription, the audio is too.",
+    modeLocal: "Your meetings stay on this Mac",
+    textLocal:
+      "Recordings, transcripts and notes are stored here. Followgrid does not send them off this Mac. An assistant you connect over MCP can read your notes and transcripts.",
+    modeCloudSummary: "The transcript and your notes leave this Mac",
+    textCloudSummary: "The provider chosen in the AI tab receives them to write the summary. The audio stays on this Mac.",
+    modeCloudSpeech: "The audio leaves this Mac",
+    textCloudSpeech:
+      "The provider chosen in the AI tab receives the audio of each call. With a cloud summary, the transcript and your notes are sent too.",
     app: "Application",
     version: "Version",
     licence: "License",

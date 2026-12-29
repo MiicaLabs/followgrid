@@ -403,25 +403,10 @@ function Permissions() {
 
 /* ---------- Informations ---------- */
 
-const MODES: Record<PrivacyMode, { icon: IconName; old: string; title: string; text: string }> = {
-  local: {
-    icon: "lock",
-    old: about.modeLocal,
-    title: "Vos réunions restent sur ce Mac",
-    text: "Enregistrements, transcriptions et notes sont stockés ici. Aucun fournisseur d'IA ne les reçoit.",
-  },
-  "cloud-summary": {
-    icon: "triangle-alert",
-    old: about.modeCloudSummary,
-    title: "La transcription et vos notes quittent ce Mac",
-    text: "Le fournisseur choisi dans l'onglet IA les reçoit pour rédiger le compte rendu. L'audio reste sur ce Mac.",
-  },
-  "cloud-speech": {
-    icon: "triangle-alert",
-    old: about.modeCloudSpeech,
-    title: "L'audio quitte ce Mac",
-    text: "Le fournisseur choisi dans l'onglet IA reçoit l'audio de chaque appel. Avec un compte rendu cloud, la transcription et vos notes sont aussi envoyées.",
-  },
+const MODES: Record<PrivacyMode, { icon: IconName; title: string; text: string }> = {
+  local: { icon: "lock", title: about.modeLocal, text: about.textLocal },
+  "cloud-summary": { icon: "triangle-alert", title: about.modeCloudSummary, text: about.textCloudSummary },
+  "cloud-speech": { icon: "triangle-alert", title: about.modeCloudSpeech, text: about.textCloudSpeech },
 };
 
 function About(props: { mode: PrivacyMode; proposed?: boolean }) {
@@ -437,9 +422,9 @@ function About(props: { mode: PrivacyMode; proposed?: boolean }) {
             <>
               <p class="privacy-mode p10-line">
                 <Icon name="shield-check" size={14} />
-                {mode().old}
+                {mode().title}
               </p>
-              <p class="hint">{about.privacyText}</p>
+              <p class="hint">{mode().text}</p>
             </>
           }
         >
