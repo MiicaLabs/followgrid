@@ -11,6 +11,11 @@
   font-weight: var(--font-weight-semibold);
 }
 
+/* confirm() renders no backdrop element, so its veil is the top layer's ::backdrop. */
+[data-slot="alert-dialog-content"]:not([data-slot="alert-dialog-backdrop"] + *)::backdrop {
+  background: var(--color-scrim);
+}
+
 /* Confirm dialog: cancel comes first, the agreeing answer last and solid */
 [data-slot="alert-dialog-content"] > div:has(> [data-slot="alert-dialog-close"]) {
   display: flex;
