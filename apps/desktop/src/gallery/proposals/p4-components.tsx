@@ -273,8 +273,8 @@ function TitlesAfter() {
       <div class="prop-stack">
         <p class="prop-subtitle">Décisions</p>
         <p class="prop-legend">
-          <span data-source="mic">Vous</span>
-          <span data-source="system">Les autres</span>
+          <span data-source="mic">Votre micro</span>
+          <span data-source="system">Son de l'appel</span>
         </p>
       </div>
     </div>

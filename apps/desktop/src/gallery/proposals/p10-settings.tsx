@@ -329,7 +329,7 @@ function Audio(props: { days: string }) {
     <>
       <section class="p10-block">
         <p class="p10-section">{capture.title}</p>
-        <p>Portez un casque : le micro capte aussi les autres.</p>
+        <p>Portez un casque : sinon le micro capte aussi le son de l'appel.</p>
         <div class="p10-line">
           <Menu label={capture.title} value={capture.wholeSystem} options={[capture.wholeSystem, "Zoom", "Google Chrome"]} />
           <Button>{capture.refresh}</Button>

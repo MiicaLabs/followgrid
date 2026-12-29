@@ -13,12 +13,8 @@
   text-align: center;
 }
 
-.prop-welcome .prop-voice {
-  width: 240px;
-}
-
 .prop-welcome h1 {
-  margin: var(--space-8) 0 0;
+  margin: 0;
   font-size: var(--font-size-24);
   font-weight: var(--font-weight-semibold);
 }

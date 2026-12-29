@@ -345,46 +345,7 @@
   display: none;
 }
 
-/* ---------- The two-voice line and the notes, shared by the meeting pages ---------- */
-
-.prop-voice {
-  display: flex;
-  flex-direction: column;
-  gap: 1px;
-  background: linear-gradient(var(--color-border-strong), var(--color-border-strong)) center / 100% 1px no-repeat;
-}
-
-.prop-voice > span {
-  position: relative;
-  height: 9px;
-  --voice: var(--color-audio-me);
-}
-
-.prop-voice > span[data-source="system"] {
-  --voice: var(--color-audio-system);
-}
-
-.prop-voice i {
-  position: absolute;
-  inset-block: 0;
-  min-width: 2px;
-  border-radius: var(--radius-swatch);
-  background: var(--voice);
-}
-
-.prop-voice > span:first-child i {
-  border-bottom-left-radius: 0;
-  border-bottom-right-radius: 0;
-}
-
-.prop-voice > span:last-child i {
-  border-top-left-radius: 0;
-  border-top-right-radius: 0;
-}
-
-.prop-voice[data-rest] > span {
-  height: 6px;
-}
+/* ---------- The notes, shared by the meeting pages ---------- */
 
 .prop-notes {
   display: flex;

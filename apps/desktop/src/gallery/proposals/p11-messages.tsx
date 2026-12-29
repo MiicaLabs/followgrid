@@ -140,6 +140,16 @@ const TRANSCRIPT = [
   "Les autres : Je préviens l'équipe.",
 ];
 
+/** The same lines once the people have been told apart. */
+const NAMED = [
+  "Vous : On commence par le périmètre.",
+  "Intervenant 1 : D'accord, je partage l'écran.",
+  "Vous : La date du 14 tient toujours ?",
+  "Intervenant 2 : Oui, si on fige vendredi.",
+  "Vous : Alors on fige vendredi.",
+  "Intervenant 3 : Je préviens l'équipe.",
+];
+
 function Transcript(props: { proposed?: boolean }) {
   const [on, setOn] = createSignal(true);
   let box: HTMLDivElement | undefined;
@@ -172,7 +182,7 @@ function Transcript(props: { proposed?: boolean }) {
           <p class="p11-preview-head" ref={(element) => (head = element)}>
             {fr.meeting.transcription}
           </p>
-          <For each={TRANSCRIPT}>{(line) => <p>{line}</p>}</For>
+          <For each={props.proposed ? NAMED : TRANSCRIPT}>{(line) => <p>{line}</p>}</For>
         </Show>
       </div>
     </div>

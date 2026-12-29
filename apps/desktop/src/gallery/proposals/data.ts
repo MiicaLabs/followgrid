@@ -52,19 +52,26 @@ const said = (source: SegmentDto["source"], from: number, to: number, text = "")
 
 /** Who spoke when over the 42 minutes. */
 export const SEGMENTS: SegmentDto[] = [
-  said("system", 4, 190, "On commence par la date. Claire a besoin d'une réponse ferme avant jeudi."),
-  said("mic", 196, 262, "On garde le 14 décembre. Je le confirme à Claire ce soir."),
+  said("system", 4, 190, "On commence par la date. J'ai besoin d'une réponse ferme avant jeudi."),
+  said("mic", 196, 262, "On garde le 14 décembre. Je vous le confirme par écrit ce soir."),
   said("system", 268, 520, "Très bien. Il reste le périmètre : on ne peut plus rien ajouter après vendredi."),
   said("mic", 528, 610, "D'accord, on fige vendredi. Ce qui n'est pas prêt passera en janvier."),
-  said("system", 622, 840, "Côté démonstration, Claire veut voir ses propres notes, pas un exemple."),
+  said("system", 622, 840, "Pour la démonstration, je veux voir mes propres notes, pas un exemple."),
   said("mic", 848, 1040, "Marc, tu prépares l'export des notes pour la démonstration du 12 ?"),
   said("system", 1052, 1390, "Oui. J'ai un doute sur l'export PDF, je vous dis ça avant jeudi."),
-  said("mic", 1400, 1560, "Très bien. Je préviens Claire que le PDF sera confirmé jeudi."),
-  said("system", 1580, 1850, "Il faut aussi prévoir un quart d'heure pour ses questions."),
+  said("mic", 1400, 1560, "Très bien, le PDF sera confirmé jeudi."),
+  said("system", 1580, 1850, "Il faut aussi prévoir un quart d'heure pour mes questions."),
   said("mic", 1870, 2190, "Je réserve la salle et j'envoie l'invitation demain matin."),
   said("system", 2210, 2330, "Parfait. On se revoit lundi pour un dernier passage."),
   said("mic", 2350, 2510, "Ça marche. Merci à tous, à lundi."),
 ];
+
+export const DURATION = 2_520_000;
+
+/** The people told apart after the call: the user, then the others in the order they first speak. */
+export const PEOPLE = ["Vous", "Intervenant 1", "Intervenant 2", "Intervenant 3"];
+/** Who says each of SEGMENTS, as an index into PEOPLE. */
+export const WHO = [1, 0, 2, 0, 1, 0, 3, 0, 1, 0, 2, 0];
 
 const note = (at: number, tag: string | null, content_md: string): NoteDto => ({
   timestamp_ms: at * 1000,

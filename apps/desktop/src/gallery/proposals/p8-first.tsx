@@ -7,21 +7,10 @@ import { Icon } from "../../components/Icon";
 import { ActionList } from "../../main/ActionCards";
 import type { ProposalSpec } from ".";
 import { CARDS, GROUPS, MEETING } from "./data";
-import { Pair, VoiceLine, Win } from "./parts";
+import { Pair, Win } from "./parts";
 import "./p8-first.css";
 
 const nothing = () => undefined;
-
-/** The two voices at rest, on an empty screen. */
-const Rest = () => (
-  <>
-    <VoiceLine />
-    <p class="meeting-legend">
-      <span data-source="mic">Vous</span>
-      <span data-source="system">Les autres</span>
-    </p>
-  </>
-);
 
 /** A window with no meeting yet. */
 function FirstRun(props: { width: number; proposed?: boolean }) {
@@ -38,9 +27,8 @@ function FirstRun(props: { width: number; proposed?: boolean }) {
     >
       <Show when={props.proposed} fallback={<p class="empty">Sélectionnez une réunion</p>}>
         <div class="prop-welcome">
-          <Rest />
           <h1>Votre première réunion</h1>
-          <p>Vous (bleu) et Les autres (orange) sont transcrits séparément.</p>
+          <p>Votre micro et le son de l'appel sont enregistrés séparément.</p>
           <Button data-variant="solid" data-size="lg">
             <span class="rec-dot" aria-hidden="true" />
             Enregistrer
@@ -114,7 +102,6 @@ function Actions(props: { width: number; height: number; state: Queue; proposed?
             when={props.state !== "done"}
             fallback={
               <div class="prop-welcome">
-                <Rest />
                 <h1>Tout est traité</h1>
                 <p>Les prochaines propositions à valider apparaîtront ici après une réunion.</p>
               </div>
@@ -151,7 +138,7 @@ export const first: ProposalSpec = {
   id: "p8-premiere-fois",
   title: "Première ouverture et actions à valider",
   why: "La fenêtre vide dit quoi faire avec un seul bouton. Les propositions de l'IA se lisent en entier, leur bouton dit ce qu'on valide, et chaque décision laisse une trace.",
-  covers: ["F3", "F4", "N5", "S1", "S5", "F9 (Enregistrer, à valider)"],
+  covers: ["F3", "F4", "N5", "S5", "F9 (Enregistrer, à valider)"],
   Body: () => (
     <>
       <p class="prop-hint">

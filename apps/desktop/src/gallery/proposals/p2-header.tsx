@@ -1,8 +1,9 @@
-import { For } from "solid-js";
+import { For, Show } from "solid-js";
 import { Summary } from "../../main/Summary";
 import type { ProposalSpec } from ".";
-import { MEETING, READY, SUMMARY } from "./data";
+import { MEETING, PEOPLE, READY, SUMMARY } from "./data";
 import { MeetingPage, Pair, Win } from "./parts";
+import { MeetingHead } from "./speakers";
 import "./p2-header.css";
 
 const nothing = () => undefined;
@@ -19,18 +20,25 @@ function TopOfWindow(props: { width: number; collapsed: boolean; proposed?: bool
   return (
     <Win width={props.width} collapsed={props.collapsed} proposed={props.proposed} label="Haut de la fenêtre principale">
       <MeetingPage>
-        <header class="meeting-head">
-          <div class="meeting-title">
-            <p class="meeting-meta">{MEETING.meta}</p>
-            <div class="title-row">
-              <h1>{MEETING.title}</h1>
-            </div>
-            <p class="meeting-legend">
-              <span data-source="mic">Vous</span>
-              <span data-source="system">Les autres</span>
-            </p>
-          </div>
-        </header>
+        <Show
+          when={props.proposed}
+          fallback={
+            <header class="meeting-head">
+              <div class="meeting-title">
+                <p class="meeting-meta">{MEETING.meta}</p>
+                <div class="title-row">
+                  <h1>{MEETING.title}</h1>
+                </div>
+                <p class="meeting-legend">
+                  <span data-source="mic">Vous</span>
+                  <span data-source="system">Les autres</span>
+                </p>
+              </div>
+            </header>
+          }
+        >
+          <MeetingHead title={MEETING.title} meta={MEETING.meta} people={PEOPLE} />
+        </Show>
         <Summary summary={SUMMARY} meeting={READY} settings={null} onSeek={nothing} onOpenSettings={nothing} onSummarize={nothing} />
       </MeetingPage>
     </Win>

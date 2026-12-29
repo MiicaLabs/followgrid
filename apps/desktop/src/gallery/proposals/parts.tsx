@@ -1,12 +1,11 @@
 import { Button } from "@ui-sdk/solid/button";
 import { Tabs, TabsList, TabsTab } from "@ui-sdk/solid/tabs";
 import type { JSX } from "@solidjs/web";
-import type { NoteDto, SegmentDto } from "@followgrid/protocol-ts";
+import type { NoteDto } from "@followgrid/protocol-ts";
 import { createSignal, For, onSettled, Show } from "solid-js";
 import { Icon } from "../../components/Icon";
 import { Sidebar, SidebarToggles, type MeetingGroup } from "../../components/Sidebar";
 import { Moments } from "../../main/Moments";
-import { laneBars, talkShare } from "../../main/transcriptView";
 import { GROUPS } from "./data";
 
 /**
@@ -180,34 +179,6 @@ export function MeetingPage(props: { tab?: "notes" | "transcription"; bare?: boo
       </div>
       {props.children}
     </Tabs>
-  );
-}
-
-/** Who spoke when, mine above the line and the others' below. Without lines, a resting line: never made up. */
-export function VoiceLine(props: { segments?: SegmentDto[]; totalMs?: number }) {
-  const lines = () => props.segments ?? [];
-  const share = () => talkShare(lines());
-  return (
-    <div
-      class="prop-voice"
-      role="img"
-      data-rest={lines().length === 0 ? "" : undefined}
-      aria-label={
-        lines().length === 0
-          ? "Ligne des deux voix, au repos"
-          : `Qui a parlé quand : vous ${share().mic} %, les autres ${share().system} %`
-      }
-    >
-      <For each={["mic", "system"] as const}>
-        {(source) => (
-          <span data-source={source}>
-            <For each={laneBars(lines(), source, props.totalMs ?? 0)}>
-              {(bar) => <i style={{ left: `${bar.left * 100}%`, width: `${bar.width * 100}%` }} />}
-            </For>
-          </span>
-        )}
-      </For>
-    </div>
   );
 }
 

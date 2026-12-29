@@ -1,21 +1,19 @@
 import { Button } from "@ui-sdk/solid/button";
 import type { MeetingDto, MeetingSummaryDto, SummaryItemDto } from "@followgrid/protocol-ts";
-import { For, Show } from "solid-js";
+import { createSignal, For, Show, untrack } from "solid-js";
 import { Icon } from "../../components/Icon";
 import { ActionBanner, ActionCards } from "../../main/ActionCards";
 import { Citation } from "../../main/Citation";
 import { PlayerBar } from "../../main/PlayerBar";
 import { Summary } from "../../main/Summary";
 import { Transcript } from "../../main/Transcript";
-import { talkShare } from "../../main/transcriptView";
 import type { ProposalSpec } from ".";
-import { CARDS, MEETING, NOTES, READY, SEGMENTS, SUMMARY } from "./data";
-import { MeetingPage, Notes, OldNotes, Pair, VoiceLine, Win } from "./parts";
+import { CARDS, DURATION, MEETING, NOTES, PEOPLE, READY, SEGMENTS, SUMMARY } from "./data";
+import { MeetingPage, Notes, OldNotes, Pair, Win } from "./parts";
+import { MeetingHead, renamed, Turns, UnknownPeople } from "./speakers";
 import "./p6-meeting.css";
 
 const nothing = () => undefined;
-const DURATION = 2_520_000;
-
 const DONE = { status: "ready", voices_mixed: false, transcript_engine: "local" } as MeetingDto;
 
 const item = (text: string, at: number, noted = false): SummaryItemDto => ({
@@ -123,36 +121,9 @@ function Section(props: { title: string; items: SummaryItemDto[] }) {
   );
 }
 
-/** The same header on both tabs: title, share of each voice and the line of who spoke when. */
-const Head = () => (
-  <header class="prop-head">
-    <p class="meeting-meta">{MEETING.meta}</p>
-    <div class="title-row">
-      <h1>{MEETING.title}</h1>
-      <button type="button" class="icon-button" aria-label="Renommer la réunion">
-        <Icon name="pencil" />
-      </button>
-    </div>
-    <p class="meeting-legend">
-      <span data-source="mic">Vous · {talkShare(SEGMENTS).mic} %</span>
-      <span data-source="system">Les autres · {talkShare(SEGMENTS).system} %</span>
-      <span class="prop-local">
-        <Icon name="lock" size={12} />
-        Capturé localement
-      </span>
-    </p>
-    <button
-      type="button"
-      class="prop-seek"
-      aria-label={`Qui a parlé quand : vous ${talkShare(SEGMENTS).mic} %, les autres ${talkShare(SEGMENTS).system} %. Cliquez pour vous y rendre`}
-    >
-      <VoiceLine segments={SEGMENTS} totalMs={DURATION} />
-    </button>
-  </header>
-);
-
 /** The proposed page: one column of 640 px, parted by space. */
 function After(props: { width: number; tab: "notes" | "transcription" }) {
+  const [names, setNames] = createSignal(PEOPLE);
   return (
     <Win
       width={props.width}
@@ -162,8 +133,11 @@ function After(props: { width: number; tab: "notes" | "transcription" }) {
       label="Page de réunion proposée"
     >
       <MeetingPage tab={props.tab}>
-        <Head />
-        <Show when={props.tab === "notes"} fallback={transcript()}>
+        <MeetingHead title={MEETING.title} meta={MEETING.meta} people={names()} />
+        <Show
+          when={props.tab === "notes"}
+          fallback={<Turns names={names()} onRename={(person, name) => setNames((old) => renamed(old, person, name))} />}
+        >
           <section class="banner prop-todo" aria-label="Propositions à valider">
             <Icon name="square-check" />
             <p>
@@ -203,17 +177,38 @@ const CASES = [
   { label: "Transcription, fenêtre de 900 px", width: 900, tab: "transcription" },
 ] as const;
 
+/** One state of the rename, on the first two turns. */
+function Rename(props: { label: string; names: string[]; open?: number }) {
+  const [names, setNames] = createSignal(untrack(() => props.names));
+  return (
+    <figure>
+      <figcaption>{props.label}</figcaption>
+      <Turns
+        lines={[0, 1]}
+        names={names()}
+        open={props.open}
+        onRename={(person, name) => setNames((old) => renamed(old, person, name))}
+      />
+    </figure>
+  );
+}
+
 export const meeting: ProposalSpec = {
   id: "p6-reunion",
   title: "La page d'une réunion",
-  why: "Une page qui se lit comme un document : une seule colonne, de l'air à la place des cartes, et sous le titre la ligne des deux voix, qui montre qui a parlé quand. Les deux onglets partagent cet en-tête.",
+  why: "Une page qui se lit comme un document : une seule colonne, de l'air à la place des cartes, et sous le titre une ligne fine par personne, qui montre combien elles étaient et qui a parlé quand. La transcription nomme chaque intervention, et un nom se change d'un clic.",
   covers: ["S1", "S2", "F9 (Prochaines étapes, à valider)", "F13", "F14", "F16", "N9a"],
   Body: () => (
     <>
+      <p>
+        Reconnaître les personnes n'existe pas encore : aujourd'hui l'application sépare seulement votre micro et le son de
+        l'appel. Ce serait un nouveau travail, fait après l'appel.
+      </p>
       <p class="prop-hint">
         Deux choix à valider : le rail des actions devient un bandeau, et dans la transcription le rail « Repères »
-        disparaît (vos repères restent sous les phrases et dans l'onglet Notes). La frise « qui a parlé quand » devient la
-        ligne de l'en-tête, cliquable comme aujourd'hui. Les données sont des exemples.
+        disparaît (vos repères restent sous les phrases et dans l'onglet Notes). La frise « qui a parlé quand » monte dans
+        l'en-tête, cliquable comme aujourd'hui. Bleu : votre voix ; orange : les personnes entendues dans l'appel, qu'on
+        distingue par leur ligne et leur nom. Les données sont des exemples.
       </p>
       <For each={CASES}>
         {(shown) => (
@@ -225,6 +220,23 @@ export const meeting: ProposalSpec = {
           />
         )}
       </For>
+      <div class="prop-case">
+        <h4>Nommer une personne : un clic sur son nom, et il change dans toute la réunion</h4>
+        <div class="prop-after prop-states">
+          <Rename label="Avant de renommer" names={PEOPLE} />
+          <Rename label="Le champ ouvert" names={PEOPLE} open={0} />
+          <Rename label="Après" names={renamed(PEOPLE, 1, "Claire Dubois")} />
+        </div>
+      </div>
+      <div class="prop-case">
+        <h4>Quand les personnes ne peuvent pas être distinguées : ni nombre ni nom inventés</h4>
+        <div class="prop-after prop-states">
+          <figure>
+            <UnknownPeople />
+            <Turns lines={[0, 1, 2]} names={PEOPLE} unknown />
+          </figure>
+        </div>
+      </div>
     </>
   ),
 };

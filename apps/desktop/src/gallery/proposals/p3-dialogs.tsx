@@ -105,7 +105,7 @@ function Page() {
   return (
     <div class="prop-paper" role="group" aria-label={words.preview}>
       <p class="prop-paper-title">{MEETING.title}</p>
-      <p class="prop-paper-meta">5 décembre 2026 · 42 min</p>
+      <p class="prop-paper-meta">5 décembre 2026 · 42 min · 4 personnes</p>
       <p class="prop-paper-head">Compte rendu (généré par IA)</p>
       <p>Point d'étape avant la livraison. L'équipe confirme la date du 14 décembre.</p>
       <p class="prop-paper-head">Décisions</p>
@@ -171,7 +171,10 @@ function Export(props: { proposed?: boolean }) {
                   <span class="export-option-text">
                     <span class="export-option-label">{label}</span>
                     <Show when={hint}>
-                      <span class="export-option-hint">{hint}</span>
+                      <span class="export-option-hint">
+                        {hint}
+                        {props.proposed && label === words.transcript ? " · 4 personnes" : ""}
+                      </span>
                     </Show>
                   </span>
                   <Switch defaultChecked={on}>
@@ -204,7 +207,7 @@ function Export(props: { proposed?: boolean }) {
           </div>
           <Show when={props.proposed && !markdown()} fallback={
             <pre class="export-preview" tabindex="0" aria-label={words.preview}>
-              <For each={MARKDOWN.split("\n")}>
+              <For each={(props.proposed ? MARKDOWN.replace("42 min", "42 min · 4 personnes") : MARKDOWN).split("\n")}>
                 {(line) => <span class={line.startsWith("#") ? "export-heading" : undefined}>{line}</span>}
               </For>
             </pre>

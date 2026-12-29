@@ -9,8 +9,9 @@ import { PlayerBar } from "../../main/PlayerBar";
 import { PreparationCard } from "../../main/Preparation";
 import { Summary } from "../../main/Summary";
 import type { ProposalSpec } from ".";
-import { GROUPS, NOT_HEARD, NOTES, SEGMENTS } from "./data";
-import { LiveCard, MeetingPage, Notes, OldNotes, Pair, VoiceLine, Win } from "./parts";
+import { GROUPS, NOT_HEARD, NOTES, PEOPLE } from "./data";
+import { LiveCard, MeetingPage, Notes, OldNotes, Pair, Win } from "./parts";
+import { MeetingHead } from "./speakers";
 import "./p7-live.css";
 
 const nothing = () => undefined;
@@ -144,34 +145,7 @@ function After(props: { width: number; stage: Stage }) {
       card={live(props.stage) ? <LiveCard paused={props.stage === "paused"} time="12:48" /> : undefined}
     >
       <MeetingPage bare={live(props.stage)} waiting={0}>
-        <header class="prop-head">
-          <p class="meeting-meta">{meta(props.stage)}</p>
-          <div class="title-row">
-            <h1>{TITLE}</h1>
-            <button type="button" class="icon-button" aria-label="Renommer la réunion">
-              <Icon name="pencil" />
-            </button>
-          </div>
-          <p class="meeting-legend">
-            <span data-source="mic">Vous</span>
-            <span data-source="system">Les autres</span>
-            <span class="prop-local">
-              <Icon name="lock" size={12} />
-              Capturé localement
-            </span>
-          </p>
-          <Show
-            when={props.stage === "summarizing"}
-            fallback={
-              <>
-                <VoiceLine />
-                <p class="prop-hint">Qui a parlé quand : la ligne se dessine après la transcription.</p>
-              </>
-            }
-          >
-            <VoiceLine segments={SEGMENTS} totalMs={2_520_000} />
-          </Show>
-        </header>
+        <MeetingHead title={TITLE} meta={meta(props.stage)} people={props.stage === "summarizing" ? PEOPLE : undefined} />
         <Show when={!live(props.stage)}>
           <div class="prop-progress" data-stage={props.stage}>
             <PreparationCard preparation={preparation(props.stage)!} settings={SETTINGS} />
@@ -182,7 +156,7 @@ function After(props: { width: number; stage: Stage }) {
         </Show>
         <Notes notes={NOTES} />
         <Show when={live(props.stage)}>
-          <p class="prop-hint">Le compte rendu apparaîtra après l'appel.</p>
+          <p class="prop-hint">Le compte rendu, et qui a parlé, apparaîtront après l'appel.</p>
         </Show>
       </MeetingPage>
       <Show when={!live(props.stage)}>

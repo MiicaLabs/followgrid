@@ -160,7 +160,7 @@ export function Steps(props: { setup: Setup; icons?: boolean }) {
             <State tone="ok">{words.granted}</State>
           )
         }
-        text={refused() ? "Sans le micro, votre voix ne sera pas enregistrée." : "Capte votre voix, séparément de celle des autres."}
+        text={refused() ? "Sans le micro, votre voix ne sera pas enregistrée." : "Capte votre voix, séparément du son de l'appel."}
         action={
           <Show when={refused()}>
             <Button aria-label="Ouvrir les réglages : microphone">{words.openSettings}</Button>
@@ -181,8 +181,8 @@ export function Steps(props: { setup: Setup; icons?: boolean }) {
         }
         text={
           props.setup === "silent"
-            ? "Si une vidéo jouait, autorisez l'audio système : sans lui, Les autres ne seront pas enregistrés."
-            : "Capte la voix des autres, sans rejoindre l'appel."
+            ? "Si une vidéo jouait, autorisez l'audio système : sans lui, le son de l'appel ne sera pas enregistré."
+            : "Capte le son de l'appel, sans le rejoindre."
         }
         action={
           <Show when={props.setup === "silent"}>
@@ -197,13 +197,13 @@ export function Steps(props: { setup: Setup; icons?: boolean }) {
         action={<Button>{props.setup === "ready" || props.setup === "silent" ? "Relancer le test" : words.startTest}</Button>}
       >
         <div class="p9-meters" role="group" aria-label={words.testLevels}>
-          {meter("mic", "mic", "Vous")}
-          {meter("system", "volume-2", "Les autres")}
+          {meter("mic", "mic", "Votre micro")}
+          {meter("system", "volume-2", "Son de l'appel")}
         </div>
         <Show when={props.setup === "ready"}>
           <p class="p9-done" role="status">
             <Icon name="check" size={14} />
-            Les deux voix sont bien séparées.
+            Votre micro et le son de l'appel sont bien séparés.
           </p>
         </Show>
         <Show when={props.setup === "failed"}>
@@ -276,7 +276,7 @@ const CASES: [Setup, string][] = [
   ["denied", "Micro refusé"],
   ["ready", "Tout est prêt"],
   ["failed", "Le test ne démarre pas"],
-  ["silent", "Le test n'entend pas les autres"],
+  ["silent", "Le test n'entend pas le son de l'appel"],
 ];
 
 export const onboarding: ProposalSpec = {

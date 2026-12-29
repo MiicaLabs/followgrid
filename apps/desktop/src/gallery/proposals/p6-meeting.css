@@ -7,34 +7,9 @@
   gap: var(--space-40);
 }
 
-.prop-head {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-8);
-}
-
 .prop-after .prop-editorial .meeting-detail h1 {
   font-size: var(--font-size-24);
   letter-spacing: -0.3px;
-}
-
-.prop-head .meeting-legend {
-  margin: 0;
-}
-
-.prop-local {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--space-4);
-  margin-left: auto;
-}
-
-.prop-seek {
-  margin-top: var(--space-4);
-  padding: 0;
-  border: 0;
-  background: none;
-  cursor: pointer;
 }
 
 .prop-todo {
@@ -113,17 +88,9 @@
   min-width: 0;
 }
 
-/* The transcript in the same column: its strip is now the header's line, its markers follow the lines. */
-.prop-editorial .transcript > .overview {
-  display: none;
-}
-
+/* The transcript in the same column, its markers under the lines. */
 .prop-editorial .transcript-filters .engine {
   margin-left: 0;
-}
-
-.prop-editorial .transcript-columns {
-  display: flex;
 }
 
 .prop-editorial .transcript .badge[data-tone="human"] {
