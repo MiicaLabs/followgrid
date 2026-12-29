@@ -152,7 +152,7 @@ export function Steps(props: { setup: Setup; plain?: boolean }) {
     <ul class="surface p9-list">
       <Row
         mark={mark(1)}
-        title={words.microphone}
+        title="Votre micro"
         badge={
           refused() ? (
             <State tone="danger">{words.denied}</State>
@@ -165,13 +165,13 @@ export function Steps(props: { setup: Setup; plain?: boolean }) {
         text={refused() ? "Sans le micro, votre voix ne sera pas enregistrée." : "Capte votre voix, séparément du son de l'appel."}
         action={
           <Show when={refused()}>
-            <Button aria-label="Ouvrir les réglages : microphone">{words.openSettings}</Button>
+            <Button aria-label="Ouvrir les réglages : votre micro">{words.openSettings}</Button>
           </Show>
         }
       />
       <Row
         mark={mark(2)}
-        title={words.systemAudio}
+        title="Son de l'appel"
         badge={
           props.setup === "ready" ? (
             <State>Vérifié par le test</State>
@@ -183,12 +183,12 @@ export function Steps(props: { setup: Setup; plain?: boolean }) {
         }
         text={
           props.setup === "silent"
-            ? "Si une vidéo jouait, autorisez l'audio système : sans lui, le son de l'appel ne sera pas enregistré."
-            : "Capte le son de l'appel, sans le rejoindre."
+            ? "Si une vidéo jouait, autorisez « Audio système » dans macOS : sans cela, ce son ne sera pas enregistré."
+            : "Autorisation « Audio système » de macOS. L'appel n'est pas rejoint."
         }
         action={
           <Show when={props.setup === "silent"}>
-            <Button aria-label="Ouvrir les réglages : audio système">{words.openSettings}</Button>
+            <Button aria-label="Ouvrir les réglages : son de l'appel">{words.openSettings}</Button>
           </Show>
         }
       />
