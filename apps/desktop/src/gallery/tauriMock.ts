@@ -28,7 +28,7 @@ function sampleMarkdown(options: ExportOptionsDto): string {
   }
   if (options.actions) lines.push("## Actions validées", "", "- [x] Tâche Linear · Préparer l'export Markdown", "");
   if (options.transcript) {
-    lines.push("## Transcription", "", "- **Vous:** On commence par le périmètre.", "- **Les autres:** D'accord, je partage l'écran.");
+    lines.push("## Transcription", "", "- **Vous:** On commence par le périmètre.", "- **Participants à l'appel:** D'accord, je partage l'écran.");
   }
   return lines.join("\n").trimEnd() + "\n";
 }

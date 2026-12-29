@@ -782,14 +782,14 @@ export function Gallery() {
         </Specimen>
       </Section>
 
-      <Section id="cartes" title="Transcription et compte rendu" note="Penpot : Ligne de transcription (Vous / Les autres x Repos / Lecture) et Carte de compte rendu (Prêt / Génération / Échec).">
+      <Section id="cartes" title="Transcription et compte rendu" note="Penpot : Ligne de transcription (Vous / Participants à l'appel x Repos / Lecture) et Carte de compte rendu (Prêt / Génération / Échec).">
         <Specimen label="Ligne de transcription">
           <ol class="transcript g-lines">
             <For each={[["mic", false], ["mic", true], ["system", false], ["system", true]] as const}>
               {([source, active]) => (
                 <li class="line" data-source={source} data-active={active ? "" : undefined}>
                   <div class="line-head">
-                    <span class="speaker">{source === "mic" ? "Vous" : "Les autres"}</span>
+                    <span class="speaker">{source === "mic" ? "Vous" : "Participants à l'appel"}</span>
                     <button type="button" class="line-time">
                       04:32
                     </button>
@@ -1043,7 +1043,7 @@ export function Gallery() {
                     </div>
                     <p class="meeting-legend">
                       <span data-source="mic">You</span>
-                      <span data-source="system">Others</span>
+                      <span data-source="system">Call participants</span>
                       <span class="badge">
                         <Icon name="lock" size={12} />
                         Captured locally
