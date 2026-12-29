@@ -236,3 +236,17 @@
     transform: none;
   }
 }
+
+/* Section labels in normal case. */
+.prop-after :is(.day-heading, .summary-section h3, .rail-kind > span:first-child) {
+  letter-spacing: 0;
+  text-transform: none;
+}
+
+/* The overview is plain text: in the app it picks up the box of the transcript's `.overview`. */
+.prop-after .summary .overview {
+  padding: 0;
+  border: 0;
+  font-size: var(--font-size-16);
+  line-height: 1.55;
+}
