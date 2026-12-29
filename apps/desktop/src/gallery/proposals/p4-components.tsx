@@ -406,7 +406,7 @@ export const components: ProposalSpec = {
       />
       <Group
         label="Focus : une seule ligne"
-        note="Sur un contrôle à bordure, la bordure devient un trait encre de 2 px, sans écart ni décalage. Sans bordure, un seul trait. Autour d'un bouton noir le trait est gris, autour d'un rouge il est noir, sur fond sombre il est blanc. Essayez avec la touche Tabulation."
+        note="Sur un contrôle à bordure, la bordure devient un trait encre de 2 px, sans écart ni décalage. Sans bordure, un seul trait. Autour d'un bouton noir le trait est gris, sur fond sombre il est blanc. Essayez avec la touche Tabulation."
         before={<Focused />}
         after={<Focused />}
       />
