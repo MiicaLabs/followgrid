@@ -10,7 +10,6 @@
 @import "./components/secret.css";
 @import "./components/notice.css";
 @import "./components/meter.css";
-@import "./components/icon-plate.css";
 @import "./components/action-card.css";
 @import "./components/dev-pill.css";
 @import "./components/field.css";
@@ -21,3 +20,6 @@
 @import "./components/toast.css";
 @import "./components/waveform.css";
 @import "./components/citation.css";
+@import "./components/text.css";
+/* Last: the focus line wins over every component. */
+@import "./components/focus.css";

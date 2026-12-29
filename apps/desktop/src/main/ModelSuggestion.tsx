@@ -140,7 +140,7 @@ export function ModelSuggestion(props: { shown: boolean }) {
               <li class="suggestion-model" data-state={state(model)}>
                 <div class="model-head">
                   <strong>{model.name}</strong>
-                  <span class="model-badge" data-installed={model.installed ? "true" : undefined}>
+                  <span class="badge" data-tone={model.installed ? "status" : undefined}>
                     {state(model) === "ready" ? t().suggestion.ready : t().models.groups[model.family as "stt" | "embeddings" | "llm"]}
                   </span>
                 </div>

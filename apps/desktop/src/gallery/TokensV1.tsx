@@ -10,7 +10,7 @@ const COLORS = [
   "audio-me", "audio-me-tint", "audio-system", "audio-system-tint",
   "danger", "danger-hover",
 ] as const;
-const RADII = ["xs", "control", "card", "panel", "pill", "badge", "window", "popover", "os-control"] as const;
+const RADII = ["xs", "control", "panel", "pill", "window", "popover", "os-control"] as const;
 const SIZES = [11, 12, 13, 14, 16, 24] as const;
 const WEIGHTS = [400, 500, 600] as const;
 const ELEVATIONS = ["modal", "float", "popover"] as const;

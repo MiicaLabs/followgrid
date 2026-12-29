@@ -151,7 +151,7 @@ export function ExportDialog(props: ExportDialogProps) {
       <span class="export-option-text">
         <span class="export-option-label">{label}</span>
         <Show when={hint}>
-          <span class="export-option-hint">{hint}</span>
+          <span class="hint">{hint}</span>
         </Show>
       </span>
       <Switch checked={parts()[part]} disabled={disabled} onCheckedChange={(on) => toggle(part, on)}>

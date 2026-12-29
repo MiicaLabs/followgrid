@@ -3,24 +3,6 @@
   display: flex;
   flex-direction: column;
   gap: var(--space-16);
-  padding: 17px 19px;
-  border: var(--border-hairline) solid var(--color-border-hairline);
-  border-radius: var(--radius-panel);
-  background: var(--color-surface-sidebar);
-}
-
-.prep-card h2 {
-  font-size: var(--font-size-16);
-  font-weight: var(--font-weight-semibold);
-}
-
-.prep-card .hint {
-  color: var(--color-text-secondary);
-  font-size: var(--font-size-13);
-}
-
-.writing-skeleton + .hint {
-  font-size: var(--font-size-13);
 }
 
 .prep-steps,
@@ -157,26 +139,10 @@
 }
 
 /* The follow-up rail before it has a card (boards 3.3A and 3.3B). */
-.rail-skeleton h2 {
-  display: flex;
-  align-items: center;
-  gap: var(--space-8);
-  font-size: var(--font-size-16);
-  font-weight: var(--font-weight-semibold);
-}
-
-.rail-skeleton .hint {
-  color: var(--color-text-muted);
-  font-size: var(--font-size-13);
-}
-
 .skeleton-card {
   display: flex;
   flex-direction: column;
   gap: 10px;
-  padding: 13px;
-  border: var(--border-hairline) solid var(--color-border-hairline);
-  border-radius: var(--radius-control);
 }
 
 .skeleton-head {

@@ -117,7 +117,6 @@
   background: transparent;
 }
 
-.meeting-detail .title-input:hover,
-.meeting-detail .title-input:focus-visible {
+.meeting-detail .title-input:hover {
   border-color: var(--color-border-control);
 }

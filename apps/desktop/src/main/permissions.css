@@ -14,7 +14,7 @@
   margin: 0;
   padding: 0;
   border: var(--border-hairline) solid var(--color-border-hairline);
-  border-radius: var(--radius-group);
+  border-radius: var(--radius-panel);
   list-style: none;
 }
 
@@ -28,16 +28,6 @@
 
 .permission + .permission {
   border-top: var(--border-hairline) solid var(--color-border-hairline);
-}
-
-.permission-plate {
-  display: grid;
-  flex: none;
-  place-items: center;
-  width: 36px;
-  height: 36px;
-  border-radius: var(--radius-card);
-  background: var(--color-surface-sunken);
 }
 
 .permission-text {
@@ -61,10 +51,6 @@
   display: flex;
   flex-direction: column;
   gap: var(--space-12);
-  padding: var(--space-16);
-  border: var(--border-hairline) solid var(--color-border-hairline);
-  border-radius: var(--radius-group);
-  background: var(--color-surface-sidebar);
 }
 
 .levels [data-slot="meter"] {
@@ -75,14 +61,6 @@
   display: inline-flex;
   align-items: center;
   gap: var(--space-8);
-}
-
-.levels [data-source="mic"] .icon {
-  color: var(--color-audio-me);
-}
-
-.levels [data-source="system"] .icon {
-  color: var(--color-audio-system);
 }
 
 .levels-foot {

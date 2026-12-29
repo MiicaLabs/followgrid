@@ -1,30 +1,19 @@
-/* Switch: 32 x 20, padding 2, a 16 px knob (ui-sdk moves it 12 px) */
+/* Switch: 32 x 20, padding 2, a 16 px knob (ui-sdk moves it 12 px). The off track reads 3:1. */
 [data-slot="switch"] {
   width: 32px;
   height: 20px;
   padding: 2px;
   border: 0;
-  background: var(--color-fill-track);
+  background: var(--color-border-control);
 }
 
 [data-slot="switch"][data-checked] {
   background: var(--color-text-primary);
 }
 
-/* Disabled stays at full opacity: an edge and a grey knob when off, a grey track when on. */
+/* Disabled fades, so on and off stay apart. */
 [data-slot="switch"][data-disabled] {
-  background: var(--color-surface-sunken);
-  box-shadow: inset 0 0 0 var(--border-hairline) var(--color-border-control);
-  opacity: 1;
-}
-
-[data-slot="switch"][data-disabled][data-checked] {
-  background: var(--color-text-disabled);
-}
-
-[data-slot="switch"]:focus-visible {
-  outline: none;
-  box-shadow: var(--elevation-focus);
+  opacity: var(--opacity-stopped);
 }
 
 [data-slot="switch-thumb"],
@@ -35,15 +24,25 @@
   box-shadow: var(--elevation-knob);
 }
 
-[data-slot="switch"][data-disabled] [data-slot="switch-thumb"] {
-  background: var(--color-border-control);
-  box-shadow: none;
-}
-
-[data-slot="switch"][data-disabled][data-checked] [data-slot="switch-thumb"] {
-  background: var(--color-surface-canvas);
-}
-
 :is(label, [data-slot="label"]):has(> [data-slot="switch"]) {
   align-items: center;
+}
+
+/* Forced colours drop backgrounds: the track keeps an edge, the knob and the on state stay visible. */
+@media (forced-colors: active) {
+  [data-slot="switch"] {
+    outline: 1px solid CanvasText;
+  }
+
+  [data-slot="switch"][data-checked] {
+    background: Highlight;
+  }
+
+  [data-slot="switch-thumb"] {
+    background: CanvasText;
+  }
+
+  [data-slot="switch-thumb"][data-checked] {
+    background: HighlightText;
+  }
 }

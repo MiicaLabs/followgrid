@@ -133,7 +133,7 @@ export function ModelCards(props: { store: ModelsStore; family: ModelDto["family
                 <div class="model-head">
                   <strong>{model.name}</strong>
                   <Show when={props.optional && !model.installed}>
-                    <span class="model-badge">{t().models.optional}</span>
+                    <span class="badge">{t().models.optional}</span>
                   </Show>
                   <Show when={model.installed}>
                     <span class="model-size">{modelSize(model.size_bytes)}</span>
@@ -142,12 +142,12 @@ export function ModelCards(props: { store: ModelsStore; family: ModelDto["family
                 <Show when={model.installed || model.recommended}>
                   <div class="model-badges">
                     <Show when={model.installed}>
-                      <span class="model-badge" data-installed="true">
+                      <span class="badge" data-tone="status">
                         {t().models.installed}
                       </span>
                     </Show>
                     <Show when={model.recommended}>
-                      <span class="model-badge">{t().models.recommended}</span>
+                      <span class="badge">{t().models.recommended}</span>
                     </Show>
                     <Show when={model.installed}>
                       <Button

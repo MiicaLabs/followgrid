@@ -316,7 +316,7 @@ export function AiSettings() {
                 <Show when={preset()}>
                   {(p) => (
                     <div id="ai-provider-help" class="ai-provider">
-                      <span class="ai-region" data-eu={p().eu ? "true" : undefined}>
+                      <span class="badge" data-eu={p().eu ? "true" : undefined}>
                         {p().eu ? t().ai.regionEu : t().ai.regionUs}
                       </span>
                       <p class="hint">{t().ai.checked(p().checked ?? "2026-11")}</p>
@@ -413,7 +413,8 @@ export function AiSettings() {
                 </Show>
                 <Show when={settingsError()}>
                   {(message) => (
-                    <p id="ai-error" role="alert">
+                    <p id="ai-error" class="field-error" role="alert">
+                      <Icon name="circle-alert" size={14} />
                       {message()}
                     </p>
                   )}
@@ -471,7 +472,8 @@ export function AiSettings() {
                   </Show>
                   <Show when={keyError()}>
                     {(message) => (
-                      <p id="ai-key-error" role="alert">
+                      <p id="ai-key-error" class="field-error" role="alert">
+                        <Icon name="circle-alert" size={14} />
                         {message()}
                       </p>
                     )}

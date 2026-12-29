@@ -47,20 +47,10 @@
   gap: var(--space-4);
 }
 
-.settings-step .hint {
-  color: var(--color-text-muted);
-  font-size: var(--font-size-12);
-}
-
 .settings-step {
   display: flex;
   flex-direction: column;
   gap: 2px;
-}
-
-.settings-step h2 {
-  font-size: var(--font-size-16);
-  font-weight: var(--font-weight-semibold);
 }
 
 /* Settings sit 56 below the top, not 64: they have no floating toolbar to clear. */

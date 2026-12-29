@@ -20,17 +20,11 @@
 }
 
 [data-slot="radio"][data-disabled] {
-  border-color: var(--color-border-control);
-  background: var(--color-border-strong);
-  opacity: 1;
+  opacity: var(--opacity-stopped);
 }
 
-[data-slot="radio"][data-disabled][data-checked] {
-  border-color: var(--color-text-disabled);
-  background: var(--color-text-disabled);
-}
-
-[data-slot="radio"]:focus-visible {
-  outline: none;
-  box-shadow: var(--elevation-focus);
+@media (forced-colors: active) {
+  [data-slot="radio"][data-checked] [data-slot="radio-indicator"] {
+    background: CanvasText;
+  }
 }

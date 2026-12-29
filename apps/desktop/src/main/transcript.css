@@ -35,13 +35,10 @@
 }
 
 /* Overview: who spoke when, one lane per voice, the playhead across both. */
-.overview {
+.speech-overview {
   display: flex;
   flex-direction: column;
   gap: var(--space-8);
-  padding: 14px var(--space-16);
-  border: 1px solid var(--color-border-hairline);
-  border-radius: var(--radius-control);
 }
 
 .overview-legend {
@@ -124,14 +121,14 @@
 }
 
 .transcript-filters .search {
+  border: var(--border-hairline) solid var(--color-border-control);
+  border-radius: var(--radius-control);
   display: flex;
   align-items: center;
   gap: var(--space-8);
   width: 280px;
   height: 32px;
   padding: 0 var(--space-10);
-  border: 1px solid var(--color-border-hairline);
-  border-radius: var(--radius-control);
   color: var(--color-text-muted);
 }
 
@@ -148,10 +145,6 @@
 
 .transcript-filters .search input::placeholder {
   color: var(--color-text-muted);
-}
-
-.transcript-filters .search:focus-within {
-  border-color: var(--color-text-primary);
 }
 
 .transcript-filters .engine {
@@ -215,9 +208,6 @@
   display: flex;
   flex-direction: column;
   gap: var(--space-4);
-  padding: var(--space-10) var(--space-12);
-  border: 1px solid var(--color-border-hairline);
-  border-radius: var(--radius-control);
   font-size: var(--font-size-14);
 }
 
@@ -232,8 +222,6 @@
   color: var(--color-text-muted);
   font-size: var(--font-size-12);
   font-weight: var(--font-weight-medium);
-  letter-spacing: 0.1px;
-  text-transform: uppercase;
 }
 
 .line-head {

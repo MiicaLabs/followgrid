@@ -37,10 +37,6 @@
     gap: var(--space-10);
     min-height: 48px;
     margin-bottom: var(--space-16);
-    padding: var(--space-10) var(--space-12);
-    border: var(--border-hairline) solid var(--color-border-hairline);
-    border-radius: var(--radius-control);
-    background: var(--color-surface-canvas);
   }
 
   .actions-banner-title {

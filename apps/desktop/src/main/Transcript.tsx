@@ -98,7 +98,7 @@ export function Transcript(props: TranscriptProps) {
         )}
       >
         <Show when={!mixed()}>
-          <div class="overview">
+          <div class="speech-overview">
             <p class="overview-legend">
               <span data-source="mic">{t().transcript.you} · {share().mic} %</span>
               <span data-source="system">{t().transcript.others} · {share().system} %</span>

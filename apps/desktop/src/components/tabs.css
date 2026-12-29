@@ -48,6 +48,16 @@
   box-shadow: var(--elevation-segment);
 }
 
+/* Forced colours drop backgrounds and shadows: the chosen tab keeps a system highlight. */
+@media (forced-colors: active) {
+  /* The attribute is doubled to win over the toolbar's transparent tabs. */
+  :is([data-slot="segmented-control-item"][data-checked], [data-slot="tabs-tab"][data-selected][data-selected]) {
+    forced-color-adjust: none;
+    background: Highlight;
+    color: HighlightText;
+  }
+}
+
 [data-slot="tabs-panel"] {
   padding-top: var(--space-16);
 }

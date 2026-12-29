@@ -1,7 +1,7 @@
-/* Fields: 36 high, radius 10, hairline; focus ink plus ring; the error stays achromatic. */
+/* Fields: 32 high with a visible edge; invalid is danger with its message. Focus is the line of focus.css. */
 :is([data-slot="input"], [data-slot="textarea"], [data-slot="select-trigger"]) {
   padding-inline: 12px;
-  border: var(--border-hairline) solid var(--color-border-hairline);
+  border: var(--border-hairline) solid var(--color-border-control);
   border-radius: var(--radius-control);
   background: var(--color-surface-canvas);
   color: var(--color-text-primary);
@@ -9,7 +9,7 @@
 }
 
 :is([data-slot="input"], [data-slot="select-trigger"]) {
-  height: 36px;
+  height: 32px;
 }
 
 [data-slot="textarea"] {
@@ -25,21 +25,16 @@
 }
 
 [data-slot="select-trigger"]:hover:not([data-disabled]) {
-  border-color: var(--color-border-emphasis);
   background: var(--color-field-hover);
 }
 
-:is([data-slot="input"], [data-slot="textarea"], [data-slot="select-trigger"]):focus-visible {
-  outline: none;
-  border-color: var(--color-text-primary);
-  box-shadow: var(--elevation-focus);
+:is([data-slot="input"], [data-slot="textarea"], [data-slot="select-trigger"]):is([data-invalid], [aria-invalid="true"]) {
+  border-color: var(--color-danger);
 }
 
-:is([data-slot="input"], [data-slot="textarea"])[data-invalid] {
-  border: 1.5px solid var(--color-text-primary);
-}
-
-:is([data-slot="input"], [data-slot="textarea"], [data-slot="select-trigger"])[data-disabled] {
+:is([data-slot="input"], [data-slot="textarea"], [data-slot="select-trigger"])[data-disabled],
+:is([data-slot="input"], [data-slot="textarea"]):disabled {
+  border-color: var(--color-border-hairline);
   background: var(--color-surface-sunken);
   color: var(--color-text-disabled);
 }
@@ -55,11 +50,12 @@
   font-size: var(--font-size-13);
 }
 
-[data-slot="field-error"] {
+/* The error of a field, also used by the forms that are not a ui-sdk Field. */
+:is([data-slot="field-error"], .field-error) {
   display: flex;
   align-items: flex-start;
   gap: var(--space-6);
-  color: var(--color-text-primary);
+  color: var(--color-danger);
   font-size: var(--font-size-13);
   font-weight: var(--font-weight-medium);
 }

@@ -61,7 +61,7 @@ export function PopoverView(props: PopoverViewProps) {
               <Legend />
             </section>
 
-            <Button class="capture" data-variant="solid" disabled={props.busy} onClick={props.onToggleCapture}>
+            <Button class="capture" data-variant="solid" data-size="lg" disabled={props.busy} onClick={props.onToggleCapture}>
               <span class="capture-dot" aria-hidden="true" />
               {t().popover.start}
             </Button>

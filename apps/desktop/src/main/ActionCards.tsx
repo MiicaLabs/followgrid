@@ -86,7 +86,7 @@ export function ActionCards(props: ActionCardsProps) {
         <h2>
           {t().actions.title}
           <Show when={props.cards.length > 0}>
-            <span class="rail-count">{props.cards.length}</span>
+            <span class="count">{props.cards.length}</span>
           </Show>
         </h2>
         <p class="hint">{t().actions.hint}</p>

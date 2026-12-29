@@ -9,30 +9,10 @@
   margin: 0;
 }
 
-.ai-settings .hint {
-  color: var(--color-text-muted);
-  font-size: var(--font-size-13);
-}
-
 .strict-card {
   display: flex;
   align-items: center;
   gap: 14px;
-  padding: 18px;
-  border: var(--border-hairline) solid var(--color-border-hairline);
-  border-radius: var(--radius-group);
-  background: var(--color-surface-sidebar);
-}
-
-.strict-plate {
-  display: grid;
-  flex: none;
-  place-items: center;
-  width: 36px;
-  height: 36px;
-  border: var(--border-hairline) solid var(--color-border-hairline);
-  border-radius: var(--radius-card);
-  background: var(--color-surface-canvas);
 }
 
 .strict-text {
@@ -86,11 +66,6 @@
   margin-top: 10px;
 }
 
-.ai-step h3 {
-  font-size: var(--font-size-16);
-  font-weight: var(--font-weight-semibold);
-}
-
 .ai-step > .model-cards {
   margin-top: 10px;
 }
@@ -99,13 +74,10 @@
   display: flex;
   flex-direction: column;
   gap: var(--space-12);
-  padding: 14px 16px;
-  border: var(--border-hairline) solid var(--color-border-hairline);
-  border-radius: var(--radius-group);
 }
 
 .option-card[data-selected] {
-  border-color: var(--color-border-strong);
+  border-color: var(--color-border-control);
   background: var(--color-surface-sidebar);
 }
 
@@ -142,13 +114,6 @@
   gap: var(--space-4);
 }
 
-.ai-region {
-  padding: 2px 8px;
-  border-radius: var(--radius-pill);
-  background: var(--color-surface-sunken);
-  font-size: var(--font-size-12);
-}
-
 .key-state {
   display: flex;
   align-items: center;
@@ -176,16 +141,8 @@
 }
 
 .privacy {
-  display: flex;
-  align-items: flex-start;
-  gap: var(--space-8);
   color: var(--color-text-secondary);
   font-size: var(--font-size-13);
-}
-
-.privacy .icon {
-  flex: none;
-  margin-top: 3px;
 }
 
 .model-cards {
@@ -202,10 +159,6 @@
   align-items: flex-start;
   justify-content: space-between;
   gap: var(--space-12);
-  padding: 14px;
-  border: var(--border-hairline) solid var(--color-border-hairline);
-  border-radius: var(--radius-card);
-  background: var(--color-surface-canvas);
   color: var(--color-text-primary);
 }
 
@@ -238,28 +191,8 @@
   font-size: var(--font-size-12);
 }
 
-.model-badge {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--space-4);
-  height: 20px;
-  padding: 2px var(--space-6);
-  border-radius: var(--radius-badge);
-  background: var(--color-surface-sunken);
-  color: var(--color-text-secondary);
-  font-size: var(--font-size-12);
-  font-weight: var(--font-weight-medium);
-}
-
 .model-remove {
-  height: 20px;
   margin-left: auto;
-  padding-inline: var(--space-6);
-  font-size: var(--font-size-12);
-}
-
-.model-badge[data-installed] {
-  color: var(--color-text-primary);
 }
 
 /* A field's warning: icon and text in ink, never colour alone. */

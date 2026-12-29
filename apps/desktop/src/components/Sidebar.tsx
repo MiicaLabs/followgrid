@@ -113,7 +113,7 @@ export function Sidebar(props: SidebarProps) {
         <Button class="nav-entry" data-variant="ghost" disabled={props.waiting === 0} onClick={props.onOpenWaiting}>
           <span class="nav-label">{t().sidebar.actionsToReview}</span>
           <Show when={props.waiting > 0}>
-            <kbd class="kbd">{props.waiting}</kbd>
+            <span class="count">{props.waiting}</span>
           </Show>
         </Button>
       </div>
