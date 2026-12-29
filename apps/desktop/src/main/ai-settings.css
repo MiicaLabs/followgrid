@@ -34,6 +34,11 @@
   padding-inline-start: var(--space-24);
 }
 
+/* The last line, often "Details", keeps off the surface's edge. */
+.set-choice-body > :last-child {
+  margin-bottom: var(--space-4);
+}
+
 .set-choice-body:empty {
   display: none;
 }
@@ -51,8 +56,8 @@
   flex-direction: column;
 }
 
-/* Short labels: the key and its two buttons stay on the label's line. */
-.set-sub .set-text {
+/* A bare label: the key and its two buttons stay on its line. With help, the control wraps instead of squeezing it. */
+.set-sub .set-text:not(:has(.set-help)) {
   flex-basis: 6rem;
 }
 
