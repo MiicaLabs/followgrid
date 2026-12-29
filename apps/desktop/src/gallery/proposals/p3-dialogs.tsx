@@ -34,7 +34,7 @@ function Stage(props: { tall?: boolean; children: JSX.Element }) {
 }
 
 /** The markup of main/DeleteDialog.tsx, held still in the stage instead of the top layer. */
-function Delete() {
+function Delete(props: { proposed?: boolean }) {
   return (
     <div data-slot="alert-dialog-content" class="delete-dialog" role="group" aria-label={`Dialogue : ${fr.meeting.deleteTitle}`}>
       <h2 data-slot="alert-dialog-title">{fr.meeting.deleteTitle}</h2>
@@ -54,13 +54,26 @@ function Delete() {
         </li>
       </ul>
       <div class="dialog-buttons">
-        <button type="button" data-slot="alert-dialog-close">
-          {fr.meeting.cancel}
-        </button>
-        <button type="button" data-slot="alert-dialog-close">
-          <Icon name="trash-2" />
-          {fr.meeting.deleteConfirm}
-        </button>
+        <Show
+          when={props.proposed}
+          fallback={
+            <>
+              <button type="button" data-slot="alert-dialog-close">
+                {fr.meeting.cancel}
+              </button>
+              <button type="button" data-slot="alert-dialog-close">
+                <Icon name="trash-2" />
+                {fr.meeting.deleteConfirm}
+              </button>
+            </>
+          }
+        >
+          <Button>{fr.meeting.cancel}</Button>
+          <Button data-variant="destructive">
+            <Icon name="trash-2" />
+            {fr.meeting.deleteConfirm}
+          </Button>
+        </Show>
       </div>
     </div>
   );
@@ -238,7 +251,7 @@ export const dialogs: ProposalSpec = {
           }
           after={
             <Stage>
-              <Delete />
+              <Delete proposed />
             </Stage>
           }
         />
