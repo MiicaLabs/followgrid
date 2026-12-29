@@ -15,7 +15,7 @@
   flex-direction: column;
   gap: var(--space-12);
   width: 300px;
-  padding: var(--space-12) var(--space-12) var(--space-6);
+  padding: var(--space-12) var(--space-16) var(--space-6);
   border: var(--border-hairline) solid var(--color-border-hairline);
   border-radius: var(--radius-panel);
   background: var(--color-surface-canvas);
@@ -29,7 +29,7 @@
   grid-template-columns: 22px minmax(0, 1fr) auto;
   align-items: center;
   column-gap: var(--space-10);
-  padding: var(--space-2) var(--space-4) 0;
+  padding-top: var(--space-2);
 }
 
 .pop-alert {
@@ -70,7 +70,6 @@
   display: flex;
   flex-direction: column;
   gap: var(--space-6);
-  padding-inline: var(--space-4);
 }
 
 .pop-levels .waveform {
@@ -135,7 +134,9 @@
   align-items: center;
   justify-content: space-between;
   height: 28px;
-  padding: 0 var(--space-4);
+  /* The text keeps the card's edges; only the hover fill goes past them. */
+  margin-inline: calc(-1 * var(--space-6));
+  padding: 0 var(--space-6);
   border: 0;
   border-radius: var(--radius-tile);
   background: transparent;

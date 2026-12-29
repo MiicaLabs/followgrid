@@ -57,7 +57,7 @@ function Before(props: { state: State }) {
   );
 }
 
-function Shell(props: { label: string; title: string; line: string; mark?: JSX.Element; time?: string; rows: [string, string?][]; children?: JSX.Element }) {
+function Shell(props: { label: string; title: string; line: string; mark?: JSX.Element; time?: string; rows: Row[]; children?: JSX.Element }) {
   return (
     <div class="pop" role="group" aria-label={`Popover proposé : ${props.label}`}>
       <div class="pop-head">
@@ -95,12 +95,13 @@ const Levels = (props: { paused?: boolean }) => (
   </div>
 );
 
-const OPEN: [string] = ["Ouvrir Followgrid"];
+type Row = [label: string, keys?: string];
+const FOOT: Row[] = [["Ouvrir Followgrid"], ["Réglages", "⌘,"]];
 
 function After(props: { state: State }) {
   const views: Record<State, () => JSX.Element> = {
     idle: () => (
-      <Shell label="au repos" title="Prêt à enregistrer" line="Aucun bot ne rejoint l'appel." rows={[OPEN]}>
+      <Shell label="au repos" title="Prêt à enregistrer" line="Aucun bot ne rejoint l'appel." rows={FOOT}>
         <Button class="pop-main" data-variant="solid">
           <span class="pop-dot" aria-hidden="true" />
           Enregistrer
@@ -109,7 +110,7 @@ function After(props: { state: State }) {
       </Shell>
     ),
     recording: () => (
-      <Shell label="en enregistrement" title="Enregistrement" line={TITLE} time="12:48" rows={[OPEN]}>
+      <Shell label="en enregistrement" title="Enregistrement" line={TITLE} time="12:48" rows={FOOT}>
         <Levels />
         <div class="pop-actions">
           <Button aria-keyshortcuts="Meta+Shift+P">
@@ -124,7 +125,7 @@ function After(props: { state: State }) {
       </Shell>
     ),
     paused: () => (
-      <Shell label="en pause" title="En pause" line="Rien n'est enregistré." time="12:48" rows={[OPEN]}>
+      <Shell label="en pause" title="En pause" line="Rien n'est enregistré." time="12:48" rows={FOOT}>
         <Levels paused />
         <div class="pop-actions">
           <Button data-variant="solid" aria-keyshortcuts="Meta+Shift+P">
@@ -148,7 +149,7 @@ function After(props: { state: State }) {
             <Icon name="triangle-alert" />
           </span>
         }
-        rows={[["Réessayer", "⌥⌘R"], OPEN]}
+        rows={[["Réessayer", "⌥⌘R"], ...FOOT]}
       >
         <Button class="pop-main" data-variant="solid">
           Ouvrir les réglages du Mac
@@ -160,7 +161,7 @@ function After(props: { state: State }) {
         label="après l'arrêt"
         title="Réunion enregistrée"
         line={`${TITLE} · 42 min`}
-        rows={[["Nouvel enregistrement", "⌥⌘R"], OPEN]}
+        rows={[["Nouvel enregistrement", "⌥⌘R"], ...FOOT]}
       >
         <Button class="pop-main" data-variant="solid">
           Voir la réunion
