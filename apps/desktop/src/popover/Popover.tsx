@@ -3,6 +3,7 @@ import { createSignal, onSettled } from "solid-js";
 import type { Event, Warning } from "@followgrid/protocol-ts";
 import { useDaemonEvents } from "../events";
 import { defaultMeetingTitle } from "../format";
+import { createRecordingClock } from "../recordingClock";
 import {
   dispatch,
   dispatchExpecting,
@@ -18,20 +19,11 @@ import "./popover.css";
 
 export function Popover() {
   const [capture, setCapture] = createSignal<{ id: string; title: string; paused: boolean } | null>(null);
-  const [elapsedMs, setElapsedMs] = createSignal(0);
   const [saved, setSaved] = createSignal<PopoverViewProps["saved"]>(null);
   const [failure, setFailure] = createSignal<PopoverViewProps["failure"]>(null);
   const [warning, setWarning] = createSignal<Warning | null>(null);
 
-  // Timers slow down in a hidden window, so the recorded time comes from the clock, not from ticks.
-  let banked = 0;
-  let since: number | null = null;
-  const recorded = () => banked + (since === null ? 0 : Date.now() - since);
-  const setClock = (ms: number, running: boolean) => {
-    banked = ms;
-    since = running ? Date.now() : null;
-    setElapsedMs(ms);
-  };
+  const { elapsedMs, recorded, set: setClock } = createRecordingClock();
 
   const fail = (kind: "start" | "daemon" | "command", error: unknown) =>
     setFailure({ kind, message: errorMessage(error) });
@@ -60,8 +52,6 @@ export function Popover() {
       if (closed) unlisten();
       else stopShortcut = unlisten;
     });
-    const timer = window.setInterval(() => setElapsedMs(recorded()), 1000);
-
     // The window takes the height of the view. A hidden window runs no resize observer, but
     // mutations still arrive and reading the height still lays the page out.
     const root = document.getElementById("root")!;
@@ -83,7 +73,6 @@ export function Popover() {
       closed = true;
       stopShortcut?.();
       observer.disconnect();
-      window.clearInterval(timer);
       window.removeEventListener("focus", syncOnFocus);
       window.removeEventListener("keydown", onKey);
     };

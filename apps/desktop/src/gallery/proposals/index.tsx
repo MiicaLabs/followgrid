@@ -14,6 +14,7 @@ import { messages } from "./p11-messages";
 import { modelsAndMenu } from "./p12-models";
 import "./proposals.css";
 import "./before.css";
+import "./before-meeting.css";
 
 /** One block of the section. To add one, write a file that exports a spec and append it below. */
 export interface ProposalSpec {

@@ -110,7 +110,6 @@ export const fr: Messages = {
     actionsToReview: "Actions à valider",
     collapse: "Masquer la barre latérale",
     expand: "Afficher la barre latérale",
-    recordingInProgress: "Enregistrement en cours",
     pause: "Pause",
     resume: "Reprendre",
     noneFound: "Aucune réunion trouvée",

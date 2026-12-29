@@ -89,8 +89,7 @@ function Before(props: { width: number; stage: Stage }) {
       label="Réunion en cours, version actuelle"
       groups={groups(props.stage)}
       selected="live"
-      liveMeeting={live(props.stage) ? "live" : null}
-      livePaused={props.stage === "paused"}
+      card={live(props.stage) ? <OldCard paused={props.stage === "paused"} /> : undefined}
     >
       <MeetingPage waiting={0}>
         <header class="meeting-head">
@@ -166,7 +165,7 @@ function After(props: { width: number; stage: Stage }) {
   );
 }
 
-/** Today's sidebar card, with the markup of components/Sidebar.tsx. */
+/** The sidebar card as it was; its styles are in before-meeting.css. */
 const OldCard = (props: { paused?: boolean }) => (
   <div class="live-card">
     <Button class="meeting live" data-variant="ghost">

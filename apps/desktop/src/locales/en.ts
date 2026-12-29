@@ -108,7 +108,6 @@ export const en = {
     actionsToReview: "Actions to review",
     collapse: "Hide the sidebar",
     expand: "Show the sidebar",
-    recordingInProgress: "Recording in progress",
     pause: "Pause",
     resume: "Resume",
     noneFound: "No meetings found",

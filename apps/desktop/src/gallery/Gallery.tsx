@@ -493,9 +493,6 @@ export function Gallery() {
         <Specimen label="Statut d'une action">
           <For each={["draft", "pending_review", "approved", "executed", "rejected", "failed"] as ActionStateDto[]}>{(state) => <StatePill state={state} />}</For>
         </Specimen>
-        <Specimen label="Enregistrement">
-          <span class="rec">REC</span>
-        </Specimen>
         <Specimen label="Cartes">
           <div class="surface g-card">
             <strong>Carte posée</strong>
@@ -1000,6 +997,8 @@ export function Gallery() {
               onQuery={setQuery}
               liveMeeting={size.live ? "m4" : null}
               livePaused={false}
+              liveElapsedMs={768_000}
+              liveWarning={null}
               onTogglePause={() => undefined}
               onStop={() => undefined}
               groups={SAMPLE_GROUPS}
