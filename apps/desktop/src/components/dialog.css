@@ -4,6 +4,8 @@
   border-radius: var(--radius-card-lg);
   background: var(--color-surface-canvas);
   box-shadow: var(--elevation-modal);
+  /* A meeting title or a model name with no space still wraps. */
+  overflow-wrap: break-word;
 }
 
 :is([data-slot="dialog-title"], [data-slot="alert-dialog-title"]) {
