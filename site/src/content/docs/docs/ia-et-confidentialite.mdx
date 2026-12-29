@@ -14,13 +14,14 @@ Dans la fenêtre principale, le panneau de l'IA propose deux profils :
 | Profil | Réglage | Comportement |
 | :--- | :--- | :--- |
 | Local (défaut) | `local` | aucune requête réseau pour l'IA |
-| BYOK | `byok` | requêtes vers votre propre endpoint compatible OpenAI |
+| BYOK | `byok` | requêtes vers le fournisseur que vous choisissez |
 
-En BYOK, vous renseignez :
+La transcription et le résumé ont chacun leur fournisseur, leur modèle et leur clé. La clé d'un fournisseur préréglé sert aux deux étapes ; un serveur saisi à la main a une clé par étape.
+
+En BYOK, vous renseignez, pour chaque étape :
 
 - l'URL de base de l'endpoint (2048 octets au plus) : `https` obligatoire, `http` accepté seulement pour `localhost`, `127.0.0.1` et `::1`. Pas d'identifiants dans l'URL, ni requête, ni fragment ;
-- le modèle de langage, 200 octets au plus ;
-- en option, un modèle de transcription (`stt_model`), voir plus bas ;
+- le modèle (de langage ou de transcription), 200 octets au plus ;
 - la clé API.
 
 La clé est stockée uniquement dans le trousseau du système (`Keychain` sur macOS, `Credential Manager` sur Windows), sous le service `sh.followgrid.desktop`. Elle n'apparaît ni dans SQLite, ni dans un fichier, ni dans un journal, et l'application ne la relit jamais : le panneau indique seulement si une clé est enregistrée, et permet de la remplacer ou de la supprimer.
@@ -30,7 +31,7 @@ La clé est stockée uniquement dans le trousseau du système (`Keychain` sur ma
 Followgrid transcrit chaque canal (`me`, `others`) séparément.
 
 1. **Modèle local.** Un modèle de reconnaissance vocale installé (sherpa-onnx avec détection de parole Silero VAD) transcrit pendant l'appel. S'il existe, il l'emporte toujours.
-2. **BYOK après l'appel.** Sans modèle local et avec un modèle de transcription configuré, l'audio de chaque canal est envoyé à l'arrêt, par morceaux de 10 minutes (WAV 16 kHz mono, 19,2 Mo), à `/audio/transcriptions`. Les fichiers temporaires par canal sont supprimés après l'envoi, après un échec, au démarrage suivant et avec la réunion. Un envoi échoué laisse la réunion sans transcription, avec un avertissement.
+2. **BYOK après l'appel.** Sans modèle local et avec un fournisseur de transcription configuré, l'audio de chaque canal est envoyé à l'arrêt, par morceaux de 10 minutes (WAV 16 kHz mono, 19,2 Mo), à ce fournisseur (`/audio/transcriptions`, ou `generateContent` pour Google Gemini). Les fichiers temporaires par canal sont supprimés après l'envoi, après un échec, au démarrage suivant et avec la réunion. Un envoi échoué laisse la réunion sans transcription, avec un avertissement.
 3. **Aucun des deux.** La réunion garde son audio et ses notes, avec l'avertissement « no STT provider ».
 
 ## Modèles locaux vérifiés
