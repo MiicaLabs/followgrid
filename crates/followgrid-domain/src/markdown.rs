@@ -218,7 +218,8 @@ pub enum Block {
     },
     /// Text from the meeting or a model, as plain text.
     Paragraph(String),
-    /// The user's own Markdown, as written; the Markdown file keeps its markup, the others show it as text.
+    /// The user's own Markdown, as written. The Markdown file keeps its markup; the others style the
+    /// headings and bullets and drop the other signs.
     Note(String),
     List(Vec<Item>),
 }
@@ -260,9 +261,11 @@ pub fn lines_of(blocks: &[Block]) -> Vec<Line> {
             Block::Heading { level, text } if *level <= 2 => push(LineKind::Heading, text),
             Block::Heading { text, .. } => push(LineKind::Subheading, text),
             // A line break in the text starts a new line.
-            Block::Paragraph(text) | Block::Note(text) => {
-                text.lines().for_each(|line| push(LineKind::Text, line));
-            }
+            Block::Paragraph(text) => text.lines().for_each(|line| push(LineKind::Text, line)),
+            Block::Note(text) => text.lines().for_each(|line| {
+                let (kind, words) = note_line(line);
+                push(kind, &words);
+            }),
             Block::List(items) => {
                 items
                     .iter()
@@ -271,6 +274,35 @@ pub fn lines_of(blocks: &[Block]) -> Vec<Line> {
         }
     }
     lines
+}
+
+/// One line of the editor's Markdown without its signs. The editor escapes the signs the user
+/// typed, so an unescaped one is always markup.
+fn note_line(line: &str) -> (LineKind, String) {
+    let line = line.trim_start();
+    let after_hashes = line.trim_start_matches('#');
+    let (kind, rest) = match after_hashes.strip_prefix(' ') {
+        Some(rest) if after_hashes.len() < line.len() => (LineKind::Subheading, rest),
+        _ => match line.strip_prefix("- ") {
+            Some(rest) => (LineKind::Item, rest),
+            None => (LineKind::Text, line),
+        },
+    };
+    let mut words = String::with_capacity(rest.len());
+    let mut chars = rest.chars().peekable();
+    while let Some(c) = chars.next() {
+        match c {
+            '\\' => words.extend(chars.next()),
+            '*' => {}
+            // A play link keeps its time and loses its address.
+            ']' if chars.peek() == Some(&'(') => {
+                words.push(c);
+                chars.by_ref().find(|&c| c == ')');
+            }
+            _ => words.push(c),
+        }
+    }
+    (kind, words)
 }
 
 /// A list line. `at_ms` leads the line and `cites` follow it; both are empty without timestamps.
@@ -917,6 +949,24 @@ My own **note**
     }
 
     #[test]
+    fn the_paged_lines_drop_the_editor_signs_and_keep_the_words() {
+        let note = "## Revoir avec **Claire**\n\n- *vite* [1:05](followgrid://play/m1?t=65)\n  - 2\\*3 \\[sic\\]\n\n#tag";
+        let lines: Vec<_> = lines_of(&[Block::Note(note.into())])
+            .into_iter()
+            .map(|line| (line.kind, line.text))
+            .collect();
+        let expected = [
+            (LineKind::Subheading, "Revoir avec Claire"),
+            (LineKind::Text, ""),
+            (LineKind::Item, "vite [1:05]"),
+            (LineKind::Item, "2*3 [sic]"),
+            (LineKind::Text, ""),
+            (LineKind::Text, "#tag"),
+        ];
+        assert_eq!(lines, expected.map(|(kind, text)| (kind, text.to_owned())));
+    }
+
+    #[test]
     fn the_paged_lines_keep_the_text_as_the_files_write_it() {
         let blocks = build_document(
             &meeting("Weekly"),
@@ -937,9 +987,9 @@ My own **note**
             (LineKind::Title, "Weekly"),
             (LineKind::Meta, "2023-11-14 22:13 UTC · 1:02:05"),
             (LineKind::Heading, "Vos notes"),
-            (LineKind::Text, "## Mine"),
+            (LineKind::Subheading, "Mine"),
             (LineKind::Text, ""),
-            (LineKind::Text, "**kept**"),
+            (LineKind::Text, "kept"),
             (LineKind::Heading, "Transcription"),
             (LineKind::Item, "[0:12] Participants à l'appel: hi"),
         ];
