@@ -119,8 +119,12 @@
 
 /* ---------- The proposed look, shared by every "Après" ---------- */
 
-.prop-after [data-slot="button"] {
+/* Actions are pills; the list rows that are also buttons keep the control radius. */
+.prop-after [data-slot="button"]:not(.meeting, .nav-entry) {
   border-radius: var(--radius-pill);
+}
+
+.prop-after [data-slot="button"] {
   --button-height: 32px;
   transition:
     background-color var(--duration-fast) var(--ease-out-expo),

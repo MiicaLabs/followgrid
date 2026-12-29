@@ -1,6 +1,7 @@
 import type { JSX } from "@solidjs/web";
 import { For } from "solid-js";
 import { popover } from "./p1-popover";
+import { header } from "./p2-header";
 import "./proposals.css";
 
 /** One block of the section. To add one, write a file that exports a spec and append it below. */
@@ -13,7 +14,7 @@ export interface ProposalSpec {
   Body: () => JSX.Element;
 }
 
-const PROPOSALS: ProposalSpec[] = [popover];
+const PROPOSALS: ProposalSpec[] = [popover, header];
 
 export function Proposals() {
   return (

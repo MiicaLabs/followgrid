@@ -1,5 +1,5 @@
 import type { JSX } from "@solidjs/web";
-import { Show } from "solid-js";
+import { createSignal, onSettled, Show } from "solid-js";
 import { Icon } from "../../components/Icon";
 
 /**
@@ -35,3 +35,19 @@ export const Brand = () => (
     Followgrid
   </p>
 );
+
+/** Draws a fixed-width window, scaled down when the page is narrower. */
+export function Fit(props: { width: number; children: JSX.Element }) {
+  let box!: HTMLDivElement;
+  const [zoom, setZoom] = createSignal(1);
+  onSettled(() => {
+    const observer = new ResizeObserver(([entry]) => setZoom(Math.min(1, entry!.contentRect.width / props.width)));
+    observer.observe(box);
+    return () => observer.disconnect();
+  });
+  return (
+    <div ref={(element) => (box = element)}>
+      <div style={{ width: `${props.width}px`, zoom: zoom() }}>{props.children}</div>
+    </div>
+  );
+}
