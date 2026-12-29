@@ -18,5 +18,8 @@ export function fullDate(ms: number, now: number, locale: string): string {
     month: "long",
     year: sameYear ? undefined : "numeric",
   });
-  return text.charAt(0).toUpperCase() + text.slice(1);
+  return sentenceCase(text);
 }
+
+/** French dates start in lower case. */
+export const sentenceCase = (text: string) => text.charAt(0).toUpperCase() + text.slice(1);
