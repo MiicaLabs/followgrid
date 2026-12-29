@@ -384,7 +384,7 @@ export const fr: Messages = {
     microphone: "Microphone",
     microphoneText: "Capte votre voix, séparément de l'audio de l'appel.",
     systemAudio: "Audio système",
-    systemAudioText: "Capte la voix de vos interlocuteurs, sans rejoindre l'appel.",
+    systemAudioText: "Capte la voix des participants à l'appel, sans le rejoindre.",
     notifications: "Notifications",
     notificationsText: "Facultatif. Pour l'instant, Followgrid n'envoie qu'une notification d'essai.",
     notificationsAsked: "Si aucune demande ne s'est affichée, autorisez Followgrid dans les réglages Notifications du système.",
