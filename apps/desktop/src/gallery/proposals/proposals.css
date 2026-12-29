@@ -144,19 +144,46 @@
   transform: scale(0.97);
 }
 
-/* One focus style: a 2 px ink outline, 2 px away. */
-.prop-after :focus-visible {
+/* One focus line, never two. It is drawn inside the edge, so on a bordered control the border itself
+   turns into 2 px of ink, with no gap and no layout shift. The forced state draws the static mocks. */
+.prop-section :focus-visible,
+.prop-section .prop-after [data-g-state="Focus"] {
   outline: 2px solid var(--color-text-primary);
-  outline-offset: 2px;
+  outline-offset: -2px;
   box-shadow: none;
 }
 
-.prop-after [data-slot="button"]:focus-visible {
-  border-color: var(--color-border-hairline);
+/* Bare text and thin controls: the same single line, clear of the glyphs. */
+.prop-section :is(.about-facts a, summary, .line-time, .ProseMirror, input[type="range"]):focus-visible {
+  outline-offset: 2px;
 }
 
-.prop-after [data-slot="button"][data-variant]:focus-visible {
+/* An ink line would vanish on a black fill: a grey one flush around it reads 3:1 on both sides. */
+.prop-section
+  .prop-after
+  :is([data-variant="solid"], [data-slot="switch"][data-checked], [data-slot="radio"][data-checked]):is(
+    :focus-visible,
+    [data-g-state="Focus"]
+  ) {
+  outline-color: var(--color-border-control);
+  outline-offset: 0;
+}
+
+/* Grey or ink, a control without a border gets the line flush around it. */
+.prop-section .prop-after [data-slot="switch"]:not([data-checked]):is(:focus-visible, [data-g-state="Focus"]) {
+  outline-offset: 0;
+}
+
+/* Only pure black reaches 3:1 on the danger red. */
+.prop-section .prop-after [data-variant="destructive"]:is(:focus-visible, [data-g-state="Focus"]) {
   border-color: transparent;
+  outline-color: black;
+  outline-offset: 0;
+}
+
+/* On dark surfaces the line is white. */
+.prop-section :is(.p11-toasts, .prop-dark) :is(:focus-visible, [data-g-state="Focus"]) {
+  outline-color: var(--color-text-inverse);
 }
 
 .prop-after .badge {

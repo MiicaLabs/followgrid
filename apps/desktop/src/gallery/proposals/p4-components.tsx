@@ -146,11 +146,14 @@ function Fields() {
   );
 }
 
-/** Ring on a button, an icon button, a field, a switch and a link. */
+/** Focus on a button, a black one, an icon button, a field, a switch and a dark surface. */
 function Focused() {
   return (
     <div class="prop-row">
       <Button data-g-state="Focus">Exporter</Button>
+      <Button data-variant="solid" data-g-state="Focus">
+        Enregistrer
+      </Button>
       <button type="button" class="icon-button" data-g-state="Focus" aria-label="Autres actions">
         <Icon name="ellipsis" />
       </button>
@@ -158,6 +161,11 @@ function Focused() {
       <Switch data-g-state="Focus" aria-label="Exemple d'interrupteur">
         <SwitchThumb />
       </Switch>
+      <span class="prop-dark">
+        <button type="button" data-g-state="Focus">
+          Afficher
+        </button>
+      </span>
     </div>
   );
 }
@@ -297,8 +305,8 @@ export const components: ProposalSpec = {
         after={<Buttons heights={[["sm", 28], [undefined, 32], ["lg", 40]]} />}
       />
       <Group
-        label="Anneau de focus"
-        note="Après : un contour encre de 2 px, à 2 px du contrôle, partout. Essayez avec la touche Tabulation."
+        label="Focus : une seule ligne"
+        note="Sur un contrôle à bordure, la bordure devient un trait encre de 2 px, sans écart ni décalage. Sans bordure, un seul trait. Autour d'un bouton noir le trait est gris, autour d'un rouge il est noir, sur fond sombre il est blanc. Essayez avec la touche Tabulation."
         before={<Focused />}
         after={<Focused />}
       />

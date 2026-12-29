@@ -47,13 +47,6 @@
   border-radius: var(--radius-pill);
 }
 
-/* On ink, the focus outline is white. */
-.prop-after .p11-toasts :is(:focus-visible, [data-g-state="Focus"]),
-.prop-after .p11-toasts [data-slot="toast-action"][data-g-state="Focus"] {
-  outline: 2px solid var(--color-text-inverse);
-  outline-offset: 2px;
-}
-
 .p11-old-copied {
   display: flex;
   justify-content: flex-end;
@@ -131,6 +124,12 @@
 .p11-preview .p11-preview-head {
   margin-top: var(--space-16);
   font-weight: var(--font-weight-semibold);
+}
+
+/* The fade would cut the focus line's bottom edge. */
+.prop-section .p11-preview:focus-visible {
+  -webkit-mask-image: none;
+  mask-image: none;
 }
 
 /* The cut bottom edge fades: there is more below. */

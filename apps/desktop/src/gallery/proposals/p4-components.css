@@ -165,22 +165,21 @@
   opacity: 0.5;
 }
 
-/* ---------- Proposal: the forced focus state takes the same outline as the real one ---------- */
-
-.prop-after [data-g-state="Focus"] {
-  outline: 2px solid var(--color-text-primary);
-  outline-offset: 2px;
-  box-shadow: none;
+/* A dark surface, to show the line on it. */
+.prop-dark {
+  display: inline-flex;
+  padding: var(--space-6);
+  border-radius: var(--radius-control);
+  background: var(--color-text-primary);
 }
 
-.prop-after [data-slot="button"][data-g-state="Focus"] {
-  border-color: var(--color-border-hairline);
-}
-
-.prop-after [data-slot="button"][data-variant][data-g-state="Focus"] {
-  border-color: transparent;
-}
-
-.prop-after [data-slot="input"][data-g-state="Focus"] {
-  border-color: var(--color-border-control);
+.prop-dark button {
+  height: 28px;
+  padding-inline: var(--space-12);
+  border: 0;
+  border-radius: var(--radius-pill);
+  background: transparent;
+  color: var(--color-text-inverse);
+  font: inherit;
+  font-size: var(--font-size-13);
 }
