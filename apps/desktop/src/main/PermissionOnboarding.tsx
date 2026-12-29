@@ -3,7 +3,6 @@ import { Button } from "@ui-sdk/solid/button";
 import { Meter, MeterIndicator, MeterLabel, MeterTrack } from "@ui-sdk/solid/meter";
 import { sendNotification } from "@tauri-apps/plugin-notification";
 import { createSignal, onSettled, Show } from "solid-js";
-import type { JSX } from "@solidjs/web";
 import type { AudioSourceDto, PermissionDto, PermissionKindDto } from "@followgrid/protocol-ts";
 import { Icon } from "../components/Icon";
 import { useDaemonEvents } from "../events";
@@ -17,6 +16,7 @@ import {
   stopAudioTest,
   type ShortcutInfo,
 } from "../ipc";
+import { Section, SettingRow } from "./SettingRow";
 import { acceleratorOf, heardAlone, shortcutLabel } from "./shortcutView";
 
 const NOTIFICATIONS_ASKED_KEY = "followgrid.notifications-asked";
@@ -47,18 +47,6 @@ function State(props: { ok: boolean; children: string }) {
     <span class="badge" data-tone={props.ok ? "status" : undefined}>
       {props.children}
     </span>
-  );
-}
-
-function Row(props: { title: string; text: string; children: JSX.Element }) {
-  return (
-    <li class="permission">
-      <span class="permission-text">
-        <strong>{props.title}</strong>
-        <span>{props.text}</span>
-      </span>
-      {props.children}
-    </li>
   );
 }
 
@@ -163,6 +151,8 @@ export function PermissionOnboarding(props: { meetingLive: boolean }) {
   }
 
   function recordKey(event: KeyboardEvent) {
+    // Tab leaves the recording and moves on, so the keyboard is never trapped.
+    if (event.key === "Tab") return stopRecording();
     event.preventDefault();
     event.stopPropagation();
     if (event.key === "Escape") return stopRecording();
@@ -216,80 +206,72 @@ export function PermissionOnboarding(props: { meetingLive: boolean }) {
   );
 
   return (
-    <div class="permissions">
-      <section class="settings-step" aria-labelledby="permissions-title">
-        <h2 id="permissions-title">{t().permissions.title}</h2>
-        <p class="hint">{t().permissions.intro}</p>
-        <ul class="permission-list">
-          <Row title={t().permissions.microphone} text={t().permissions.microphoneText}>
-            {permissionState("microphone")}
-          </Row>
-          <Row title={t().permissions.systemAudio} text={t().permissions.systemAudioText}>
-            {permissionState("system_audio")}
-          </Row>
-          <Row
-            title={t().permissions.notifications}
-            text={asked() ? t().permissions.notificationsAsked : t().permissions.notificationsText}
-          >
-            <State ok={false}>{asked() ? t().permissions.asked : t().permissions.notAsked}</State>
-            <Show when={!asked()}>
-              <Button onClick={askNotifications}>
-                {t().permissions.allow}
-              </Button>
-            </Show>
-          </Row>
-          <Show when={shortcut()}>
-            {(current) => (
-              <Row
-                title={t().permissions.shortcut(shortcutLabel(current().accelerator, mac()))}
-                text={t().permissions.shortcutText}
-              >
-                <State ok={current().active}>
-                  {current().active ? t().permissions.active : t().permissions.inactive}
-                </State>
-                <Button
-                  data-variant="ghost"
-                  aria-pressed={recordingShortcut() ? "true" : "false"}
-                  onClick={() => (recordingShortcut() ? stopRecording() : recordShortcut())}
-                >
-                  {recordingShortcut() ? t().permissions.recording : t().permissions.edit}
-                </Button>
-              </Row>
-            )}
+    <div class="set-page">
+      <Section id="permissions-title" title={t().permissions.title} hint={t().permissions.intro}>
+        <SettingRow label={t().permissions.microphone} help={t().permissions.microphoneText}>
+          {permissionState("microphone")}
+        </SettingRow>
+        <SettingRow label={t().permissions.systemAudio} help={t().permissions.systemAudioText}>
+          {permissionState("system_audio")}
+        </SettingRow>
+        <SettingRow
+          label={t().permissions.notifications}
+          help={asked() ? t().permissions.notificationsAsked : t().permissions.notificationsText}
+        >
+          <State ok={false}>{asked() ? t().permissions.asked : t().permissions.notAsked}</State>
+          <Show when={!asked()}>
+            <Button onClick={askNotifications}>{t().permissions.allow}</Button>
           </Show>
-        </ul>
-      </section>
-      <div class="ai-columns">
-        <section class="settings-step" aria-labelledby="levels-title">
-          <h2 id="levels-title">{t().permissions.levelsTitle}</h2>
-          <p class="hint">{t().permissions.levelsText}</p>
-          <div class="levels" role="group" aria-label={t().permissions.testLevels}>
-            {meter("mic", t().permissions.mic)}
-            {meter("system", t().permissions.system)}
-            <div class="levels-foot">
-              <p role="status">
-                <Show when={alone().mic && alone().system}>
-                  <Icon name="check" size={14} />
-                  {t().permissions.separated}
-                </Show>
-              </p>
+        </SettingRow>
+        <Show when={shortcut()}>
+          {(current) => (
+            <SettingRow
+              label={t().permissions.shortcut(shortcutLabel(current().accelerator, mac()))}
+              help={t().permissions.shortcutText}
+            >
+              <State ok={current().active}>
+                {current().active ? t().permissions.active : t().permissions.inactive}
+              </State>
               <Button
-                data-variant={running() ? undefined : "solid"}
-                disabled={permissions() === null || props.meetingLive}
-                onClick={() => void toggle()}
+                data-variant="ghost"
+                aria-pressed={recordingShortcut() ? "true" : "false"}
+                onClick={() => (recordingShortcut() ? stopRecording() : recordShortcut())}
               >
-                {running() ? t().permissions.stopTest : t().permissions.startTest}
+                {recordingShortcut() ? t().permissions.recording : t().permissions.edit}
               </Button>
-            </div>
+            </SettingRow>
+          )}
+        </Show>
+      </Section>
+      <Section id="levels-title" title={t().permissions.levelsTitle} hint={t().permissions.levelsText}>
+        <div class="set-row set-levels" role="group" aria-label={t().permissions.testLevels}>
+          {meter("mic", t().permissions.mic)}
+          {meter("system", t().permissions.system)}
+          <div class="levels-foot">
+            <p role="status">
+              <Show when={alone().mic && alone().system}>
+                <Icon name="check" size={14} />
+                {t().permissions.separated}
+              </Show>
+            </p>
+            <Button
+              data-variant={running() ? undefined : "solid"}
+              disabled={permissions() === null || props.meetingLive}
+              onClick={() => void toggle()}
+            >
+              {running() ? t().permissions.stopTest : t().permissions.startTest}
+            </Button>
           </div>
           <Show when={running() && heard().mic && !heard().system}>
-            <p class="hint">{t().permissions.help}</p>
+            <p class="set-help">{t().permissions.help}</p>
           </Show>
           <Show when={props.meetingLive}>
-            <p role="status">{t().permissions.busy}</p>
+            <p class="set-help" role="status">
+              {t().permissions.busy}
+            </p>
           </Show>
-        </section>
-      </div>
+        </div>
+      </Section>
       <div aria-live="polite">
         <Show when={error()}>
           {(message) => (

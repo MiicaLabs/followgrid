@@ -5,8 +5,9 @@ import { For, Show } from "solid-js";
 import { Icon, type IconName } from "../Icon";
 import { fr } from "../../locales/fr";
 import type { ProposalSpec } from ".";
+import { was } from "./before-strings";
 import { Pair } from "./parts";
-import "../../main/permissions.css";
+import "./before-settings.css";
 import "./p9-onboarding.css";
 
 const words = fr.permissions;
@@ -75,7 +76,7 @@ export function OldPermissions(props: { setup: Setup; recording?: boolean }) {
           <OldRow icon="sliders-horizontal" title={words.shortcut("⌥⌘R")} text={words.shortcutText} state={words.active} ok>
             <Button data-variant="ghost">
               <Icon name="pencil" />
-              {props.recording ? words.recording : words.edit}
+              {props.recording ? was.permissions.recording : words.edit}
             </Button>
           </OldRow>
         </ul>
