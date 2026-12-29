@@ -1,28 +1,20 @@
-/* The sidebar's header buttons while it is hidden, at the same place, on the toolbar's glass so content
-   scrolling under them stays readable. On macOS they clear the traffic lights. */
+/* The header while the sidebar is hidden, at the same place. It is opaque so content scrolling under it stays
+   readable. */
 .sidebar-reveal {
   position: absolute;
-  top: 14px;
-  left: var(--space-16);
+  top: 0;
+  left: 0;
   z-index: 4;
   display: flex;
+  align-items: center;
   gap: var(--space-2);
-  padding: var(--space-2);
-  border-radius: var(--radius-pill);
-  background: var(--material-chrome-fill);
-  -webkit-backdrop-filter: blur(var(--material-backdrop-blur));
-  backdrop-filter: blur(var(--material-backdrop-blur));
-  box-shadow:
-    inset 0 0 0 var(--border-hairline) var(--material-edge-hairline),
-    var(--elevation-toolbar);
+  height: 56px;
+  padding: var(--space-16) var(--space-8) var(--space-8) var(--space-10);
+  background: var(--color-surface-canvas);
 }
 
-.sidebar-reveal .icon-button {
-  border-radius: var(--radius-pill);
-}
-
-:root[data-os="macos"] .sidebar-reveal {
-  left: 84px;
+.sidebar-reveal .brand {
+  margin-right: var(--space-10);
 }
 
 /* Floats 12 from the window top: tabs centred on the content, actions 16 from the window edge.
@@ -109,12 +101,7 @@
   }
 }
 
-/* With the sidebar hidden, its buttons float at the top left: the toolbar starts after them. */
+/* With the sidebar hidden, the toolbar starts after the header at the top left. */
 .layout[data-collapsed] .toolbar {
-  padding-left: 78px;
+  padding-left: calc(var(--lights-end) + 180px);
 }
-
-:root[data-os="macos"] .layout[data-collapsed] .toolbar {
-  padding-left: 146px;
-}
-

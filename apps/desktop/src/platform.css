@@ -8,6 +8,7 @@
   --surface-sidebar: var(--color-surface-sidebar);
   --backdrop-glass: none;
   --titlebar-inset: 0px;
+  --lights-end: 0px;
 }
 
 :root[data-os="macos"] {
@@ -15,6 +16,13 @@
   --backdrop-glass: blur(var(--material-backdrop-blur)) saturate(185%);
   /* Clears the native traffic lights of the overlay title bar. */
   --titlebar-inset: 40px;
+  /* Where the header starts: the lights end at 82 on macOS 26, 74 before. */
+  --lights-end: 92px;
+}
+
+/* macOS hides the lights in full screen. */
+:root[data-os="macos"][data-fullscreen] {
+  --lights-end: 0px;
 }
 
 :root[data-os="windows"] {

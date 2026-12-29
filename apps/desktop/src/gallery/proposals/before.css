@@ -18,6 +18,45 @@
     border-radius: var(--radius-sm);
   }
 
+  /* The logo had its own line under the header buttons. */
+  .sidebar-top {
+    flex-wrap: wrap;
+    row-gap: var(--space-12);
+  }
+
+  .sidebar-top .brand {
+    order: 1;
+    flex-basis: 100%;
+    margin: 0;
+  }
+
+  /* The header buttons floated on a glass pill while the sidebar was hidden. */
+  .sidebar-reveal {
+    top: 14px;
+    left: var(--space-16);
+    height: auto;
+    padding: var(--space-2);
+    border-radius: var(--radius-pill);
+  }
+
+  .sidebar-reveal .brand {
+    display: none;
+  }
+
+  .sidebar-reveal .icon-button {
+    border-radius: var(--radius-pill);
+  }
+
+  .sidebar-reveal {
+    background: var(--material-chrome-fill);
+    -webkit-backdrop-filter: blur(var(--material-backdrop-blur));
+    backdrop-filter: blur(var(--material-backdrop-blur));
+    box-shadow:
+      inset 0 0 0 var(--border-hairline) var(--material-edge-hairline),
+      inset 0 1px 0 var(--material-edge-highlight),
+      var(--elevation-toolbar);
+  }
+
   .badge {
     border-radius: 0;
   }

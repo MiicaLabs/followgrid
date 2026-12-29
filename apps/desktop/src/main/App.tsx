@@ -149,6 +149,12 @@ export function App() {
     } catch {
       // The sidebar still follows the button for this session.
     }
+    // The toggle that was pressed goes away with its header: its twin takes the focus.
+    setTimeout(() => {
+      if (document.activeElement === document.body) {
+        document.querySelector<HTMLButtonElement>(`${value ? ".sidebar-reveal" : ".sidebar-top"} button:last-child`)?.focus();
+      }
+    }, 0);
   };
 
   // The field appears on the next render, so it takes focus after it.
@@ -240,6 +246,20 @@ export function App() {
 
   onSettled(() => {
     void needsOnboarding().then(setOnboarding);
+    // Full screen has no traffic lights, and only changes with the window's size.
+    let settle: ReturnType<typeof setTimeout> | undefined;
+    const followFullscreen = () => {
+      const check = () =>
+        void getCurrentWindow()
+          .isFullscreen()
+          .then((full) => document.documentElement.toggleAttribute("data-fullscreen", full));
+      check();
+      // macOS can report the old state while it is still animating.
+      clearTimeout(settle);
+      settle = setTimeout(check, 1000);
+    };
+    followFullscreen();
+    window.addEventListener("resize", followFullscreen);
     void refreshMeetings();
     const closeOnShortcut = (event: KeyboardEvent) => {
       if (!event.metaKey && !event.ctrlKey) return;
@@ -267,6 +287,8 @@ export function App() {
       stopPlay?.();
       clearTimeout(timer);
       window.removeEventListener("keydown", closeOnShortcut);
+      window.removeEventListener("resize", followFullscreen);
+      clearTimeout(settle);
     };
   });
 

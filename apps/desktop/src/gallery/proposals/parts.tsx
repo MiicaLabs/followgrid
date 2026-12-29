@@ -32,16 +32,6 @@ export function Pair(props: { label?: string; stack?: boolean; before: JSX.Eleme
   );
 }
 
-/** The logo and name, with the markup of components/Sidebar.tsx. */
-export const Brand = () => (
-  <p class="brand">
-    <span class="brand-mark" aria-hidden="true">
-      <Icon name="audio-lines" size={15} />
-    </span>
-    Followgrid
-  </p>
-);
-
 /** Draws a fixed-width window, scaled down when the page is narrower. */
 export function Fit(props: { width: number; children: JSX.Element }) {
   let box!: HTMLDivElement;
@@ -92,7 +82,7 @@ export function Win(props: WinProps) {
     const label = props.proposed ? frame.querySelector(".new-recording")?.lastChild : null;
     if (label) label.textContent = "Enregistrer";
     const card = spare?.firstElementChild;
-    if (card) frame.querySelector(".sidebar .brand")!.after(card);
+    if (card) frame.querySelector(".sidebar .sidebar-top")!.after(card);
   });
   return (
     <Fit width={props.width}>
@@ -131,7 +121,6 @@ export function Win(props: WinProps) {
               fallback={<SidebarToggles class="sidebar-reveal" collapsed onSearch={nothing} onToggle={nothing} />}
             >
               <div class="prop-titlebar">
-                <Brand />
                 <SidebarToggles class="sidebar-top" collapsed onSearch={nothing} onToggle={nothing} />
               </div>
             </Show>

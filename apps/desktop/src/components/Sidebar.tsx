@@ -49,10 +49,16 @@ interface SidebarProps {
 /** ⌘ on macOS, Ctrl elsewhere. */
 export const modifierKey = () => (document.documentElement.dataset.os === "macos" ? "⌘" : "Ctrl+");
 
-/** Rechercher and the sidebar toggle: in the sidebar header, and on a pill while the sidebar is hidden. */
+/** The logo, the name, Rechercher and the sidebar toggle: the sidebar header, and the top left corner while it is hidden. */
 export function SidebarToggles(props: { class: string; collapsed: boolean; onSearch: () => void; onToggle: () => void }) {
   return (
     <div class={props.class} data-tauri-drag-region>
+      <p class="brand">
+        <span class="brand-mark" aria-hidden="true">
+          <Icon name="audio-lines" size={15} />
+        </span>
+        Followgrid
+      </p>
       <button
         type="button"
         class="icon-button"
@@ -78,12 +84,6 @@ export function Sidebar(props: SidebarProps) {
   return (
     <nav class="sidebar" aria-label={t().sidebar.meetings}>
       <SidebarToggles class="sidebar-top" collapsed={false} onSearch={props.onToggleSearch} onToggle={props.onCollapse} />
-      <p class="brand">
-        <span class="brand-mark" aria-hidden="true">
-          <Icon name="audio-lines" size={15} />
-        </span>
-        Followgrid
-      </p>
       <Button
         class="new-recording"
         data-variant="solid"

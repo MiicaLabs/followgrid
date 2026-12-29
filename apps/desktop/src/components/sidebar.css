@@ -1,4 +1,4 @@
-/* A flat full-height column; the header row centres its buttons on the traffic lights (y 32). */
+/* A flat full-height column; the header row is centred on the traffic lights (y 32). */
 .sidebar {
   display: flex;
   flex-direction: column;
@@ -17,26 +17,23 @@
   gap: var(--space-2);
 }
 
+/* A click on the logo falls through to the header, which drags the window. */
 .brand {
   display: flex;
   flex: none;
   align-items: center;
   gap: var(--space-8);
-  margin: 0;
-  padding-inline: var(--space-10);
+  margin: 0 auto 0 0;
+  padding-left: var(--space-10);
   font-size: var(--font-size-16);
   font-weight: var(--font-weight-semibold);
+  pointer-events: none;
 }
 
-/* Board "logo Followgrid": the waveform on a 22 px dark tile. */
-.brand-mark {
-  display: inline-grid;
-  place-items: center;
-  width: 22px;
-  height: 22px;
-  border-radius: var(--radius-tile);
-  background: var(--color-text-primary);
-  color: var(--color-text-inverse);
+/* Right of the macOS traffic lights, which the header shares its line with. */
+:root[data-os="macos"]:not([data-fullscreen]) .brand {
+  margin-left: calc(var(--lights-end) - var(--space-10));
+  padding-left: 0;
 }
 
 .sidebar .empty {
