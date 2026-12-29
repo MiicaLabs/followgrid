@@ -20,8 +20,14 @@
 }
 
 [data-slot="radio"][data-disabled] {
-  border-color: var(--color-border-strong);
-  background: var(--color-surface-sunken);
+  border-color: var(--color-border-control);
+  background: var(--color-border-strong);
+  opacity: 1;
+}
+
+[data-slot="radio"][data-disabled][data-checked] {
+  border-color: var(--color-text-disabled);
+  background: var(--color-text-disabled);
 }
 
 [data-slot="radio"]:focus-visible {
