@@ -43,7 +43,7 @@
   content: "";
   position: absolute;
   z-index: -1;
-  inset: calc(-1 * var(--space-16)) calc(-1 * var(--space-16)) calc(-1 * var(--space-6));
+  inset: calc(-1 * var(--space-16)) calc(-1 * var(--space-16)) calc(-1 * var(--space-8));
   border-bottom: var(--border-hairline) solid transparent;
   background: var(--color-surface-canvas);
 }
