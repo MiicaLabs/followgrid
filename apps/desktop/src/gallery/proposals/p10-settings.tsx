@@ -90,7 +90,7 @@ function OldAi(props: { strict?: boolean }) {
         </span>
         <div class="strict-text">
           <strong>{ai.strict}</strong>
-          <p>{ai.strictHelp}</p>
+          <p>{props.strict ? ai.strictHelpOn : ai.strictHelpOff}</p>
         </div>
         <span class="strict-state">{props.strict ? ai.strictOn : ai.strictOff}</span>
         <Switch checked={props.strict} aria-label={ai.strict}>
@@ -169,9 +169,7 @@ function Ai(props: { strict?: boolean }) {
         <div>
           <p class="p10-name">{ai.strict}</p>
           <p class="p10-help">
-            {strict()
-              ? "Activé : Followgrid n'envoie ni son, ni transcription, ni notes. Les fournisseurs cloud sont désactivés."
-              : "Désactivé : les fournisseurs cloud que vous choisissez peuvent recevoir des données."}
+            {strict() ? ai.strictHelpOn : ai.strictHelpOff}
           </p>
         </div>
         <Switch checked={strict()} onCheckedChange={setStrict} aria-label={ai.strict}>

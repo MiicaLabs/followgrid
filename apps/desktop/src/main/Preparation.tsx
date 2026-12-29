@@ -3,6 +3,7 @@ import type { AiSettingsDto, PreparationDto } from "@followgrid/protocol-ts";
 import { Icon } from "../components/Icon";
 import { durationLabel, preparationLabel } from "../format";
 import { t } from "../i18n";
+import { sent } from "./privacy";
 import { steps, timeLeft, transcribedPercent, type StepState } from "./preparationView";
 import { providerLabel } from "./providers";
 
@@ -66,7 +67,15 @@ export function PreparationCard(props: { preparation: PreparationDto; settings: 
           )}
         </For>
       </ol>
-      <p class="hint">{t().preparation.yourNotes}</p>
+      <Show when={props.settings}>
+        {(settings) => (
+          <p class="hint">
+            {sent(settings()).audio
+              ? t().preparation.yourNotesCloud(providerLabel(settings().base_url) ?? t().repair.theProvider)
+              : t().preparation.yourNotes}
+          </p>
+        )}
+      </Show>
     </section>
   );
 }

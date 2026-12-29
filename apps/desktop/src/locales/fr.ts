@@ -67,7 +67,7 @@ export const fr: Messages = {
     loading: "Chargement des modèles…",
     groups: { stt: "Transcription", embeddings: "Recherche", llm: "Résumé" },
     why: {
-      stt: "Transcrit la réunion après l'appel. Tout se passe ici : votre audio ne quitte jamais cet ordinateur.",
+      stt: "Transcrit la réunion après l'appel, sur ce Mac : votre audio n'est pas envoyé.",
       embeddings: "Vous permet de retrouver une réunion par son sujet, pas seulement par les mots exacts.",
       llm: "Rédige le résumé, les décisions et les actions à valider de chaque réunion.",
     },
@@ -207,6 +207,8 @@ export const fr: Messages = {
     summaryOff: "Désactivé dans les réglages IA",
     languages: { auto: "dans la langue de la réunion", fr: "en français", en: "en anglais" },
     yourNotes: "Vous pouvez déjà écrire vos notes et réécouter l'audio. Rien n'est envoyé avant la fin de la transcription.",
+    yourNotesCloud: (provider) =>
+      `Vous pouvez déjà écrire vos notes et réécouter l'audio. ${provider} reçoit l'audio pour le transcrire ; vos notes ne sont pas envoyées avant la fin de la transcription.`,
     done: "terminée",
     waiting: "en attente",
     writing: (language, provider) => (provider ? `synthèse ${language} (${provider})…` : `synthèse ${language}…`),
@@ -293,7 +295,10 @@ export const fr: Messages = {
   ai: {
     loading: "Chargement…",
     strict: "Mode Local Strict",
-    strictHelp: "Aucune donnée ne quitte cet ordinateur : les fournisseurs cloud sont désactivés.",
+    strictHelpOn:
+      "Followgrid n'envoie hors de ce Mac ni son, ni transcription, ni notes, et les fournisseurs cloud sont désactivés. Les modèles peuvent toujours être téléchargés. Un assistant branché par MCP lit encore vos titres, notes et actions, et vos transcriptions si vous lancez le serveur avec --allow-transcripts.",
+    strictHelpOff:
+      "Les fournisseurs cloud que vous choisissez peuvent recevoir des données. Un assistant branché par MCP peut lire vos réunions, transcriptions comprises.",
     strictOn: "Activé",
     strictOff: "Désactivé",
     strictBlocks: "Le mode Local Strict bloque le fournisseur cloud.",
@@ -305,7 +310,7 @@ export const fr: Messages = {
     speechOff: "Désactivée",
     speechCloudNeeds: "Nécessite un fournisseur cloud avec un modèle de reconnaissance vocale.",
     summaryTitle: "Compte rendu",
-    summaryHint: "Généré à partir de la transcription, jamais à la place de vos notes.",
+    summaryHint: "Rédigé à partir de la transcription et de vos notes, sans jamais les remplacer.",
     notTextModel: "Ce modèle ne rédige pas de texte (voix, image ou recherche) : le compte rendu échouera. Choisissez-en un autre dans la liste.",
     summaryModelHint: "Le modèle utilisé pour le compte rendu.",
     summaryOff: "Désactivé",
@@ -326,8 +331,10 @@ export const fr: Messages = {
     keySaved: "Clé enregistrée.",
     keyInKeychain: "Enregistrée dans le Trousseau",
     cancelKey: "Annuler",
-    privacyText: (provider: string) => `Seule la transcription est envoyée à ${provider}, jamais l'audio.`,
-    privacyAudio: (provider: string) => `La transcription et l'audio de chaque appel sont envoyés à ${provider} une fois l'appel terminé.`,
+    privacyNone: "Avec ces réglages, Followgrid n'envoie aucune réunion hors de ce Mac.",
+    privacyText: (provider: string) => `Après l'appel, la transcription et vos notes sont envoyées à ${provider}. L'audio n'est pas envoyé.`,
+    privacyAudio: (provider: string) => `Après l'appel, l'audio est envoyé à ${provider}, qui le transcrit. Vos notes ne sont pas envoyées.`,
+    privacyBoth: (provider: string) => `Après l'appel, l'audio est envoyé à ${provider}, puis la transcription et vos notes pour rédiger le compte rendu.`,
     semanticTitle: "Recherche par sens",
     semanticHint: "Retrouve un passage même sans le mot exact.",
     removeKey: "Retirer",

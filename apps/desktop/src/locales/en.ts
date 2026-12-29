@@ -65,7 +65,7 @@ export const en = {
     loading: "Loading models…",
     groups: { stt: "Transcription", embeddings: "Search", llm: "Summary" },
     why: {
-      stt: "Transcribes the meeting after the call. It all happens here: your audio never leaves this computer.",
+      stt: "Transcribes the meeting after the call, on this Mac: your audio is not sent.",
       embeddings: "Lets you find a meeting by what it was about, not only by the exact words.",
       llm: "Writes the summary, decisions and actions to review for each meeting.",
     },
@@ -205,6 +205,8 @@ export const en = {
     summaryOff: "Off in the AI settings",
     languages: { auto: "in the meeting's language", fr: "in French", en: "in English" },
     yourNotes: "You can already write your notes and replay the audio. Nothing is sent before the transcription ends.",
+    yourNotesCloud: (provider: string) =>
+      `You can already write your notes and replay the audio. ${provider} receives the audio to transcribe it; your notes are not sent before the transcription ends.`,
     done: "done",
     waiting: "waiting",
     writing: (language: string, provider: string | null) =>
@@ -292,7 +294,10 @@ export const en = {
   ai: {
     loading: "Loading…",
     strict: "Local Strict mode",
-    strictHelp: "No data leaves this computer: cloud providers are turned off.",
+    strictHelpOn:
+      "Followgrid sends no audio, transcript or notes off this Mac, and cloud providers are turned off. Models can still be downloaded. An assistant connected over MCP still reads your titles, notes and actions, and your transcripts if you start the server with --allow-transcripts.",
+    strictHelpOff:
+      "Cloud providers you choose can receive data. An assistant connected over MCP can read your meetings, transcripts included.",
     strictOn: "On",
     strictOff: "Off",
     strictBlocks: "Local Strict blocks the cloud provider.",
@@ -304,7 +309,7 @@ export const en = {
     speechOff: "Off",
     speechCloudNeeds: "Needs a cloud provider with a speech-to-text model.",
     summaryTitle: "Summary",
-    summaryHint: "Written from the transcript, never in place of your notes.",
+    summaryHint: "Written from the transcript and your notes, never in place of them.",
     notTextModel: "This model does not write text (voice, image or search): the summary will fail. Pick another one from the list.",
     summaryModelHint: "The model used for the summary.",
     summaryOff: "Off",
@@ -325,8 +330,10 @@ export const en = {
     keySaved: "Key stored.",
     keyInKeychain: "Saved in the Keychain",
     cancelKey: "Cancel",
-    privacyText: (provider: string) => `Only the transcript is sent to ${provider}, never the audio.`,
-    privacyAudio: (provider: string) => `The transcript and the audio of each call are sent to ${provider} once the call ends.`,
+    privacyNone: "With these settings, Followgrid sends no meeting off this Mac.",
+    privacyText: (provider: string) => `After the call, the transcript and your notes are sent to ${provider}. The audio is not sent.`,
+    privacyAudio: (provider: string) => `After the call, the audio is sent to ${provider}, which transcribes it. Your notes are not sent.`,
+    privacyBoth: (provider: string) => `After the call, the audio is sent to ${provider}, then the transcript and your notes to write the summary.`,
     semanticTitle: "Semantic search",
     semanticHint: "Finds a passage even without the exact word.",
     removeKey: "Remove",

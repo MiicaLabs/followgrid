@@ -8,6 +8,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { createSignal, For, onSettled, Show } from "solid-js";
 import { Icon } from "../components/Icon";
 import { createModels, ModelCards } from "./Models";
+import { sent } from "./privacy";
 import { isTextModel, presets, providerLabel } from "./providers";
 import type { AiSettingsDto } from "@followgrid/protocol-ts";
 import type { JSX } from "@solidjs/web";
@@ -141,6 +142,18 @@ export function AiSettings() {
     void run(() => setAiSettings({ ...engines(), ...patch }, null), "settings");
 
   const provider = () => providerLabel(saved().url) ?? "";
+  const privacyLine = () => {
+    const { audio, text } = sent({
+      ...engines(),
+      local_strict: strict(),
+      base_url: saved().url,
+      model: saved().model,
+      stt_model: saved().stt,
+      key_stored: keyStored(),
+    });
+    if (audio) return text ? t().ai.privacyBoth(provider()) : t().ai.privacyAudio(provider());
+    return text ? t().ai.privacyText(provider()) : t().ai.privacyNone;
+  };
   const speechCloudDisabled = () => strict() || !saved().url || !saved().stt;
   const speechCloudNote = () => {
     if (strict()) return t().ai.strictBlocks;
@@ -224,7 +237,7 @@ export function AiSettings() {
           </span>
           <div class="strict-text">
             <strong id="ai-strict-title">{t().ai.strict}</strong>
-            <p id="ai-strict-help">{t().ai.strictHelp}</p>
+            <p id="ai-strict-help">{strict() ? t().ai.strictHelpOn : t().ai.strictHelpOff}</p>
           </div>
           <span class="strict-state" aria-hidden="true">
             {strict() ? t().ai.strictOn : t().ai.strictOff}
@@ -488,7 +501,7 @@ export function AiSettings() {
                 <Show when={saved().url}>
                   <p class="privacy">
                     <Icon name="info" size={14} />
-                    {engines().speech_engine === "cloud" ? t().ai.privacyAudio(provider()) : t().ai.privacyText(provider())}
+                    {privacyLine()}
                   </p>
                 </Show>
               </OptionCard>
