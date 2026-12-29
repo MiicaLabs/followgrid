@@ -117,182 +117,29 @@
   color: var(--color-text-inverse);
 }
 
-/* ---------- The proposed look, shared by every "Après" ---------- */
-
-/* Actions are pills; the list rows that are also buttons keep the control radius. */
-.prop-after [data-slot="button"]:not(.meeting, .nav-entry) {
-  border-radius: var(--radius-pill);
-}
-
-.prop-after [data-slot="button"] {
-  --button-height: 32px;
-  transition:
-    background-color var(--duration-fast) var(--ease-out-expo),
-    transform 120ms cubic-bezier(0.23, 1, 0.32, 1);
-}
-
-.prop-after [data-slot="button"][data-size="sm"] {
-  --button-height: 28px;
-}
-
-.prop-after [data-slot="button"][data-size="lg"] {
-  --button-height: 40px;
-  font-size: var(--font-size-14);
-}
-
-.prop-after [data-slot="button"]:active:not([data-disabled]) {
-  transform: scale(0.97);
-}
-
-/* One focus line, never two. It is drawn inside the edge, so on a bordered control the border itself
-   turns into 2 px of ink, with no gap and no layout shift. The forced state draws the static mocks. */
-.prop-section :focus-visible,
-.prop-section .prop-after [data-g-state="Focus"] {
+/* The static mocks draw their focus, the line of components/focus.css. */
+.prop-after [data-g-state="Focus"] {
   outline: 2px solid var(--color-text-primary);
   outline-offset: -2px;
-  box-shadow: none;
 }
 
-/* Bare text and thin controls: the same single line, clear of the glyphs. */
-.prop-section :is(.about-facts a, summary, .line-time, .ProseMirror, input[type="range"]):focus-visible {
-  outline-offset: 2px;
-}
-
-/* An ink line would vanish on a black fill: a grey one flush around it reads 3:1 on both sides. */
-.prop-section
-  .prop-after
-  :is([data-variant="solid"], [data-slot="switch"][data-checked], [data-slot="radio"][data-checked]):is(
-    :focus-visible,
-    [data-g-state="Focus"]
-  ) {
+.prop-after [data-variant="solid"][data-g-state="Focus"],
+.prop-after [data-checked][data-g-state="Focus"] {
   outline-color: var(--color-border-control);
   outline-offset: 0;
 }
 
-/* Grey or ink, a control without a border gets the line flush around it. */
-.prop-section .prop-after [data-slot="switch"]:not([data-checked]):is(:focus-visible, [data-g-state="Focus"]) {
+.prop-after [data-variant="destructive"][data-g-state="Focus"] {
+  outline-color: var(--color-text-inverse);
+  outline-offset: -4px;
+}
+
+.prop-after [data-slot="switch"][data-g-state="Focus"] {
   outline-offset: 0;
 }
 
-/* On dark surfaces the line is white. */
-.prop-section :is(.p11-toasts, .prop-dark) :is(:focus-visible, [data-g-state="Focus"]) {
+.prop-section :is(.p11-toasts, .prop-dark) [data-g-state="Focus"] {
   outline-color: var(--color-text-inverse);
-}
-
-.prop-after .badge {
-  border-radius: var(--radius-tile);
-}
-
-.prop-after .badge[data-tone="human"] {
-  background: var(--color-surface-sunken);
-  box-shadow: none;
-}
-
-/* Fields: one height, a visible edge; invalid is danger, focus stays the ink outline. */
-.prop-after :is([data-slot="input"], [data-slot="select-trigger"]) {
-  height: 32px;
-  border-color: var(--color-border-control);
-}
-
-.prop-after [data-slot="input"][data-invalid] {
-  border: var(--border-hairline) solid var(--color-danger);
-}
-
-.prop-after [data-slot="input"][data-disabled] {
-  border-color: var(--color-border-hairline);
-}
-
-.prop-after [data-slot="field-error"] {
-  color: var(--color-danger);
-}
-
-/* Off tracks reach 3:1 on white; disabled keeps on and off apart, at 40 %. */
-.prop-after [data-slot="switch"]:not([data-checked]) {
-  background: var(--color-border-control);
-}
-
-.prop-after [data-slot="switch"][data-disabled] {
-  box-shadow: none;
-  opacity: var(--opacity-stopped);
-}
-
-.prop-after [data-slot="switch"][data-disabled][data-checked] {
-  background: var(--color-text-primary);
-}
-
-.prop-after [data-slot="switch"][data-disabled] [data-slot="switch-thumb"] {
-  background: var(--color-surface-canvas);
-}
-
-.prop-after [data-slot="radio"][data-disabled] {
-  background: var(--color-surface-canvas);
-  opacity: var(--opacity-stopped);
-}
-
-.prop-after [data-slot="radio"][data-disabled][data-checked] {
-  border-color: var(--color-text-primary);
-  background: var(--color-text-primary);
-}
-
-/* One card. */
-.prop-after :is(.action-card, .surface, .banner) {
-  padding: var(--space-16);
-  border: var(--border-hairline) solid var(--color-border-hairline);
-  border-radius: var(--radius-panel);
-  background: var(--color-surface-canvas);
-}
-
-.prop-after .action-card-preview {
-  border-radius: var(--radius-control);
-}
-
-/* The whole text is readable before deciding. */
-.prop-after .action-card-preview p {
-  display: block;
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .prop-after [data-slot="button"]:active:not([data-disabled]) {
-    transform: none;
-  }
-}
-
-/* An icon stays on a control without a label and on a state to notice; the words say the rest. */
-.prop-after
-  :is(
-    .sidebar .nav-entry > .icon,
-    .toolbar-group > [data-slot="button"] .icon,
-    .summary-head > .icon,
-    .summary-head .badge .icon,
-    .action-card .icon-plate,
-    .action-card-head .badge .icon,
-    .prep-card .step-icon,
-    .prep-card .step-dot
-  ) {
-  display: none;
-}
-
-/* "Généré par IA" matters: it stays, as plain text. */
-.prop-after .summary-head .badge {
-  padding: 0;
-  border: 0;
-  background: none;
-  box-shadow: none;
-  color: var(--color-text-secondary);
-}
-
-/* Section labels in normal case. */
-.prop-after :is(.day-heading, .summary-section h3, .rail-kind > span:first-child) {
-  letter-spacing: 0;
-  text-transform: none;
-}
-
-/* The overview is plain text: in the app it picks up the box of the transcript's `.overview`. */
-.prop-after .summary .overview {
-  padding: 0;
-  border: 0;
-  font-size: var(--font-size-16);
-  line-height: 1.55;
 }
 
 /* ---------- The live card, in the recording demo and the live meeting ---------- */

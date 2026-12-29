@@ -81,9 +81,12 @@ const RADII = [
   ["kbd", "5 · raccourcis"],
   ["tile", "6 · tuiles, code"],
   ["sm", "8 · petits éléments"],
+  ["control", "10 · champs, cartes imbriquées"],
   ["group", "12 · menus, toasts"],
+  ["panel", "16 · cartes"],
   ["card-lg", "20 · dialogues"],
   ["player", "22 · lecteur"],
+  ["pill", "pilule · boutons"],
 ] as const;
 const SHADOWS = ["card", "toolbar", "toast", "player", "player-macos", "player-windows", "segment", "knob", "focus"] as const;
 const BUTTON_TYPES = [
@@ -351,7 +354,7 @@ export function Gallery() {
         </ul>
       </Section>
 
-      <Section id="formes" title="Espacement, formes et ombres" note="Base de 4px. Rayons : 10 sur les contrôles et les cartes, 20 sur les dialogues, pilule sur les boutons.">
+      <Section id="formes" title="Espacement, formes et ombres" note="Base de 4px. Rayons : pilule sur les boutons, 10 sur les champs, 16 sur les cartes, 20 sur les dialogues. Une forme emboîtée prend le rayon extérieur moins l'écart.">
         <Specimen label="Espacement">
           <For each={SPACES}>
             {(space) => (
@@ -424,7 +427,7 @@ export function Gallery() {
             </Specimen>
           )}
         </For>
-        <Specimen label="Tailles : compact 28 · défaut 36 · grand 48">
+        <Specimen label="Tailles : compact 28 · défaut 32 · grand 40">
           <Button data-variant="solid" data-size="sm">
             Compact
           </Button>
@@ -456,6 +459,7 @@ export function Gallery() {
           </span>
           <span class="badge">IA</span>
           <span class="badge">Neutre</span>
+          <span class="count">2</span>
           <span class="dev-pill">En développement</span>
         </Specimen>
         <Specimen label="Puce de temps · Repos, Survol, Lecture">
@@ -496,7 +500,7 @@ export function Gallery() {
         </Specimen>
       </Section>
 
-      <Section id="champs" title="Champs de saisie" note="Bord hairline ; au focus le bord passe à l'encre, avec un anneau ; invalide : bord et message en danger.">
+      <Section id="champs" title="Champs de saisie" note="Bord visible ; au focus il devient un trait d'encre de 2 px ; invalide : bord et message en danger.">
         <div class="g-grid">
           <Field>
             <FieldLabel>Titre de la réunion</FieldLabel>
