@@ -75,7 +75,7 @@ const fn words(language: ExportLanguage) -> Words {
             transcript: "Transcript",
             marker: "Marker",
             you: "You",
-            others: "Others",
+            others: "Call participants",
         },
         ExportLanguage::Fr => Words {
             summary: "Compte rendu",
@@ -88,7 +88,7 @@ const fn words(language: ExportLanguage) -> Words {
             transcript: "Transcription",
             marker: "Repère",
             you: "Vous",
-            others: "Les autres",
+            others: "Participants à l'appel",
         },
     }
 }
@@ -609,7 +609,7 @@ My own **note**
 ## Transcript
 
 - [0:12](followgrid://play/m-1?t=12) **You:** hello
-- [0:13](followgrid://play/m-1?t=13) **Others:** hi
+- [0:13](followgrid://play/m-1?t=13) **Call participants:** hi
 ";
         assert_eq!(md, expected);
     }
