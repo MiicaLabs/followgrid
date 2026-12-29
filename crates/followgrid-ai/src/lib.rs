@@ -9,6 +9,7 @@ pub mod chunker;
 pub mod e5;
 pub mod embeddings;
 pub mod error;
+pub mod gemini_stt;
 pub mod install;
 pub mod models;
 pub mod router;
@@ -16,12 +17,13 @@ pub mod stt;
 pub mod summary;
 
 pub use byok::{OpenAiCompatProvider, SecretProvider, list_models};
-pub use byok_stt::OpenAiCompatSttProvider;
+pub use byok_stt::{OpenAiCompatSttProvider, byok_stt_provider};
 pub use catalog::{Catalog, CatalogEntry, CatalogFile, Family};
 pub use chunker::{ChunkPlanner, FakeChunker, SherpaChunker, ensure_vad_file};
 pub use e5::E5EmbeddingProvider;
 pub use embeddings::MockEmbeddingProvider;
 pub use error::AiError;
+pub use gemini_stt::GeminiSttProvider;
 pub use install::{InstallError, STAGING_DIR, Step, install_model, remove_model};
 pub use models::{ModelError, ModelFile, ModelManifest, TrustAnchor, TrustedKey, VerifiedModel};
 pub use router::{
