@@ -55,6 +55,10 @@ fn frozen_identifiers_and_window_labels() {
     assert_eq!(popover["decorations"], false);
     assert_eq!(popover["alwaysOnTop"], true);
     assert_eq!(popover["skipTaskbar"], true);
+    // A menu bar panel: narrow, its height set by the page, with the system's shadow.
+    assert_eq!(popover["width"], 300);
+    assert_eq!(popover["resizable"], false);
+    assert_eq!(popover["shadow"], true);
 }
 
 #[test]
@@ -168,14 +172,16 @@ fn windows_are_transparent_with_native_effects_and_only_main_may_drag() {
 }
 
 #[test]
-fn only_the_popover_may_open_the_main_window() {
+fn only_the_popover_may_open_the_main_window_and_fit_itself() {
     let (popover, main) = (parse(POPOVER_CAP), parse(MAIN_CAP));
     let (popover, main) = (
         strings(&popover["permissions"]),
         strings(&main["permissions"]),
     );
-    assert!(popover.contains(&"allow-popover-open"));
-    assert!(!main.contains(&"allow-popover-open"));
+    for permission in ["allow-popover-open", "allow-popover-fit"] {
+        assert!(popover.contains(&permission), "{permission}");
+        assert!(!main.contains(&permission), "{permission}");
+    }
     // Nothing else came with them: no core permission beyond events and hiding itself.
     let core: Vec<_> = popover.iter().filter(|p| p.starts_with("core:")).collect();
     assert_eq!(

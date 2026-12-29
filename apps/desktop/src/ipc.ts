@@ -279,6 +279,11 @@ export function openMain(to?: PopoverTarget): Promise<void> {
   return invoke<void>("popover_open", { to: to ?? null });
 }
 
+/** Popover only: makes its window `height` pixels tall. */
+export function fitPopover(height: number): Promise<void> {
+  return invoke<void>("popover_fit", { height });
+}
+
 export function subscribePlay(handler: () => void): Promise<() => void> {
   return listen(PLAY_EVENT, () => handler(), { target: getCurrentWindow().label });
 }

@@ -61,6 +61,7 @@ pub fn run() {
             commands::export_destinations,
             commands::export_reveal,
             commands::popover_open,
+            commands::popover_fit,
             shortcut::shortcut_get,
             shortcut::shortcut_set
         ])

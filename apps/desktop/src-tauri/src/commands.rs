@@ -139,6 +139,13 @@ pub async fn popover_open(
     crate::open_main(&app, to).map_err(|error| error.to_string())
 }
 
+/// Fits the popover window to its content. Not `async`: it must run on the main thread.
+#[tauri::command]
+pub fn popover_fit(window: WebviewWindow, height: f64) -> Result<(), String> {
+    popover_only(window.label())?;
+    crate::windows::fit_popover(&window, height).map_err(|error| error.to_string())
+}
+
 /// The destination waiting for the main window, if any; no other window may ask.
 fn take_for(window_label: &str, pending: &Pending) -> Result<Option<Destination>, String> {
     main_only(window_label)?;

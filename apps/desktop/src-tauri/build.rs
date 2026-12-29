@@ -8,6 +8,7 @@ const COMMANDS: &[&str] = &[
     "export_destinations",
     "export_reveal",
     "popover_open",
+    "popover_fit",
     "shortcut_get",
     "shortcut_set",
 ];
