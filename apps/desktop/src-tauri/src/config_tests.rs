@@ -168,6 +168,27 @@ fn windows_are_transparent_with_native_effects_and_only_main_may_drag() {
 }
 
 #[test]
+fn only_the_popover_may_open_the_main_window() {
+    let (popover, main) = (parse(POPOVER_CAP), parse(MAIN_CAP));
+    let (popover, main) = (
+        strings(&popover["permissions"]),
+        strings(&main["permissions"]),
+    );
+    assert!(popover.contains(&"allow-popover-open"));
+    assert!(!main.contains(&"allow-popover-open"));
+    // Nothing else came with them: no core permission beyond events and hiding itself.
+    let core: Vec<_> = popover.iter().filter(|p| p.starts_with("core:")).collect();
+    assert_eq!(
+        core,
+        [
+            &"core:event:allow-listen",
+            &"core:event:allow-unlisten",
+            &"core:window:allow-hide"
+        ]
+    );
+}
+
+#[test]
 fn only_main_may_export_to_a_folder_and_no_window_gets_the_plugins_commands() {
     let popover = parse(POPOVER_CAP);
     let main = parse(MAIN_CAP);

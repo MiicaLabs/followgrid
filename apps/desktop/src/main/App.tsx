@@ -16,7 +16,7 @@ import {
   listActionCards,
   listMeetings,
   subscribePlay,
-  takePlayLink,
+  takeDestination,
 } from "../ipc";
 import { Icon } from "../components/Icon";
 import { Sidebar, SidebarToggles, type MeetingGroup, type MeetingRow } from "../components/Sidebar";
@@ -201,12 +201,14 @@ export function App() {
     }
   };
 
-  const openPlayLink = async () => {
+  const follow = async () => {
     try {
-      const link = await takePlayLink();
-      if (link === null) return;
-      setStart({ id: link.meeting_id, ms: link.seconds * 1000 });
-      open(link.meeting_id);
+      const to = await takeDestination();
+      if (to === null) return;
+      if (to.view === "settings") return openSettings("general");
+      if (to.view === "meeting") return select(to.meeting_id);
+      setStart({ id: to.meeting_id, ms: to.seconds * 1000 });
+      open(to.meeting_id);
     } catch (failure) {
       fail(failure);
     }
@@ -274,11 +276,11 @@ export function App() {
       }
     };
     window.addEventListener("keydown", closeOnShortcut);
-    // A link that opened this window is waiting; one that arrives later is announced.
-    void openPlayLink();
+    // What opened this window is waiting; a later request is announced.
+    void follow();
     let stopPlay: (() => void) | undefined;
     let closed = false;
-    void subscribePlay(() => void openPlayLink()).then((unlisten) => {
+    void subscribePlay(() => void follow()).then((unlisten) => {
       if (closed) unlisten();
       else stopPlay = unlisten;
     });

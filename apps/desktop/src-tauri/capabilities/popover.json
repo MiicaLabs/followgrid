@@ -1,9 +1,10 @@
 {
   "identifier": "popover",
-  "description": "Quick-capture popover: start, pause and stop capture, live levels. No review or search access.",
+  "description": "Quick-capture popover: start, pause and stop capture, open the main window. No review or search access.",
   "windows": ["popover"],
   "permissions": [
     "allow-dispatch",
+    "allow-popover-open",
     "core:event:allow-listen",
     "core:event:allow-unlisten",
     "core:window:allow-hide"

@@ -13,7 +13,7 @@ pub struct PlayLink {
     pub seconds: u32,
 }
 
-fn is_id(text: &str) -> bool {
+pub fn is_id(text: &str) -> bool {
     (1..=MAX_ID_CHARS).contains(&text.len())
         && text
             .bytes()

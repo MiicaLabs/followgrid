@@ -260,17 +260,23 @@ export function subscribe(handler: (event: Event) => void): Promise<() => void> 
 }
 
 /** A `followgrid://play` link the shell accepted and kept for this window. */
-export interface PlayLink {
-  meeting_id: string;
-  seconds: number;
-}
+/** Where the popover can send the main window: a meeting, or the settings. */
+export type PopoverTarget = { view: "meeting"; meeting_id: string } | { view: "settings" };
 
-/** Event the shell sends the main window when a play link is waiting. */
+/** Where the main window goes next; only a play link asks for playback. */
+export type Destination = PopoverTarget | { view: "play"; meeting_id: string; seconds: number };
+
+/** Event the shell sends the main window when a destination is waiting. */
 export const PLAY_EVENT = "followgrid-play";
 
-/** Hands over the waiting link, if any, and clears it. */
-export function takePlayLink(): Promise<PlayLink | null> {
-  return invoke<PlayLink | null>("take_play_link");
+/** Hands over the waiting destination, if any, and clears it. */
+export function takeDestination(): Promise<Destination | null> {
+  return invoke<Destination | null>("take_play_link");
+}
+
+/** Popover only: shows the main window, on a place when one is named. */
+export function openMain(to?: PopoverTarget): Promise<void> {
+  return invoke<void>("popover_open", { to: to ?? null });
 }
 
 export function subscribePlay(handler: () => void): Promise<() => void> {

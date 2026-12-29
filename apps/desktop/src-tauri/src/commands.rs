@@ -4,8 +4,8 @@ use tauri::{AppHandle, Manager, State, WebviewWindow};
 use tauri_plugin_dialog::DialogExt;
 
 use crate::export_folder;
-use crate::pending::Pending;
-use crate::play_link::PlayLink;
+use crate::pending::{Destination, Pending};
+use crate::play_link::is_id;
 use crate::state::AppState;
 use crate::windows::{MAIN, POPOVER};
 
@@ -114,8 +114,33 @@ fn main_only(window_label: &str) -> Result<(), String> {
     }
 }
 
-/// The play link waiting for the main window, if any; no other window may ask.
-fn take_for(window_label: &str, pending: &Pending) -> Result<Option<PlayLink>, String> {
+fn popover_only(window_label: &str) -> Result<(), String> {
+    if window_label == POPOVER {
+        Ok(())
+    } else {
+        Err("not allowed from this window".to_owned())
+    }
+}
+
+/// Opens the main window, on a place when one is named. The popover can only point at it: what
+/// is there stays in the main window. `async`, so the window is not created inside the call.
+#[tauri::command]
+pub async fn popover_open(
+    window: WebviewWindow,
+    app: AppHandle,
+    to: Option<Destination>,
+) -> Result<(), String> {
+    popover_only(window.label())?;
+    if let Some(Destination::Meeting { meeting_id }) = &to
+        && !is_id(meeting_id)
+    {
+        return Err("invalid meeting id".to_owned());
+    }
+    crate::open_main(&app, to).map_err(|error| error.to_string())
+}
+
+/// The destination waiting for the main window, if any; no other window may ask.
+fn take_for(window_label: &str, pending: &Pending) -> Result<Option<Destination>, String> {
     main_only(window_label)?;
     Ok(pending.take())
 }
@@ -262,7 +287,7 @@ pub fn export_reveal(window: WebviewWindow, app: AppHandle, name: String) -> Res
 pub fn take_play_link(
     window: WebviewWindow,
     state: State<'_, AppState>,
-) -> Result<Option<PlayLink>, String> {
+) -> Result<Option<Destination>, String> {
     take_for(window.label(), &state.pending)
 }
 
@@ -305,15 +330,15 @@ mod tests {
     #[test]
     fn a_play_link_is_handed_to_the_main_window_once_and_to_no_other() {
         let pending = Pending::default();
-        pending.set(PlayLink {
+        let link = Destination::Play(crate::play_link::PlayLink {
             meeting_id: "m1".into(),
             seconds: 5,
         });
+        pending.set(link.clone());
         assert!(take_for(POPOVER, &pending).is_err());
         assert!(take_for("other", &pending).is_err());
         // The refusals did not consume it.
-        let taken = take_for(MAIN, &pending).unwrap().unwrap();
-        assert_eq!((taken.meeting_id.as_str(), taken.seconds), ("m1", 5));
+        assert_eq!(take_for(MAIN, &pending).unwrap(), Some(link));
         assert_eq!(take_for(MAIN, &pending).unwrap(), None);
     }
 
