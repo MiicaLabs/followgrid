@@ -149,3 +149,122 @@
   gap: 6px;
   font-size: var(--font-size-13);
 }
+
+/* Settings > IA as it was: one card per choice. */
+:is(.strict-card, .option-card) {
+  padding: var(--space-16);
+  border: var(--border-hairline) solid var(--color-border-hairline);
+  border-radius: var(--radius-panel);
+  background: var(--color-surface-canvas);
+}
+
+/* Settings > IA — board 3.6. */
+.ai-settings {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-24);
+}
+
+.ai-settings p {
+  margin: 0;
+}
+
+.strict-card {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+
+.strict-text {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.strict-text strong {
+  font-size: var(--font-size-14);
+  font-weight: var(--font-weight-medium);
+}
+
+.strict-text p {
+  color: var(--color-text-secondary);
+  font-size: var(--font-size-13);
+}
+
+.strict-state {
+  color: var(--color-text-muted);
+  font-size: var(--font-size-13);
+}
+
+.ai-columns {
+  display: grid;
+  gap: var(--space-24);
+}
+
+@container detail (min-width: 928px) {
+  .ai-columns {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    gap: var(--space-32);
+    align-items: start;
+  }
+}
+
+.ai-column,
+.ai-step,
+.ai-step [data-slot="radio-group"] {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-12);
+}
+
+.ai-step {
+  gap: 2px;
+}
+
+.ai-step [data-slot="radio-group"] {
+  margin-top: 10px;
+}
+
+.ai-step > .model-cards {
+  margin-top: 10px;
+}
+
+.option-card {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-12);
+}
+
+.option-card[data-selected] {
+  border-color: var(--color-border-control);
+  background: var(--color-surface-sidebar);
+}
+
+.option-card[data-disabled] {
+  color: var(--color-text-muted);
+}
+
+.option-label {
+  display: flex;
+  align-items: center;
+  gap: var(--space-8);
+  font-size: var(--font-size-14);
+  font-weight: var(--font-weight-medium);
+}
+
+.option-card [data-slot="field"] .hint {
+  font-weight: var(--font-weight-regular);
+}
+
+.ai-provider {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--space-4);
+}
+
+.privacy {
+  color: var(--color-text-secondary);
+  font-size: var(--font-size-13);
+}

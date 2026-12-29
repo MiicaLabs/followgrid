@@ -1,5 +1,22 @@
 /** The French wording the app had when the proposals were drawn, where the app has since changed it. */
 export const was = {
+  language: {
+    hint: "Système suit la langue de votre ordinateur. Le choix s'applique aux deux fenêtres à la fois.",
+  },
+  models: {
+    recommended: "Recommandé pour cet ordinateur",
+  },
+  ai: {
+    strictHelpOn:
+      "Followgrid n'envoie hors de ce Mac ni son, ni transcription, ni notes, et les fournisseurs cloud sont désactivés. Les modèles peuvent toujours être téléchargés. Un assistant branché par MCP lit encore vos titres, notes et actions, et vos transcriptions si vous lancez le serveur avec --allow-transcripts.",
+    strictOn: "Activé",
+    strictOff: "Désactivé",
+    speechHint: "Toujours sur cet appareil par défaut.",
+    summaryHint: "Rédigé à partir de la transcription et de vos notes, sans jamais les remplacer.",
+    speechLocal: "Sur cet appareil",
+    speechCloud: "Fournisseur cloud",
+    summaryCloud: "Fournisseur cloud",
+  },
   captureApp: {
     help: "Seules les applications qui jouent du son en ce moment sont listées. Le choix s'applique à partir du prochain enregistrement, et un enregistrement ne démarre pas si l'application choisie n'est pas lancée. Votre micro n'est pas filtré : portez un casque pour qu'il ne capte pas l'autre côté de l'appel.",
   },
