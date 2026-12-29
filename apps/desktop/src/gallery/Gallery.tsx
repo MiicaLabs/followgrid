@@ -1030,14 +1030,10 @@ export function Gallery() {
                     <TabsTab value="actions">Actions · 2</TabsTab>
                   </TabsList>
                   <span class="toolbar-actions">
-                    <span class="toolbar-group">
-                      <Button data-size="sm">
-                        Export
-                      </Button>
-                      <button type="button" class="icon-button" aria-label="More actions">
-                        <Icon name="ellipsis" />
-                      </button>
-                    </span>
+                    <Button>Export</Button>
+                    <button type="button" class="icon-button" aria-label="More actions">
+                      <Icon name="ellipsis" />
+                    </button>
                   </span>
                 </div>
                 <header class="meeting-head">

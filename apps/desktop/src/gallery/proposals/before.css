@@ -47,7 +47,24 @@
     border-radius: var(--radius-pill);
   }
 
-  .sidebar-reveal {
+  .toolbar {
+    top: -52px;
+  }
+
+  /* The tabs and the actions sat on two glass pills. */
+  .toolbar-group,
+  .toolbar [data-slot="tabs-list"] {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+    height: 36px;
+    padding: var(--space-4);
+    border-radius: var(--radius-pill);
+  }
+
+  .sidebar-reveal,
+  .toolbar-group,
+  .toolbar [data-slot="tabs-list"] {
     background: var(--material-chrome-fill);
     -webkit-backdrop-filter: blur(var(--material-backdrop-blur));
     backdrop-filter: blur(var(--material-backdrop-blur));
@@ -55,6 +72,20 @@
       inset 0 0 0 var(--border-hairline) var(--material-edge-hairline),
       inset 0 1px 0 var(--material-edge-highlight),
       var(--elevation-toolbar);
+  }
+
+  .toolbar [data-slot="tabs-tab"],
+  .toolbar-group > :is([data-slot="button"], .icon-button) {
+    --button-height: 28px;
+    height: 28px;
+    border: 0;
+    border-radius: var(--radius-pill);
+    background: transparent;
+    font-size: var(--font-size-13);
+  }
+
+  .toolbar-group > .icon-button {
+    width: 28px;
   }
 
   .badge {
