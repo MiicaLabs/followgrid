@@ -8,6 +8,10 @@ import { motion } from "./p5-motion";
 import { meeting } from "./p6-meeting";
 import { liveMeeting } from "./p7-live";
 import { first } from "./p8-first";
+import { onboarding } from "./p9-onboarding";
+import { settings } from "./p10-settings";
+import { messages } from "./p11-messages";
+import { modelsAndMenu } from "./p12-models";
 import "./proposals.css";
 
 /** One block of the section. To add one, write a file that exports a spec and append it below. */
@@ -20,7 +24,20 @@ export interface ProposalSpec {
   Body: () => JSX.Element;
 }
 
-const PROPOSALS: ProposalSpec[] = [popover, header, dialogs, components, motion, meeting, liveMeeting, first];
+const PROPOSALS: ProposalSpec[] = [
+  popover,
+  header,
+  dialogs,
+  components,
+  motion,
+  meeting,
+  liveMeeting,
+  first,
+  onboarding,
+  settings,
+  messages,
+  modelsAndMenu,
+];
 
 export function Proposals() {
   return (
