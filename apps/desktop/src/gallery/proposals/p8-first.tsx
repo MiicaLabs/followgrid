@@ -6,7 +6,7 @@ import { ActionCardView } from "../../components/ActionCardView";
 import { Icon } from "../../components/Icon";
 import { ActionList } from "../../main/ActionCards";
 import type { ProposalSpec } from ".";
-import { CARDS, MEETING } from "./data";
+import { CARDS, GROUPS, MEETING } from "./data";
 import { Pair, VoiceLine, Win } from "./parts";
 import "./p8-first.css";
 
@@ -80,10 +80,18 @@ function Actions(props: { width: number; height: number; state: Queue; proposed?
       {list}
     </div>
   );
+  // The meeting's row counts what is still waiting.
+  const groups = () => {
+    const left = cards().length;
+    const detail = left > 0 ? `42 min · ${left} action${left > 1 ? "s" : ""} à valider` : "42 min";
+    const [today, ...rest] = GROUPS;
+    return [{ ...today!, rows: [{ ...today!.rows[0]!, detail }] }, ...rest];
+  };
   return (
     <Win
       width={props.width}
       height={props.height}
+      groups={groups()}
       proposed={props.proposed}
       class="prop-queue"
       label={props.proposed ? "Page des actions proposée" : "Page des actions actuelle"}
