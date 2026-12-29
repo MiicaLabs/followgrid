@@ -457,3 +457,8 @@
 .prop-win .notes-body .editor .ProseMirror {
   min-height: 3rem;
 }
+
+/* The player's fade stays within the narrow page padding: in the app it causes a 12 px sideways scroll. */
+.prop-after .player-dock::before {
+  inset-inline: -16px;
+}
