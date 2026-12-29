@@ -1,0 +1,111 @@
+.prop-after .surface.p12-banner {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-12);
+  max-width: 34rem;
+  margin-inline: auto;
+}
+
+.p12-banner p,
+.p12-more p {
+  margin: 0;
+}
+
+.p12-title {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-8);
+  font-size: var(--font-size-16);
+  font-weight: var(--font-weight-semibold);
+}
+
+.p12-title .icon {
+  flex: none;
+  margin-top: 3px;
+}
+
+.p12-banner[data-failed] .p12-title .icon {
+  color: var(--color-danger);
+}
+
+.p12-help,
+.p12-more {
+  color: var(--color-text-secondary);
+  font-size: var(--font-size-13);
+}
+
+.p12-more summary {
+  width: fit-content;
+  font-weight: var(--font-weight-medium);
+  cursor: pointer;
+}
+
+.p12-buttons {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: var(--space-8);
+}
+
+.p12-mac {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: var(--space-4);
+  max-width: 20rem;
+  margin: 0;
+  padding: var(--space-8);
+  border-radius: var(--radius-panel);
+  background: var(--color-surface-sunken);
+}
+
+.p12-menubar {
+  display: flex;
+  align-items: center;
+  gap: var(--space-16);
+  padding-right: var(--space-8);
+  font-size: var(--font-size-13);
+}
+
+.p12-tray {
+  display: inline-grid;
+  place-items: center;
+  width: 28px;
+  height: 22px;
+  border-radius: var(--radius-tile);
+  background: var(--color-border-strong);
+}
+
+.p12-tray img {
+  width: 16px;
+  height: 16px;
+}
+
+.p12-menu {
+  width: 13rem;
+  margin: 0;
+  padding: var(--space-4);
+  border: var(--border-hairline) solid var(--color-border-hairline);
+  border-radius: var(--radius-control);
+  background: var(--color-surface-canvas);
+  box-shadow: var(--elevation-card);
+  list-style: none;
+}
+
+.p12-menu li {
+  padding: 2px var(--space-8);
+  font-size: var(--font-size-13);
+}
+
+.p12-menu li[data-separator] {
+  height: 1px;
+  margin: var(--space-4) var(--space-8);
+  padding: 0;
+  background: var(--color-border-strong);
+}
+
+.p12-mac figcaption {
+  align-self: stretch;
+  color: var(--color-text-secondary);
+  font-size: var(--font-size-12);
+}
