@@ -10,6 +10,7 @@ import pencil from "lucide-static/icons/pencil.svg?raw";
 import play from "lucide-static/icons/play.svg?raw";
 import rotateCcw from "lucide-static/icons/rotate-ccw.svg?raw";
 import search from "lucide-static/icons/search.svg?raw";
+import share from "lucide-static/icons/share.svg?raw";
 import triangleAlert from "lucide-static/icons/triangle-alert.svg?raw";
 import x from "lucide-static/icons/x.svg?raw";
 
@@ -26,6 +27,7 @@ export const ICONS = {
   play,
   "rotate-ccw": rotateCcw,
   search,
+  share,
   "triangle-alert": triangleAlert,
   x,
 } as const;
