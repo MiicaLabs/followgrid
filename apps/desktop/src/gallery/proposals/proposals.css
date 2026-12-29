@@ -321,6 +321,12 @@
   background: var(--color-audio-system);
 }
 
+.prop-live-still {
+  margin: 0;
+  color: var(--color-text-secondary);
+  font-size: var(--font-size-12);
+}
+
 .prop-live-warning {
   display: flex;
   gap: var(--space-6);

@@ -236,8 +236,10 @@ export function LiveCard(props: {
         <strong>{props.paused ? "En pause" : "Enregistrement"}</strong>
         <time>{props.time}</time>
       </p>
-      <Level label="Vous" source="mic" value={props.levels[0]} />
-      <Level label="Les autres" source="system" value={props.levels[1]} />
+      <Show when={!props.paused} fallback={<p class="prop-live-still">Rien n'est enregistré.</p>}>
+        <Level label="Vous" source="mic" value={props.levels[0]} />
+        <Level label="Les autres" source="system" value={props.levels[1]} />
+      </Show>
       <Show when={props.warning}>
         {(message) => (
           <p class="prop-live-warning" role="status">
