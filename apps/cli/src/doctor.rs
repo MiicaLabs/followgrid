@@ -345,7 +345,10 @@ fn check_network_mode(paths: &AppPaths, flag: bool) -> Check {
         _ => ReadOnlyStore::open_default(&path).and_then(|store| store.local_strict()),
     };
     match strict {
-        Ok(true) => Check::ok("network_mode", "Local Strict on: no outbound network"),
+        Ok(true) => Check::ok(
+            "network_mode",
+            "Local Strict on: no meeting data is sent off this machine; model downloads still run",
+        ),
         Ok(false) => Check::ok(
             "network_mode",
             "Local Strict off: outbound only through the guarded transport",
