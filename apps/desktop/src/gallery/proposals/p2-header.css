@@ -4,9 +4,10 @@
   position: relative;
   height: 400px;
   overflow: hidden;
-  border: var(--border-hairline) solid var(--color-border-hairline);
   border-radius: var(--radius-card-lg);
   background: var(--color-surface-canvas);
+  /* Outside the box, so the window keeps its exact width. */
+  box-shadow: 0 0 0 var(--border-hairline) var(--color-border-hairline);
 }
 
 .prop-win .layout {
