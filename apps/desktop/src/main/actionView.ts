@@ -1,16 +1,15 @@
 import type { ActionCardDto, ActionStateDto } from "@followgrid/protocol-ts";
-import type { IconName } from "../components/Icon";
 
 export type KindId = "email" | "crm" | "task" | "webhook" | "other";
 
-const KINDS: Record<string, { id: KindId; icon: IconName }> = {
-  gmail_draft: { id: "email", icon: "mail" },
-  hubspot_note: { id: "crm", icon: "contact" },
-  linear_issue: { id: "task", icon: "square-check" },
-  webhook: { id: "webhook", icon: "webhook" },
+const KINDS: Record<string, { id: KindId }> = {
+  gmail_draft: { id: "email" },
+  hubspot_note: { id: "crm" },
+  linear_issue: { id: "task" },
+  webhook: { id: "webhook" },
 };
 
-export const kindOf = (kind: string): { id: KindId; icon: IconName } => KINDS[kind] ?? { id: "other", icon: "send" };
+export const kindOf = (kind: string): { id: KindId } => KINDS[kind] ?? { id: "other" };
 
 export interface ActionBannerSummary {
   waiting: number;
@@ -34,15 +33,6 @@ export function actionBannerSummary(cards: readonly Pick<ActionCardDto, "state" 
   }
   return { waiting, total: cards.length, pendingKinds };
 }
-
-export const stateIcon: Record<ActionStateDto, IconName> = {
-  draft: "pencil",
-  pending_review: "sparkles",
-  approved: "check",
-  executed: "check",
-  rejected: "x",
-  failed: "circle-alert",
-};
 
 export interface Preview {
   /** Who or what the action targets, when the payload says. */

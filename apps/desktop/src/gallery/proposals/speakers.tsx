@@ -3,7 +3,7 @@ import { Input } from "@ui-sdk/solid/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@ui-sdk/solid/select";
 import type { AudioSourceDto, SegmentDto } from "@followgrid/protocol-ts";
 import { createSignal, For, Show, untrack } from "solid-js";
-import { Icon } from "../../components/Icon";
+import { Icon } from "../Icon";
 import { clock } from "../../main/time";
 import { laneBars, lineAt, moments, visibleLines } from "../../main/transcriptView";
 import { DURATION, NOTES, PEOPLE, SEGMENTS, WHO } from "./data";

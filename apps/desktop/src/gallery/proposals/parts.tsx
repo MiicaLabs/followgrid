@@ -3,7 +3,7 @@ import { Tabs, TabsList, TabsTab } from "@ui-sdk/solid/tabs";
 import type { JSX } from "@solidjs/web";
 import type { NoteDto } from "@followgrid/protocol-ts";
 import { createSignal, For, onSettled, Show } from "solid-js";
-import { Icon } from "../../components/Icon";
+import { Icon } from "../Icon";
 import { Sidebar, SidebarToggles, type MeetingGroup } from "../../components/Sidebar";
 import { Moments } from "../../main/Moments";
 import { GROUPS } from "./data";

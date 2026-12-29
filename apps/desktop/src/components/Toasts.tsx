@@ -4,8 +4,8 @@ import { t } from "../i18n";
 import type { Problem } from "../main/errorView";
 import { Icon, type IconName } from "./Icon";
 
-/** The icon of a confirmation follows its id; a problem's follows its tone. */
-const ICONS: Record<string, IconName> = { export: "download", deleted: "trash-2", error: "circle-alert", warning: "triangle-alert" };
+/** A problem carries the icon of its tone; a confirmation says it in words. */
+const ICONS: Record<string, IconName> = { error: "circle-alert", warning: "triangle-alert" };
 
 /** A problem as a toast: what happened, what to do, an optional way there and the raw message folded away. */
 export function showProblem(problem: Problem, onAction?: () => void) {
@@ -40,7 +40,7 @@ export function AppToasts() {
     <ToastRegion class="toasts" align="center">
       {(toast) => (
         <Toast>
-          <Icon name={ICONS[toast.id] ?? ICONS[toast.type] ?? "check"} />
+          <Show when={ICONS[toast.type]}>{(name) => <Icon name={name()} />}</Show>
           <span class="toast-text">
             <ToastTitle />
             <ToastDescription />
@@ -49,7 +49,7 @@ export function AppToasts() {
             <ToastAction />
           </Show>
           <ToastClose class="toast-close" aria-label={t().meeting.closeToast}>
-            <Icon name="x" size={14} />
+            <Icon name="x" />
           </ToastClose>
         </Toast>
       )}

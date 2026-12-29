@@ -7,8 +7,7 @@ import type { JSX } from "@solidjs/web";
 import type { ActionCardDto, ActionStateDto } from "@followgrid/protocol-ts";
 import { For, Show } from "solid-js";
 import { ActionCardView } from "../../components/ActionCardView";
-import { Icon } from "../../components/Icon";
-import { StatePill } from "../../components/StatePill";
+import { Icon, type IconName } from "../Icon";
 import { fr } from "../../locales/fr";
 import type { ProposalSpec } from ".";
 import { Pair } from "./parts";
@@ -259,13 +258,30 @@ const STATES_KEPT = [
 
 const LIFECYCLE: ActionStateDto[] = ["draft", "pending_review", "approved", "executed", "rejected", "failed"];
 
+const OLD_STATE_ICONS: Record<ActionStateDto, IconName> = {
+  draft: "pencil",
+  pending_review: "sparkles",
+  approved: "check",
+  executed: "check",
+  rejected: "x",
+  failed: "circle-alert",
+};
+
+/** The state pill with its icon, as the app drew it before. */
+const OldStatePill = (props: { state: ActionStateDto }) => (
+  <span class="badge" data-tone="status">
+    <Icon name={OLD_STATE_ICONS[props.state]} size={12} />
+    {fr.actionStates[props.state]}
+  </span>
+);
+
 function Badges(props: { proposed?: boolean }) {
   return (
     <div class="prop-stack">
       <div class="prop-row">
         <For each={LIFECYCLE}>
           {(state) => (
-            <Show when={props.proposed} fallback={<StatePill state={state} />}>
+            <Show when={props.proposed} fallback={<OldStatePill state={state} />}>
               <span class="badge" data-tone="status">
                 <Show when={state === "failed"}>
                   <Icon name="circle-alert" size={14} />

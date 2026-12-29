@@ -123,7 +123,7 @@ export function Transcript(props: TranscriptProps) {
         </Show>
         <div class="transcript-filters">
           <label class="search">
-            <Icon name="search" size={14} />
+            <Icon name="search" />
             <input
               type="search"
               aria-label={t().transcript.searchPlaceholder}
@@ -189,7 +189,6 @@ export function Transcript(props: TranscriptProps) {
                           <For each={marksOn(index)}>
                             {(note) => (
                               <span class="badge" data-tone="human">
-                                <Icon name="flag" size={14} />
                                 {t().transcript.notedByYou(kindName(note.tag ?? "marker"))}
                               </span>
                             )}

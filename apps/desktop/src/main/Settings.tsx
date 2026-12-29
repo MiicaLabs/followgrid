@@ -3,7 +3,6 @@ import { getVersion } from "@tauri-apps/api/app";
 import { createSignal, onSettled, Show } from "solid-js";
 import { getAiSettings } from "../ipc";
 import type { PrivacyMode } from "../components/Sidebar";
-import { Icon } from "../components/Icon";
 import { AiSettings } from "./AiSettings";
 import { t } from "../i18n";
 import { CaptureApp } from "./CaptureApp";
@@ -32,7 +31,6 @@ function About(props: { mode: PrivacyMode | null }) {
           {(mode) => (
             <>
               <p class="privacy-mode">
-                <Icon name="shield-check" size={14} />
                 {MODE[mode()].title()}
               </p>
               <p class="hint">{MODE[mode()].text()}</p>

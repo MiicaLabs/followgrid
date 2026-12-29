@@ -5,7 +5,7 @@ import { Tabs, TabsList, TabsTab } from "@ui-sdk/solid/tabs";
 import type { JSX } from "@solidjs/web";
 import type { ExportFormatDto } from "@followgrid/protocol-ts";
 import { createSignal, For, Show } from "solid-js";
-import { Icon } from "../../components/Icon";
+import { Icon } from "../Icon";
 import { fr } from "../../locales/fr";
 import { exportFileName } from "../../main/exportName";
 import { Summary } from "../../main/Summary";

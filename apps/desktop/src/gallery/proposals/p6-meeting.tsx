@@ -1,7 +1,7 @@
 import { Button } from "@ui-sdk/solid/button";
 import type { MeetingDto, MeetingSummaryDto, SummaryItemDto } from "@followgrid/protocol-ts";
 import { createSignal, For, Show, untrack } from "solid-js";
-import { Icon } from "../../components/Icon";
+import { Icon } from "../Icon";
 import { ActionBanner, ActionCards } from "../../main/ActionCards";
 import { Citation } from "../../main/Citation";
 import { PlayerBar } from "../../main/PlayerBar";

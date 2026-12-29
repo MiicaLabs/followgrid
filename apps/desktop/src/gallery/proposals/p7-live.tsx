@@ -2,7 +2,7 @@ import { Button } from "@ui-sdk/solid/button";
 import type { AiSettingsDto, MeetingDto, PreparationDto } from "@followgrid/protocol-ts";
 import type { JSX } from "@solidjs/web";
 import { For, Show } from "solid-js";
-import { Icon } from "../../components/Icon";
+import { Icon } from "../Icon";
 import type { MeetingGroup } from "../../components/Sidebar";
 import { ActionCards } from "../../main/ActionCards";
 import { PlayerBar } from "../../main/PlayerBar";

@@ -3,7 +3,7 @@ import type { JSX } from "@solidjs/web";
 import type { ActionCardDto } from "@followgrid/protocol-ts";
 import { createSignal, flush, For, onCleanup, Show } from "solid-js";
 import { ActionCardView } from "../../components/ActionCardView";
-import { Icon } from "../../components/Icon";
+import { Icon } from "../Icon";
 import type { ProposalSpec } from ".";
 import { SUMMARY } from "./data";
 import { LiveCard, Pair } from "./parts";

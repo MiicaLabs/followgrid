@@ -232,9 +232,6 @@ export function AiSettings() {
     <div class="ai-settings">
       <Show when={loaded()} fallback={<p role="status">{t().ai.loading}</p>}>
         <section class="strict-card">
-          <span class="strict-plate" aria-hidden="true">
-            <Icon name="shield-check" size={18} />
-          </span>
           <div class="strict-text">
             <strong id="ai-strict-title">{t().ai.strict}</strong>
             <p id="ai-strict-help">{strict() ? t().ai.strictHelpOn : t().ai.strictHelpOff}</p>
@@ -500,7 +497,6 @@ export function AiSettings() {
                 </Show>
                 <Show when={saved().url}>
                   <p class="privacy">
-                    <Icon name="info" size={14} />
                     {privacyLine()}
                   </p>
                 </Show>

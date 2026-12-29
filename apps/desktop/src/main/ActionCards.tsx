@@ -2,7 +2,6 @@ import { Button } from "@ui-sdk/solid/button";
 import { createMemo, createSignal, For, Show } from "solid-js";
 import type { ActionCardDto } from "@followgrid/protocol-ts";
 import { ActionCardView } from "../components/ActionCardView";
-import { Icon } from "../components/Icon";
 import { dispatchExpecting, errorMessage } from "../ipc";
 import { t } from "../i18n";
 import { Notice } from "../components/Notice";
@@ -65,7 +64,6 @@ export function ActionBanner(props: { cards: ActionCardDto[]; onOpen: () => void
   return (
     <Show when={summary().total > 0}>
       <section class="actions-banner" aria-label={t().actions.label}>
-        <Icon name="square-check" />
         <strong class="actions-banner-title">
           {summary().waiting > 0 ? t().actions.bannerWaiting(summary().waiting) : t().actions.bannerTotal(summary().total)}
         </strong>
@@ -86,7 +84,6 @@ export function ActionCards(props: ActionCardsProps) {
     <Show when={!props.preparing || props.cards.length > 0} fallback={<RailSkeleton />}>
       <section class="actions" aria-label={t().actions.label}>
         <h2>
-          <Icon name="square-check" />
           {t().actions.title}
           <Show when={props.cards.length > 0}>
             <span class="rail-count">{props.cards.length}</span>

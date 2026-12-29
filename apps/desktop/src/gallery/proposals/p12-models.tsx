@@ -1,7 +1,7 @@
 import { Button } from "@ui-sdk/solid/button";
 import type { JSX } from "@solidjs/web";
 import { For, Show } from "solid-js";
-import { Icon } from "../../components/Icon";
+import { Icon } from "../Icon";
 import { fr } from "../../locales/fr";
 import { DownloadBar } from "../../main/Models";
 import type { ProposalSpec } from ".";

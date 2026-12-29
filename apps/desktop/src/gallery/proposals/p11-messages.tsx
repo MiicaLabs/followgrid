@@ -4,7 +4,7 @@ import { Switch, SwitchThumb } from "@ui-sdk/solid/switch";
 import type { JSX } from "@solidjs/web";
 import { createEffect, createSignal, For, onCleanup, Show } from "solid-js";
 import octagonAlert from "lucide-static/icons/octagon-alert.svg?raw";
-import { Icon, type IconName } from "../../components/Icon";
+import { Icon, type IconName } from "../Icon";
 import { fr } from "../../locales/fr";
 import { DownloadBar } from "../../main/Models";
 import { PlayerBar } from "../../main/PlayerBar";

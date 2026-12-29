@@ -7,7 +7,7 @@ import { Switch, SwitchThumb } from "@ui-sdk/solid/switch";
 import { Tabs, TabsList, TabsTab } from "@ui-sdk/solid/tabs";
 import type { JSX } from "@solidjs/web";
 import { createSignal, For, Show } from "solid-js";
-import { Icon, type IconName } from "../../components/Icon";
+import { Icon, type IconName } from "../Icon";
 import { Notice } from "../../components/Notice";
 import type { PrivacyMode } from "../../components/Sidebar";
 import { fr } from "../../locales/fr";

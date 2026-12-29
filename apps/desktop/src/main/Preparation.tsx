@@ -50,7 +50,6 @@ export function PreparationCard(props: { preparation: PreparationDto; settings: 
                 <span style={{ width: `${Math.max(0.6, step.fill * 100)}%` }} />
               </span>
               <span class="prep-line">
-                <StepIcon state={step.state} />
                 <span class="prep-name">{t().preparation.steps[step.id]}</span>
                 <Show when={step.id === "transcription" && step.state === "running"}>
                   <span class="prep-percent">{transcribedPercent(props.preparation)} %</span>
@@ -118,7 +117,6 @@ export function RailSkeleton() {
   return (
     <section class="actions rail-skeleton" aria-label={t().preparation.railTitle}>
       <h2>
-        <Icon name="square-check" />
         {t().preparation.railTitle}
       </h2>
       <p class="hint">{t().preparation.railText}</p>

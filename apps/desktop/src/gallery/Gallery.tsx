@@ -384,9 +384,9 @@ export function Gallery() {
         </Specimen>
       </Section>
 
-      <Section id="icones" title="Icônes" note="Lucide, trait 1,5 (1,25 à 12 px) ; lecture, pause et arrêt sont pleins.">
+      <Section id="icones" title="Icônes" note="Une icône reste sur un bouton sans texte ou pour un état à remarquer. Lucide, un seul trait ; 16 px sur les boutons, 14 pour les états.">
         <Specimen label="Icônes de l'application">
-          <For each={["mic", "send", "triangle-alert"] as const}>
+          <For each={["search", "panel-left", "ellipsis", "pencil", "x", "rotate-ccw", "lock", "check", "circle-alert", "triangle-alert"] as const}>
             {(name) => (
               <span class="g-box">
                 <Icon name={name} size={20} />
@@ -394,7 +394,7 @@ export function Gallery() {
               </span>
             )}
           </For>
-          <For each={["play", "pause", "square"] as const}>
+          <For each={["play", "pause"] as const}>
             {(name) => (
               <span class="g-box">
                 <Icon name={name} size={20} filled />
@@ -433,13 +433,9 @@ export function Gallery() {
             Grand
           </Button>
         </Specimen>
-        <Specimen label="Avec icône · Bouton icône (32 × 32) · Puce de raccourci">
-          <Button data-variant="solid">
-            <Icon name="circle" filled />
-            Démarrer la capture
-          </Button>
-          <Button class="icon-button" aria-label="Ajouter une note">
-            <Icon name="plus" />
+        <Specimen label="Bouton icône (32 × 32) · Puce de raccourci">
+          <Button class="icon-button" aria-label="Fermer">
+            <Icon name="x" />
           </Button>
           <Button class="icon-button" data-g-state="Focus" aria-label="Modifier le titre">
             <Icon name="pencil" />
@@ -464,15 +460,15 @@ export function Gallery() {
         </Specimen>
         <Specimen label="Puce de temps · Repos, Survol, Lecture">
           <button type="button" class="citation">
-            <Icon name="play" size={12} filled />
+            <Icon name="play" size={14} filled />
             04:32
           </button>
           <button type="button" class="citation" data-g-state="Survol">
-            <Icon name="play" size={12} filled />
+            <Icon name="play" size={14} filled />
             04:32
           </button>
           <button type="button" class="citation" data-playing="">
-            <Icon name="play" size={12} filled />
+            <Icon name="play" size={14} filled />
             04:32
           </button>
         </Specimen>
@@ -511,7 +507,7 @@ export function Gallery() {
             <FieldLabel>Clé d'API</FieldLabel>
             <Input defaultValue="sk-" />
             <FieldError>
-              <Icon name="triangle-alert" size={14} />
+              <Icon name="circle-alert" size={14} />
               Cette clé est trop courte.
             </FieldError>
           </Field>
@@ -728,7 +724,6 @@ export function Gallery() {
           <div class="g-meters">
             <Meter data-source="mic" value={62}>
               <MeterLabel>
-                <Icon name="mic" size={12} />
                 Ma voix
               </MeterLabel>
               <MeterTrack>
@@ -737,7 +732,6 @@ export function Gallery() {
             </Meter>
             <Meter data-source="system" value={35}>
               <MeterLabel>
-                <Icon name="monitor-speaker" size={12} />
                 Audio système
               </MeterLabel>
               <MeterTrack>
@@ -1034,7 +1028,6 @@ export function Gallery() {
                   <span class="toolbar-actions">
                     <span class="toolbar-group">
                       <Button data-size="sm">
-                        <Icon name="share" />
                         Export
                       </Button>
                       <button type="button" class="icon-button" aria-label="More actions">

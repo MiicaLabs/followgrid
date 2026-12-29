@@ -2,7 +2,7 @@ import { Button } from "@ui-sdk/solid/button";
 import { Meter, MeterIndicator, MeterLabel, MeterTrack } from "@ui-sdk/solid/meter";
 import type { JSX } from "@solidjs/web";
 import { For, Show } from "solid-js";
-import { Icon, type IconName } from "../../components/Icon";
+import { Icon, type IconName } from "../Icon";
 import { fr } from "../../locales/fr";
 import type { ProposalSpec } from ".";
 import { Pair } from "./parts";

@@ -5,7 +5,7 @@ import { Icon } from "./Icon";
 export function Notice(props: { role: "alert" | "status"; title?: string; children: JSX.Element }) {
   return (
     <p class="notice" role={props.role} title={props.title}>
-      <Icon name="triangle-alert" />
+      <Icon name="triangle-alert" size={14} />
       {props.children}
     </p>
   );

@@ -3,7 +3,6 @@ import { confirm } from "@ui-sdk/solid/alert-dialog";
 import { Button } from "@ui-sdk/solid/button";
 import { createSignal, For, onSettled, Show } from "solid-js";
 import type { ModelDto, ModelStateDto } from "@followgrid/protocol-ts";
-import { Icon } from "../components/Icon";
 import { useDaemonEvents } from "../events";
 import { cancelModel, deleteModel, errorMessage, installModel, listModels } from "../ipc";
 
@@ -144,7 +143,6 @@ export function ModelCards(props: { store: ModelsStore; family: ModelDto["family
                   <div class="model-badges">
                     <Show when={model.installed}>
                       <span class="model-badge" data-installed="true">
-                        <Icon name="check" size={12} />
                         {t().models.installed}
                       </span>
                     </Show>
@@ -196,7 +194,6 @@ export function ModelCards(props: { store: ModelsStore; family: ModelDto["family
                     disabled={store.anyBusy()}
                     onClick={() => void store.install(model)}
                   >
-                    <Icon name="download" />
                     {model.downloaded_bytes > 0 ? t().models.resume : t().models.download}
                   </Button>
                 </Show>
