@@ -33,6 +33,18 @@ function sampleMarkdown(options: ExportOptionsDto): string {
   return lines.join("\n").trimEnd() + "\n";
 }
 
+/** The same sample as the lines of a PDF or DOCX page: the Markdown without its signs. */
+function samplePage(options: ExportOptionsDto) {
+  const kinds: Record<string, string> = { "#": "title", "##": "heading", "###": "subheading", "-": "item" };
+  return sampleMarkdown(options)
+    .split("\n")
+    .filter(Boolean)
+    .map((line) => {
+      const [, mark = "", text = ""] = /^(#+|-)? ?(.*)$/.exec(line) ?? [];
+      return { kind: kinds[mark] ?? (text.includes("UTC") ? "meta" : "text"), text: text.replaceAll("**", "") };
+    });
+}
+
 const model = (extra: Partial<ModelDto>): ModelDto => ({
   id: "m",
   family: "stt",
@@ -120,6 +132,7 @@ export function installTauriMock() {
       }
       if (command === "plugin:notification|notify") return null;
       if (command === "export_destinations") return { downloads: "Downloads", last: "Notes" };
+      if (command === "export_preview") return samplePage((args as unknown as { options: ExportOptionsDto }).options);
       if (command === "export_file") return "2026-12-05 Point architecture release v1.md";
       if (command === "dispatch" && args?.command?.type === "export_markdown") {
         const plain: ExportOptionsDto = {

@@ -449,6 +449,11 @@ export const en = {
     local: "Local export: nothing is sent over the network.",
     copy: "Copy",
     export: "Export",
+    failures: {
+      preview: { title: "Preview not available", text: "Close this window, then open the export again." },
+      export: { title: "The export failed", text: "Choose another folder, then try again." },
+      copy: { title: "The copy failed", text: "Export the file instead." },
+    },
   },
   captureApp: {
     title: "Sound to record",

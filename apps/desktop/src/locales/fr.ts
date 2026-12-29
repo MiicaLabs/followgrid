@@ -450,6 +450,11 @@ export const fr: Messages = {
     local: "Export local : aucun envoi réseau.",
     copy: "Copier",
     export: "Exporter",
+    failures: {
+      preview: { title: "Aperçu indisponible", text: "Fermez cette fenêtre, puis rouvrez l'export." },
+      export: { title: "L'export a échoué", text: "Choisissez un autre dossier, puis réessayez." },
+      copy: { title: "La copie a échoué", text: "Exportez plutôt le fichier." },
+    },
   },
   captureApp: {
     title: "Son à enregistrer",

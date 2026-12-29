@@ -1122,7 +1122,7 @@ export function Gallery() {
       <Section
         id="export"
         title="Export"
-        note="Le dialogue « Aperçu d'export » (860 de large) avec le Markdown d'exemple servi par la galerie ; Penpot : Aperçu d'export · Markdown, PDF, DOCX."
+        note="Le dialogue d'export (860 de large) avec la réunion d'exemple servie par la galerie : page pour PDF et DOCX, source pour Markdown."
       >
         <Button data-variant="solid" onClick={() => setExporting(true)}>
           Ouvrir l'export

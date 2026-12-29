@@ -91,6 +91,21 @@ export async function exportMarkdown(meetingId: string, options?: ExportOptionsD
   return reply.data;
 }
 
+/** One line of the PDF or DOCX file, without its bullet. */
+export interface ExportLine {
+  kind: "title" | "meta" | "heading" | "subheading" | "text" | "item";
+  text: string;
+}
+
+/** What the PDF or DOCX file of the meeting will say. */
+export function exportPreview(
+  meetingId: string,
+  options: ExportOptionsDto,
+  format: ExportFormatDto,
+): Promise<ExportLine[]> {
+  return invoke<ExportLine[]>("export_preview", { meetingId, options, format });
+}
+
 /** Where the shell can save an export; it resolves the folder itself. */
 export type ExportDestination = "downloads" | "last" | "choose";
 

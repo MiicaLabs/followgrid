@@ -7,6 +7,8 @@
   width: min(860px, calc(100vw - 48px));
   max-height: calc(100vh - 48px);
   padding: var(--space-24);
+  /* The switches scroll when the height runs short, so destination and buttons stay in reach. */
+  overflow: hidden;
 }
 
 .export-head {
@@ -23,8 +25,9 @@
 
 .export-body {
   display: flex;
-  flex: none;
+  flex: 0 1 auto;
   gap: var(--space-24);
+  min-height: 0;
 }
 
 .export-options {
@@ -33,6 +36,7 @@
   flex-direction: column;
   gap: 18px;
   width: 260px;
+  min-height: 0;
 }
 
 .export-group {
@@ -43,9 +47,20 @@
 
 .export-group:nth-child(2) {
   gap: var(--space-12);
+  min-height: 0;
+  /* Room for the focus line inside the scroll box. */
+  margin: calc(-1 * var(--space-2));
+  padding: var(--space-2);
+  overflow-y: auto;
+}
+
+/* The rows keep their height and the list scrolls. */
+.export-group:nth-child(2) > * {
+  flex: none;
 }
 
 .export-label {
+  flex: none;
   color: var(--color-text-secondary);
   font-size: var(--font-size-13);
   font-weight: var(--font-weight-medium);
@@ -101,28 +116,100 @@
   white-space: nowrap;
 }
 
+/* The frame of the preview: a sunken box for the Markdown source, a white page for PDF and DOCX. */
+.export-sheet {
+  display: flex;
+  flex: 1;
+  min-height: 0;
+  /* The options column sets the dialog's height; a long preview scrolls inside it. */
+  contain: size;
+  border: var(--border-hairline) solid transparent;
+  border-radius: var(--radius-control);
+  background: var(--color-surface-sunken);
+}
+
+.export-sheet[data-paged] {
+  border-color: var(--color-border-hairline);
+  background: var(--color-surface-canvas);
+  box-shadow: var(--elevation-card);
+}
+
 .export-preview {
+  position: relative;
   display: flex;
   flex: 1;
   flex-direction: column;
   gap: var(--space-4);
-  min-height: 0;
+  min-width: 0;
   margin: 0;
-  padding: var(--space-16) 18px;
+  padding: var(--space-16) 18px var(--space-24);
   overflow: auto;
-  /* The options column sets the dialog's height; a long preview scrolls inside it. */
-  contain: size;
-  border-radius: var(--radius-control);
-  background: var(--color-surface-sunken);
+  border-radius: inherit;
   font-family: inherit;
   font-size: var(--font-size-12);
   line-height: 20px;
   white-space: pre-wrap;
   overflow-wrap: anywhere;
+  /* The cut bottom edge fades: there is more below. */
+  -webkit-mask-image: linear-gradient(to bottom, black calc(100% - var(--space-24)), transparent);
+  mask-image: linear-gradient(to bottom, black calc(100% - var(--space-24)), transparent);
 }
 
-.export-preview span:empty {
-  min-height: 8px;
+/* The mask would cut the focus line. */
+.export-preview:focus-visible {
+  -webkit-mask-image: none;
+  mask-image: none;
+}
+
+.export-preview span:empty,
+.export-preview p:empty {
+  min-height: var(--space-8);
+}
+
+.export-sheet[data-paged] .export-preview {
+  gap: var(--space-6);
+  padding: var(--space-24);
+  font-size: var(--font-size-12-5);
+  line-height: 1.5;
+  white-space: normal;
+}
+
+.export-preview p {
+  flex: none;
+  margin: 0;
+}
+
+.export-preview [data-kind="title"] {
+  font-size: var(--font-size-20);
+  font-weight: var(--font-weight-semibold);
+  line-height: 1.3;
+}
+
+.export-preview [data-kind="meta"] {
+  padding-bottom: var(--space-6);
+  color: var(--color-text-muted);
+}
+
+.export-preview p[data-kind="heading"] {
+  padding-top: var(--space-8);
+  font-size: var(--font-size-14);
+  font-weight: var(--font-weight-semibold);
+}
+
+.export-preview [data-kind="subheading"] {
+  padding-top: var(--space-4);
+  font-weight: var(--font-weight-semibold);
+}
+
+.export-preview [data-kind="item"] {
+  position: relative;
+  padding-left: var(--space-16);
+}
+
+.export-preview [data-kind="item"]::before {
+  content: "•";
+  position: absolute;
+  left: var(--space-4);
 }
 
 .export-heading {
@@ -131,6 +218,62 @@
 
 .export-loading {
   color: var(--color-text-muted);
+}
+
+.export-failure {
+  display: flex;
+  flex: none;
+  align-items: flex-start;
+  gap: var(--space-12);
+  padding: var(--space-12) var(--space-16);
+  border: var(--border-hairline) solid var(--color-border-hairline);
+  border-radius: var(--radius-group);
+  font-size: var(--font-size-13);
+  line-height: 1.45;
+}
+
+.export-failure > .icon {
+  color: var(--color-danger);
+}
+
+.export-failure > div {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: var(--space-4);
+  min-width: 0;
+}
+
+.export-failure p {
+  margin: 0;
+}
+
+.export-failure-title {
+  font-size: var(--font-size-14);
+  font-weight: var(--font-weight-semibold);
+}
+
+.export-failure details {
+  color: var(--color-text-secondary);
+}
+
+.export-failure summary {
+  width: fit-content;
+  cursor: pointer;
+}
+
+.export-failure code {
+  display: block;
+  max-height: 6rem;
+  margin-top: var(--space-4);
+  padding: var(--space-6) var(--space-8);
+  overflow: auto;
+  border-radius: var(--radius-tile);
+  background: var(--color-surface-sunken);
+  font-family: var(--font-geist-mono);
+  font-size: var(--font-size-11);
+  overflow-wrap: anywhere;
+  user-select: text;
 }
 
 .export-rule {

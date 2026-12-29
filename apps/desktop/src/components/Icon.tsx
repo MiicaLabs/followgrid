@@ -4,6 +4,7 @@ import circleAlert from "lucide-static/icons/circle-alert.svg?raw";
 import ellipsis from "lucide-static/icons/ellipsis.svg?raw";
 import loaderCircle from "lucide-static/icons/loader-circle.svg?raw";
 import lock from "lucide-static/icons/lock.svg?raw";
+import octagonAlert from "lucide-static/icons/octagon-alert.svg?raw";
 import panelLeft from "lucide-static/icons/panel-left.svg?raw";
 import pause from "lucide-static/icons/pause.svg?raw";
 import pencil from "lucide-static/icons/pencil.svg?raw";
@@ -21,6 +22,7 @@ export const ICONS = {
   ellipsis,
   "loader-circle": loaderCircle,
   lock,
+  "octagon-alert": octagonAlert,
   "panel-left": panelLeft,
   pause,
   pencil,

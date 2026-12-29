@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { approximateWords, exportFileName, kilobytes } from "./exportName";
+import { approximateWords, exportFileName, kilobytes, storedFormat } from "./exportName";
 
 const NOV_14_2023 = 1_700_000_000_000;
 
@@ -39,5 +39,12 @@ describe("sizes", () => {
     expect(approximateWords(42)).toBe(42);
     expect(approximateWords(437)).toBe(440);
     expect(approximateWords(2_873)).toBe(2_900);
+  });
+});
+
+describe("storedFormat", () => {
+  it("is PDF until another format was chosen", () => {
+    expect([null, "", "html", "pdf"].map(storedFormat)).toEqual(["pdf", "pdf", "pdf", "pdf"]);
+    expect(["docx", "md"].map(storedFormat)).toEqual(["docx", "md"]);
   });
 });
