@@ -1,6 +1,5 @@
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@ui-sdk/solid/select";
-import { For } from "solid-js";
 import { languageChoice, setLanguageChoice, t, type LanguageChoice } from "../i18n";
+import { RowSelect, Section, SettingRow } from "./SettingRow";
 
 /** The UI language: the system's, or English or French whatever the system says. */
 export function LanguageSettings() {
@@ -12,25 +11,16 @@ export function LanguageSettings() {
   ];
 
   return (
-    <section class="settings-step" aria-labelledby="language-title">
-      <h2 id="language-title">{t().language.title}</h2>
-      <p id="language-help" class="hint">
-        {t().language.hint}
-      </p>
-      <Select
-        value={languageChoice()}
-        items={items()}
-        onValueChange={(value) => {
-          if (value !== null) setLanguageChoice(value as LanguageChoice);
-        }}
-      >
-        <SelectTrigger aria-labelledby="language-title" aria-describedby="language-help">
-          <SelectValue />
-        </SelectTrigger>
-        <SelectContent>
-          <For each={items()}>{(item) => <SelectItem value={item.value}>{item.label}</SelectItem>}</For>
-        </SelectContent>
-      </Select>
-    </section>
+    <Section id="language">
+      <SettingRow id="language-title" label={t().language.title} help={t().language.hint}>
+        <RowSelect
+          value={languageChoice()}
+          items={items()}
+          labelledBy="language-title"
+          describedBy="language-title-help"
+          onChange={(value) => setLanguageChoice(value as LanguageChoice)}
+        />
+      </SettingRow>
+    </Section>
   );
 }

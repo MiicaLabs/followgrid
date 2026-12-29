@@ -12,9 +12,10 @@ import { Notice } from "../../components/Notice";
 import type { PrivacyMode } from "../../components/Sidebar";
 import { fr } from "../../locales/fr";
 import type { ProposalSpec } from ".";
+import { was } from "./before-strings";
 import { Pair } from "./parts";
 import { OldPermissions, Row, Steps } from "./p9-onboarding";
-import "../../main/settings.css";
+import "./before-settings.css";
 import "../../main/ai-settings.css";
 import "./p10-settings.css";
 
@@ -293,7 +294,7 @@ function OldAudio(props: { days: string }) {
     <div class="column">
       <section class="settings-step">
         <h2>{capture.title}</h2>
-        <p class="hint">{capture.help}</p>
+        <p class="hint">{was.captureApp.help}</p>
         <div class="settings-row">
           <Menu label={capture.title} value={capture.wholeSystem} options={[capture.wholeSystem]} />
           <Button>{capture.refresh}</Button>
@@ -301,14 +302,14 @@ function OldAudio(props: { days: string }) {
       </section>
       <section class="settings-step retention">
         <h2>{retention.title}</h2>
-        <p class="hint">{retention.help}</p>
+        <p class="hint">{was.retention.help}</p>
         <Menu label={retention.keepLabel} value={retention.days} options={[retention.days]} />
         <label>
           {retention.daysLabel}
           <Input value={props.days} />
         </label>
         <label>
-          {retention.budget}
+          {was.retention.budget}
           <Input />
         </label>
         <p>{invalid() ? retention.wholeNumbers : fr.ai.saved}</p>

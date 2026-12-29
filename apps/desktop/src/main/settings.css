@@ -1,16 +1,60 @@
-.settings,
 .onboarding {
   display: flex;
   flex-direction: column;
   gap: var(--space-16);
   max-width: 40rem;
+  margin: 0 auto;
+  padding: var(--space-48) var(--space-24);
 }
 
-/* Board 3.6: the settings are 928 wide, the width of the content of a meeting. */
-.settings {
+/* The Settings header spans the pane, so the pane gives up its padding and each column takes it back. */
+.detail:has(> .settings) {
+  --settings-pad: var(--space-40);
+  padding: 0 0 var(--space-32);
+  /* A control reached with the keyboard stops below the header, not under it. */
+  scroll-padding-top: 10rem;
+}
+
+@media (max-width: 1024px) {
+  .detail:has(> .settings) {
+    --settings-pad: var(--space-24);
+  }
+}
+
+.settings-top {
+  height: 1px;
+  margin-bottom: -1px;
+}
+
+.settings-head {
+  position: sticky;
+  top: 0;
+  z-index: 3;
+  /* 56 clears the window's drag strip and the header buttons shown while the sidebar is hidden. */
+  padding: 56px 0 var(--space-12);
+  border-bottom: var(--border-hairline) solid transparent;
+  background: var(--color-surface-canvas);
+  -webkit-user-select: none;
+  user-select: none;
+}
+
+.settings-head[data-scrolled] {
+  border-bottom-color: var(--color-border-hairline);
+}
+
+.settings-column {
+  box-sizing: border-box;
   width: 100%;
-  max-width: 58rem;
+  max-width: calc(46rem + 2 * var(--settings-pad));
   margin-inline: auto;
+  padding-inline: var(--settings-pad);
+}
+
+.settings-head .settings-column {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--space-8);
 }
 
 .settings h1 {
@@ -18,64 +62,171 @@
   font-weight: var(--font-weight-semibold);
 }
 
-.onboarding {
-  margin: 0 auto;
-  padding: var(--space-48) var(--space-24);
-}
-
-/* Général and Audio: the step title and its hint, then the controls at a form width. */
-.settings-step > :is([data-slot="select-trigger"], .settings-row, label, [data-slot="field"]) {
-  max-width: 30rem;
-  margin-top: 10px;
-}
-
-.settings-row {
+.set-page {
   display: flex;
+  flex-direction: column;
+  gap: var(--space-20);
+}
+
+.set-section {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-6);
+}
+
+.surface.set-list {
+  padding: 0;
+}
+
+.set-list dl,
+.set-list dd {
+  margin: 0;
+}
+
+.set-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-4) var(--space-16);
+  min-height: 44px;
+  padding: var(--space-6) var(--space-16);
+}
+
+.set-row + .set-row {
+  border-top: var(--border-hairline) solid var(--color-border-hairline);
+}
+
+/* The control wraps under the label once the two no longer fit on one line. */
+.set-text {
+  flex: 1 1 14rem;
+  min-width: 0;
+}
+
+.set-label {
+  display: block;
+  font-weight: var(--font-weight-medium);
+}
+
+.set-help {
+  margin: 0;
+  color: var(--color-text-secondary);
+  font-size: var(--font-size-13);
+}
+
+.set-control {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-8);
+  min-width: 0;
+  max-width: 100%;
+}
+
+.set-control [data-slot="select-trigger"] {
+  width: auto;
+  min-width: 10rem;
+  max-width: 100%;
+}
+
+.set-control [data-slot="input"][type="number"] {
+  width: 8rem;
+}
+
+.set-below {
+  display: flex;
+  flex-basis: 100%;
+  flex-direction: column;
+  gap: var(--space-6);
+  min-width: 0;
+}
+
+.set-below:empty {
+  display: none;
+}
+
+.set-more summary {
+  width: fit-content;
+  color: var(--color-text-secondary);
+  font-size: var(--font-size-13);
+  font-weight: var(--font-weight-medium);
+  cursor: pointer;
+}
+
+.set-more > div {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--space-6);
+  padding-top: var(--space-4);
+  color: var(--color-text-secondary);
+  font-size: var(--font-size-13);
+}
+
+.set-more code {
+  font-family: var(--font-geist-mono);
+  font-size: var(--font-size-11);
+  overflow-wrap: anywhere;
+  user-select: text;
+}
+
+.set-saved {
+  color: var(--color-text-secondary);
+  font-size: var(--font-size-13);
+}
+
+/* Informations */
+dt.set-text {
+  font-weight: var(--font-weight-medium);
+}
+
+dd.set-control {
+  color: var(--color-text-secondary);
+  overflow-wrap: anywhere;
+  -webkit-user-select: text;
+  user-select: text;
+}
+
+.set-privacy {
+  flex-wrap: nowrap;
+  align-items: flex-start;
+  gap: var(--space-10);
+  padding-block: var(--space-12);
+}
+
+.set-privacy > .icon {
+  flex: none;
+  margin-top: 2px;
+}
+
+/* The level test: two meters, then the verdict and its button. */
+.set-levels {
+  flex-direction: column;
+  align-items: stretch;
+  gap: var(--space-10);
+  padding-block: var(--space-12);
+}
+
+.set-levels [data-slot="meter"] {
+  grid-template-columns: 122px 152px;
+}
+
+.set-levels [data-slot="meter-label"] {
+  display: inline-flex;
   align-items: center;
   gap: var(--space-8);
 }
 
-.settings-row > [data-slot="select-trigger"] {
-  flex: 1;
-  min-width: 0;
-}
-
-.retention label,
-.retention [data-slot="field"] {
+.levels-foot {
   display: flex;
-  flex-direction: column;
-  gap: var(--space-4);
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-12);
 }
 
-.settings-step {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-}
-
-/* Settings sit 56 below the top, not 64: they have no floating toolbar to clear. */
-.detail:has(> .settings) {
-  padding-top: 56px;
-}
-
-/* Settings > Informations: label and value on one line. */
-.about-facts {
-  display: grid;
-  grid-template-columns: max-content 1fr;
-  gap: var(--space-6) var(--space-24);
-  margin: 0;
+.levels-foot p {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-6);
   font-size: var(--font-size-13);
-}
-
-.about-facts dt {
-  color: var(--color-text-secondary);
-}
-
-.about-facts dd {
-  margin: 0;
-}
-
-.settings .privacy-mode {
-  padding: 0;
-  color: var(--color-text-primary);
 }
