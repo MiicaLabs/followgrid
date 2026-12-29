@@ -63,7 +63,8 @@ export function RowSelect(props: {
 }) {
   return (
     <Select
-      value={props.value}
+      // No choice yet is null to the select, which then shows the placeholder.
+      value={props.value || null}
       items={props.items}
       disabled={props.disabled}
       aria-invalid={props.invalid ? "true" : undefined}
