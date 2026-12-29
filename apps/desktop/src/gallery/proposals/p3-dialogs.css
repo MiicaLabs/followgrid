@@ -58,6 +58,7 @@
 
 .prop-old .prop-side > [inert] .prop-stage :is([data-slot="dialog-content"], [data-slot="alert-dialog-content"]) {
   background: color-mix(in srgb, var(--color-surface-canvas) 80%, transparent);
+  -webkit-backdrop-filter: blur(var(--space-40));
   backdrop-filter: blur(var(--space-40));
 }
 
