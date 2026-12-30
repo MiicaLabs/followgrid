@@ -40,3 +40,8 @@
 [data-slot="toast"] :focus-visible {
   outline-color: var(--color-text-inverse);
 }
+
+/* A title focused when its screen opens, so it is read first: nothing to act on, no line. */
+h1[tabindex="-1"]:focus-visible {
+  outline: none;
+}
