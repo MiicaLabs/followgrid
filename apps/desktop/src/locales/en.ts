@@ -519,6 +519,7 @@ export const en = {
     background: { title: "A background feature is unavailable", text: "Followgrid keeps working; technical details are below." },
     command: { title: "That did not work", text: "Nothing was changed. Try again; if it happens again, the technical details help diagnose it." },
   },
+  tray: { open: "Open Followgrid", panel: "Show panel", quit: "Quit Followgrid" },
   messages: {
     label: "Messages",
     states: { error: "Error: ", warning: "Check: ", success: "Done: ", info: "Information: " },

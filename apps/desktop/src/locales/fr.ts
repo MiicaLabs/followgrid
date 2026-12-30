@@ -521,6 +521,7 @@ export const fr: Messages = {
     background: { title: "Fonction d'arrière-plan indisponible", text: "Followgrid continue de fonctionner ; un détail technique est disponible ci-dessous." },
     command: { title: "L'action n'a pas abouti", text: "Rien n'a été modifié. Réessayez ; si cela se reproduit, les détails techniques aident au diagnostic." },
   },
+  tray: { open: "Ouvrir Followgrid", panel: "Afficher le panneau", quit: "Quitter Followgrid" },
   messages: {
     label: "Messages",
     states: { error: "Erreur : ", warning: "À vérifier : ", success: "Réussite : ", info: "Information : " },

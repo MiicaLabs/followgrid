@@ -1,14 +1,16 @@
 import { getCurrentWindow } from "@tauri-apps/api/window";
-import { createSignal, onSettled } from "solid-js";
+import { createEffect, createSignal, onSettled } from "solid-js";
 import type { Event, Warning } from "@followgrid/protocol-ts";
 import { useDaemonEvents } from "../events";
 import { defaultMeetingTitle } from "../format";
+import { t } from "../i18n";
 import { createRecordingClock } from "../recordingClock";
 import {
   dispatch,
   dispatchExpecting,
   errorMessage,
   fitPopover,
+  setTrayMenu,
   getCapture,
   openMain,
   type PopoverTarget,
@@ -27,6 +29,12 @@ export function Popover() {
 
   const fail = (kind: "start" | "daemon" | "command", error: unknown) =>
     setFailure({ kind, message: errorMessage(error) });
+
+  // The menu bar icon's menu follows the language, including a change made in the main window.
+  createEffect(
+    () => t().tray,
+    (labels) => void setTrayMenu(labels).catch((error) => console.error(error)),
+  );
 
   onSettled(() => {
     const onKey = (event: KeyboardEvent) => {
