@@ -1,4 +1,4 @@
-import type { AudioSourceDto } from "@followgrid/protocol-ts";
+import type { AudioSourceDto, PermissionStatusDto } from "@followgrid/protocol-ts";
 
 /** The part of a key event a shortcut is read from. */
 export interface KeyPress {
@@ -47,4 +47,19 @@ export const SOUND_PEAK = 0.01;
 export function heardAlone(peaks: Record<AudioSourceDto, number>, source: AudioSourceDto): boolean {
   const other = source === "mic" ? "system" : "mic";
   return peaks[source] > SOUND_PEAK && peaks[other] <= SOUND_PEAK;
+}
+
+export type CallState = "verified" | "silent" | "denied" | "granted" | "unchecked";
+
+/** What is known about the call's sound. macOS does not say whether it is allowed: only the level test does. */
+export function callState(
+  status: PermissionStatusDto | undefined,
+  heard: Record<AudioSourceDto, boolean>,
+  running: boolean,
+): CallState {
+  if (heard.system) return "verified";
+  if (status === "denied") return "denied";
+  // Silence proves nothing until the test is over.
+  if (heard.mic && !running) return "silent";
+  return status === "granted" ? "granted" : "unchecked";
 }
