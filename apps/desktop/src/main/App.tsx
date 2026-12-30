@@ -321,6 +321,7 @@ export function App() {
     if (event.type === "meeting_paused") {
       setLivePaused(event.paused);
       clock.set(clock.recorded(), !event.paused);
+      if (!event.paused) setCaptureWarning((warning) => (warning?.code === "capture_resume_failed" ? null : warning));
     }
     if (event.type === "meeting_stopped") {
       setLiveMeeting(null);
@@ -339,10 +340,14 @@ export function App() {
       sync(recent(), open === null ? waiting : [open, ...waiting]);
     }
     if (event.type === "warning") {
+      const problem = warningProblem(event.code, event.message);
+      const lasting = event.code.startsWith("capture_") && event.code !== "capture_source_restored";
       if (event.code.startsWith("capture_")) {
-        setCaptureWarning(event.code === "capture_source_restored" ? null : { code: event.code, message: event.message });
+        setCaptureWarning(lasting ? { code: event.code, message: event.message } : null);
       }
-      showProblem(warningProblem(event.code, event.message), () => openSettings("ai"));
+      // No toast for what the live card on screen already says; a failure keeps its own, with the details.
+      const inCard = lasting && problem.tone === "warning" && liveMeeting() !== null && !collapsed();
+      if (!inCard) showProblem(problem, () => openSettings("ai"));
     }
   });
 

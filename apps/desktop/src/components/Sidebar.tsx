@@ -128,7 +128,7 @@ export function Sidebar(props: SidebarProps) {
             </Show>
             <Show when={props.liveWarning}>
               {(message) => (
-                <p class="live-warning" role="status">
+                <p class="live-warning" role="alert">
                   <Icon name="triangle-alert" size={14} />
                   {message()}
                 </p>
