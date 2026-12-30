@@ -1,5 +1,6 @@
 import { t } from "../i18n";
 import { Button } from "@ui-sdk/solid/button";
+import { Notice } from "../components/Notice";
 import { createMemo, createSignal, onSettled, Show } from "solid-js";
 import type { AudioAppsDto } from "@followgrid/protocol-ts";
 import { errorMessage, getAudioApps, setAudioApp } from "../ipc";
@@ -63,11 +64,17 @@ export function CaptureApp() {
             <Details>
               <p>{t().captureApp.more}</p>
             </Details>
-            <Show when={error()}>{(message) => <p role="alert">{message()}</p>}</Show>
+            <Show when={error()}>
+              {(message) => (
+                <Notice role="alert" details={message()} onRetry={() => void refresh()}>
+                  {t().failures.captureApp}
+                </Notice>
+              )}
+            </Show>
           </>
         }
       >
-        <Show when={apps()} fallback={<p role="status">{t().ai.loading}</p>}>
+        <Show when={apps()} fallback={<p role="status">{error() ? "" : t().ai.loading}</p>}>
           {(current) => (
             <>
               <RowSelect

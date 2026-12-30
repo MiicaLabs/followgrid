@@ -3,7 +3,7 @@ import { t } from "../i18n";
 import { Input } from "@ui-sdk/solid/input";
 import { createSignal, onSettled, Show } from "solid-js";
 import { errorMessage, getAudioSettings, setAudioSettings } from "../ipc";
-import { Details, RowSelect, Section, SettingRow } from "./SettingRow";
+import { Details, type Failure, FieldError, RowSelect, Section, SettingRow } from "./SettingRow";
 
 type Mode = "keep" | "days" | "zero_audio";
 
@@ -23,7 +23,7 @@ export function RetentionSettings() {
   const [mode, setMode] = createSignal<Mode>("keep");
   const [days, setDays] = createSignal(DEFAULT_DAYS);
   const [budget, setBudget] = createSignal("");
-  const [error, setError] = createSignal<{ field: Field; message: string } | null>(null);
+  const [error, setError] = createSignal<({ field: Field } & Failure) | null>(null);
   const [saved, setSaved] = createSignal<Field>(null);
 
   const show = (retention: string, budgetGb: number | null) => {
@@ -36,11 +36,17 @@ export function RetentionSettings() {
     setBudget(budgetGb === null ? "" : String(budgetGb));
   };
 
-  onSettled(() => {
+  const load = () =>
     getAudioSettings()
-      .then((settings) => show(settings.retention, settings.budget_gb))
-      .catch((failure) => setError({ field: null, message: errorMessage(failure) }))
+      .then((settings) => {
+        show(settings.retention, settings.budget_gb);
+        setError(null);
+      })
+      .catch((failure) => setError({ field: null, message: t().failures.retention, details: errorMessage(failure) }))
       .finally(() => setLoaded(true));
+
+  onSettled(() => {
+    void load();
   });
 
   // Saved on each change, like the AI settings: a choice, or a number once its field is left.
@@ -50,7 +56,7 @@ export function RetentionSettings() {
     const count = Number(days());
     const badDays = mode() === "days" && !Number.isInteger(count);
     if (badDays || (gb !== null && !Number.isInteger(gb))) {
-      setError({ field: badDays ? "days" : "budget", message: t().retention.wholeNumbers });
+      setError({ field: badDays ? "days" : "budget", message: t().retention.wholeNumbers, details: null });
       return;
     }
     try {
@@ -59,7 +65,7 @@ export function RetentionSettings() {
       setError(null);
       setSaved(field);
     } catch (failure) {
-      setError({ field: null, message: errorMessage(failure) });
+      setError({ field: null, message: t().failures.retention, details: errorMessage(failure) });
     }
   };
 
@@ -67,16 +73,13 @@ export function RetentionSettings() {
 
   const message = (field: Field) => {
     const current = error();
-    return current && current.field === field ? current.message : undefined;
+    return current && current.field === field ? current : undefined;
   };
 
   const Problem = (problem: { field: Field }) => (
     <Show when={message(problem.field)}>
-      {(text) => (
-        <p id="retention-error" class="field-error" role="alert">
-          <Icon name="circle-alert" size={14} />
-          {text()}
-        </p>
+      {(current) => (
+        <FieldError id="retention-error" failure={current()} onRetry={problem.field === null ? () => void load() : undefined} />
       )}
     </Show>
   );

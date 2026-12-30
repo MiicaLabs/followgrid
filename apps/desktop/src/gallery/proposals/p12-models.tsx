@@ -53,7 +53,7 @@ function OldBanner(props: { state: State }) {
         </div>
       </Show>
       <Show when={props.state === "failed"}>
-        <p>{models.failed("network error: error sending request")}</p>
+        <p>Le téléchargement a échoué : network error: error sending request</p>
       </Show>
       <div class="model-actions">
         <Show when={!done()} fallback={<Button data-variant="solid">{suggestion.close}</Button>}>

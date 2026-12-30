@@ -13,7 +13,8 @@ interface NoteEditorProps {
 }
 
 export function NoteEditor(props: NoteEditorProps) {
-  const [error, setError] = createSignal<string | null>(null);
+  const [error, setError] = createSignal<{ what: "noteRead" | "noteSave"; details: string } | null>(null);
+  let retry: (() => void) | undefined;
   let host: HTMLDivElement | undefined;
 
   onSettled(() => {
@@ -39,9 +40,12 @@ export function NoteEditor(props: NoteEditorProps) {
         });
         setError(null);
       } catch (failure) {
-        setError(errorMessage(failure));
+        // Kept, so that trying again or leaving the meeting saves it.
+        pending ??= doc;
+        setError({ what: "noteSave", details: errorMessage(failure) });
       }
     };
+    retry = () => void save();
 
     // The editor opens on the saved note, so notes written earlier are shown and edited in place.
     listNotes(props.meetingId)
@@ -63,7 +67,7 @@ export function NoteEditor(props: NoteEditorProps) {
         field?.setAttribute("aria-multiline", "true");
         field?.setAttribute("aria-label", t().notes.label);
       })
-      .catch((failure) => setError(errorMessage(failure)));
+      .catch((failure) => setError({ what: "noteRead", details: errorMessage(failure) }));
 
     return () => {
       closed = true;
@@ -77,9 +81,13 @@ export function NoteEditor(props: NoteEditorProps) {
     <>
       <div class="editor" style={{ "--placeholder": JSON.stringify(t().notes.placeholder) }} ref={(element) => (host = element)} />
       <Show when={error()}>
-        {(message) => (
-          <Notice role="alert">
-            {message()}
+        {(failure) => (
+          <Notice
+            role="alert"
+            details={failure().details}
+            onRetry={failure().what === "noteSave" ? () => retry?.() : undefined}
+          >
+            {t().failures[failure().what]}
           </Notice>
         )}
       </Show>

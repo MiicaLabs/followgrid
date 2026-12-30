@@ -66,6 +66,8 @@ interface MeetingDetailProps {
 
 export function MeetingDetail(props: MeetingDetailProps) {
   const [error, setError] = createSignal<string | null>(null);
+  // Which parts were read at least once: nothing is called missing before that.
+  const [read, setRead] = createSignal({ summary: false, segments: false, notes: false });
   const failCommand = (failure: unknown) => showProblem(commandProblem(errorMessage(failure)));
   const [summary, setSummary] = createSignal<MeetingSummaryDto | null>(null);
   const [segments, setSegments] = createSignal<SegmentDto[]>([]);
@@ -104,6 +106,11 @@ export function MeetingDetail(props: MeetingDetailProps) {
     if (summaryResult.status === "fulfilled") setSummary(summaryResult.value);
     if (segmentsResult.status === "fulfilled") setSegments(segmentsResult.value);
     if (notesResult.status === "fulfilled") setNotes(notesResult.value);
+    setRead((before) => ({
+      summary: before.summary || summaryResult.status === "fulfilled",
+      segments: before.segments || segmentsResult.status === "fulfilled",
+      notes: before.notes || notesResult.status === "fulfilled",
+    }));
     const failed = [summaryResult, segmentsResult, notesResult].find((r) => r.status === "rejected");
     setError(failed?.status === "rejected" ? errorMessage(failed.reason) : null);
   };
@@ -240,6 +247,15 @@ export function MeetingDetail(props: MeetingDetailProps) {
     }
   };
 
+  // The button leaves with the failure: a keyboard user goes on from the tabs.
+  const reload = async () => {
+    await load();
+    setTimeout(() => {
+      if (document.activeElement !== document.body) return;
+      document.querySelector<HTMLElement>(".toolbar [role=tab][aria-selected=true]")?.focus();
+    });
+  };
+
   /** The banner leaves with the Notes panel: focus goes on to the tab it opened. */
   const openActions = () => {
     props.onTab("actions");
@@ -337,8 +353,8 @@ export function MeetingDetail(props: MeetingDetailProps) {
         </header>
         <Show when={error()}>
           {(message) => (
-            <Notice role="alert">
-              {message()}
+            <Notice role="alert" details={message()} onRetry={() => void reload()}>
+              {t().failures.meeting}
             </Notice>
           )}
         </Show>
@@ -346,17 +362,20 @@ export function MeetingDetail(props: MeetingDetailProps) {
             {/* The parts above the notes come and go; the notes themselves never remount or move. */}
             <div class="column">
               <ActionBanner cards={props.cards} onOpen={openActions} />
-              <Summary
-                summary={summary()}
-                meeting={props.meeting}
-                settings={settings()}
-                onSeek={seek}
-                onOpenSettings={props.onOpenSettings}
-                onSummarize={() => void again("meeting_summarize")}
-              />
+              <Show when={read().summary || props.meeting?.preparation}>
+                <Summary
+                  summary={summary()}
+                  meeting={props.meeting}
+                  settings={settings()}
+                  onSeek={seek}
+                  onOpenSettings={props.onOpenSettings}
+                  onSummarize={() => void again("meeting_summarize")}
+                />
+              </Show>
               <YourNotes
                 meetingId={props.meetingId}
                 live={recording()}
+                read={read().notes}
                 notes={notes()}
                 playedMs={playedMs()}
                 onSeek={seek}
@@ -366,16 +385,18 @@ export function MeetingDetail(props: MeetingDetailProps) {
             </div>
           </TabsPanel>
           <TabsPanel value="transcription">
-            <Transcript
-              segments={segments()}
-              notes={notes()}
-              active={active()}
-              playing={playing()}
-              meeting={props.meeting}
-              onSeek={seek}
-              onOpenSettings={props.onOpenSettings}
-              onTranscribe={() => void again("meeting_transcribe")}
-            />
+            <Show when={read().segments || props.meeting?.preparation}>
+              <Transcript
+                segments={segments()}
+                notes={notes()}
+                active={active()}
+                playing={playing()}
+                meeting={props.meeting}
+                onSeek={seek}
+                onOpenSettings={props.onOpenSettings}
+                onTranscribe={() => void again("meeting_transcribe")}
+              />
+            </Show>
           </TabsPanel>
           <TabsPanel value="actions">
             <ActionCards cards={props.cards} preparing={status() === "preparing"} onCard={props.onCard} />
