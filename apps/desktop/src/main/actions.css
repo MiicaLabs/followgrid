@@ -120,6 +120,17 @@
   overflow-wrap: anywhere;
 }
 
+/* A row settles into its receipt: opacity only, so it stays under reduced motion. */
+.review-receipt {
+  transition: opacity var(--duration-fast) var(--ease-out-expo);
+}
+
+@starting-style {
+  .review-receipt {
+    opacity: 0;
+  }
+}
+
 .review-state {
   flex: none;
   color: var(--color-text-secondary);
