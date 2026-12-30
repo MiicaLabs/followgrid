@@ -199,7 +199,6 @@ export const en = {
     yourNotes: "You can already write your notes and replay the audio. Nothing is sent before the transcription ends.",
     yourNotesCloud: (provider: string) =>
       `You can already write your notes and replay the audio. ${provider} receives the audio to transcribe it; your notes are not sent before the transcription ends.`,
-    notesStay: "Your notes stay editable. They are never overwritten.",
     railTitle: "Follow-up actions",
     railText: "Proposals (email, CRM, tasks) will appear after the summary. You will approve them one by one.",
   },

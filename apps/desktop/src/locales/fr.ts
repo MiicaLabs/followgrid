@@ -201,7 +201,6 @@ export const fr: Messages = {
     yourNotes: "Vous pouvez déjà écrire vos notes et réécouter l'audio. Rien n'est envoyé avant la fin de la transcription.",
     yourNotesCloud: (provider) =>
       `Vous pouvez déjà écrire vos notes et réécouter l'audio. ${provider} reçoit l'audio pour le transcrire ; vos notes ne sont pas envoyées avant la fin de la transcription.`,
-    notesStay: "Vos notes restent modifiables. Elles ne seront jamais écrasées.",
     railTitle: "Actions de suivi",
     railText: "Les propositions (e-mail, CRM, tâches) apparaîtront après le compte rendu. Vous les validerez une par une.",
   },

@@ -55,16 +55,15 @@ export function PreparationCard(props: { preparation: PreparationDto; settings: 
           )}
         </For>
       </ol>
-      <Show when={props.preparation.stage === "transcribing"} fallback={<p class="hint">{t().preparation.notesStay}</p>}>
-        <Show when={props.settings}>
-          {(settings) => (
-            <p class="hint">
-              {sent(settings()).audio
-                ? t().preparation.yourNotesCloud(providerLabel(settings().stt_base_url) ?? t().repair.theProvider)
-                : t().preparation.yourNotes}
-            </p>
-          )}
-        </Show>
+      {/* While the summary is written there is nothing to add: the notes below say they are never rewritten. */}
+      <Show when={props.preparation.stage === "transcribing" && props.settings}>
+        {(settings) => (
+          <p class="hint">
+            {sent(settings()).audio
+              ? t().preparation.yourNotesCloud(providerLabel(settings().stt_base_url) ?? t().repair.theProvider)
+              : t().preparation.yourNotes}
+          </p>
+        )}
       </Show>
     </section>
   );
