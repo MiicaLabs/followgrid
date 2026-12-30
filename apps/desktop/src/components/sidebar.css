@@ -14,7 +14,17 @@
   flex: none;
   align-items: center;
   justify-content: flex-end;
-  gap: var(--space-2);
+  min-height: 32px;
+  /* The buttons sit a little into the sidebar's padding, for more room after the name. */
+  margin-right: calc(-1 * var(--space-4));
+}
+
+/* Smaller than elsewhere, so the hover circle stays clear of the name. */
+.sidebar-top .icon-button,
+.sidebar-reveal .icon-button {
+  flex: none;
+  width: 28px;
+  height: 28px;
 }
 
 /* A click on the logo falls through to the header, which drags the window. */
@@ -32,7 +42,7 @@
 
 /* Right of the macOS traffic lights, which the header shares its line with. */
 :root[data-os="macos"]:not([data-fullscreen]) .brand {
-  margin-left: calc(var(--lights-end) - var(--space-10));
+  margin-left: calc(var(--lights-end) - var(--space-10) - var(--space-4));
   padding-left: 0;
 }
 
