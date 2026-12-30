@@ -4,8 +4,7 @@
   .banner,
   .action-card,
   .prep-card,
-  .untranscribed,
-  .skeleton-card
+  .untranscribed
 ) {
   padding: var(--space-16);
   border: var(--border-hairline) solid var(--color-border-hairline);

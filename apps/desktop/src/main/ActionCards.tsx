@@ -6,7 +6,7 @@ import { dispatchExpecting, errorMessage } from "../ipc";
 import { t } from "../i18n";
 import { Notice } from "../components/Notice";
 import { actionBannerSummary } from "./actionView";
-import { RailSkeleton } from "./Preparation";
+import { ActionsToCome } from "./Preparation";
 
 interface ActionCardsProps {
   cards: ActionCardDto[];
@@ -81,7 +81,7 @@ export function ActionBanner(props: { cards: ActionCardDto[]; onOpen: () => void
 /** The follow-up actions of a meeting. */
 export function ActionCards(props: ActionCardsProps) {
   return (
-    <Show when={!props.preparing || props.cards.length > 0} fallback={<RailSkeleton />}>
+    <Show when={!props.preparing || props.cards.length > 0} fallback={<ActionsToCome />}>
       <section class="actions" aria-label={t().actions.label}>
         <h2>
           {t().actions.title}

@@ -69,28 +69,12 @@ export function PreparationCard(props: { preparation: PreparationDto; settings: 
   );
 }
 
-/** The follow-up rail before there is anything to show: what will come, as two placeholder cards. */
-export function RailSkeleton() {
+/** The follow-up actions before there is anything to show: what will come. */
+export function ActionsToCome() {
   return (
-    <section class="actions rail-skeleton" aria-label={t().preparation.railTitle}>
-      <h2>
-        {t().preparation.railTitle}
-      </h2>
+    <section class="actions" aria-label={t().preparation.railTitle}>
+      <h2>{t().preparation.railTitle}</h2>
       <p class="hint">{t().preparation.railText}</p>
-      <For each={[0, 1]}>
-        {() => (
-          <div class="skeleton-card" aria-hidden="true">
-            <span class="skeleton-head">
-              <span class="skeleton-square" />
-              <span class="skeleton-lines">
-                <span style={{ width: "120px" }} />
-                <span style={{ width: "180px" }} />
-              </span>
-            </span>
-            <span class="skeleton-block" />
-          </div>
-        )}
-      </For>
     </section>
   );
 }

@@ -64,53 +64,6 @@
   font-size: var(--font-size-13);
 }
 
-/* The follow-up actions before there is a card. */
-.skeleton-lines {
-  display: flex;
-  flex-direction: column;
-}
-
-.skeleton-lines > span {
-  display: block;
-  height: 10px;
-  border-radius: var(--radius-pill);
-  background: var(--color-surface-sunken);
-}
-
-.skeleton-card {
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-}
-
-.skeleton-head {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-}
-
-.skeleton-square,
-.skeleton-block {
-  display: block;
-  border-radius: var(--radius-sm);
-  background: var(--color-surface-sunken);
-}
-
-.skeleton-square {
-  flex: none;
-  width: 32px;
-  height: 32px;
-}
-
-.skeleton-lines {
-  gap: 6px;
-}
-
-.skeleton-block {
-  width: min(280px, 100%);
-  height: 40px;
-}
-
 .sr-only {
   position: absolute;
   width: 1px;
