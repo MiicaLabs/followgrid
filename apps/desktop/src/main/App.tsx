@@ -212,6 +212,10 @@ export function App() {
   // Closing the field also clears the search, so the list comes back whole.
   const toggleSearch = () => {
     if (!searchOpen() && query() === "") return openSearch();
+    // Escape takes the field away with the focus in it: the button that opens it takes it back.
+    if (document.activeElement?.closest(".nav-search")) {
+      setTimeout(() => document.querySelector<HTMLButtonElement>(".sidebar .sidebar-top button")?.focus(), 0);
+    }
     setSearchOpen(false);
     onQuery("");
   };
