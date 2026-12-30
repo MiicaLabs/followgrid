@@ -45,8 +45,9 @@
   min-width: 12rem;
 }
 
-/* The Settings header spans the pane, so the pane gives up its padding and each column takes it back. */
-.detail:has(> .settings) {
+/* The header of the Settings and of the action queue spans the pane, so the pane gives up its padding and each
+   column takes it back. */
+.detail:has(> :is(.settings, .review)) {
   --settings-pad: var(--space-40);
   padding: 0 0 var(--space-32);
   /* A control reached with the keyboard stops below the header, not under it. */
@@ -54,7 +55,7 @@
 }
 
 @media (max-width: 1024px) {
-  .detail:has(> .settings) {
+  .detail:has(> :is(.settings, .review)) {
     --settings-pad: var(--space-24);
   }
 }
@@ -95,7 +96,7 @@
   gap: var(--space-8);
 }
 
-.settings h1 {
+:is(.settings, .review) h1 {
   font-size: var(--font-size-24);
   font-weight: var(--font-weight-semibold);
 }

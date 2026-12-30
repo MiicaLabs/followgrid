@@ -37,9 +37,9 @@
   overflow-wrap: anywhere;
 }
 
-/* A settings card already frames it: no box inside the box. */
-.set-list .notice {
+/* Inside a card or a row, the sentence stands without a box of its own. */
+:is(.set-list, .action-card, .review-row) .notice {
   padding: 0;
   border: 0;
-  background: transparent;
+  background: none;
 }
