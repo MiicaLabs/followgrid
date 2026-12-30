@@ -28,7 +28,11 @@ export const suggestedModels = (models: ModelDto[]): ModelDto[] =>
  * Offers a transcription model while speech is set to this device and none is installed; downloads
  * start only when the user agrees. `shown` is whether the home screen is in view.
  */
-export function ModelSuggestion(props: { shown: boolean }) {
+export function ModelSuggestion(props: {
+  shown: boolean;
+  /** The screen already has its black button (record): the download is outlined. */
+  secondary?: boolean;
+}) {
   const [models, setModels] = createSignal<ModelDto[]>([]);
   const [local, setLocal] = createSignal(false);
   const [hidden, setHidden] = createSignal(dismissed());
@@ -198,7 +202,7 @@ export function ModelSuggestion(props: { shown: boolean }) {
               <Button data-variant="ghost" onClick={dismiss}>
                 {t().suggestion.notNow}
               </Button>
-              <Button data-variant="solid" onClick={download}>
+              <Button data-variant={props.secondary ? undefined : "solid"} onClick={download}>
                 {view() === "failed" ? t().suggestion.retry : kept() > 0 ? t().models.resume : t().suggestion.download}
               </Button>
             </Show>
