@@ -6,15 +6,41 @@
   left: 0;
   z-index: 4;
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
+  align-content: start;
   gap: var(--space-2);
-  height: 56px;
+  min-height: 56px;
   padding: var(--space-16) var(--space-8) var(--space-8) var(--space-10);
   background: var(--color-surface-canvas);
 }
 
 .sidebar-reveal .brand {
   margin-right: var(--space-10);
+}
+
+.sidebar-reveal .new-recording {
+  width: auto;
+}
+
+/* The live card's parts join the header's line; a sound warning takes the next one. */
+.sidebar-reveal :is(.live-card, .live-controls) {
+  display: contents;
+}
+
+.sidebar-reveal .live-head {
+  width: auto;
+  margin-inline: var(--space-8);
+}
+
+.sidebar-reveal .live-controls [data-slot="button"] {
+  margin-right: var(--space-4);
+}
+
+.sidebar-reveal .live-warning {
+  order: 1;
+  flex-basis: 100%;
+  margin-top: var(--space-4);
 }
 
 /* Tabs centred on the content and actions 16 from the window edge, both on the header line (y 32).
@@ -88,7 +114,29 @@
   }
 }
 
-/* With the sidebar hidden, the toolbar starts after the header at the top left. */
-.layout[data-collapsed] .toolbar {
-  padding-left: calc(var(--lights-end) + 180px);
+/* With the sidebar hidden, the toolbar starts after the header and its start button at the top left. */
+.layout[data-collapsed]:not([data-live]) .toolbar {
+  grid-template-columns: auto 1fr;
+  padding-left: calc(var(--lights-end) + 320px);
+}
+
+.layout[data-collapsed]:not([data-live]) .toolbar [data-slot="tabs-list"] {
+  grid-column: 1;
+}
+
+.layout[data-collapsed]:not([data-live]) .toolbar-actions {
+  grid-column: 2;
+}
+
+/* While a call is recorded, the header takes a line of its own: its controls never run into the page's. */
+.layout[data-collapsed][data-live] {
+  grid-template-rows: auto minmax(0, 1fr);
+}
+
+.layout[data-live] .sidebar-reveal {
+  position: relative;
+}
+
+.layout[data-collapsed][data-live] .settings-head {
+  padding-top: var(--space-20);
 }

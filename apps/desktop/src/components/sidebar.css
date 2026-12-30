@@ -51,6 +51,11 @@
   color: var(--color-text-muted);
 }
 
+/* Its button and card are laid out by what holds them. */
+.record-controls {
+  display: contents;
+}
+
 .new-recording {
   flex: none;
   width: 100%;

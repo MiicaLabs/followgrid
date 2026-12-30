@@ -20,7 +20,14 @@ import {
   takeDestination,
 } from "../ipc";
 import { Icon } from "../components/Icon";
-import { ListFailure, Sidebar, SidebarToggles, type MeetingGroup, type MeetingRow } from "../components/Sidebar";
+import {
+  ListFailure,
+  RecordControls,
+  Sidebar,
+  SidebarToggles,
+  type MeetingGroup,
+  type MeetingRow,
+} from "../components/Sidebar";
 import { rowNote, totalWaiting } from "./digest";
 import { createDigests } from "./digests";
 import { ActionsQueue } from "./ActionsQueue";
@@ -188,10 +195,10 @@ export function App() {
     } catch {
       // The sidebar still follows the button for this session.
     }
-    // The header that held the focus goes away: the toggle of the other one takes it.
-    if (document.activeElement?.closest(".sidebar-top, .sidebar-reveal")) {
-      const twin = value ? ".sidebar-reveal" : ".sidebar .sidebar-top";
-      setTimeout(() => document.querySelector<HTMLButtonElement>(`${twin} button:last-child`)?.focus(), 0);
+    // What held the focus goes away with the sidebar or its header: the other toggle takes it.
+    if (document.activeElement?.closest(".sidebar, .sidebar-reveal")) {
+      const twin = value ? ".sidebar-reveal" : ".sidebar";
+      setTimeout(() => document.querySelector<HTMLButtonElement>(`${twin} .sidebar-toggle`)?.focus(), 0);
     }
   };
 
@@ -375,7 +382,7 @@ export function App() {
         setCaptureWarning(lasting ? { code: event.code, message: event.message } : null);
       }
       // No toast for what the live card on screen already says; a failure keeps its own, with the details.
-      const inCard = lasting && problem.tone === "warning" && liveMeeting() !== null && !collapsed();
+      const inCard = lasting && problem.tone === "warning" && liveMeeting() !== null;
       if (!inCard) showProblem(problem, () => openSettings("ai"));
     }
   });
@@ -406,7 +413,7 @@ export function App() {
     <>
       <Show when={onboarding() !== null}>
         <Show when={!onboarding()} fallback={<Onboarding onDone={() => setOnboarding(false)} />}>
-          <div class="layout" data-collapsed={collapsed() ? "" : undefined}>
+          <div class="layout" data-collapsed={collapsed() ? "" : undefined} data-live={liveMeeting() ? "" : undefined}>
             <div class="titlebar-drag" data-tauri-drag-region />
             <Sidebar
               query={query()}
@@ -439,7 +446,18 @@ export function App() {
                 collapsed
                 onSearch={openSearch}
                 onToggle={() => setSidebarCollapsed(false)}
-              />
+              >
+                <RecordControls
+                  liveMeeting={liveMeeting()}
+                  livePaused={livePaused()}
+                  liveElapsedMs={clock.elapsedMs()}
+                  liveWarning={liveWarning()}
+                  onTogglePause={() => void controlCapture("meeting_pause")}
+                  onStop={() => void controlCapture("meeting_stop")}
+                  onSelect={select}
+                  onNewRecording={() => void newRecording()}
+                />
+              </SidebarToggles>
             </Show>
 
             <main class="detail">
