@@ -7,7 +7,7 @@
 }
 
 /* Bare text and thin controls: the same line, clear of the glyphs. */
-:is(a, summary, .line-time, .toast-close, input[type="range"]):focus-visible {
+:is(a, summary, .line-time, input[type="range"]):focus-visible {
   outline-offset: 2px;
 }
 
@@ -34,11 +34,6 @@
 .editor:focus-within {
   outline: 2px solid var(--color-text-primary);
   outline-offset: -2px;
-}
-
-/* On dark surfaces the line is white. */
-[data-slot="toast"] :focus-visible {
-  outline-color: var(--color-text-inverse);
 }
 
 /* A title focused when its screen opens, so it is read first: nothing to act on, no line. */

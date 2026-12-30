@@ -1,11 +1,11 @@
 import { t } from "../i18n";
 import { Icon } from "../components/Icon";
 import { Notice } from "../components/Notice";
+import { showMessage, showProblem } from "../components/Toasts";
 import { Input } from "@ui-sdk/solid/input";
 import { Button } from "@ui-sdk/solid/button";
 import { Menu, MenuContent, MenuItem, MenuTrigger } from "@ui-sdk/solid/menu";
 import { Tabs, TabsList, TabsPanel, TabsTab } from "@ui-sdk/solid/tabs";
-import { toast } from "@ui-sdk/solid/toast";
 import { createEffect, createMemo, createSignal, onCleanup, onSettled, Show } from "solid-js";
 import type {
   ActionCardDto,
@@ -30,6 +30,7 @@ import {
 import { meetingMeta } from "../format";
 import { ActionBanner, ActionCards } from "./ActionCards";
 import { DeleteDialog } from "./DeleteDialog";
+import { commandProblem } from "./errorView";
 import { ExportDialog } from "./ExportDialog";
 import { PlayerBar } from "./PlayerBar";
 import { nextSpeed, rate, rewound, setRate, spaceTogglesPlay } from "./playerView";
@@ -65,6 +66,7 @@ interface MeetingDetailProps {
 
 export function MeetingDetail(props: MeetingDetailProps) {
   const [error, setError] = createSignal<string | null>(null);
+  const failCommand = (failure: unknown) => showProblem(commandProblem(errorMessage(failure)));
   const [summary, setSummary] = createSignal<MeetingSummaryDto | null>(null);
   const [segments, setSegments] = createSignal<SegmentDto[]>([]);
   const [notes, setNotes] = createSignal<NoteDto[]>([]);
@@ -189,35 +191,28 @@ export function MeetingDetail(props: MeetingDetailProps) {
 
   const [exporting, setExporting] = createSignal(false);
   const [deleting, setDeleting] = createSignal(false);
-  const [done, setDone] = createSignal<"copied" | null>(null);
-  let doneTimer: ReturnType<typeof setTimeout> | undefined;
-  onCleanup(() => clearTimeout(doneTimer));
-
-  const confirmed = (what: "copied") => {
-    setError(null);
-    setDone(what);
-    clearTimeout(doneTimer);
-    doneTimer = setTimeout(() => setDone(null), 2000);
-  };
-
   const remove = async () => {
     try {
       await deleteMeeting(props.meetingId);
-      toast({ id: "deleted", title: t().meeting.deletedTitle, description: t().meeting.deletedText });
+      showMessage({ id: "deleted", tone: "success", title: t().meeting.deletedTitle, text: t().meeting.deletedText });
       props.onDeleted(props.meetingId);
     } catch (failure) {
-      setError(errorMessage(failure));
+      failCommand(failure);
     }
   };
 
+  const copied = () =>
+    showMessage({ id: "copied", tone: "success", title: t().meeting.copiedTitle, text: t().meeting.copiedText });
+
   const saved = (name: string, folder: string, format: string) =>
-    toast({
+    showMessage({
       id: "export",
+      tone: "success",
       title: t().meeting.exportedTitle(format),
-      description: folder ? `${folder} · ${name}` : name,
+      text: folder ? `${folder} · ${name}` : name,
       action: {
-        label: t().meeting.reveal,
-        onAction: () => revealExport(name).catch((failure) => setError(errorMessage(failure))),
+        label: document.documentElement.dataset.os === "macos" ? t().meeting.revealFinder : t().meeting.reveal,
+        onAction: () => revealExport(name).catch(failCommand),
       },
     });
 
@@ -241,7 +236,7 @@ export function MeetingDetail(props: MeetingDetailProps) {
       await renameMeeting(props.meetingId, title);
     } catch (failure) {
       setDraft(props.title);
-      setError(errorMessage(failure));
+      failCommand(failure);
     }
   };
 
@@ -253,11 +248,10 @@ export function MeetingDetail(props: MeetingDetailProps) {
 
   /** Puts the meeting back in the post-call work; the list refreshes on the daemon's event. */
   const again = async (type: "meeting_transcribe" | "meeting_summarize") => {
-    setError(null);
     try {
       await dispatchExpecting({ type, meeting_id: props.meetingId }, "meeting");
     } catch (failure) {
-      setError(errorMessage(failure));
+      failCommand(failure);
     }
   };
 
@@ -272,9 +266,6 @@ export function MeetingDetail(props: MeetingDetailProps) {
           </TabsList>
           <Show when={!recording()}>
             <span class="toolbar-actions">
-              <span class="hint" role="status">
-                {done() === "copied" ? t().meeting.copied : ""}
-              </span>
               <Button onClick={() => setExporting(true)}>
                 <Icon name="share" />
                 {t().meeting.exporter}
@@ -417,7 +408,7 @@ export function MeetingDetail(props: MeetingDetailProps) {
         startedAtMs={props.meeting?.started_at_ms ?? Date.now()}
         durationMs={props.meeting?.ended_at_ms ? props.meeting.ended_at_ms - props.meeting.started_at_ms : 0}
         transcriptWords={segments().reduce((sum, segment) => sum + segment.text.split(/\s+/).filter(Boolean).length, 0)}
-        onCopied={() => confirmed("copied")}
+        onCopied={copied}
         onSaved={saved}
       />
       <DeleteDialog

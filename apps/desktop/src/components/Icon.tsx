@@ -2,6 +2,7 @@ import audioLines from "lucide-static/icons/audio-lines.svg?raw";
 import check from "lucide-static/icons/check.svg?raw";
 import circleAlert from "lucide-static/icons/circle-alert.svg?raw";
 import ellipsis from "lucide-static/icons/ellipsis.svg?raw";
+import info from "lucide-static/icons/info.svg?raw";
 import loaderCircle from "lucide-static/icons/loader-circle.svg?raw";
 import lock from "lucide-static/icons/lock.svg?raw";
 import octagonAlert from "lucide-static/icons/octagon-alert.svg?raw";
@@ -20,6 +21,7 @@ export const ICONS = {
   check,
   "circle-alert": circleAlert,
   ellipsis,
+  info,
   "loader-circle": loaderCircle,
   lock,
   "octagon-alert": octagonAlert,

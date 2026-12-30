@@ -14,6 +14,7 @@ import { DURATION, MEETING, NOT_HEARD, NOTES } from "./data";
 import { LiveCard, MeetingPage, Notes, Pair, Win } from "./parts";
 import "../../main/export-dialog.css";
 import "../../main/model-suggestion.css";
+import "./before-toast.css";
 import "./p11-messages.css";
 
 const { problems, meeting, exportDialog: exporting } = fr;
