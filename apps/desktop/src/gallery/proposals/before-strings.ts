@@ -1,5 +1,9 @@
 /** The French wording the app had when the proposals were drawn, where the app has since changed it. */
 export const was = {
+  actions: {
+    hint: "Préparées par l'IA, envoyées seulement après votre validation.",
+    approve: "Valider…",
+  },
   language: {
     hint: "Système suit la langue de votre ordinateur. Le choix s'applique aux deux fenêtres à la fois.",
   },

@@ -2,7 +2,7 @@ import { Button } from "@ui-sdk/solid/button";
 import type { MeetingSummaryDto, SummaryItemDto } from "@followgrid/protocol-ts";
 import { createSignal, For, Show, untrack } from "solid-js";
 import { Icon } from "../Icon";
-import { ActionCards } from "../../main/ActionCards";
+import { BeforeActionCards } from "./ActionsBefore";
 import { Citation } from "../../main/Citation";
 import { PlayerBar } from "../../main/PlayerBar";
 import { Summary } from "../../main/Summary";
@@ -73,7 +73,7 @@ function Before(props: { width: number; tab: "notes" | "transcription" }) {
               <Summary summary={PAGE} meeting={READY} settings={null} onSeek={nothing} onOpenSettings={nothing} onSummarize={nothing} />
               <OldNotes notes={NOTES} />
             </div>
-            <ActionCards cards={CARDS} onCard={nothing} />
+            <BeforeActionCards cards={CARDS} />
           </div>
         </Show>
       </MeetingPage>

@@ -4,7 +4,7 @@ import type { JSX } from "@solidjs/web";
 import { For, Show } from "solid-js";
 import { Icon } from "../Icon";
 import type { MeetingGroup } from "../../components/Sidebar";
-import { ActionCards } from "../../main/ActionCards";
+import { BeforeActionCards } from "./ActionsBefore";
 import { PlayerBar } from "../../main/PlayerBar";
 import { PreparationCard } from "../../main/Preparation";
 import { BeforeSummary } from "./MeetingBefore";
@@ -110,7 +110,7 @@ function Before(props: { width: number; stage: Stage }) {
             </Show>
             <OldNotes notes={NOTES} />
           </div>
-          <ActionCards cards={[]} onCard={nothing} />
+          <BeforeActionCards cards={[]} />
         </div>
       </MeetingPage>
       <Player />

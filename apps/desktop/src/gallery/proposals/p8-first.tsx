@@ -3,8 +3,8 @@ import type { ActionCardDto } from "@followgrid/protocol-ts";
 import type { JSX } from "@solidjs/web";
 import { For, Show } from "solid-js";
 import { ActionCardView } from "../../components/ActionCardView";
-import { ActionList } from "../../main/ActionCards";
 import type { ProposalSpec } from ".";
+import { BeforeActionList } from "./ActionsBefore";
 import { CARDS, GROUPS, MEETING } from "./data";
 import { Pair, Win } from "./parts";
 import "./p8-first.css";
@@ -94,7 +94,7 @@ function Actions(props: { width: number; height: number; state: Queue; proposed?
           when={props.proposed}
           fallback={
             <Show when={cards().length > 0} fallback={<p class="empty">Aucune action à valider.</p>}>
-              {group(<ActionList cards={cards()} onCard={nothing} />)}
+              {group(<BeforeActionList cards={cards()} />)}
             </Show>
           }
         >
