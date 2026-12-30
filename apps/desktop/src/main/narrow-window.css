@@ -1,11 +1,4 @@
 @media (max-width: 1024px) {
-  .meeting-id {
-    display: -webkit-box;
-    -webkit-line-clamp: 2;
-    -webkit-box-orient: vertical;
-    white-space: normal;
-  }
-
   .detail {
     padding: 64px 28px var(--space-16);
   }

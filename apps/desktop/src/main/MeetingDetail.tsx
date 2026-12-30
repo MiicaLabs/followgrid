@@ -54,6 +54,8 @@ interface MeetingDetailProps {
   title: string;
   /** `null` when the meeting is not in the recent list (found only by search). */
   meeting: MeetingDto | null;
+  /** The call being recorded is paused. */
+  paused: boolean;
   cards: ActionCardDto[];
   start: PlayStart | null;
   onCard: (card: ActionCardDto) => void;
@@ -290,7 +292,7 @@ export function MeetingDetail(props: MeetingDetailProps) {
         </div>
         <header class="meeting-head" ref={(element) => (head = element)}>
           <div class="meeting-kicker">
-            <p class="meeting-meta">{props.meeting ? meetingMeta(props.meeting) : ""}</p>
+            <p class="meeting-meta">{props.meeting ? meetingMeta(props.meeting, props.paused) : ""}</p>
             <span class="meeting-source">
               <span>
                 <Icon name="lock" size={14} />

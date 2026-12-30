@@ -96,7 +96,7 @@ export function App() {
       id: meeting.id,
       label: meeting.title,
       time: startTime(meeting),
-      detail: meetingSubtitle(meeting, note, digest),
+      detail: meetingSubtitle(meeting, note, digest, livePaused()),
       recording: meeting.status === "recording",
       preparing: meeting.preparation ? preparationSteps(meeting.preparation) : undefined,
     };
@@ -437,6 +437,7 @@ export function App() {
                       onTab={setTab}
                       title={titleOf(id)}
                       meeting={recent().find((meeting) => meeting.id === id) ?? null}
+                      paused={livePaused()}
                       cards={cards().filter((card) => card.meeting_id === id)}
                       start={start()}
                       onCard={upsertCard}

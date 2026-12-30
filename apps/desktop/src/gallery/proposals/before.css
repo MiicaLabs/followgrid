@@ -30,6 +30,13 @@
     margin: 0;
   }
 
+  /* A title kept to one line. */
+  .meeting-id {
+    display: block;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
   /* The header buttons floated on a glass pill while the sidebar was hidden. */
   .sidebar-reveal {
     top: 14px;

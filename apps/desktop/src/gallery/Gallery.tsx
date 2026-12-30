@@ -118,7 +118,7 @@ const SAMPLE_GROUPS: MeetingGroup[] = [
     label: "Today",
     rows: [
       { id: "m4", label: "Appel en cours", time: "10:12", detail: "in progress", recording: true },
-      { id: "m5", label: "Démo produit", time: "09:50", detail: "Transcribing (1/3) · 42 %", preparing: [0.42, 0, 0] },
+      { id: "m5", label: "Démo produit", time: "09:50", detail: "Transcribing · 42 %", preparing: [0.42, 0, 0] },
       { id: "m3", label: "Point produit — roadmap T1", time: "09:30", detail: "42 min · 3 decisions · 2 actions" },
     ],
   },
