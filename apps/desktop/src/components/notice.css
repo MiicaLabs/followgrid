@@ -36,3 +36,10 @@
   font-size: var(--font-size-12);
   overflow-wrap: anywhere;
 }
+
+/* A settings card already frames it: no box inside the box. */
+.set-list .notice {
+  padding: 0;
+  border: 0;
+  background: transparent;
+}
