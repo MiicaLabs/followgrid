@@ -909,13 +909,16 @@ export function Gallery() {
             card={card("pending_review")}
             actions={
               <>
-                <Button data-variant="solid">Valider…</Button>
+                <Button data-variant="solid">Valider l'e-mail</Button>
                 <Button data-variant="ghost">Écarter</Button>
               </>
             }
           />
           <ActionCardView card={card("executed")} />
-          <ActionCardView card={card("failed", { last_error: "Le serveur Gmail n'a pas répondu. Réessayez." })} />
+          <ActionCardView
+            card={card("failed", { last_error: "gmail: HTTP 503 Service Unavailable" })}
+            actions={<Button data-variant="solid">Valider l'e-mail</Button>}
+          />
         </ul>
         <Specimen label="Rail · Actions de suivi (3.1)">
           <div class="g-detail" style={{ width: "330px" }}>
