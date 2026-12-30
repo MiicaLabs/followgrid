@@ -278,12 +278,14 @@
 }
 
 .meeting-id {
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
   min-width: 0;
   overflow: hidden;
+  overflow-wrap: anywhere;
   font-size: var(--font-size-14);
   font-weight: var(--font-weight-medium);
-  text-overflow: ellipsis;
-  white-space: nowrap;
 }
 
 .meeting-time {

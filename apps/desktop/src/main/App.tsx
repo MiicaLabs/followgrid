@@ -31,6 +31,7 @@ import {
 import { rowNote, totalWaiting } from "./digest";
 import { createDigests } from "./digests";
 import { ActionsQueue } from "./ActionsQueue";
+import { FirstRun } from "./FirstRun";
 import { MeetingDetail, type MeetingTab, type PlayStart } from "./MeetingDetail";
 import { ModelSuggestion } from "./ModelSuggestion";
 import { Onboarding, needsOnboarding } from "./Onboarding";
@@ -99,6 +100,15 @@ export function App() {
   const [found, setFound] = createSignal(new Map<string, string>());
   const titles = createMemo(() => new Map(recent().map((meeting) => [meeting.id, meeting.title])));
   const titleOf = (id: string) => titles().get(id) ?? found().get(id) ?? id;
+
+  const firstRun = () =>
+    loaded() &&
+    !listFailed() &&
+    recent().length === 0 &&
+    liveMeeting() === null &&
+    selected() === null &&
+    !settingsOpen() &&
+    !queueOpen();
 
   const recentRow = (meeting: MeetingDto): MeetingRow => {
     reviewedTick();
@@ -249,6 +259,15 @@ export function App() {
     } finally {
       startInFlight = false;
     }
+  };
+
+  // The page's start button leaves with the first meeting: a keyboard user goes on to the live controls.
+  const recordFirst = async (event: MouseEvent) => {
+    const keyboard = event.detail === 0;
+    await newRecording();
+    if (!keyboard) return;
+    const controls = collapsed() ? ".sidebar-reveal" : ".sidebar";
+    setTimeout(() => document.querySelector<HTMLElement>(`${controls} .live-head`)?.focus(), 0);
   };
 
   const follow = async () => {
@@ -432,6 +451,7 @@ export function App() {
               onStop={() => void controlCapture("meeting_stop")}
               groups={groups()}
               selected={settingsOpen() || queueOpen() ? null : selected()}
+              noStart={firstRun()}
               pending={query().trim() === "" ? !loaded() : results() === null}
               onRetryList={listFailed() ? () => void retryMeetings() : undefined}
               queueOpen={queueOpen() && !settingsOpen()}
@@ -460,11 +480,15 @@ export function App() {
                   onStop={() => void controlCapture("meeting_stop")}
                   onSelect={select}
                   onNewRecording={() => void newRecording()}
+                  noStart={firstRun()}
                 />
               </SidebarToggles>
             </Show>
 
             <main class="detail">
+              <Show when={firstRun()}>
+                <FirstRun onRecord={(event) => void recordFirst(event)} />
+              </Show>
               {/* Hidden, not unmounted, off the home screen: unmounting would drop its download queue. */}
               <div hidden={settingsOpen() || selected() !== null}>
                 <ModelSuggestion shown={!settingsOpen() && selected() === null} />
@@ -491,7 +515,7 @@ export function App() {
                     <Show
                       when={listFailed()}
                       fallback={
-                        <Show when={loaded()}>
+                        <Show when={loaded() && !firstRun()}>
                           <p class="empty">{t().meeting.select}</p>
                         </Show>
                       }

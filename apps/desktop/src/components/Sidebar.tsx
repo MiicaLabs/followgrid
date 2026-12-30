@@ -39,6 +39,8 @@ interface RecordProps {
   onStop: () => void;
   onSelect: (id: string) => void;
   onNewRecording: () => void;
+  /** The page shows its own start button. */
+  noStart?: boolean;
 }
 
 interface SidebarProps extends RecordProps {
@@ -131,10 +133,12 @@ export function RecordControls(props: RecordProps) {
       <Show
         when={props.liveMeeting}
         fallback={
-          <Button class="new-recording" data-variant="solid" onClick={(event: MouseEvent) => pressed(event, props.onNewRecording)}>
-            <span class="rec-dot" aria-hidden="true" />
-            {t().sidebar.newRecording}
-          </Button>
+          <Show when={!props.noStart}>
+            <Button class="new-recording" data-variant="solid" onClick={(event: MouseEvent) => pressed(event, props.onNewRecording)}>
+              <span class="rec-dot" aria-hidden="true" />
+              {t().sidebar.newRecording}
+            </Button>
+          </Show>
         }
       >
         {(id) => (

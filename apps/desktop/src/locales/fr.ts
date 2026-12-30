@@ -65,7 +65,7 @@ export const fr: Messages = {
     kept: (size: string) => `${size} sont déjà là : le téléchargement reprendra à cet endroit.`,
     retry: "Réessayer",
     doneTitle: "Tout est prêt",
-    doneBody: "Vous pouvez enregistrer votre première réunion : elle sera transcrite sur cet ordinateur après l'appel.",
+    doneBody: "Vos appels seront transcrits sur cet ordinateur, une fois terminés.",
     close: "Terminé",
   },
   models: {
@@ -118,6 +118,11 @@ export const fr: Messages = {
     none: "Aucune réunion pour l'instant",
     unreadable: "Impossible de lire vos réunions.",
     settings: "Réglages",
+  },
+  firstRun: {
+    title: "Votre première réunion",
+    text: "Votre micro et le son de l'appel sont enregistrés séparément.",
+    shortcut: (keys) => `Raccourci : ${keys}.`,
   },
   actionStates: {
     draft: "À valider",

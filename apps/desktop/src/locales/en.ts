@@ -63,7 +63,7 @@ export const en = {
     kept: (size: string) => `${size} is already here: the download picks up from there.`,
     retry: "Try again",
     doneTitle: "All set",
-    doneBody: "You can record your first meeting now: it is transcribed on this computer after the call.",
+    doneBody: "Your calls will be transcribed on this computer, once they are over.",
     close: "Done",
   },
   models: {
@@ -116,6 +116,11 @@ export const en = {
     none: "No meetings yet",
     unreadable: "Your meetings can't be read.",
     settings: "Settings",
+  },
+  firstRun: {
+    title: "Your first meeting",
+    text: "Your microphone and the call's sound are recorded separately.",
+    shortcut: (keys: string) => `Shortcut: ${keys}.`,
   },
   actionStates: {
     draft: "To review",
