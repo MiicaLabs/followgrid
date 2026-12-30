@@ -16,8 +16,9 @@
   --backdrop-glass: blur(var(--material-backdrop-blur)) saturate(185%);
   /* Clears the native traffic lights of the overlay title bar. */
   --titlebar-inset: 40px;
-  /* Where the header starts: the lights end at 82 on macOS 26, 74 before. */
-  --lights-end: 92px;
+  /* The logo starts 4 before this, 14 after the lights: on macOS 26 they span 18 to 78 with
+     `trafficLightPosition` x 18, and y 34 puts their centre (y - 2) on the header line, y 32. */
+  --lights-end: 96px;
 }
 
 /* macOS hides the lights in full screen. */
