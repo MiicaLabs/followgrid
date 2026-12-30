@@ -7,6 +7,7 @@ import type { JSX } from "@solidjs/web";
 import type { ActionCardDto, ActionStateDto } from "@followgrid/protocol-ts";
 import { For, Show } from "solid-js";
 import { ActionCardView } from "../../components/ActionCardView";
+import { BeforeActionCard } from "./ActionsBefore";
 import { Icon, type IconName } from "../Icon";
 import { fr } from "../../locales/fr";
 import type { ProposalSpec } from ".";
@@ -333,11 +334,11 @@ const CARD: ActionCardDto = {
   last_error: null,
 };
 
-function Cards(props: { approve: string }) {
+function Cards(props: { approve: string; card: typeof ActionCardView }) {
   return (
     <div class="prop-stack">
       <ul class="prop-list">
-        <ActionCardView
+        <props.card
           card={CARD}
           actions={
             <>
@@ -443,8 +444,8 @@ export const components: ProposalSpec = {
       <Group
         label="Cartes"
         note="Valider ne fait que mettre la carte en file : le libellé ne promet ni envoi ni création."
-        before={<Cards approve="Valider…" />}
-        after={<Cards approve="Valider l'e-mail" />}
+        before={<Cards approve="Valider…" card={BeforeActionCard} />}
+        after={<Cards approve="Valider l'e-mail" card={ActionCardView} />}
       />
       <Group label="Titres de section, aide et légende" before={<TitlesBefore />} after={<TitlesAfter />} />
     </>

@@ -3,6 +3,7 @@ import type { JSX } from "@solidjs/web";
 import type { ActionCardDto } from "@followgrid/protocol-ts";
 import { createSignal, flush, For, onCleanup, Show } from "solid-js";
 import { ActionCardView } from "../../components/ActionCardView";
+import { BeforeActionCard } from "./ActionsBefore";
 import { Icon } from "../Icon";
 import type { ProposalSpec } from ".";
 import { SUMMARY } from "./data";
@@ -228,7 +229,7 @@ function Receipt() {
       before={
         <div class="prop-motion-stage">
           <ul class="prop-list">
-            <ActionCardView
+            <BeforeActionCard
               card={{ ...EMAIL, state: done() ? "approved" : "pending_review" }}
               actions={
                 done() ? undefined : (

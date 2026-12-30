@@ -50,7 +50,6 @@
   border-radius: var(--radius-control);
   background: var(--color-surface-sidebar);
   font-size: var(--font-size-13);
-  overflow-wrap: anywhere;
 }
 
 .action-card-preview strong {
@@ -70,10 +69,35 @@
   overflow-wrap: anywhere;
 }
 
-/* In a card the payload scrolls; the queue's open row shows all of it. */
-.action-card-preview .action-card-payload {
-  max-height: 160px;
-  overflow: auto;
+/* What a card holds, in the meeting's card and in the queue's open row: nothing in it is cut. */
+.action-content {
+  overflow-wrap: anywhere;
+}
+
+/* The paragraphs of the text, as written. */
+.action-content p {
+  margin: 0;
+  white-space: pre-line;
+}
+
+.action-content dl {
+  display: grid;
+  grid-template-columns: 9em minmax(0, 1fr);
+  gap: var(--space-4) var(--space-12);
+  margin: 0;
+}
+
+.action-content :is(dt, .action-empty) {
+  color: var(--color-text-secondary);
+}
+
+.action-content dd {
+  margin: 0;
+  white-space: pre-wrap;
+}
+
+.action-content .action-nested {
+  font-family: var(--font-geist-mono);
 }
 
 .action-card-buttons {

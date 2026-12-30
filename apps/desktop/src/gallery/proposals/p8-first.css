@@ -64,11 +64,6 @@
   display: none;
 }
 
-/* The whole text, with its paragraphs. */
-.prop-after .prop-queue .action-card-preview p {
-  white-space: pre-line;
-}
-
 .prop-queue .prop-receipt {
   margin: 0;
 }

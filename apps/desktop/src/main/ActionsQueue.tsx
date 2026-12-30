@@ -2,13 +2,13 @@ import { Accordion, AccordionPanel, AccordionHeader, AccordionItem, AccordionTri
 import { Button } from "@ui-sdk/solid/button";
 import { createEffect, createSignal, For, Show } from "solid-js";
 import type { ActionCardDto } from "@followgrid/protocol-ts";
-import { ActionProblems, actionLine } from "../components/ActionCardView";
+import { ActionContent, ActionProblems, lineOf } from "../components/ActionCardView";
 import { Notice } from "../components/Notice";
 import { stateWords } from "../components/StatePill";
 import { errorMessage, listActionCards } from "../ipc";
 import { t } from "../i18n";
 import { createDecisions, DecisionButtons, focusAfter } from "./ActionCards";
-import { keepPlace, kindOf, nextWaiting, previewOf, queueRows } from "./actionView";
+import { keepPlace, kindOf, nextWaiting, plain, queueRows } from "./actionView";
 import { createScrolledPast } from "./scrolledPast";
 
 interface QueueMeeting {
@@ -25,29 +25,6 @@ interface ActionsQueueProps {
 }
 
 const kindName = (card: ActionCardDto) => t().actions.kinds[kindOf(card.kind).id];
-
-/** The whole text of an open row, without repeating what its title already says. */
-function RowText(props: { card: ActionCardDto }) {
-  const preview = () => previewOf(props.card.payload_json);
-  const line = () => actionLine(props.card);
-  const subject = () => preview().heading ?? props.card.title;
-  return (
-    <div class="review-text">
-      <Show when={preview().destination}>
-        {(destination) => (
-          <Show when={!line().includes(destination())}>
-            <p class="action-target">{destination()}</p>
-          </Show>
-        )}
-      </Show>
-      <Show when={subject() !== line()}>
-        <strong>{subject()}</strong>
-      </Show>
-      <Show when={preview().excerpt}>{(excerpt) => <p>{excerpt()}</p>}</Show>
-      <Show when={preview().raw}>{(raw) => <pre class="action-card-payload">{raw()}</pre>}</Show>
-    </div>
-  );
-}
 
 /** Every card waiting for a decision, one row each under its meeting; only the open row can be decided. */
 export function ActionsQueue(props: ActionsQueueProps) {
@@ -160,7 +137,7 @@ export function ActionsQueue(props: ActionsQueueProps) {
                           <div class="review-receipt">
                             <span class="review-name">
                               <strong>{kindName(card())}</strong>
-                              <span class="action-target">{actionLine(card())}</span>
+                              <span class="action-target">{lineOf(card(), true).text}</span>
                               <span class="review-state">{stateWords(card().state, decisions.at(card().id))}</span>
                             </span>
                           </div>
@@ -172,15 +149,15 @@ export function ActionsQueue(props: ActionsQueueProps) {
                           <AccordionTrigger>
                             <span class="review-name">
                               <strong>{kindName(card())}</strong>
-                              <span class="action-target">{actionLine(card())}</span>
+                              <span class="action-target">{lineOf(card(), true).text}</span>
                             </span>
                           </AccordionTrigger>
                         </AccordionHeader>
                         <AccordionPanel>
                           <div class="review-body">
-                            <RowText card={card()} />
+                            <ActionContent class="review-text" card={card()} line={lineOf(card(), true)} />
                             <Show when={card().source_quote}>
-                              {(quote) => <blockquote class="action-card-quote">{quote()}</blockquote>}
+                              {(quote) => <blockquote class="action-card-quote">{plain(quote())}</blockquote>}
                             </Show>
                             <ActionProblems card={card()} error={decisions.error(card().id)} />
                             <div class="action-card-buttons">

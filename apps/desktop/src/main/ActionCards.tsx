@@ -1,7 +1,7 @@
 import { Button } from "@ui-sdk/solid/button";
 import { createMemo, createSignal, For, Show } from "solid-js";
 import type { ActionCardDto } from "@followgrid/protocol-ts";
-import { ActionCardView, actionLine } from "../components/ActionCardView";
+import { ActionCardView, lineOf } from "../components/ActionCardView";
 import { stateWords } from "../components/StatePill";
 import { dispatchExpecting, errorMessage } from "../ipc";
 import { t } from "../i18n";
@@ -30,7 +30,7 @@ export function createDecisions(onCard: (card: ActionCardDto) => void) {
       const at = Date.now();
       setTimes((current) => new Map(current).set(card.id, at));
       const kind = t().actions.kinds[kindOf(card.kind).id];
-      setSaid(`${kind} · ${actionLine(card)} : ${stateWords(reply.data.state, at)}`);
+      setSaid(`${kind} · ${lineOf(card, true).text} : ${stateWords(reply.data.state, at)}`);
       onCard(reply.data);
       return true;
     } catch (failure) {
