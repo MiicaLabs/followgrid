@@ -114,6 +114,7 @@ export const en = {
     resume: "Resume",
     noneFound: "No meetings found",
     none: "No meetings yet",
+    unreadable: "Your meetings can't be read.",
     settings: "Settings",
   },
   actionStates: {

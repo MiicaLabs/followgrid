@@ -116,6 +116,7 @@ export const fr: Messages = {
     resume: "Reprendre",
     noneFound: "Aucune réunion trouvée",
     none: "Aucune réunion pour l'instant",
+    unreadable: "Impossible de lire vos réunions.",
     settings: "Réglages",
   },
   actionStates: {

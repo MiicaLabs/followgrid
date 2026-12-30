@@ -20,7 +20,7 @@ import {
   takeDestination,
 } from "../ipc";
 import { Icon } from "../components/Icon";
-import { Sidebar, SidebarToggles, type MeetingGroup, type MeetingRow } from "../components/Sidebar";
+import { ListFailure, Sidebar, SidebarToggles, type MeetingGroup, type MeetingRow } from "../components/Sidebar";
 import { rowNote, totalWaiting } from "./digest";
 import { createDigests } from "./digests";
 import { ActionsQueue } from "./ActionsQueue";
@@ -73,6 +73,9 @@ export function App() {
     return `${words.title}. ${words.text}`;
   };
   const [recent, setRecent] = createSignal<MeetingDto[]>([]);
+  // An empty list only means no meetings once it has been read.
+  const [loaded, setLoaded] = createSignal(false);
+  const [listFailed, setListFailed] = createSignal(false);
   const [cards, setCards] = createSignal<ActionCardDto[]>([]);
   const [tab, setTab] = createSignal<MeetingTab>("notes");
   // The reviewed ids live in local storage, which is not reactive: this tells the rows to read it again.
@@ -130,17 +133,36 @@ export function App() {
   });
 
   const refreshMeetings = async () => {
+    let list: MeetingDto[];
     try {
-      const list = await listMeetings(MEETINGS_LIMIT);
-      setRecent(list);
-      sync(list);
-      setLiveMeeting(list.find((meeting) => meeting.status === "recording")?.id ?? null);
+      list = await listMeetings(MEETINGS_LIMIT);
+    } catch {
+      // Said in the list, which keeps what it already shows.
+      setListFailed(true);
+      return;
+    }
+    setRecent(list);
+    setLoaded(true);
+    setListFailed(false);
+    sync(list);
+    setLiveMeeting(list.find((meeting) => meeting.status === "recording")?.id ?? null);
+    try {
       const capture = await getCapture();
       setLivePaused(capture?.paused ?? false);
       clock.set(capture?.elapsed_ms ?? 0, capture !== null && !capture.paused);
     } catch (failure) {
       fail(failure);
     }
+  };
+
+  // The button leaves with the failure: a keyboard user goes on from the list.
+  const retryMeetings = async () => {
+    await refreshMeetings();
+    setTimeout(() => {
+      if (document.activeElement !== document.body) return;
+      const next = collapsed() ? ".sidebar-reveal .sidebar-toggle" : ".sidebar .meeting";
+      (document.querySelector<HTMLElement>(next) ?? document.querySelector<HTMLElement>(".sidebar-toggle"))?.focus();
+    }, 0);
   };
 
   const loadCards = async (id: string) => {
@@ -399,6 +421,8 @@ export function App() {
               onStop={() => void controlCapture("meeting_stop")}
               groups={groups()}
               selected={settingsOpen() || queueOpen() ? null : selected()}
+              pending={query().trim() === "" ? !loaded() : results() === null}
+              onRetryList={listFailed() ? () => void retryMeetings() : undefined}
               onSelect={select}
               onNewRecording={() => void newRecording()}
               waiting={totalWaiting(digests())}
@@ -436,7 +460,25 @@ export function App() {
                     }}
                   />
                 }>
-                <Show when={selected()} keyed fallback={<p class="empty">{t().meeting.select}</p>}>
+                <Show
+                  when={selected()}
+                  keyed
+                  fallback={
+                    // With the sidebar hidden, the page says it: the list is not there to.
+                    <Show
+                      when={listFailed()}
+                      fallback={
+                        <Show when={loaded()}>
+                          <p class="empty">{t().meeting.select}</p>
+                        </Show>
+                      }
+                    >
+                      <Show when={collapsed()}>
+                        <ListFailure class="empty" onRetry={() => void retryMeetings()} />
+                      </Show>
+                    </Show>
+                  }
+                >
                   {(id) => (
                     <MeetingDetail
                       meetingId={id}

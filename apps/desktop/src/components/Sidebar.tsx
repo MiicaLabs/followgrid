@@ -40,6 +40,10 @@ interface SidebarProps {
   onTogglePause: () => void;
   onStop: () => void;
   groups: MeetingGroup[];
+  /** Nothing has been read yet, so an empty list says nothing. */
+  pending?: boolean;
+  /** Set when the meetings could not be read: reads them again. */
+  onRetryList?: () => void;
   selected: string | null;
   onSelect: (id: string) => void;
   onNewRecording: () => void;
@@ -81,6 +85,18 @@ export function SidebarToggles(props: { class: string; collapsed: boolean; onSea
       >
         <Icon name="panel-left" />
       </button>
+    </div>
+  );
+}
+
+/** The meetings could not be read: not the same thing as having none. */
+export function ListFailure(props: { class?: string; onRetry: () => void }) {
+  return (
+    <div class={`list-failure ${props.class ?? ""}`}>
+      <p role="alert">{t().sidebar.unreadable}</p>
+      <Button data-size="sm" onClick={props.onRetry}>
+        {t().popover.retry}
+      </Button>
     </div>
   );
 }
@@ -189,7 +205,15 @@ export function Sidebar(props: SidebarProps) {
         </Button>
       </div>
       <div class="meetings-scroll">
-        <For each={props.groups} fallback={<p class="empty">{props.query.trim() ? t().sidebar.noneFound : t().sidebar.none}</p>}>
+        <Show when={props.onRetryList}>{(retry) => <ListFailure onRetry={retry()} />}</Show>
+        <For
+          each={props.groups}
+          fallback={
+            <Show when={!props.pending && !props.onRetryList}>
+              <p class="empty">{props.query.trim() ? t().sidebar.noneFound : t().sidebar.none}</p>
+            </Show>
+          }
+        >
           {(group) => (
             <section class="day-group">
               <Show when={group.label}>{(label) => <h2 class="day-heading">{label()}</h2>}</Show>

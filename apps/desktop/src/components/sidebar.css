@@ -303,6 +303,25 @@
   font-weight: var(--font-weight-semibold);
 }
 
+.list-failure {
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--space-8);
+  padding: var(--space-8) var(--space-10);
+}
+
+.list-failure p {
+  color: var(--color-danger);
+}
+
+/* In the middle of the page, while the sidebar is hidden. */
+.list-failure.empty {
+  align-items: center;
+  margin: auto;
+}
+
 /* The search row: the navigation row with a borderless field inside, ringed while it has focus. */
 .nav-search {
   display: flex;
