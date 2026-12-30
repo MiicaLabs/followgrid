@@ -536,6 +536,7 @@ export const en = {
     retention: "The audio retention setting could not be read or saved. Try again.",
     ai: "The AI settings could not be read. Try again.",
     retry: "Try again.",
+    search: "The search failed.",
     command: "That did not work. Try again.",
   },
   errors: { unexpected: "Unexpected error" },

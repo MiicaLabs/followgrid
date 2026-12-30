@@ -96,6 +96,9 @@ export function App() {
   // Set by a play link and cleared when the user picks a meeting by hand.
   const [start, setStart] = createSignal<PlayStart | null>(null);
 
+  // The search of the text in the field failed: the list says so, in place of results.
+  const [searchFailed, setSearchFailed] = createSignal(false);
+
   // Titles seen in search results, for meetings older than the recent list.
   const [found, setFound] = createSignal(new Map<string, string>());
   const titles = createMemo(() => new Map(recent().map((meeting) => [meeting.id, meeting.title])));
@@ -293,6 +296,7 @@ export function App() {
   const runSearch = async (text: string) => {
     if (text.trim() === "") {
       setResults(null);
+      setSearchFailed(false);
       void refreshMeetings();
       return;
     }
@@ -304,10 +308,22 @@ export function App() {
       // A slower, older search must not replace a newer one.
       if (text !== query()) return;
       setResults({ query: text, hits: reply.data });
+      setSearchFailed(false);
       setFound((current) => new Map([...current, ...reply.data.map((hit): [string, string] => [hit.meeting_id, hit.title])]));
-    } catch (failure) {
-      fail(failure);
+    } catch {
+      if (text !== query()) return;
+      setResults({ query: text, hits: [] });
+      setSearchFailed(true);
     }
+  };
+
+  // The button leaves with the failure: a keyboard user goes back to the field.
+  const retrySearch = async () => {
+    await runSearch(query());
+    setTimeout(() => {
+      if (document.activeElement !== document.body) return;
+      document.querySelector<HTMLInputElement>(".sidebar input[type=search]")?.focus();
+    }, 0);
   };
 
   let timer: ReturnType<typeof setTimeout> | undefined;
@@ -454,6 +470,7 @@ export function App() {
               noStart={firstRun()}
               pending={query().trim() === "" ? !loaded() : results() === null}
               onRetryList={listFailed() ? () => void retryMeetings() : undefined}
+              onRetrySearch={searchFailed() && query().trim() !== "" ? () => void retrySearch() : undefined}
               queueOpen={queueOpen() && !settingsOpen()}
               onSelect={select}
               onNewRecording={() => void newRecording()}

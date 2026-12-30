@@ -53,6 +53,8 @@ interface SidebarProps extends RecordProps {
   pending?: boolean;
   /** Set when the meetings could not be read: reads them again. */
   onRetryList?: () => void;
+  /** Set when the search failed: runs it again. */
+  onRetrySearch?: () => void;
   selected: string | null;
   /** Cards waiting for a decision, across meetings. */
   waiting: number;
@@ -178,11 +180,11 @@ export function RecordControls(props: RecordProps) {
   );
 }
 
-/** The meetings could not be read: not the same thing as having none. */
-export function ListFailure(props: { class?: string; onRetry: () => void }) {
+/** The meetings could not be read or searched: not the same thing as having none. */
+export function ListFailure(props: { class?: string; text?: string; onRetry: () => void }) {
   return (
     <div class={`list-failure ${props.class ?? ""}`}>
-      <p role="alert">{t().sidebar.unreadable}</p>
+      <p role="alert">{props.text ?? t().sidebar.unreadable}</p>
       <Button data-size="sm" onClick={props.onRetry}>
         {t().popover.retry}
       </Button>
@@ -248,10 +250,13 @@ export function Sidebar(props: SidebarProps) {
       </Show>
       <div class="meetings-scroll">
         <Show when={props.onRetryList}>{(retry) => <ListFailure onRetry={retry()} />}</Show>
+        <Show when={props.onRetrySearch}>
+          {(retry) => <ListFailure text={t().failures.search} onRetry={retry()} />}
+        </Show>
         <For
           each={props.groups}
           fallback={
-            <Show when={!props.pending && !props.onRetryList}>
+            <Show when={!props.pending && !props.onRetryList && !props.onRetrySearch}>
               <p class="empty">{props.query.trim() ? t().sidebar.noneFound : t().sidebar.none}</p>
             </Show>
           }

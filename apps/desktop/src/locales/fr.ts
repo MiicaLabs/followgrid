@@ -538,6 +538,7 @@ export const fr: Messages = {
     retention: "La conservation de l'audio n'a pas pu être lue ou enregistrée. Réessayez.",
     ai: "Les réglages de l'IA n'ont pas pu être lus. Réessayez.",
     retry: "Réessayez.",
+    search: "La recherche a échoué.",
     command: "L'action n'a pas abouti. Réessayez.",
   },
   errors: { unexpected: "Erreur inattendue" },
