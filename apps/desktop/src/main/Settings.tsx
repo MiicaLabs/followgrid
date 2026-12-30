@@ -13,6 +13,7 @@ import { PermissionOnboarding } from "./PermissionOnboarding";
 import { privacyMode, sent } from "./privacy";
 import { providerLabel } from "./providers";
 import { RetentionSettings } from "./RetentionSettings";
+import { createScrolledPast } from "./scrolledPast";
 import { Section, SettingRow } from "./SettingRow";
 
 export type SettingsTab = "general" | "permissions" | "audio" | "ai" | "about";
@@ -77,15 +78,9 @@ export function Settings(props: { meetingLive: boolean; initialTab: SettingsTab 
   const loadMode = () => {
     getAiSettings().then(setAi, () => setAi(null));
   };
-  // The header takes a hairline once the page has scrolled under it: this mark has then left the view.
   let top!: HTMLDivElement;
-  const [scrolled, setScrolled] = createSignal(false);
-  onSettled(() => {
-    loadMode();
-    const observer = new IntersectionObserver(([entry]) => setScrolled(!entry!.isIntersecting));
-    observer.observe(top);
-    return () => observer.disconnect();
-  });
+  const scrolled = createScrolledPast(() => top);
+  onSettled(loadMode);
   const changeTab = () => {
     loadMode();
     // Another tab starts at its top, not where the last one was left.
