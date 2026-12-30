@@ -135,8 +135,8 @@ export const fr: Messages = {
   actions: {
     label: "Validation des actions",
     title: "Actions de suivi",
-    hint: "Préparées par l'IA, à relire. Valider n'envoie et ne crée rien pour l'instant.",
-    none: "Rien à valider",
+    hint: "Proposées par un assistant IA connecté, à relire. Valider n'envoie et ne crée rien pour l'instant.",
+    none: "Aucune action. Le compte rendu n'en crée pas.",
     approve: {
       email: "Valider l'e-mail",
       crm: "Valider la note",
@@ -193,10 +193,10 @@ export const fr: Messages = {
       team: "Équipe",
     },
     queueTitle: "Actions à valider",
-    queueNone: "Aucune action à valider. Celles que l'IA propose pour vos réunions apparaîtront ici.",
+    queueNone: "Aucune action à valider. Le compte rendu n'en crée pas.",
     openMeeting: "Ouvrir la réunion",
     open: "Voir",
-    bannerBy: "Préparées par l'IA",
+    bannerBy: "Proposées par un assistant IA",
     bannerWaiting: (n) => (n === 1 ? "1 action de suivi à valider" : `${n} actions de suivi à valider`),
     bannerTotal: (n) => (n === 1 ? "1 action de suivi" : `${n} actions de suivi`),
     bannerKinds: {
@@ -254,8 +254,6 @@ export const fr: Messages = {
     yourNotes: "Vous pouvez déjà écrire vos notes et réécouter l'audio. Rien n'est envoyé avant la fin de la transcription.",
     yourNotesCloud: (provider) =>
       `Vous pouvez déjà écrire vos notes et réécouter l'audio. ${provider} reçoit l'audio pour le transcrire ; vos notes ne sont pas envoyées avant la fin de la transcription.`,
-    railTitle: "Actions de suivi",
-    railText: "Les propositions (e-mail, CRM, tâches) apparaîtront après le compte rendu. Vous les validerez une par une.",
   },
   repair: {
     untranscribedTitle: "Cet enregistrement n'a pas encore été transcrit",

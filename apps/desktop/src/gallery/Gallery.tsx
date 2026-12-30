@@ -834,7 +834,7 @@ export function Gallery() {
                   onOpenSettings={() => undefined}
                   onSummarize={() => undefined}
                 />
-              <ActionCards cards={[]} preparing onCard={() => undefined} />
+              <ActionCards cards={[]} onCard={() => undefined} />
             </div>
           </div>
         </Specimen>
@@ -849,7 +849,7 @@ export function Gallery() {
                   onOpenSettings={() => undefined}
                   onSummarize={() => undefined}
                 />
-              <ActionCards cards={[]} preparing onCard={() => undefined} />
+              <ActionCards cards={[]} onCard={() => undefined} />
             </div>
           </div>
         </Specimen>

@@ -68,13 +68,3 @@ export function PreparationCard(props: { preparation: PreparationDto; settings: 
     </section>
   );
 }
-
-/** The follow-up actions before there is anything to show: what will come. */
-export function ActionsToCome() {
-  return (
-    <section class="actions" aria-label={t().preparation.railTitle}>
-      <h2>{t().preparation.railTitle}</h2>
-      <p class="hint">{t().preparation.railText}</p>
-    </section>
-  );
-}

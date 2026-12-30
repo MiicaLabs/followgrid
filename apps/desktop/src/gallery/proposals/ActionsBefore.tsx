@@ -44,7 +44,7 @@ export function BeforeActionCard(props: { card: ActionCardDto; actions?: JSX.Ele
 
 export const BeforeActionList = (props: { cards: ActionCardDto[] }) => (
   <ul>
-    <For each={props.cards} fallback={<li class="empty">{t().actions.none}</li>}>
+    <For each={props.cards} fallback={<li class="empty">{was.actions.none}</li>}>
       {(card) => (
         <BeforeActionCard
           card={card}

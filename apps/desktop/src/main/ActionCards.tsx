@@ -6,7 +6,6 @@ import { stateWords } from "../components/StatePill";
 import { dispatchExpecting, errorMessage } from "../ipc";
 import { t } from "../i18n";
 import { actionBannerSummary, keepPlace, kindOf, nextWaiting } from "./actionView";
-import { ActionsToCome } from "./Preparation";
 
 type Decision = "action_approve" | "action_reject";
 
@@ -97,8 +96,6 @@ export function ActionBanner(props: { cards: ActionCardDto[]; onOpen: () => void
 
 interface ActionCardsProps {
   cards: ActionCardDto[];
-  /** The meeting is still being prepared: with no card yet, the rail shows what will come. */
-  preparing?: boolean;
   onCard: (card: ActionCardDto) => void;
 }
 
@@ -116,35 +113,35 @@ export function ActionCards(props: ActionCardsProps) {
   };
 
   return (
-    <Show when={!props.preparing || props.cards.length > 0} fallback={<ActionsToCome />}>
-      <section class="actions" aria-label={t().actions.label} ref={(element) => (section = element)}>
-        <h2 tabindex="-1">
-          {t().actions.title}
-          <Show when={waiting() > 0}>
-            <span class="count">{waiting()}</span>
-          </Show>
-        </h2>
+    <section class="actions" aria-label={t().actions.label} ref={(element) => (section = element)}>
+      <h2 tabindex="-1">
+        {t().actions.title}
+        <Show when={waiting() > 0}>
+          <span class="count">{waiting()}</span>
+        </Show>
+      </h2>
+      <Show when={cards().length > 0}>
         <p class="hint">{t().actions.hint}</p>
-        <ul>
-          <For each={cards()} keyed={(card) => card.id} fallback={<li class="empty">{t().actions.none}</li>}>
-            {(card) => (
-              <ActionCardView
-                card={card()}
-                at={decisions.at(card().id)}
-                error={decisions.error(card().id)}
-                actions={
-                  card().state === "pending_review" || card().state === "failed" ? (
-                    <DecisionButtons card={card()} onDecide={(type) => void decide(card(), type)} />
-                  ) : undefined
-                }
-              />
-            )}
-          </For>
-        </ul>
-        <p class="sr-only" role="status">
-          {decisions.said()}
-        </p>
-      </section>
-    </Show>
+      </Show>
+      <ul>
+        <For each={cards()} keyed={(card) => card.id} fallback={<li class="empty">{t().actions.none}</li>}>
+          {(card) => (
+            <ActionCardView
+              card={card()}
+              at={decisions.at(card().id)}
+              error={decisions.error(card().id)}
+              actions={
+                card().state === "pending_review" || card().state === "failed" ? (
+                  <DecisionButtons card={card()} onDecide={(type) => void decide(card(), type)} />
+                ) : undefined
+              }
+            />
+          )}
+        </For>
+      </ul>
+      <p class="sr-only" role="status">
+        {decisions.said()}
+      </p>
+    </section>
   );
 }

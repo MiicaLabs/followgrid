@@ -399,7 +399,7 @@ export function MeetingDetail(props: MeetingDetailProps) {
             </Show>
           </TabsPanel>
           <TabsPanel value="actions">
-            <ActionCards cards={props.cards} preparing={status() === "preparing"} onCard={props.onCard} />
+            <ActionCards cards={props.cards} onCard={props.onCard} />
           </TabsPanel>
       </Tabs>
       {/* Outside the article, so it pins to the bottom of the whole pane. */}

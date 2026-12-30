@@ -133,8 +133,8 @@ export const en = {
   actions: {
     label: "Action review",
     title: "Follow-up actions",
-    hint: "Prepared by the AI, for you to check. Approving does not send or create anything yet.",
-    none: "Nothing to review",
+    hint: "Proposed by a connected AI assistant, for you to check. Approving does not send or create anything yet.",
+    none: "No actions. The summary does not create any.",
     approve: {
       email: "Approve email",
       crm: "Approve note",
@@ -191,10 +191,10 @@ export const en = {
       team: "Team",
     },
     queueTitle: "Actions to review",
-    queueNone: "No actions to review. Those the AI proposes for your meetings will appear here.",
+    queueNone: "No actions to review. The summary does not create any.",
     openMeeting: "Open the meeting",
     open: "View",
-    bannerBy: "Prepared by the AI",
+    bannerBy: "Proposed by an AI assistant",
     bannerWaiting: (n: number) => (n === 1 ? "1 follow-up action to review" : `${n} follow-up actions to review`),
     bannerTotal: (n: number) => (n === 1 ? "1 follow-up action" : `${n} follow-up actions`),
     bannerKinds: {
@@ -252,8 +252,6 @@ export const en = {
     yourNotes: "You can already write your notes and replay the audio. Nothing is sent before the transcription ends.",
     yourNotesCloud: (provider: string) =>
       `You can already write your notes and replay the audio. ${provider} receives the audio to transcribe it; your notes are not sent before the transcription ends.`,
-    railTitle: "Follow-up actions",
-    railText: "Proposals (email, CRM, tasks) will appear after the summary. You will approve them one by one.",
   },
   repair: {
     untranscribedTitle: "This recording has not been transcribed yet",

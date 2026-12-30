@@ -3,6 +3,7 @@ export const was = {
   actions: {
     hint: "Préparées par l'IA, envoyées seulement après votre validation.",
     approve: "Valider…",
+    none: "Rien à valider",
   },
   language: {
     hint: "Système suit la langue de votre ordinateur. Le choix s'applique aux deux fenêtres à la fois.",
