@@ -84,6 +84,15 @@
   gap: var(--space-8);
 }
 
+.empty-actions {
+  display: flex;
+  gap: var(--space-8);
+}
+
+.empty-actions:empty {
+  display: none;
+}
+
 .meeting-detail [data-slot="tabs-panel"] {
   padding-top: 0;
 }
