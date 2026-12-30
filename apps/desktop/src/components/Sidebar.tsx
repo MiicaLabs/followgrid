@@ -1,6 +1,7 @@
 import { Button } from "@ui-sdk/solid/button";
 import { createEffect, For, Show } from "solid-js";
 import { t } from "../i18n";
+import type { Piece } from "../main/snippet";
 import { clock } from "../main/time";
 import { Icon } from "./Icon";
 
@@ -9,8 +10,8 @@ export interface MeetingRow {
   label: string;
   /** The start time at the right of the title. */
   time?: string;
-  /** The second line. */
-  detail: string;
+  /** The second line, or the passage a search found. */
+  detail: string | Piece[];
   /** The meeting is being recorded. */
   recording?: boolean;
   /** Progress of the three preparation steps, 0 to 1 each, while the meeting is prepared. */
@@ -81,6 +82,20 @@ export function SidebarToggles(props: { class: string; collapsed: boolean; onSea
         <Icon name="panel-left" />
       </button>
     </div>
+  );
+}
+
+/** The passage a search found: the matching words in bold. */
+function Detail(props: { detail: string | Piece[] }) {
+  const pieces = () => (typeof props.detail === "string" ? null : props.detail);
+  return (
+    <Show when={pieces()} fallback={<span class="meeting-snippet">{props.detail as string}</span>}>
+      {(found) => (
+        <span class="meeting-snippet" data-search>
+          <For each={found()}>{(piece) => (piece.match ? <strong>{piece.text}</strong> : piece.text)}</For>
+        </span>
+      )}
+    </Show>
   );
 }
 
@@ -194,7 +209,7 @@ export function Sidebar(props: SidebarProps) {
                           <span class="meeting-id">{meeting.label}</span>
                           <Show when={meeting.time}>{(time) => <span class="meeting-time">{time()}</span>}</Show>
                         </span>
-                        <span class="meeting-snippet">{meeting.detail}</span>
+                        <Detail detail={meeting.detail} />
                         <Show when={meeting.preparing}>
                           {(steps) => (
                             <span class="prep-bar" aria-hidden="true">

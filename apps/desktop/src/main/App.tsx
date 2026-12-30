@@ -29,6 +29,7 @@ import { ModelSuggestion } from "./ModelSuggestion";
 import { Onboarding, needsOnboarding } from "./Onboarding";
 import { appStore, markReviewed, needsReview } from "./reviewed";
 import { Settings, type SettingsTab } from "./Settings";
+import { snippetPieces } from "./snippet";
 import "./main.css";
 
 const SEARCH_LIMIT = 50;
@@ -45,7 +46,8 @@ const storedCollapsed = () => {
 };
 
 export function App() {
-  const [hits, setHits] = createSignal<SearchHitDto[]>([]);
+  // The hits of the last search that answered, with its words; null while there is none.
+  const [results, setResults] = createSignal<{ query: string; hits: SearchHitDto[] } | null>(null);
   const [query, setQuery] = createSignal("");
   const [selected, setSelected] = createSignal<string | null>(null);
   const [settingsOpen, setSettingsOpen] = createSignal(false);
@@ -116,10 +118,13 @@ export function App() {
     }
     const seen = new Set<string>();
     const rows: MeetingRow[] = [];
-    for (const hit of hits()) {
+    const found = results();
+    for (const hit of found?.hits ?? []) {
       if (seen.has(hit.meeting_id)) continue;
       seen.add(hit.meeting_id);
-      rows.push({ id: hit.meeting_id, label: hit.title, detail: hit.snippet });
+      // A passage found by meaning holds no matching word: its brackets are all its own.
+      const words = hit.source_type === "semantic" ? "" : found!.query;
+      rows.push({ id: hit.meeting_id, label: hit.title, detail: snippetPieces(hit.snippet, words) });
     }
     return rows.length > 0 ? [{ label: null, rows }] : [];
   });
@@ -229,13 +234,13 @@ export function App() {
   const onDeleted = (id: string) => {
     setSelected(null);
     setCards((current) => current.filter((card) => card.meeting_id !== id));
-    setHits((current) => current.filter((hit) => hit.meeting_id !== id));
+    setResults((current) => current && { ...current, hits: current.hits.filter((hit) => hit.meeting_id !== id) });
     void refreshMeetings();
   };
 
   const runSearch = async (text: string) => {
     if (text.trim() === "") {
-      setHits([]);
+      setResults(null);
       void refreshMeetings();
       return;
     }
@@ -244,7 +249,9 @@ export function App() {
         { type: "search_meetings", query: text, limit: SEARCH_LIMIT },
         "search_hits",
       );
-      setHits(reply.data);
+      // A slower, older search must not replace a newer one.
+      if (text !== query()) return;
+      setResults({ query: text, hits: reply.data });
       setFound((current) => new Map([...current, ...reply.data.map((hit): [string, string] => [hit.meeting_id, hit.title])]));
     } catch (failure) {
       fail(failure);
