@@ -50,6 +50,8 @@ interface SidebarProps {
   /** Cards waiting for a decision, across meetings. */
   waiting: number;
   onOpenWaiting: () => void;
+  /** The page of waiting cards is on screen. */
+  queueOpen?: boolean;
   onCollapse: () => void;
   settingsOpen: boolean;
   onOpenSettings: () => void;
@@ -134,6 +136,9 @@ export function Sidebar(props: SidebarProps) {
       });
     },
   );
+  const searching = () => props.searchOpen || props.query !== "";
+  // Nothing waiting: the entry leaves, unless its page is the one open. A search keeps the field to itself.
+  const queueEntry = () => !searching() && (props.waiting > 0 || props.queueOpen);
   return (
     <nav class="sidebar" aria-label={t().sidebar.meetings} ref={(element) => (nav = element)}>
       <SidebarToggles class="sidebar-top" collapsed={false} onSearch={props.onToggleSearch} onToggle={props.onCollapse} />
@@ -180,9 +185,10 @@ export function Sidebar(props: SidebarProps) {
           </div>
         )}
       </Show>
+      <Show when={searching() || queueEntry()}>
       <div class="nav-entries">
         {/* Rechercher in the header opens the field here; Escape closes it. */}
-        <Show when={props.searchOpen || props.query !== ""}>
+        <Show when={searching()}>
           <div class="nav-entry nav-search">
             <Icon name="search" />
             <input
@@ -197,13 +203,22 @@ export function Sidebar(props: SidebarProps) {
             <kbd class="kbd">{modifierKey()}K</kbd>
           </div>
         </Show>
-        <Button class="nav-entry" data-variant="ghost" disabled={props.waiting === 0} onClick={props.onOpenWaiting}>
-          <span class="nav-label">{t().sidebar.actionsToReview}</span>
-          <Show when={props.waiting > 0}>
-            <span class="count">{props.waiting}</span>
-          </Show>
-        </Button>
+        <Show when={queueEntry()}>
+          <Button
+            class="nav-entry"
+            data-variant="ghost"
+            data-selected={props.queueOpen ? "" : undefined}
+            aria-current={props.queueOpen ? "page" : undefined}
+            onClick={props.onOpenWaiting}
+          >
+            <span class="nav-label">{t().sidebar.actionsToReview}</span>
+            <Show when={props.waiting > 0}>
+              <span class="count">{props.waiting}</span>
+            </Show>
+          </Button>
+        </Show>
       </div>
+      </Show>
       <div class="meetings-scroll">
         <Show when={props.onRetryList}>{(retry) => <ListFailure onRetry={retry()} />}</Show>
         <For

@@ -423,6 +423,7 @@ export function App() {
               selected={settingsOpen() || queueOpen() ? null : selected()}
               pending={query().trim() === "" ? !loaded() : results() === null}
               onRetryList={listFailed() ? () => void retryMeetings() : undefined}
+              queueOpen={queueOpen() && !settingsOpen()}
               onSelect={select}
               onNewRecording={() => void newRecording()}
               waiting={totalWaiting(digests())}

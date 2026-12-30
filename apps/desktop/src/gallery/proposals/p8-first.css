@@ -1,5 +1,5 @@
-/* First run: one button in the pane, so the sidebar's start button and the empty queue entry leave. */
-.prop-after .prop-first :is(.new-recording, .nav-entries .nav-entry[data-disabled]) {
+/* First run: one button in the pane, so the sidebar's start button leaves. */
+.prop-after .prop-first .new-recording {
   display: none;
 }
 
@@ -26,14 +26,6 @@
 .prop-welcome .rec-dot {
   width: 10px;
   height: 10px;
-}
-
-/* The queue is the open page, even once it is empty. */
-.prop-after .prop-queue .nav-entries [data-slot="button"] {
-  background: var(--color-fill-selected);
-  color: var(--color-text-primary);
-  font-weight: var(--font-weight-semibold);
-  opacity: 1;
 }
 
 .prop-after .prop-queue .queue {
