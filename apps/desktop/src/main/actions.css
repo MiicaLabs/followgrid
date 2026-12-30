@@ -1,3 +1,9 @@
+/* Holds the screen-reader announcement inside the scrolling pane, so it cannot stretch the window. */
+.actions,
+.review {
+  position: relative;
+}
+
 .actions {
   display: flex;
   flex-direction: column;
