@@ -1,10 +1,48 @@
-.onboarding {
+/* First launch: the button that leaves it stays in view; if anything scrolls, only the middle does. */
+.welcome {
+  display: flex;
+  flex-direction: column;
+  height: 100vh;
+  padding-top: var(--titlebar-inset);
+}
+
+.welcome-body {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-height: 0;
+  overflow-y: auto;
+}
+
+.welcome-column {
   display: flex;
   flex-direction: column;
   gap: var(--space-16);
-  max-width: 40rem;
+  width: 100%;
+  max-width: 46rem;
   margin: 0 auto;
-  padding: var(--space-48) var(--space-24);
+  padding: var(--space-32) var(--space-24) var(--space-16);
+}
+
+.welcome h1 {
+  font-size: var(--font-size-24);
+  font-weight: var(--font-weight-semibold);
+}
+
+/* Lined up with the column above. */
+.welcome-foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: var(--space-12);
+  padding: var(--space-12) max(var(--space-24), 50% - 23rem + var(--space-24));
+  border-top: var(--border-hairline) solid var(--color-border-hairline);
+}
+
+.welcome-foot p {
+  flex: 1;
+  min-width: 12rem;
 }
 
 /* The Settings header spans the pane, so the pane gives up its padding and each column takes it back. */
@@ -213,35 +251,56 @@ dd.set-control {
   margin-top: 2px;
 }
 
-/* The level test: two meters, then the verdict and its button. */
-.set-levels {
-  flex-direction: column;
-  align-items: stretch;
-  gap: var(--space-10);
-  padding-block: var(--space-12);
+/* Permission rows: the state beside the name, the level under the line of help. */
+.perm-steps > .set-row {
+  padding-block: var(--space-10);
 }
 
-.set-levels [data-slot="meter"] {
-  grid-template-columns: 122px 152px;
+.perm-steps .set-label .badge {
+  margin-left: var(--space-8);
+  vertical-align: 1px;
 }
 
-.set-levels [data-slot="meter-label"] {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--space-8);
+.perm-steps [data-slot="meter"] {
+  grid-template-columns: minmax(0, 16rem);
 }
 
-.levels-foot {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--space-12);
+.perm-steps [data-slot="meter-track"] {
+  grid-column: 1;
 }
 
-.levels-foot p {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--space-6);
-  font-size: var(--font-size-13);
+/* The first screen numbers its three steps. */
+.perm-steps[data-numbered] {
+  counter-reset: step;
+}
+
+.perm-steps[data-numbered] > .set-row {
+  position: relative;
+  padding-left: var(--space-40);
+  counter-increment: step;
+}
+
+.perm-steps[data-numbered] > .set-row::before {
+  content: counter(step);
+  position: absolute;
+  top: var(--space-10);
+  left: var(--space-16);
+  color: var(--color-text-secondary);
+  font-weight: var(--font-weight-semibold);
+}
+
+/* The instruction and every outcome share two lines, so the page does not move. */
+.test-status {
+  display: block;
+  min-height: 3em;
+}
+
+.test-status .icon {
+  flex: none;
+  margin-right: var(--space-6);
+  vertical-align: -2px;
+}
+
+.test-status .field-error .icon {
+  margin: 2px 0 0;
 }

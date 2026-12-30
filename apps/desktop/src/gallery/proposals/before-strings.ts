@@ -44,5 +44,17 @@ export const was = {
     recording: "Appuyez sur le raccourci…",
     mic: "Ma voix",
     system: "Audio système",
+    title: "Autorisations système",
+    intro: "L'enregistrement se fait sur ce Mac, sans bot dans l'appel.",
+    microphone: "Microphone",
+    systemAudio: "Audio système",
+    confirmedByTest: "Confirmé par le test",
+    openWhatSettings: (what: string) => `Ouvrir les réglages : ${what.toLowerCase()}`,
+    levelsTitle: "Test des niveaux",
+    levelsText: "Parlez quelques secondes et lancez une vidéo : les deux jauges doivent bouger séparément.",
+    testLevels: "Niveaux du test audio",
+  },
+  onboarding: {
+    intro: "Followgrid enregistre les deux côtés d'un appel sur cet appareil. Accordez les autorisations ci-dessous, puis testez votre audio.",
   },
 };

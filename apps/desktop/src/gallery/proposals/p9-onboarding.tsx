@@ -56,15 +56,15 @@ export function OldPermissions(props: { setup: Setup; recording?: boolean }) {
   return (
     <div class="permissions">
       <section class="settings-step">
-        <h2>{words.title}</h2>
-        <p class="hint">{words.intro}</p>
+        <h2>{was.permissions.title}</h2>
+        <p class="hint">{was.permissions.intro}</p>
         <ul class="permission-list">
-          <OldRow icon="mic" title={words.microphone} text={words.microphoneText} state={mic()} ok={granted()}>
+          <OldRow icon="mic" title={was.permissions.microphone} text={words.microphoneText} state={mic()} ok={granted()}>
             <Show when={!granted()}>
               <Button>{words.openSettings}</Button>
             </Show>
           </OldRow>
-          <OldRow icon="volume-2" title={words.systemAudio} text={words.systemAudioText} state={words.confirmedByTest}>
+          <OldRow icon="volume-2" title={was.permissions.systemAudio} text={words.systemAudioText} state={was.permissions.confirmedByTest}>
             <Button>{words.openSettings}</Button>
           </OldRow>
           <OldRow icon="info" title={words.notifications} text={words.notificationsText} state={words.notAsked}>
@@ -82,8 +82,8 @@ export function OldPermissions(props: { setup: Setup; recording?: boolean }) {
         </ul>
       </section>
       <section class="settings-step">
-        <h2>{words.levelsTitle}</h2>
-        <p class="hint">{words.levelsText}</p>
+        <h2>{was.permissions.levelsTitle}</h2>
+        <p class="hint">{was.permissions.levelsText}</p>
         <div class="levels">
           {meter("mic", was.permissions.mic, "mic")}
           {meter("system", was.permissions.system, "volume-2")}
@@ -101,8 +101,8 @@ export function OldPermissions(props: { setup: Setup; recording?: boolean }) {
       <Show when={props.setup === "failed"}>
         <div>
           <p>permission denied: audio_test_start</p>
-          <Button>{words.openWhatSettings(words.microphone)}</Button>
-          <Button>{words.openWhatSettings(words.systemAudio)}</Button>
+          <Button>{was.permissions.openWhatSettings(was.permissions.microphone)}</Button>
+          <Button>{was.permissions.openWhatSettings(was.permissions.systemAudio)}</Button>
         </div>
       </Show>
     </div>
@@ -199,7 +199,7 @@ export function Steps(props: { setup: Setup; plain?: boolean }) {
         text="Parlez, puis lancez une vidéo : chaque ligne doit bouger à son tour. macOS peut alors demander votre accord."
         action={<Button>{props.setup === "ready" || props.setup === "silent" ? "Relancer le test" : words.startTest}</Button>}
       >
-        <div class="p9-meters" role="group" aria-label={words.testLevels}>
+        <div class="p9-meters" role="group" aria-label={was.permissions.testLevels}>
           {meter("mic", "Votre micro")}
           {meter("system", "Son de l'appel")}
         </div>
@@ -227,7 +227,7 @@ function OldScreen(props: { setup: Setup }) {
       <div class="p9-old-scroll">
         <div class="onboarding">
           <h1>{fr.onboarding.welcome}</h1>
-          <p class="hint">{fr.onboarding.intro}</p>
+          <p class="hint">{was.onboarding.intro}</p>
           <OldPermissions setup={props.setup} />
           <Button data-variant="solid">{fr.onboarding.continue}</Button>
         </div>
