@@ -12,6 +12,7 @@ import { onboarding } from "./p9-onboarding";
 import { settings } from "./p10-settings";
 import { messages } from "./p11-messages";
 import { modelsAndMenu } from "./p12-models";
+import { emptyStates } from "./p13-empty";
 import "./proposals.css";
 import "./before.css";
 import "./before-meeting.css";
@@ -39,6 +40,7 @@ const PROPOSALS: ProposalSpec[] = [
   settings,
   messages,
   modelsAndMenu,
+  emptyStates,
 ];
 
 export function Proposals() {
