@@ -34,6 +34,26 @@ export function actionBannerSummary(cards: readonly Pick<ActionCardDto, "state" 
   return { waiting, total: cards.length, pendingKinds };
 }
 
+/** The newest version of each card at the place it had on screen; new ones come last. */
+export function keepPlace<T extends { id: string }>(shown: readonly T[], latest: readonly T[]): T[] {
+  const byId = new Map(latest.map((item) => [item.id, item]));
+  const known = new Set(shown.map((item) => item.id));
+  return [...shown.flatMap((item) => byId.get(item.id) ?? []), ...latest.filter((item) => !known.has(item.id))];
+}
+
+/** The queue's rows: a card that waited stays once decided, as its receipt; one already decided is not added. */
+export function queueRows<T extends { id: string; state: ActionStateDto }>(shown: readonly T[], latest: readonly T[]): T[] {
+  const known = new Set(shown.map((card) => card.id));
+  return keepPlace(shown, latest).filter((card) => known.has(card.id) || card.state === "pending_review");
+}
+
+/** The card to decide after this one: the next waiting below it, else the first one left; `null` when none is. */
+export function nextWaiting(cards: readonly { id: string; state: ActionStateDto }[], decided: string): string | null {
+  const waiting = (card: { id: string; state: ActionStateDto }) => card.state === "pending_review" && card.id !== decided;
+  const below = cards.slice(cards.findIndex((card) => card.id === decided) + 1);
+  return (below.find(waiting) ?? cards.find(waiting))?.id ?? null;
+}
+
 export interface Preview {
   /** Who or what the action targets, when the payload says. */
   destination: string | null;

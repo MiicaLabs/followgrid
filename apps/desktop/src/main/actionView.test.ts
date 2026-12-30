@@ -1,5 +1,6 @@
+import type { ActionStateDto } from "@followgrid/protocol-ts";
 import { describe, expect, it } from "vitest";
-import { actionBannerSummary, kindOf, previewOf } from "./actionView";
+import { actionBannerSummary, keepPlace, kindOf, nextWaiting, previewOf, queueRows } from "./actionView";
 
 describe("kindOf", () => {
   it("names the kinds the daemon knows and falls back for others", () => {
@@ -70,5 +71,44 @@ describe("actionBannerSummary", () => {
         { state: "rejected", kind: "hubspot_note" },
       ]),
     ).toEqual({ waiting: 1, total: 3, pendingKinds: ["task"] });
+  });
+});
+
+const row = (id: string, state: ActionStateDto = "pending_review") => ({ id, state });
+const ids = (rows: { id: string }[]) => rows.map((card) => card.id);
+
+describe("keepPlace", () => {
+  it("leaves a decided card where it was, whatever order the list comes back in", () => {
+    const shown = [row("a"), row("b"), row("c")];
+    const latest = [row("d"), row("b"), row("c"), row("a", "approved")];
+    expect(keepPlace(shown, latest)).toEqual([row("a", "approved"), row("b"), row("c"), row("d")]);
+  });
+
+  it("drops a card that is gone", () => {
+    expect(ids(keepPlace([row("a"), row("b")], [row("b")]))).toEqual(["b"]);
+  });
+});
+
+describe("queueRows", () => {
+  it("adds only waiting cards, and keeps a shown one once decided", () => {
+    const first = queueRows([], [row("a"), row("b", "rejected")]);
+    expect(ids(first)).toEqual(["a"]);
+    expect(queueRows(first, [row("a", "approved"), row("c"), row("d", "approved")])).toEqual([row("a", "approved"), row("c")]);
+  });
+});
+
+describe("nextWaiting", () => {
+  const cards = [row("a"), row("b", "approved"), row("c"), row("d", "rejected")];
+
+  it("goes down the list, past the decided ones", () => {
+    expect(nextWaiting(cards, "a")).toBe("c");
+  });
+
+  it("goes back up after the last one", () => {
+    expect(nextWaiting(cards, "c")).toBe("a");
+  });
+
+  it("says when nothing is left", () => {
+    expect(nextWaiting([row("a"), row("b", "approved")], "a")).toBeNull();
   });
 });
