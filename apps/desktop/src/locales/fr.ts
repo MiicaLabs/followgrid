@@ -485,7 +485,7 @@ export const fr: Messages = {
     copy: "Copier",
     export: "Exporter",
     failures: {
-      preview: { title: "Aperçu indisponible", text: "Fermez cette fenêtre, puis rouvrez l'export." },
+      preview: { title: "Aperçu indisponible", text: "Réessayez. Si cela se reproduit, fermez puis rouvrez l'export." },
       export: { title: "L'export a échoué", text: "Choisissez un autre dossier, puis réessayez." },
       copy: { title: "La copie a échoué", text: "Exportez plutôt le fichier." },
     },
