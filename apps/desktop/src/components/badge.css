@@ -1,32 +1,33 @@
-/* Badge: 20 high. Neutral by default; "status" reads in ink, as does "human", what the user noted. */
+/* Badge: a 24 high pill in ink. "human" marks what the user noted: a line, no fill. */
 .badge {
   display: inline-flex;
   align-items: center;
   white-space: nowrap;
-  gap: var(--space-4);
-  height: 20px;
-  padding: 2px var(--space-6);
-  border-radius: var(--radius-tile);
+  gap: var(--space-6);
+  height: 24px;
+  padding-inline: var(--space-10);
+  border-radius: var(--radius-pill);
   background: var(--color-surface-sunken);
-  color: var(--color-text-secondary);
+  color: var(--color-text-primary);
   font: var(--type-caption);
 }
 
-.badge:is([data-tone="status"], [data-tone="human"]) {
-  color: var(--color-text-primary);
+/* On a taupe card, the fill is the canvas. */
+:is(.surface, .action-card) .badge {
+  background: var(--color-surface-canvas);
 }
 
-.badge[data-tone="danger"] {
-  background: color-mix(in srgb, var(--color-danger) 8%, var(--color-surface-canvas));
-  color: var(--color-danger);
+.badge[data-tone="human"] {
+  background: transparent;
+  box-shadow: inset 0 0 0 1px currentcolor;
 }
 
 /* Counter: how many things wait. */
 .count {
   display: inline-grid;
   place-items: center;
-  min-width: 20px;
-  height: 20px;
+  min-width: 22px;
+  height: 22px;
   padding-inline: var(--space-6);
   box-sizing: border-box;
   border-radius: var(--radius-pill);

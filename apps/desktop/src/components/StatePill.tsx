@@ -13,7 +13,7 @@ export function stateWords(state: ActionStateDto, at?: number): string {
 /** The state in words; a failure also carries an icon, to be noticed. */
 export function StatePill(props: { state: ActionStateDto; at?: number }) {
   return (
-    <span class="badge" data-tone="status">
+    <span class="badge">
       <Show when={props.state === "failed"}>
         <Icon name="circle-alert" size={14} />
       </Show>

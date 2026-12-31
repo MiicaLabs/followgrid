@@ -1,6 +1,5 @@
 /* Repair states (board 3.4): a recording to transcribe, and a summary that failed. */
 .untranscribed {
-  border-style: dashed;
   display: flex;
   flex-direction: column;
   align-items: center;

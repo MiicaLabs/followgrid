@@ -1,4 +1,4 @@
-/* One card: same padding, edge and radius everywhere. A state card (failed, generating) is one too. */
+/* One card: taupe, no edge and no shadow, same padding and radius everywhere. */
 :is(
   .surface,
   .banner,
@@ -6,15 +6,15 @@
   .prep-card,
   .untranscribed
 ) {
-  padding: var(--space-16);
-  border: var(--border-hairline) solid var(--color-border-hairline);
+  padding: var(--space-24);
   border-radius: var(--radius-panel);
-  background: var(--color-surface-canvas);
+  background: var(--color-surface-sunken);
 }
 
-/* A card inside a card takes the smaller radius. */
+/* A card inside a card goes back to the canvas, with the smaller radius. */
 :is(.surface, .action-card) .banner {
   border-radius: var(--radius-control);
+  background: var(--color-surface-canvas);
 }
 
 .banner strong {

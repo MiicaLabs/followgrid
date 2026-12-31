@@ -35,6 +35,6 @@
 }
 
 .citation[data-g-state='Survol'] {
-  background: var(--color-fill-pressed);
-  color: var(--color-text-primary);
+  background: var(--color-text-primary);
+  color: var(--color-text-inverse);
 }
