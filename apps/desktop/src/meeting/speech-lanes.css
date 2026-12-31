@@ -1,0 +1,48 @@
+/* Who spoke when: one thin lane per voice, named; a click in a track moves the player. */
+.lanes {
+  display: flex;
+  flex-direction: column;
+  margin-top: var(--space-4);
+  font: var(--type-meta);
+  cursor: pointer;
+}
+
+.lane {
+  display: grid;
+  grid-template-columns: minmax(0, 10rem) minmax(0, 1fr) 3rem;
+  align-items: center;
+  gap: var(--space-12);
+  height: 22px;
+  --voice: var(--color-audio-me);
+}
+
+.lane[data-source="system"] {
+  --voice: var(--color-audio-system);
+}
+
+.lane-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.lane-track {
+  position: relative;
+  height: 6px;
+  border-radius: var(--radius-swatch);
+  background: var(--color-fill-lane);
+}
+
+.lane-track i {
+  position: absolute;
+  inset-block: 0;
+  min-width: 2px;
+  border-radius: var(--radius-swatch);
+  background: var(--voice);
+}
+
+.lane-share {
+  color: var(--color-text-secondary);
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
