@@ -110,37 +110,37 @@
   /* ---------- Desktop app: design v1 ---------- */
 
   /* Colours: surfaces, text, edges, fills, audio, danger */
-  --color-surface-canvas: #ffffff;
-  --color-surface-raised: #ffffff;
-  --color-surface-sidebar: #f9f9f9;
-  --color-surface-sunken: #f4f4f4;
-  --color-text-primary: #0d0d0d;
-  --color-text-secondary: #5d5d5d;
-  --color-text-muted: #707070;
-  --color-text-disabled: #8f8f8f;
-  --color-text-inverse: #ffffff;
-  --color-border-hairline: rgb(0 0 0 / 0.1);
-  --color-border-strong: #e6e6e6;
-  --color-border-control: #8f8f8f;
-  --color-border-emphasis: rgb(0 0 0 / 0.2); /* hovered field, slider knob */
+  --color-surface-canvas: #fdfcfc;
+  --color-surface-raised: #fdfcfc;
+  --color-surface-sidebar: #f5f3f1;
+  --color-surface-sunken: #f5f3f1;
+  --color-text-primary: #000000;
+  --color-text-secondary: #44403b;
+  --color-text-muted: #6f6962;
+  --color-text-disabled: #a59f97;
+  --color-text-inverse: #fdfcfc;
+  --color-border-hairline: #e3dfda;
+  --color-border-strong: #e0dcd7;
+  --color-border-control: #8e877f;
+  --color-border-emphasis: #a59f97; /* hovered field, slider knob */
   --color-border-player: rgb(0 0 0 / 0.12);
-  --color-fill-hover: rgb(0 0 0 / 0.05);
-  --color-fill-selected: rgb(0 0 0 / 0.06);
-  --color-fill-pressed: rgb(0 0 0 / 0.08);
-  --color-fill-track: rgb(0 0 0 / 0.14); /* switch, off */
-  --color-fill-lane: rgb(0 0 0 / 0.04);
-  --color-step-dot: #b1b2b5;
+  --color-fill-hover: rgb(68 64 59 / 0.07);
+  --color-fill-selected: rgb(68 64 59 / 0.1);
+  --color-fill-pressed: rgb(68 64 59 / 0.14);
+  --color-fill-track: #8e877f; /* switch, off */
+  --color-fill-lane: #e9e5e0; /* tabs, player, progress and level tracks */
+  --color-step-dot: #a59f97;
   --color-ink-inverse: #000000;
-  --color-scrim: rgb(255 255 255 / 0.7); /* veil behind every dialog */
+  --color-scrim: rgb(235 232 228 / 0.78); /* veil behind every dialog */
   --color-focus-ring: rgb(13 13 13 / 0.2);
   --color-audio-me-tint: rgb(4 71 255 / 0.08);
   --color-audio-system-tint: rgb(255 71 4 / 0.08);
   --color-danger-hover: #912018;
-  --color-primary-hover: #2b2b2b;
-  --color-secondary-hover: #f2f2f2;
-  --color-field-hover: #fafafa;
-  --color-canvas-veil: rgb(255 255 255 / 0.92); /* fade under the player bar */
-  --color-player-fill-macos: rgb(255 255 255 / 0.72);
+  --color-primary-hover: #2a2724;
+  --color-secondary-hover: var(--color-surface-sunken);
+  --color-field-hover: var(--color-surface-sunken);
+  --color-canvas-veil: rgb(253 252 252 / 0.92); /* fade under the player bar */
+  --color-player-fill-macos: rgb(253 252 252 / 0.72);
   --color-player-fill-windows: rgb(243 243 243 / 0.92);
   /* On an ink surface (toasts) */
   --color-text-inverse-secondary: rgb(255 255 255 / 0.8);

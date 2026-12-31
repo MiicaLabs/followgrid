@@ -12,7 +12,7 @@
 [data-slot="meter-track"] {
   grid-column: 2;
   height: 8px;
-  background: var(--color-border-strong);
+  background: var(--color-fill-lane);
   -webkit-mask: var(--segments);
   mask: var(--segments);
 }

@@ -1,4 +1,4 @@
-/* Segmented tab and track: a 34 high pill (3 padding, 5 % ink) holding 28 high pill tabs; the selected tab has a shadow but no edge of its own. */
+/* Segmented tab and track: a 34 high pill (3 padding) holding 28 high pill tabs; the selected tab has a shadow but no edge of its own. */
 [data-slot="tabs-list"] {
   width: fit-content;
 }
@@ -11,7 +11,7 @@
   height: 34px;
   padding: 3px;
   border-radius: var(--radius-pill);
-  background: var(--color-fill-hover);
+  background: var(--color-fill-lane);
 }
 
 :is([data-slot="segmented-control-item"], [data-slot="tabs-tab"]) {

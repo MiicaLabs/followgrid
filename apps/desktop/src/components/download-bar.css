@@ -3,7 +3,7 @@
   height: 8px;
   overflow: hidden;
   border-radius: var(--radius-pill);
-  background: var(--color-border-strong);
+  background: var(--color-fill-lane);
 }
 
 .download-bar span {

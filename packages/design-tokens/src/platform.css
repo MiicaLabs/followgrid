@@ -5,9 +5,9 @@
  * only the materials and elevation follow the platform.
  */
 :root {
-  --material-chrome-fill: #ffffff;
-  --material-sidebar-fill: #f6f6f6;
-  --material-popover-fill: #ffffff;
+  --material-chrome-fill: #fdfcfc;
+  --material-sidebar-fill: #f5f3f1;
+  --material-popover-fill: #fdfcfc;
   --material-edge-highlight: transparent;
   --material-edge-hairline: rgb(0 0 0 / 0.12);
   --material-backdrop-blur: 0px;
@@ -19,9 +19,9 @@
 }
 
 :root[data-os='macos'] {
-  --material-chrome-fill: rgb(255 255 255 / 0.9);
-  --material-sidebar-fill: rgb(246 246 246 / 0.78);
-  --material-popover-fill: rgb(255 255 255 / 0.8);
+  --material-chrome-fill: rgb(253 252 252 / 0.9);
+  --material-sidebar-fill: rgb(245 243 241 / 0.78);
+  --material-popover-fill: rgb(253 252 252 / 0.8);
   --material-edge-highlight: rgb(255 255 255 / 0.7);
   --material-edge-hairline: rgb(0 0 0 / 0.1);
   --material-backdrop-blur: 40px;

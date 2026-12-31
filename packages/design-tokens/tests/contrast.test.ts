@@ -55,9 +55,17 @@ const V1_PAIRS: [fg: string, bg: string, min: number][] = [
     ["text-secondary", bg, TEXT],
     ["text-muted", bg, TEXT],
   ]),
-  ["border-control", "surface-canvas", NON_TEXT],
-  ["audio-me", "surface-canvas", NON_TEXT],
-  ["audio-system", "surface-canvas", NON_TEXT],
+  ["text-primary", "fill-lane", TEXT],
+  ["text-secondary", "fill-lane", TEXT],
+  // Both sit on the canvas, and on the taupe of a card or a voice lane.
+  ...["surface-canvas", "surface-sunken"].flatMap((bg): [string, string, number][] => [
+    ["border-control", bg, NON_TEXT],
+    ["fill-track", bg, NON_TEXT],
+    ["audio-me", bg, NON_TEXT],
+    ["audio-system", bg, NON_TEXT],
+  ]),
+  ["text-inverse", "text-primary", TEXT],
+  ["text-inverse", "primary-hover", TEXT],
   ["text-inverse", "danger", TEXT],
   ["text-inverse", "danger-hover", TEXT],
 ];
