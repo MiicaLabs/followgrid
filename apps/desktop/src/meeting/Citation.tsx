@@ -1,6 +1,6 @@
 import { Icon } from "../components/Icon";
 import { t } from "../i18n";
-import { clock } from "../rules/time";
+import { clock, paddedClock } from "../rules/time";
 
 interface CitationProps {
   atMs: number;
@@ -22,7 +22,7 @@ export function Citation(props: CitationProps) {
       onClick={() => props.onSeek(props.atMs)}
     >
       <Icon name="play" size={14} filled />
-      {clock(props.atMs).padStart(5, "0")}
+      {paddedClock(props.atMs)}
     </button>
   );
 }

@@ -9,7 +9,7 @@ import { commandProblem, warningProblem } from "../rules/problems";
 import { createEffect, createMemo, createSignal, onSettled, Show } from "solid-js";
 import type { ActionCardDto, Event, MeetingDto, SearchHitDto, Warning } from "@followgrid/protocol-ts";
 import { useDaemonEvents } from "../events";
-import { defaultMeetingTitle, displayTitle, groupLabel, meetingSubtitle, startTime } from "../rules/format";
+import { defaultMeetingTitle, displayTitle, startTime } from "../rules/format";
 import { preparationSteps } from "../rules/preparation";
 import {
   dispatch,
@@ -39,6 +39,7 @@ import { ModelSuggestion } from "../home/ModelSuggestion";
 import { Onboarding, needsOnboarding } from "../onboarding/Onboarding";
 import { appStore, markReviewed, needsReview } from "../sidebar/reviewed";
 import { Settings, type SettingsTab } from "../settings/Settings";
+import { groupLabel, meetingSubtitle } from "../sidebar/rowText";
 import { snippetPieces } from "../sidebar/snippet";
 import "./main.css";
 

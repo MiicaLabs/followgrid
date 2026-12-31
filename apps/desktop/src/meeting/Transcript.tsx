@@ -5,7 +5,8 @@ import type { MeetingDto, NoteDto, SegmentDto } from "@followgrid/protocol-ts";
 import { Icon } from "../components/Icon";
 import { EmptyState } from "./EmptyState";
 import { UntranscribedCard } from "./Repair";
-import { clock } from "../rules/time";
+import { speakerLabel } from "../rules/format";
+import { paddedClock } from "../rules/time";
 import { lineAt, moments, parseEngine, visibleLines, type VoiceFilter } from "./transcriptView";
 import type { SettingsTab } from "../settings/Settings";
 
@@ -33,8 +34,8 @@ export function Transcript(props: TranscriptProps) {
   const marks = () => moments(props.notes);
   const voices = () => [
     { value: "all", label: t().transcript.everyone },
-    { value: "mic", label: t().transcript.you },
-    { value: "system", label: t().transcript.others },
+    { value: "mic", label: speakerLabel("mic") },
+    { value: "system", label: speakerLabel("system") },
   ];
   const engine = () => parseEngine(props.meeting?.transcript_engine ?? null);
   /** The notes whose moment falls on each line. */
@@ -134,10 +135,10 @@ export function Transcript(props: TranscriptProps) {
                         >
                           <div class="line-head">
                             <Show when={!mixed()}>
-                              <span class="speaker">{line().source === "mic" ? t().transcript.you : t().transcript.others}</span>
+                              <span class="speaker">{speakerLabel(line().source)}</span>
                             </Show>
                             <button type="button" class="line-time" onClick={() => props.onSeek(line().start_ms)}>
-                              {clock(line().start_ms).padStart(5, "0")}
+                              {paddedClock(line().start_ms)}
                             </button>
                             <Show when={index === props.active}>
                               <span class="line-playing">{t().transcript.playing}</span>

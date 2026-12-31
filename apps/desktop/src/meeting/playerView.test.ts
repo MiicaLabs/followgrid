@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { nextSpeed, playerClock, rewound, spaceTogglesPlay, speedLabel } from "./playerView";
+import { nextSpeed, rewound, spaceTogglesPlay, speedLabel } from "./playerView";
 
 describe("speed", () => {
   it("cycles 1×, 1,5×, 2× and back", () => {
@@ -37,14 +37,5 @@ describe("spaceTogglesPlay", () => {
     expect(spaceTogglesPlay(target("DIV", true))).toBe(false);
     expect(spaceTogglesPlay(target("BUTTON"))).toBe(false);
     expect(spaceTogglesPlay(target("DIV", false, "tab"))).toBe(false);
-  });
-});
-
-describe("playerClock", () => {
-  it("pads the minutes and adds hours when there are some", () => {
-    expect(playerClock(252_000)).toBe("04:12");
-    expect(playerClock(1_082_000)).toBe("18:02");
-    expect(playerClock(3_725_000)).toBe("1:02:05");
-    expect(playerClock(-5)).toBe("00:00");
   });
 });

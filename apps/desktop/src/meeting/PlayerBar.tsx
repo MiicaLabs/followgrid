@@ -2,7 +2,8 @@ import { language, t } from "../i18n";
 import { Button } from "@ui-sdk/solid/button";
 import { Show } from "solid-js";
 import { Icon } from "../components/Icon";
-import { playerClock, speedLabel } from "./playerView";
+import { paddedClock } from "../rules/time";
+import { speedLabel } from "./playerView";
 
 interface PlayerBarProps {
   playable: boolean;
@@ -38,7 +39,7 @@ export function PlayerBar(props: PlayerBarProps) {
             <Icon name="rotate-ccw" />
             <span aria-hidden="true">10</span>
           </Button>
-          <span class="player-time player-time-now">{playerClock(props.playedMs)}</span>
+          <span class="player-time player-time-now">{paddedClock(props.playedMs)}</span>
           <input
             class="player-slider"
             type="range"
@@ -51,7 +52,7 @@ export function PlayerBar(props: PlayerBarProps) {
             disabled={props.durationMs <= 0}
             onInput={(event) => props.onSeek(Number(event.currentTarget.value))}
           />
-          <span class="player-time">{playerClock(props.durationMs)}</span>
+          <span class="player-time">{paddedClock(props.durationMs)}</span>
           <Button class="player-speed" aria-label={t().player.speed} onClick={props.onRate}>
             {speedLabel(props.rate, language() === "fr")}
           </Button>

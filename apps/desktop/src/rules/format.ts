@@ -1,10 +1,10 @@
-import type { MeetingDto, PreparationDto } from "@followgrid/protocol-ts";
-import { type Digest, type RowNote } from "../sidebar/digest";
+import type { AudioSourceDto, MeetingDto, PreparationDto } from "@followgrid/protocol-ts";
 import { language, t } from "../i18n";
 import { transcribedPercent } from "./preparation";
-import { fullDate, sentenceCase } from "./time";
+import { fullDate, sentenceCase, timeOfDay } from "./time";
 
-const startOfDay = (ms: number) => new Date(ms).setHours(0, 0, 0, 0);
+/** Midnight at the start of the day. */
+export const startOfDay = (ms: number) => new Date(ms).setHours(0, 0, 0, 0);
 
 /** Title given to a meeting started from the app, shared by the popover and the main window. */
 export const defaultMeetingTitle = () => t().format.meetingTitle(new Date().toLocaleString(language()));
@@ -43,21 +43,17 @@ export function dayLabel(ms: number, now = Date.now()): string {
   );
 }
 
-/** The sidebar heading of a day: today, yesterday, "this week" for the other days since Monday, else the date. */
-export function groupLabel(ms: number, now = Date.now()): string {
-  const today = new Date(startOfDay(now));
-  const yesterday = new Date(today).setDate(today.getDate() - 1);
-  const monday = new Date(today).setDate(today.getDate() - ((today.getDay() + 6) % 7));
-  const day = startOfDay(ms);
-  return day < yesterday && day >= monday ? t().format.thisWeek : dayLabel(ms, now);
-}
-
 /** "12 min", "1 h 05", or "under a minute". */
 export function durationLabel(ms: number): string {
   const minutes = Math.floor(ms / 60_000);
   if (minutes < 1) return t().format.underAMinute;
   if (minutes < 60) return t().format.minutes(minutes);
   return `${Math.floor(minutes / 60)} h ${String(minutes % 60).padStart(2, "0")}`;
+}
+
+/** How long a finished meeting lasted, in milliseconds; `null` until it ends. */
+export function meetingLength({ started_at_ms: start, ended_at_ms: end }: MeetingDto): number | null {
+  return end !== null && end >= start ? end - start : null;
 }
 
 /** The step under way, short enough for a sidebar row: "Transcribing · 42 %". The time left is on the card. */
@@ -67,53 +63,22 @@ export function preparationLabel(preparation: PreparationDto): string {
   return t().format.preparing(transcribedPercent(preparation));
 }
 
-const recordingLabel = (paused: boolean) => (paused ? t().format.paused : t().format.inProgress);
-
-/** The part of a finished meeting that is missing because something went wrong. */
-function failureLabel(meeting: MeetingDto): string | null {
-  if (meeting.status === "failed") return t().format.interrupted;
-  if (meeting.transcript_state === "failed") return t().format.transcriptFailed;
-  return meeting.summary_state === "failed" ? t().format.summaryFailed : null;
-}
+/** What a meeting being recorded is doing. */
+export const recordingLabel = (paused: boolean) => (paused ? t().format.paused : t().format.inProgress);
 
 /** "Saturday 5 December · 08:02 · 12 min · Zoom": the line above a meeting's title; no app for a whole-system capture. */
 export function meetingMeta(meeting: MeetingDto, paused = false, now = Date.now()): string {
-  const { started_at_ms: start, ended_at_ms: end } = meeting;
+  const length = meetingLength(meeting);
   const duration =
-    meeting.status === "recording"
-      ? recordingLabel(paused)
-      : end !== null && end >= start
-        ? durationLabel(end - start)
-        : null;
-  return [fullDate(start, now, language()), startTime(meeting), duration, meeting.capture_app]
+    meeting.status === "recording" ? recordingLabel(paused) : length !== null ? durationLabel(length) : null;
+  return [fullDate(meeting.started_at_ms, now, language()), startTime(meeting), duration, meeting.capture_app]
     .filter(Boolean)
     .join(" · ");
 }
 
 /** "08:02", the start time in the user's locale. */
 export const startTime = (meeting: Pick<MeetingDto, "started_at_ms">) =>
-  new Date(meeting.started_at_ms).toLocaleTimeString(language(), { hour: "2-digit", minute: "2-digit" });
+  timeOfDay(meeting.started_at_ms, language());
 
-/** A sidebar row's second line: "12 min · 3 decisions · 2 actions", or what the meeting is doing now. */
-export function meetingSubtitle(
-  meeting: MeetingDto,
-  note: RowNote,
-  digest: Digest | undefined,
-  paused = false,
-): string {
-  if (meeting.status === "recording") return recordingLabel(paused);
-  if (meeting.preparation) return preparationLabel(meeting.preparation);
-  const parts: string[] = [];
-  if (meeting.ended_at_ms !== null && meeting.ended_at_ms >= meeting.started_at_ms) {
-    parts.push(durationLabel(meeting.ended_at_ms - meeting.started_at_ms));
-  }
-  const failure = failureLabel(meeting);
-  if (failure) parts.push(failure);
-  else if (digest && note === "waiting") parts.push(t().format.waiting(digest.waiting));
-  else if (note === "review") parts.push(t().format.toReview);
-  else if (digest && note === "counts") {
-    if (digest.decisions > 0) parts.push(t().format.decisions(digest.decisions));
-    if (digest.actions > 0) parts.push(t().format.actions(digest.actions));
-  }
-  return parts.join(" · ");
-}
+/** Who a voice belongs to: the microphone is the user, the system's sound the other participants. */
+export const speakerLabel = (source: AudioSourceDto) => (source === "mic" ? t().transcript.you : t().transcript.others);

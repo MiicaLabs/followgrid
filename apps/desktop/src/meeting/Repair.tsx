@@ -2,7 +2,7 @@ import { Button } from "@ui-sdk/solid/button";
 import { Show } from "solid-js";
 import type { AiSettingsDto, MeetingDto } from "@followgrid/protocol-ts";
 import { Icon } from "../components/Icon";
-import { durationLabel } from "../rules/format";
+import { durationLabel, meetingLength } from "../rules/format";
 import { t } from "../i18n";
 import { providerLabel } from "../main/providers";
 
@@ -13,8 +13,10 @@ export function UntranscribedCard(props: {
   onListen: () => void;
   onOpenSettings: () => void;
 }) {
-  const length = () =>
-    props.meeting.ended_at_ms !== null ? durationLabel(props.meeting.ended_at_ms - props.meeting.started_at_ms) : "";
+  const length = () => {
+    const ms = meetingLength(props.meeting);
+    return ms === null ? "" : durationLabel(ms);
+  };
   return (
     <section class="untranscribed" aria-label={t().repair.untranscribedTitle}>
       <h2>{t().repair.untranscribedTitle}</h2>

@@ -9,6 +9,13 @@ export function clock(ms: number): string {
     : `${minutes}:${seconds}`;
 }
 
+/** The same with two digits for the minutes, for times that keep one width: `mm:ss`, or `h:mm:ss`. */
+export const paddedClock = (ms: number): string => clock(ms).padStart(5, "0");
+
+/** "08:02", the time of day in the user's locale. */
+export const timeOfDay = (ms: number, locale: string): string =>
+  new Date(ms).toLocaleTimeString(locale, { hour: "2-digit", minute: "2-digit" });
+
 /** "Saturday 5 December", with the year only when it is not the current one. */
 export function fullDate(ms: number, now: number, locale: string): string {
   const sameYear = new Date(ms).getFullYear() === new Date(now).getFullYear();

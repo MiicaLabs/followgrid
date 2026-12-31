@@ -28,7 +28,7 @@ import {
   renameMeeting,
   revealExport,
 } from "../ipc";
-import { displayTitle, meetingMeta } from "../rules/format";
+import { displayTitle, meetingLength, meetingMeta } from "../rules/format";
 import { ActionBanner, ActionCards } from "../actions/ActionCards";
 import { DeleteDialog } from "./DeleteDialog";
 import { commandProblem } from "../rules/problems";
@@ -82,6 +82,7 @@ export function MeetingDetail(props: MeetingDetailProps) {
   const [playable, setPlayable] = createSignal(true);
   const [settings, setSettings] = createSignal<AiSettingsDto | null>(null);
   const active = createMemo(() => activeLine(segments(), playedMs()));
+  const length = () => (props.meeting && meetingLength(props.meeting)) ?? 0;
   const status = () => props.meeting?.status ?? null;
   /** The endpoint that made the transcript, when it was not this computer. */
   const cloud = () => {
@@ -440,7 +441,7 @@ export function MeetingDetail(props: MeetingDetailProps) {
         meetingId={props.meetingId}
         title={props.title}
         startedAtMs={props.meeting?.started_at_ms ?? Date.now()}
-        durationMs={props.meeting?.ended_at_ms ? props.meeting.ended_at_ms - props.meeting.started_at_ms : 0}
+        durationMs={length()}
         transcriptWords={segments().reduce((sum, segment) => sum + segment.text.split(/\s+/).filter(Boolean).length, 0)}
         onCopied={copied}
         onSaved={saved}
@@ -450,7 +451,7 @@ export function MeetingDetail(props: MeetingDetailProps) {
         onClose={() => setDeleting(false)}
         onDelete={remove}
         title={props.meeting ? displayTitle(props.title, props.meeting.started_at_ms) : props.title}
-        durationMs={props.meeting?.ended_at_ms ? props.meeting.ended_at_ms - props.meeting.started_at_ms : 0}
+        durationMs={length()}
         notes={notes().length}
         cards={props.cards}
       />

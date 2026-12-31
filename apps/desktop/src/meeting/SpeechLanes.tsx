@@ -1,6 +1,7 @@
 import { For } from "solid-js";
 import type { AudioSourceDto, SegmentDto } from "@followgrid/protocol-ts";
 import { t } from "../i18n";
+import { speakerLabel } from "../rules/format";
 import { laneBars, stripLength, talkShare } from "./transcriptView";
 
 interface SpeechLanesProps {
@@ -16,7 +17,6 @@ const VOICES: AudioSourceDto[] = ["mic", "system"];
 export function SpeechLanes(props: SpeechLanesProps) {
   const total = () => stripLength(props.segments, props.durationMs);
   const share = () => talkShare(props.segments);
-  const name = (source: AudioSourceDto) => (source === "mic" ? t().transcript.you : t().transcript.others);
 
   const seek = (event: MouseEvent) => {
     const track = (event.currentTarget as HTMLElement).querySelector(".lane-track")?.getBoundingClientRect();
@@ -29,14 +29,14 @@ export function SpeechLanes(props: SpeechLanesProps) {
     <div
       class="lanes"
       role="img"
-      aria-label={`${t().transcript.strip}, ${VOICES.map((source) => `${name(source)} ${share()[source]} %`).join(", ")}`}
+      aria-label={`${t().transcript.strip}, ${VOICES.map((source) => `${speakerLabel(source)} ${share()[source]} %`).join(", ")}`}
       title={t().transcript.seekHint}
       onClick={seek}
     >
       <For each={VOICES}>
         {(source) => (
           <span class="lane" data-source={source}>
-            <span class="lane-name">{name(source)}</span>
+            <span class="lane-name">{speakerLabel(source)}</span>
             <span class="lane-track">
               <For each={laneBars(props.segments, source, total())}>
                 {(bar) => <i style={{ left: `${bar.left * 100}%`, width: `${bar.width * 100}%` }} />}
