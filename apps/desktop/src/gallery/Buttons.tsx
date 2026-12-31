@@ -5,7 +5,7 @@ import { Button, ICON_BUTTON } from "../components/Button";
 import { CARD } from "../components/card";
 import { Icon } from "../components/Icon";
 import { StatePill } from "../components/StatePill";
-import { Citation } from "../meeting/Citation";
+import { Citation } from "../components/Citation";
 import { Section, Specimen } from "./Section";
 
 const BUTTON_TYPES = [

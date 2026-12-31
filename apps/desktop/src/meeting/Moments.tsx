@@ -1,7 +1,7 @@
 import { t } from "../i18n";
 import { For, Show } from "solid-js";
 import type { NoteDto } from "@followgrid/protocol-ts";
-import { Citation } from "./Citation";
+import { Citation } from "../components/Citation";
 
 interface MomentsProps {
   notes: NoteDto[];

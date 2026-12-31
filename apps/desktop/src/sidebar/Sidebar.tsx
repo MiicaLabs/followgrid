@@ -7,7 +7,7 @@ import { modifierKey } from "../rules/system";
 import { BrandMark, Icon } from "../components/Icon";
 import { RecordControls, type RecordProps } from "../recording/RecordControls";
 import type { MeetingGroup } from "./meetingGroups";
-import type { Piece } from "./snippet";
+import type { Piece } from "../search/snippet";
 
 interface SidebarProps extends RecordProps {
   query: string;

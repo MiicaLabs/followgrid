@@ -16,7 +16,7 @@ import { RecordControls, type RecordProps } from "../recording/RecordControls";
 import { commandProblem, warningProblem } from "../rules/problems";
 import { Settings, type SettingsTab } from "../settings/Settings";
 import { createMeetings } from "../sidebar/createMeetings";
-import { createSearch } from "../sidebar/createSearch";
+import { createSearch } from "../search/createSearch";
 import { dayGroups, resultGroups } from "../sidebar/meetingGroups";
 import { ListFailure, Sidebar, SidebarToggles } from "../sidebar/Sidebar";
 import { store, stored } from "../storage";

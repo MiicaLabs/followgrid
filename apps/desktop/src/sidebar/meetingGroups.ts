@@ -1,7 +1,7 @@
 import type { MeetingDto, SearchHitDto } from "@followgrid/protocol-ts";
 import { displayTitle } from "../rules/format";
 import { groupLabel } from "./rowText";
-import { type Piece, snippetPieces } from "./snippet";
+import { type Piece, snippetPieces } from "../search/snippet";
 
 export interface MeetingRow {
   id: string;

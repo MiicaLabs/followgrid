@@ -7,7 +7,7 @@ import { showMessage } from "../components/Toasts";
 import { For, Show } from "solid-js";
 import type { AiSettingsDto, MeetingDto, MeetingSummaryDto, SummaryItemDto } from "@followgrid/protocol-ts";
 import { errorMessage } from "../ipc";
-import { Citation } from "./Citation";
+import { Citation } from "../components/Citation";
 import { EmptyState } from "./EmptyState";
 import { PreparationCard } from "./Preparation";
 import { SummaryFailed } from "./Repair";

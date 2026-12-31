@@ -1,6 +1,6 @@
 import { createSignal, onSettled } from "solid-js";
 import { dispatchExpecting } from "../ipc";
-import type { SearchResults } from "./meetingGroups";
+import type { SearchResults } from "../sidebar/meetingGroups";
 
 const SEARCH_LIMIT = 50;
 const SEARCH_DEBOUNCE_MS = 250;

@@ -1,4 +1,4 @@
-import { Icon } from "../components/Icon";
+import { Icon } from "./Icon";
 import { t } from "../i18n";
 import { clock, paddedClock } from "../rules/time";
 
