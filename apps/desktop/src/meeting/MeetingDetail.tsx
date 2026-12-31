@@ -28,10 +28,10 @@ import {
   renameMeeting,
   revealExport,
 } from "../ipc";
-import { displayTitle, meetingMeta } from "../format";
-import { ActionBanner, ActionCards } from "./ActionCards";
+import { displayTitle, meetingMeta } from "../rules/format";
+import { ActionBanner, ActionCards } from "../actions/ActionCards";
 import { DeleteDialog } from "./DeleteDialog";
-import { commandProblem } from "./errorView";
+import { commandProblem } from "../rules/problems";
 import { ExportDialog } from "./ExportDialog";
 import { PlayerBar } from "./PlayerBar";
 import { nextSpeed, rate, rewound, setRate, spaceTogglesPlay } from "./playerView";
@@ -41,7 +41,7 @@ import { canSummarize } from "./summaryText";
 import { Transcript } from "./Transcript";
 import { activeLine, parseEngine } from "./transcriptView";
 import { YourNotes } from "./YourNotes";
-import type { SettingsTab } from "./Settings";
+import type { SettingsTab } from "../settings/Settings";
 
 /** Where a play link asks the player to begin, for one meeting. */
 export interface PlayStart {

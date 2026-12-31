@@ -2,8 +2,8 @@ import { Input } from "@ui-sdk/solid/input";
 import { createSignal, Show, untrack } from "solid-js";
 import { Icon } from "../components/Icon";
 import { language, t } from "../i18n";
-import { onThisMac } from "./privacy";
-import { isTextModel, presets, providerLabel, retirement, speechPresets, timedByPassage } from "./providers";
+import { onThisMac } from "../rules/privacy";
+import { isTextModel, presets, providerLabel, retirement, speechPresets, timedByPassage } from "../main/providers";
 import { Details, type Failure, FieldError, RowSelect, SettingRow } from "./SettingRow";
 
 const LOCAL = "local";

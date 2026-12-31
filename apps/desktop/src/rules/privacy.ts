@@ -1,5 +1,5 @@
 import type { AiSettingsDto } from "@followgrid/protocol-ts";
-import type { PrivacyMode } from "../components/Sidebar";
+import type { PrivacyMode } from "../sidebar/Sidebar";
 
 /** A server at this Mac's own address: Local Strict lets it through. Same hosts as `is_loopback_url` in followgrid-ai. */
 export function onThisMac(url: string | null): boolean {

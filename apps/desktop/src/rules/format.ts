@@ -1,8 +1,8 @@
 import type { MeetingDto, PreparationDto } from "@followgrid/protocol-ts";
-import { type Digest, type RowNote } from "./main/digest";
-import { language, t } from "./i18n";
-import { transcribedPercent } from "./main/preparationView";
-import { fullDate, sentenceCase } from "./main/time";
+import { type Digest, type RowNote } from "../sidebar/digest";
+import { language, t } from "../i18n";
+import { transcribedPercent } from "./preparation";
+import { fullDate, sentenceCase } from "./time";
 
 const startOfDay = (ms: number) => new Date(ms).setHours(0, 0, 0, 0);
 

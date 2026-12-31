@@ -6,8 +6,8 @@ import { useDaemonEvents } from "../events";
 import { t } from "../i18n";
 import { cancelModel, errorMessage, getAiSettings, installModel, listModels } from "../ipc";
 import { minutesLeft, type DownloadStart } from "./downloadView";
-import { DownloadBar, modelSize } from "./Models";
-import { Details } from "./SettingRow";
+import { DownloadBar, modelSize } from "../settings/Models";
+import { Details } from "../settings/SettingRow";
 
 const DISMISSED_KEY = "followgrid.models-suggestion-dismissed";
 

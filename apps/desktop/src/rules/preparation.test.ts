@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { PreparationDto } from "@followgrid/protocol-ts";
-import { steps, timeLeft, transcribedPercent } from "./preparationView";
+import { steps, timeLeft, transcribedPercent } from "./preparation";
 
 const prep = (over: Partial<PreparationDto>): PreparationDto => ({
   stage: "transcribing",

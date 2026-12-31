@@ -3,15 +3,15 @@ import { Button } from "@ui-sdk/solid/button";
 import { createEffect, createSignal, For, Show } from "solid-js";
 import type { ActionCardDto } from "@followgrid/protocol-ts";
 import { EmptyPage } from "../components/EmptyPage";
-import { ActionContent, ActionProblems, lineOf } from "../components/ActionCardView";
+import { ActionContent, ActionProblems, lineOf } from "./ActionCardView";
 import { Notice } from "../components/Notice";
 import { stateWords } from "../components/StatePill";
 import { errorMessage, listActionCards } from "../ipc";
-import { displayTitle } from "../format";
+import { displayTitle } from "../rules/format";
 import { t } from "../i18n";
 import { createDecisions, DecisionButtons, focusAfter } from "./ActionCards";
 import { keepPlace, kindOf, nextWaiting, plain, queueRows } from "./actionView";
-import { createScrolledPast } from "./scrolledPast";
+import { createScrolledPast } from "../components/scrolledPast";
 
 interface QueueMeeting {
   id: string;

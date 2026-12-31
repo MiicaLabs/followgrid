@@ -9,7 +9,7 @@ const TO_SPLIT = [
   "apps/desktop/src/locales/en.ts",
   "apps/desktop/src/locales/fr.ts",
   "apps/desktop/src/main/App.tsx",
-  "apps/desktop/src/main/MeetingDetail.tsx",
+  "apps/desktop/src/meeting/MeetingDetail.tsx",
 ];
 
 const sources: Record<string, string> = import.meta.glob(

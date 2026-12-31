@@ -2,9 +2,9 @@ import { Button } from "@ui-sdk/solid/button";
 import type { JSX } from "@solidjs/web";
 import { createEffect, For, Show } from "solid-js";
 import { t } from "../i18n";
-import type { Piece } from "../main/snippet";
-import { clock } from "../main/time";
-import { Icon } from "./Icon";
+import type { Piece } from "./snippet";
+import { clock } from "../rules/time";
+import { Icon } from "../components/Icon";
 
 export interface MeetingRow {
   id: string;

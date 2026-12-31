@@ -3,7 +3,7 @@ import { t } from "../i18n";
 import { Button } from "@ui-sdk/solid/button";
 import { Show } from "solid-js";
 import type { MeetingDto } from "@followgrid/protocol-ts";
-import type { SettingsTab } from "./Settings";
+import type { SettingsTab } from "../settings/Settings";
 
 interface EmptyStateProps {
   what: "summary" | "transcript";

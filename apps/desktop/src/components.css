@@ -10,7 +10,7 @@
 @import "./components/secret.css";
 @import "./components/notice.css";
 @import "./components/meter.css";
-@import "./components/action-card.css";
+@import "./actions/action-card.css";
 @import "./components/dev-pill.css";
 @import "./components/field.css";
 @import "./components/select.css";

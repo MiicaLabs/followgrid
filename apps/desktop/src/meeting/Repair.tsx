@@ -2,9 +2,9 @@ import { Button } from "@ui-sdk/solid/button";
 import { Show } from "solid-js";
 import type { AiSettingsDto, MeetingDto } from "@followgrid/protocol-ts";
 import { Icon } from "../components/Icon";
-import { durationLabel } from "../format";
+import { durationLabel } from "../rules/format";
 import { t } from "../i18n";
-import { providerLabel } from "./providers";
+import { providerLabel } from "../main/providers";
 
 /** A recording whose transcript is missing: the audio is still here, and one click transcribes it. */
 export function UntranscribedCard(props: {

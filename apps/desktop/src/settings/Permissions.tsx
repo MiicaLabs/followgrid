@@ -13,7 +13,7 @@ import {
   stopAudioTest,
 } from "../ipc";
 import { FieldError, type Failure, SettingRow } from "./SettingRow";
-import { callState, heardAlone, type CallState } from "./shortcutView";
+import { callState, heardAlone, type CallState } from "../rules/shortcut";
 
 const toPercent = (peak: number) => Math.round(Math.min(1, Math.max(0, peak)) * 100);
 

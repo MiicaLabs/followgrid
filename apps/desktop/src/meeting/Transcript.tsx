@@ -5,9 +5,9 @@ import type { MeetingDto, NoteDto, SegmentDto } from "@followgrid/protocol-ts";
 import { Icon } from "../components/Icon";
 import { EmptyState } from "./EmptyState";
 import { UntranscribedCard } from "./Repair";
-import { clock } from "./time";
+import { clock } from "../rules/time";
 import { lineAt, moments, parseEngine, visibleLines, type VoiceFilter } from "./transcriptView";
-import type { SettingsTab } from "./Settings";
+import type { SettingsTab } from "../settings/Settings";
 
 interface TranscriptProps {
   segments: SegmentDto[];

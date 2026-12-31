@@ -1,6 +1,6 @@
 import { Icon } from "../components/Icon";
 import { t } from "../i18n";
-import { clock } from "./time";
+import { clock } from "../rules/time";
 
 interface CitationProps {
   atMs: number;

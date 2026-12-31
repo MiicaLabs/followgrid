@@ -7,7 +7,7 @@ import { createEffect, createMemo, createSignal, For, Show } from "solid-js";
 import type { JSX } from "@solidjs/web";
 import type { ExportFormatDto, ExportOptionsDto } from "@followgrid/protocol-ts";
 import { Icon } from "../components/Icon";
-import { durationLabel } from "../format";
+import { durationLabel } from "../rules/format";
 import { language, t } from "../i18n";
 import {
   FOLLOW_UP_ACTIONS,

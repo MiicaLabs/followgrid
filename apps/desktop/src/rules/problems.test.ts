@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { byImportance, commandProblem, settingsProblem, warningProblem } from "./errorView";
+import { byImportance, commandProblem, settingsProblem, warningProblem } from "./problems";
 
 describe("warningProblem", () => {
   it("names the cause of a summary failure from the provider's status", () => {

@@ -1,13 +1,13 @@
 import { Button } from "@ui-sdk/solid/button";
 import { createEffect, Show } from "solid-js";
 import type { Warning } from "@followgrid/protocol-ts";
-import { displayTitle, durationLabel } from "../format";
+import { displayTitle, durationLabel } from "../rules/format";
 import { t } from "../i18n";
 import type { PopoverTarget } from "../ipc";
-import { warningProblem } from "../main/errorView";
-import { clock } from "../main/time";
-import { Icon } from "./Icon";
-import { modifierKey } from "./Sidebar";
+import { warningProblem } from "../rules/problems";
+import { clock } from "../rules/time";
+import { Icon } from "../components/Icon";
+import { modifierKey } from "../sidebar/Sidebar";
 
 export interface PopoverViewProps {
   /** The meeting being recorded. */

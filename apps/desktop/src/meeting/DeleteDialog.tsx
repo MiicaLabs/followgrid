@@ -8,9 +8,9 @@ import {
 } from "@ui-sdk/solid/alert-dialog";
 import { Show } from "solid-js";
 import type { ActionCardDto } from "@followgrid/protocol-ts";
-import { durationLabel } from "../format";
+import { durationLabel } from "../rules/format";
 import { t } from "../i18n";
-import { kindOf } from "./actionView";
+import { kindOf } from "../actions/actionView";
 
 interface DeleteDialogProps {
   open: boolean;

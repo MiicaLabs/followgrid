@@ -12,10 +12,10 @@ import {
   setLocalStrict,
   type AiEngines,
 } from "../ipc";
-import { settingsProblem } from "./errorView";
+import { settingsProblem } from "../rules/problems";
 import { KeyRow } from "./KeyRow";
 import { createModels, ModelRows } from "./Models";
-import { presets, providerLabel } from "./providers";
+import { presets, providerLabel } from "../main/providers";
 import { type Failure, FieldError, RowSelect, Section, SettingRow } from "./SettingRow";
 import { type Endpoint, StepRows } from "./StepRows";
 

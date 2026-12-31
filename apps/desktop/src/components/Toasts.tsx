@@ -2,7 +2,7 @@ import { createToaster, Toast, ToastAction, ToastClose, ToastDescription, ToastR
 import type { JSX } from "@solidjs/web";
 import { createSignal, onCleanup, Show } from "solid-js";
 import { t } from "../i18n";
-import { byImportance, type Problem, type Tone } from "../main/errorView";
+import { byImportance, type Problem, type Tone } from "../rules/problems";
 import { Icon, type IconName } from "./Icon";
 
 /** An error or a warning stays until closed; what only informs leaves by itself, paused on hover and focus. */

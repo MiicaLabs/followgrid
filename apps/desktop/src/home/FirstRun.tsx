@@ -3,7 +3,7 @@ import { createSignal, onSettled, Show } from "solid-js";
 import { EmptyArt } from "../components/EmptyPage";
 import { t } from "../i18n";
 import { getShortcut } from "../ipc";
-import { shortcutLabel } from "./shortcutView";
+import { shortcutLabel } from "../rules/shortcut";
 
 /** No meeting yet: the one thing to do. */
 export function FirstRun(props: { onRecord: (event: MouseEvent) => void }) {

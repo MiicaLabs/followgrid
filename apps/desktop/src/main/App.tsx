@@ -4,13 +4,13 @@ import { OverlayHost } from "@ui-sdk/solid/overlays";
 import { Button } from "@ui-sdk/solid/button";
 import { EmptyPage } from "../components/EmptyPage";
 import { AppToasts, showProblem } from "../components/Toasts";
-import { createRecordingClock } from "../recordingClock";
-import { commandProblem, warningProblem } from "./errorView";
+import { createRecordingClock } from "../recording/recordingClock";
+import { commandProblem, warningProblem } from "../rules/problems";
 import { createEffect, createMemo, createSignal, onSettled, Show } from "solid-js";
 import type { ActionCardDto, Event, MeetingDto, SearchHitDto, Warning } from "@followgrid/protocol-ts";
 import { useDaemonEvents } from "../events";
-import { defaultMeetingTitle, displayTitle, groupLabel, meetingSubtitle, startTime } from "../format";
-import { preparationSteps } from "./preparationView";
+import { defaultMeetingTitle, displayTitle, groupLabel, meetingSubtitle, startTime } from "../rules/format";
+import { preparationSteps } from "../rules/preparation";
 import {
   dispatch,
   dispatchExpecting,
@@ -29,17 +29,17 @@ import {
   SidebarToggles,
   type MeetingGroup,
   type MeetingRow,
-} from "../components/Sidebar";
-import { rowNote, totalWaiting } from "./digest";
-import { createDigests } from "./digests";
-import { ActionsQueue } from "./ActionsQueue";
-import { FirstRun } from "./FirstRun";
-import { MeetingDetail, type MeetingTab, type PlayStart } from "./MeetingDetail";
-import { ModelSuggestion } from "./ModelSuggestion";
-import { Onboarding, needsOnboarding } from "./Onboarding";
-import { appStore, markReviewed, needsReview } from "./reviewed";
-import { Settings, type SettingsTab } from "./Settings";
-import { snippetPieces } from "./snippet";
+} from "../sidebar/Sidebar";
+import { rowNote, totalWaiting } from "../sidebar/digest";
+import { createDigests } from "../sidebar/digests";
+import { ActionsQueue } from "../actions/ActionsQueue";
+import { FirstRun } from "../home/FirstRun";
+import { MeetingDetail, type MeetingTab, type PlayStart } from "../meeting/MeetingDetail";
+import { ModelSuggestion } from "../home/ModelSuggestion";
+import { Onboarding, needsOnboarding } from "../onboarding/Onboarding";
+import { appStore, markReviewed, needsReview } from "../sidebar/reviewed";
+import { Settings, type SettingsTab } from "../settings/Settings";
+import { snippetPieces } from "../sidebar/snippet";
 import "./main.css";
 
 const SEARCH_LIMIT = 50;

@@ -2,7 +2,7 @@ import { Button } from "@ui-sdk/solid/button";
 import { createMemo, createSignal, For, Show } from "solid-js";
 import type { ActionCardDto } from "@followgrid/protocol-ts";
 import { EmptyPage } from "../components/EmptyPage";
-import { ActionCardView, lineOf } from "../components/ActionCardView";
+import { ActionCardView, lineOf } from "./ActionCardView";
 import { stateWords } from "../components/StatePill";
 import { dispatchExpecting, errorMessage } from "../ipc";
 import { t } from "../i18n";

@@ -1,10 +1,10 @@
 import { For, Show } from "solid-js";
 import type { AiSettingsDto, PreparationDto } from "@followgrid/protocol-ts";
-import { durationLabel, preparationLabel } from "../format";
+import { durationLabel, preparationLabel } from "../rules/format";
 import { t } from "../i18n";
-import { sent } from "./privacy";
-import { steps, timeLeft, transcribedPercent } from "./preparationView";
-import { providerLabel } from "./providers";
+import { sent } from "../rules/privacy";
+import { steps, timeLeft, transcribedPercent } from "../rules/preparation";
+import { providerLabel } from "../main/providers";
 
 const languageLabel = (code: string) => {
   const languages = t().preparation.languages;

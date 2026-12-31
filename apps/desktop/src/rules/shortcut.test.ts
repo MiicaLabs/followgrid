@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { acceleratorOf, callState, heardAlone, shortcutLabel } from "./shortcutView";
+import { acceleratorOf, callState, heardAlone, shortcutLabel } from "./shortcut";
 
 const press = (code: string, mods: Partial<Record<"metaKey" | "ctrlKey" | "altKey" | "shiftKey", boolean>> = {}) => ({
   metaKey: false,

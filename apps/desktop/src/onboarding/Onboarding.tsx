@@ -2,7 +2,7 @@ import { t } from "../i18n";
 import { Button } from "@ui-sdk/solid/button";
 import { createSignal } from "solid-js";
 import { getPermissions } from "../ipc";
-import { PermissionOnboarding } from "./PermissionOnboarding";
+import { PermissionOnboarding } from "../settings/Permissions";
 
 const DISMISSED_KEY = "followgrid.onboarding-dismissed";
 

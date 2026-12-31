@@ -14,7 +14,7 @@ import {
   type ShortcutInfo,
 } from "../ipc";
 import { type Failure, FieldError, RowSelect, Section, SettingRow } from "./SettingRow";
-import { acceleratorOf, shortcutLabel } from "./shortcutView";
+import { acceleratorOf, shortcutLabel } from "../rules/shortcut";
 
 /** Which row a failure belongs to; `load` when the settings could not be read. */
 type Target = "load" | "login" | "shortcut" | "notify";

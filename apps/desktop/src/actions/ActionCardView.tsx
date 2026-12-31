@@ -2,9 +2,9 @@ import type { ActionCardDto } from "@followgrid/protocol-ts";
 import type { JSX } from "@solidjs/web";
 import { createMemo, For, Show } from "solid-js";
 import { t } from "../i18n";
-import { contentOf, type Field, kindOf, type Line, plain, previewOf } from "../main/actionView";
-import { Notice } from "./Notice";
-import { StatePill } from "./StatePill";
+import { contentOf, type Field, kindOf, type Line, plain, previewOf } from "./actionView";
+import { Notice } from "../components/Notice";
+import { StatePill } from "../components/StatePill";
 
 interface ActionCardViewProps {
   card: ActionCardDto;
