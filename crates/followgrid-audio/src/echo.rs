@@ -7,6 +7,7 @@
 
 /// Samples per frame: 20 ms at 16 kHz.
 const FRAME: usize = 320;
+const FRAME_MS: i64 = 20;
 const RATE_HZ: f32 = 16_000.0;
 /// Centres of the bands loudness is measured in; together they cover speech.
 const BANDS_HZ: [f32; 5] = [300.0, 600.0, 1_200.0, 2_400.0, 4_800.0];
@@ -147,6 +148,15 @@ impl EchoMask {
             }
         }
         Self(mask)
+    }
+
+    /// Whether the speakers were heard in the microphone around `start_ms..end_ms`.
+    #[must_use]
+    pub fn heard_around(&self, start_ms: i64, end_ms: i64) -> bool {
+        let frame = |ms: i64| usize::try_from(ms / FRAME_MS).unwrap_or(0);
+        let end = (frame(end_ms) + WINDOW).min(self.0.len());
+        let start = frame(start_ms).saturating_sub(WINDOW).min(end);
+        self.0[start..end].contains(&true)
     }
 
     /// Silences the echo in `samples`, whose first one is sample `start` of the microphone.

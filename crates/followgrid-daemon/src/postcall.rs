@@ -4,6 +4,7 @@
 //! point is saved with every chunk, so a quit or a crash costs at most the chunk being decoded.
 //! The meeting turns `ready` only once every step is over, and each step is announced.
 
+use crate::echo_lines::echoed_lines;
 use crate::error::DaemonWarning;
 use crate::event_loop::{EventHub, Warnings};
 use crate::index_job::IndexJob;
@@ -289,7 +290,7 @@ impl Worker {
                     self.progress.end();
                     return;
                 }
-                Ok(Outcome::Done) => match self.store.publish_transcript(id) {
+                Ok(Outcome::Done) => match self.store.publish_transcript(id, self.echoes(id)) {
                     Ok(_) => {
                         if let Err(err) = self.gc.complete_transcription(id) {
                             self.warn(DaemonWarning::Maintenance(err.to_string()));
@@ -483,6 +484,23 @@ impl Worker {
             self.progress.advance(total.saturating_sub(position));
         }
         Ok(Outcome::Done)
+    }
+
+    /// The decoded lines that only repeat the speakers. When that cannot be told, every line is
+    /// kept: one said twice is better than one lost.
+    fn echoes(&self, id: &MeetingId) -> Vec<i64> {
+        let found = self
+            .spool
+            .echo(id)
+            .map_err(|e| e.to_string())
+            .and_then(|echo| {
+                let lines = self.store.pending_segments(id).map_err(|e| e.to_string())?;
+                Ok(echoed_lines(&lines, &echo))
+            });
+        found.unwrap_or_else(|err| {
+            self.warn(DaemonWarning::Maintenance(err));
+            Vec::new()
+        })
     }
 
     /// Waits while a meeting is being recorded, so a decode never competes with the capture.

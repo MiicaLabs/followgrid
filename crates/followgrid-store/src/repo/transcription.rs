@@ -76,7 +76,45 @@ fn progress(conn: &Connection, id: &MeetingId) -> Result<Vec<ChannelProgress>> {
         .collect()
 }
 
-fn publish(conn: &Connection, id: &MeetingId) -> Result<usize> {
+fn pending(conn: &Connection, id: &MeetingId) -> Result<Vec<(i64, TranscriptSegment)>> {
+    let rows = conn
+        .prepare_cached(
+            "SELECT id, source, start_ms, end_ms, text, confidence
+             FROM pending_segments WHERE meeting_id = ?1 ORDER BY id",
+        )?
+        .query_map([id.as_str()], |r| {
+            Ok((
+                r.get::<_, i64>(0)?,
+                r.get::<_, String>(1)?,
+                r.get::<_, i64>(2)?,
+                r.get::<_, i64>(3)?,
+                r.get::<_, String>(4)?,
+                r.get::<_, Option<f32>>(5)?,
+            ))
+        })?
+        .collect::<rusqlite::Result<Vec<_>>>()?;
+    rows.into_iter()
+        .map(|(row, source, start_ms, end_ms, text, confidence)| {
+            let segment = TranscriptSegment {
+                meeting_id: id.clone(),
+                source: AudioSource::parse(&source)?,
+                start_ms,
+                end_ms,
+                text,
+                confidence,
+            };
+            Ok((row, segment))
+        })
+        .collect()
+}
+
+fn publish(conn: &Connection, id: &MeetingId, left_out: &[i64]) -> Result<usize> {
+    for row in left_out {
+        conn.execute(
+            "DELETE FROM pending_segments WHERE id = ?1 AND meeting_id = ?2",
+            params![row, id.as_str()],
+        )?;
+    }
     let moved = conn.execute(
         "INSERT INTO transcript_segments (meeting_id, source, start_ms, end_ms, text, confidence)
          SELECT meeting_id, source, start_ms, end_ms, text, confidence
@@ -119,11 +157,19 @@ impl StoreHandle {
         self.read(|c| progress(c, meeting_id))
     }
 
-    /// Makes every pending segment part of the transcript and clears the run's state, in one
-    /// transaction; returns how many segments were published.
-    pub fn publish_transcript(&self, meeting_id: &MeetingId) -> Result<usize> {
+    /// The segments decoded so far, each with the key that `publish_transcript` leaves it out by.
+    pub fn pending_segments(
+        &self,
+        meeting_id: &MeetingId,
+    ) -> Result<Vec<(i64, TranscriptSegment)>> {
+        self.read(|c| pending(c, meeting_id))
+    }
+
+    /// Makes every pending segment but `left_out` part of the transcript and clears the run's
+    /// state, in one transaction; returns how many segments were published.
+    pub fn publish_transcript(&self, meeting_id: &MeetingId, left_out: Vec<i64>) -> Result<usize> {
         let id = meeting_id.clone();
-        self.write(move |c| publish(c, &id))
+        self.write(move |c| publish(c, &id, &left_out))
     }
 
     /// Forgets the pending segments and the resume points of a run that will not finish.
@@ -149,6 +195,29 @@ mod tests {
             None,
         )
         .unwrap()
+    }
+
+    #[test]
+    fn a_segment_left_out_is_not_published() {
+        let (_dir, store, _clock) = store();
+        store
+            .upsert_meeting(&meeting("m1", 0, RetentionPolicy::Keep))
+            .unwrap();
+        let id = MeetingId::new("m1").unwrap();
+        let segments = vec![
+            segment(&id, AudioSource::Mic, 0, "echo"),
+            segment(&id, AudioSource::Mic, 900, "voice"),
+        ];
+        store
+            .save_chunk(&id, AudioSource::Mic, segments, 10, 10)
+            .unwrap();
+        let pending = store.pending_segments(&id).unwrap();
+        assert_eq!(pending[1].1.text, "voice");
+        assert_eq!(
+            store.publish_transcript(&id, vec![pending[0].0]).unwrap(),
+            1
+        );
+        assert!(store.pending_segments(&id).unwrap().is_empty());
     }
 
     #[test]
@@ -190,7 +259,7 @@ mod tests {
             }]
         );
 
-        assert_eq!(store.publish_transcript(&id).unwrap(), 2);
+        assert_eq!(store.publish_transcript(&id, Vec::new()).unwrap(), 2);
         let texts: Vec<_> = store
             .list_segments(&id)
             .unwrap()
@@ -201,7 +270,7 @@ mod tests {
         assert!(!store.search("bonjour", 5).unwrap().is_empty());
         assert!(store.transcription_progress(&id).unwrap().is_empty());
         // Nothing is left pending, so a second publish moves nothing.
-        assert_eq!(store.publish_transcript(&id).unwrap(), 0);
+        assert_eq!(store.publish_transcript(&id, Vec::new()).unwrap(), 0);
         assert_eq!(store.list_segments(&id).unwrap().len(), 2);
     }
 
@@ -238,7 +307,7 @@ mod tests {
             .unwrap();
         store.discard_transcription(&id).unwrap();
         assert!(store.transcription_progress(&id).unwrap().is_empty());
-        assert_eq!(store.publish_transcript(&id).unwrap(), 0);
+        assert_eq!(store.publish_transcript(&id, Vec::new()).unwrap(), 0);
         assert!(store.list_segments(&id).unwrap().is_empty());
     }
 
