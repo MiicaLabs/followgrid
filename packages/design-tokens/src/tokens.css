@@ -130,6 +130,8 @@
   --color-fill-lane: #e9e5e0; /* tabs, player, progress and level tracks */
   --color-step-dot: #a59f97;
   --color-scrim: rgb(235 232 228 / 0.78); /* veil behind every dialog */
+  --color-sphere-pink: #ff8fc0; /* audio orb, between the two voices */
+  --color-sphere-peach: #ffd2bd; /* audio orb, behind them */
   --color-audio-me-tint: rgb(4 71 255 / 0.08);
   --color-audio-system-tint: rgb(255 71 4 / 0.08);
   --color-danger-hover: #912018;

@@ -1,6 +1,7 @@
 /* One card: taupe, no edge and no shadow, same padding and radius everywhere. */
 :is(
   .surface,
+  .state-card,
   .banner,
   .action-card,
   .prep-card,

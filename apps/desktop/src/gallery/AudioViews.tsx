@@ -1,5 +1,6 @@
 import { Meter, MeterIndicator, MeterLabel, MeterTrack } from "@ui-sdk/solid/meter";
 import { For } from "solid-js";
+import { AudioOrb } from "../components/AudioOrb";
 import { PlayerBar } from "../meeting/PlayerBar";
 import { Section, Specimen } from "./Section";
 
@@ -24,6 +25,15 @@ function DualWave() {
 export function AudioViews() {
   return (
     <Section id="audio" title="Audio" note="Seul endroit où le bleu (ma voix) et l'orange (audio système) sont autorisés.">
+      <Specimen label="Empreinte sonore · part de votre voix, enregistrement, liste, interrompue">
+        <AudioOrb share={75} size={148} />
+        <AudioOrb share={45} size={148} />
+        <AudioOrb share={15} size={148} />
+        <AudioOrb share={40} size={220} state="recording" />
+        <AudioOrb share={40} size={30} />
+        <AudioOrb share={20} size={30} />
+        <AudioOrb share={50} size={30} state="interrupted" />
+      </Specimen>
       <Specimen label="Niveaux">
         <div class="g-meters">
           <Meter data-source="mic" value={62}>

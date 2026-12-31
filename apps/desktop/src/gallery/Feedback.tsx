@@ -3,6 +3,7 @@ import { Button } from "@ui-sdk/solid/button";
 import { createSignal } from "solid-js";
 import { DownloadBar } from "../components/DownloadBar";
 import { Notice } from "../components/Notice";
+import { StateCard } from "../components/StateCard";
 import { showMessage, showProblem } from "../components/Toasts";
 import { DeleteDialog } from "../meeting/DeleteDialog";
 import { warningProblem } from "../rules/problems";
@@ -36,6 +37,17 @@ export function Feedback(props: { lastChoice: string; onChoice: (choice: string)
         <Notice role="alert">
           La capture est simulée : rien n'est enregistré depuis votre micro.
         </Notice>
+      </Specimen>
+      <Specimen label="Carte d'état · l'erreur est dite en noir">
+        <StateCard
+          role="alert"
+          title="Le compte rendu n'a pas pu être généré"
+          text="Google Gemini n'a pas répondu à temps. La transcription et vos notes sont intactes."
+        >
+          <Button data-variant="solid">Régénérer</Button>
+          <Button>Changer de fournisseur</Button>
+        </StateCard>
+        <StateCard title="Enregistrement interrompu" text="Il ne s'est pas terminé : il n'y a ni transcription ni compte rendu." />
       </Specimen>
       <Specimen label="Confirmer une suppression">
         <Button onClick={askConfirm}>Supprimer un modèle…</Button>

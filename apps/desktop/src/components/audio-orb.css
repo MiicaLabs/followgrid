@@ -1,0 +1,65 @@
+/* Audio orb: two blurred lights in a peach circle, each as wide as its voice's share. */
+.audio-orb {
+  position: relative;
+  display: block;
+  flex: none;
+  isolation: isolate;
+  overflow: hidden;
+  width: var(--orb-size);
+  height: var(--orb-size);
+  border-radius: 50%;
+  background: var(--color-sphere-peach);
+}
+
+.audio-orb::before,
+.audio-orb::after {
+  content: "";
+  position: absolute;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  filter: blur(calc(var(--orb-size) * 0.11));
+}
+
+.audio-orb::before {
+  top: -22%;
+  left: -14%;
+  width: calc(38% + var(--orb-share) * 1%);
+  background: radial-gradient(
+    circle at 60% 60%,
+    color-mix(in srgb, var(--color-audio-me) 50%, var(--color-surface-canvas)),
+    var(--color-audio-me) 55%
+  );
+}
+
+.audio-orb::after {
+  right: -22%;
+  bottom: -26%;
+  width: calc(138% - var(--orb-share) * 1%);
+  background: radial-gradient(circle at 35% 35%, var(--color-sphere-pink), var(--color-audio-system) 48%);
+}
+
+.audio-orb[data-state="interrupted"] {
+  filter: grayscale(1);
+  opacity: 0.35;
+}
+
+.audio-orb[data-state="recording"]::before {
+  animation: orb-drift 5s ease-in-out infinite alternate;
+}
+
+.audio-orb[data-state="recording"]::after {
+  animation: orb-drift 7s ease-in-out infinite alternate-reverse;
+}
+
+@keyframes orb-drift {
+  to {
+    transform: translate(16%, 12%) scale(1.12);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .audio-orb::before,
+  .audio-orb::after {
+    animation: none !important;
+  }
+}
