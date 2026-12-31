@@ -1576,25 +1576,11 @@
   text-overflow: ellipsis;
 }
 
-.browser__ext {
-  display: grid;
-  place-items: center;
+.browser__ext .nav__logo-mark {
+  display: block;
   width: 28px;
   height: 28px;
   border-radius: 8px;
-  background: var(--color-ink);
-  color: var(--color-eggshell);
-}
-
-.browser__ext .nav__logo-mark {
-  grid-template-columns: repeat(2, 4px);
-  gap: 2px;
-}
-
-.browser__ext .nav__logo-mark i {
-  width: 4px;
-  height: 4px;
-  border-radius: 1px;
 }
 
 .browser__page {
