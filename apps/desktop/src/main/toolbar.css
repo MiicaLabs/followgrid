@@ -21,6 +21,7 @@
 
 .sidebar-reveal .new-recording {
   width: auto;
+  margin-left: var(--space-8);
 }
 
 /* The live card's parts join the header's line; a sound warning takes the next one. */
