@@ -9,9 +9,12 @@ export const sidebar = {
     expand: "Show the sidebar",
     pause: "Pause",
     resume: "Resume",
-    noneFound: "No meetings found",
     none: "No meetings yet",
     unreadable: "Your meetings can't be read.",
     settings: "Settings",
+  },
+  search: {
+    placeholder: "A title, a word that was said",
+    close: "Close",
   },
 };

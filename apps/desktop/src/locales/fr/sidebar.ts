@@ -11,9 +11,12 @@ export const sidebar: typeof English = {
     expand: "Afficher la barre latérale",
     pause: "Pause",
     resume: "Reprendre",
-    noneFound: "Aucune réunion trouvée",
     none: "Aucune réunion pour l'instant",
     unreadable: "Impossible de lire vos réunions.",
     settings: "Réglages",
+  },
+  search: {
+    placeholder: "Un titre, un mot prononcé",
+    close: "Fermer",
   },
 };

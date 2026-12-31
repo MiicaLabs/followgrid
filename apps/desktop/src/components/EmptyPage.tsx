@@ -44,15 +44,6 @@ const ART = {
       <path class={`${SOFT} ${DASH}`} d="M144 34h40M144 56h64M144 72h52M144 88h60M144 104h36" />
     </>
   ),
-  /* A word is typed; the rows under it stay empty. */
-  search: () => (
-    <>
-      <rect class={SHEET} x="40" y="16" width="160" height="32" rx="16" />
-      <path class={INK} d="M58 32h48" />
-      <path class={ME} d="M114 25v14" />
-      <path class={`${SOFT} ${DASH}`} d="M58 70h72M58 82h44M58 106h88M58 118h36" />
-    </>
-  ),
   /* Both tracks were recorded and hold no words: nothing reaches the page. */
   speech: () => (
     <>

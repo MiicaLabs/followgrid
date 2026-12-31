@@ -228,6 +228,7 @@ export function MeetingDetail(props: MeetingDetailProps) {
                 notes={notes()}
                 active={active()}
                 playing={player.playing()}
+                foundMs={props.start?.quiet && props.start.id === props.meetingId ? props.start.ms : null}
                 meeting={props.meeting}
                 onSeek={player.seek}
                 onOpenSettings={props.onOpenSettings}

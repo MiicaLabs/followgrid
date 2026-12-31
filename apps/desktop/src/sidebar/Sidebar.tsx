@@ -7,20 +7,14 @@ import { modifierKey } from "../rules/system";
 import { BrandMark, Icon } from "../components/Icon";
 import { RecordControls, type RecordProps } from "../recording/RecordControls";
 import type { MeetingGroup } from "./meetingGroups";
-import type { Piece } from "../search/snippet";
 
 interface SidebarProps extends RecordProps {
-  query: string;
-  onQuery: (value: string) => void;
-  searchOpen: boolean;
-  onToggleSearch: () => void;
+  onSearch: () => void;
   groups: MeetingGroup[];
   /** Nothing has been read yet, so an empty list says nothing. */
   pending?: boolean;
   /** Set when the meetings could not be read: reads them again. */
   onRetryList?: () => void;
-  /** Set when the search failed: runs it again. */
-  onRetrySearch?: () => void;
   selected: string | null;
   /** Cards waiting for a decision, across meetings. */
   waiting: number;
@@ -71,10 +65,10 @@ export function SidebarToggles(props: {
 }
 
 /** The meetings could not be read or searched: not the same thing as having none. */
-export function ListFailure(props: { class?: string; text?: string; onRetry: () => void }) {
+export function ListFailure(props: { class?: string; onRetry: () => void }) {
   return (
     <div class={`list-failure ${props.class ?? ""}`}>
-      <p role="alert">{props.text ?? t().sidebar.unreadable}</p>
+      <p role="alert">{t().sidebar.unreadable}</p>
       <Button size="sm" onClick={props.onRetry}>
         {t().popover.retry}
       </Button>
@@ -82,47 +76,15 @@ export function ListFailure(props: { class?: string; text?: string; onRetry: () 
   );
 }
 
-/** The passage a search found: the matching words in bold. */
-function Detail(props: { detail: string | Piece[] }) {
-  const pieces = () => (typeof props.detail === "string" ? null : props.detail);
-  return (
-    <Show when={pieces()} fallback={<span class="meeting-snippet">{props.detail as string}</span>}>
-      {(found) => (
-        <span class="meeting-snippet" data-search>
-          <For each={found()}>{(piece) => (piece.match ? <strong>{piece.text}</strong> : piece.text)}</For>
-        </span>
-      )}
-    </Show>
-  );
-}
-
 export function Sidebar(props: SidebarProps) {
-  const searching = () => props.searchOpen || props.query !== "";
-  // Nothing waiting: the entry leaves, unless its page is the one open. A search keeps the field to itself.
-  const queueEntry = () => !searching() && (props.waiting > 0 || props.queueOpen);
+  // Nothing waiting: the entry leaves, unless its page is the one open.
+  const queueEntry = () => props.waiting > 0 || props.queueOpen;
   return (
     <nav class="sidebar" aria-label={t().sidebar.meetings}>
-      <SidebarToggles class="sidebar-top" collapsed={false} onSearch={props.onToggleSearch} onToggle={props.onCollapse} />
+      <SidebarToggles class="sidebar-top" collapsed={false} onSearch={props.onSearch} onToggle={props.onCollapse} />
       <RecordControls {...props} />
-      <Show when={searching() || queueEntry()}>
+      <Show when={queueEntry()}>
       <div class="nav-entries">
-        {/* Rechercher in the header opens the field here; Escape closes it. */}
-        <Show when={searching()}>
-          <div class="nav-entry nav-search">
-            <Icon name="search" />
-            <input
-              type="search"
-              class="nav-search-input"
-              aria-label={t().sidebar.search}
-              placeholder={t().sidebar.searchEntry}
-              value={props.query}
-              onInput={(event) => props.onQuery(event.currentTarget.value)}
-              onKeyDown={(event) => event.key === "Escape" && props.onToggleSearch()}
-            />
-            <Kbd>{modifierKey()}K</Kbd>
-          </div>
-        </Show>
-        <Show when={queueEntry()}>
           <Button
             class="nav-entry"
             variant="ghost"
@@ -135,25 +97,21 @@ export function Sidebar(props: SidebarProps) {
               <Count>{props.waiting}</Count>
             </Show>
           </Button>
-        </Show>
       </div>
       </Show>
       <div class="meetings-scroll">
         <Show when={props.onRetryList}>{(retry) => <ListFailure onRetry={retry()} />}</Show>
-        <Show when={props.onRetrySearch}>
-          {(retry) => <ListFailure text={t().failures.search} onRetry={retry()} />}
-        </Show>
         <For
           each={props.groups}
           fallback={
-            <Show when={!props.pending && !props.onRetryList && !props.onRetrySearch}>
-              <p class="empty text-text-secondary">{props.query.trim() ? t().sidebar.noneFound : t().sidebar.none}</p>
+            <Show when={!props.pending && !props.onRetryList}>
+              <p class="empty text-text-secondary">{t().sidebar.none}</p>
             </Show>
           }
         >
           {(group) => (
             <section class="day-group">
-              <Show when={group.label}>{(label) => <h2 class="day-heading">{label()}</h2>}</Show>
+              <h2 class="day-heading">{group.label}</h2>
               <ul class="meetings">
                 <For each={group.rows}>
                   {(meeting) => (
@@ -170,7 +128,7 @@ export function Sidebar(props: SidebarProps) {
                           <span class="meeting-id">{meeting.label}</span>
                           <Show when={meeting.time}>{(time) => <span class="meeting-time">{time()}</span>}</Show>
                         </span>
-                        <Detail detail={meeting.detail} />
+                        <span class="meeting-snippet">{meeting.detail}</span>
                         <Show when={meeting.preparing}>
                           {(steps) => (
                             <span class="prep-bar" aria-hidden="true">

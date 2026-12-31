@@ -17,14 +17,15 @@ import { commandProblem, warningProblem } from "../rules/problems";
 import { Settings, type SettingsTab } from "../settings/Settings";
 import { createMeetings } from "../sidebar/createMeetings";
 import { createSearch } from "../search/createSearch";
-import { dayGroups, resultGroups } from "../sidebar/meetingGroups";
+import { type FoundRow, foundRows, latestRows } from "../search/foundRows";
+import { SearchDialog } from "../search/SearchDialog";
+import { dayGroups } from "../sidebar/meetingGroups";
 import { ListFailure, Sidebar, SidebarToggles } from "../sidebar/Sidebar";
 import { store, stored } from "../storage";
 import { followFullscreen, listenShortcuts } from "./windowEvents";
 import "./main.css";
 
 const COLLAPSED_KEY = "followgrid.sidebarCollapsed";
-const SEARCH_FIELD = ".sidebar input[type=search]";
 
 export function App() {
   const [selected, setSelected] = createSignal<string | null>(null);
@@ -47,7 +48,7 @@ export function App() {
   // A failed command is said once in a toast; a repeat of the same failure updates that toast.
   const fail = (failure: unknown) => showProblem(commandProblem(errorMessage(failure)));
   const recording = createRecording(fail);
-  const search = createSearch(() => void refreshMeetings());
+  const search = createSearch();
   // Set by a play link and cleared when the user picks a meeting by hand.
   const [start, setStart] = createSignal<PlayStart | null>(null);
 
@@ -64,11 +65,13 @@ export function App() {
     !queueOpen();
 
   const groups = createMemo(() =>
-    search.active()
-      ? resultGroups(search.results(), meetings.recent())
-      : dayGroups(meetings.recent(), (meeting) => meetings.row(meeting, recording.paused())),
+    dayGroups(meetings.recent(), (meeting) => meetings.row(meeting, recording.paused())),
   );
-  const noneFound = () => search.active() && search.results() !== null && !search.failed() && groups().length === 0;
+  const found = createMemo(() => {
+    if (!search.active()) return meetings.loaded() ? latestRows(meetings.recent()) : null;
+    const results = search.results();
+    return results && foundRows(results, meetings.recent());
+  });
 
   const refreshMeetings = async () => {
     const list = await meetings.read();
@@ -106,20 +109,11 @@ export function App() {
     }
   };
 
-  // The field appears on the next render, so it takes focus after it.
+  // Not over another dialog, nor over the welcome screens. Each search starts from an empty field.
   const openSearch = () => {
-    setSidebarCollapsed(false);
-    setSearchOpen(true);
-    focusLater(SEARCH_FIELD);
-  };
-
-  // Closing the field also clears the search, so the list comes back whole.
-  const toggleSearch = () => {
-    if (!searchOpen() && search.query() === "") return openSearch();
-    // Escape takes the field away with the focus in it: the button that opens it takes it back.
-    if (document.activeElement?.closest(".nav-search")) focusLater(".sidebar .sidebar-top button");
-    setSearchOpen(false);
+    if (onboarding() !== false || document.querySelector("[role$=dialog][data-open]")) return;
     search.type("");
+    setSearchOpen(true);
   };
 
   const select = (id: string) => {
@@ -158,19 +152,22 @@ export function App() {
   const onDeleted = (id: string) => {
     setSelected(null);
     setCards((current) => current.filter((card) => card.meeting_id !== id));
-    search.forget(id);
     void refreshMeetings();
   };
 
   // The button leaves with the failure: a keyboard user goes back to the field.
   const retrySearch = async () => {
     await search.again();
-    focusIfLost(SEARCH_FIELD);
+    focusIfLost("[role=dialog] input[type=search]");
   };
 
-  const clearSearch = () => {
-    search.type("");
-    openSearch();
+  // Words found in the transcript open it on their line.
+  const openFound = ({ id, atMs }: FoundRow) => {
+    setSearchOpen(false);
+    select(id);
+    if (atMs === null) return;
+    setStart({ id, ms: atMs, quiet: true });
+    setTab("transcription");
   };
 
   followFullscreen();
@@ -204,7 +201,6 @@ export function App() {
       focus(event.meeting_id);
     }
     if (event.type === "meeting_stopped") {
-      void search.again();
       focus(event.meeting_id);
     }
     if (event.type === "meeting_updated") void refreshMeetings();
@@ -270,15 +266,11 @@ export function App() {
             <div class="titlebar-drag" data-tauri-drag-region />
             <Sidebar
               {...record}
-              query={search.query()}
-              onQuery={search.type}
-              searchOpen={searchOpen()}
-              onToggleSearch={toggleSearch}
+              onSearch={openSearch}
               groups={groups()}
               selected={settingsOpen() || queueOpen() ? null : selected()}
-              pending={search.active() ? search.results() === null : !meetings.loaded()}
+              pending={!meetings.loaded()}
               onRetryList={meetings.failed() ? () => void retryMeetings() : undefined}
-              onRetrySearch={search.failed() && search.active() ? () => void retrySearch() : undefined}
               queueOpen={queueOpen() && !settingsOpen()}
               waiting={meetings.waitingCount()}
               onOpenWaiting={openWaiting}
@@ -330,10 +322,8 @@ export function App() {
                       fallback={
                         <Show when={meetings.loaded() && !firstRun()}>
                           <Home
-                            noneFound={noneFound()}
                             latest={meetings.recent()[0]}
                             sidebarHidden={collapsed()}
-                            onClearSearch={clearSearch}
                             onOpen={select}
                           />
                         </Show>
@@ -365,6 +355,15 @@ export function App() {
               </Show>
             </main>
           </div>
+          <SearchDialog
+            open={searchOpen()}
+            query={search.query()}
+            rows={found()}
+            onRetry={search.failed() && search.active() ? () => void retrySearch() : undefined}
+            onQuery={search.type}
+            onOpen={openFound}
+            onClose={() => setSearchOpen(false)}
+          />
         </Show>
       </Show>
       <AppToasts />

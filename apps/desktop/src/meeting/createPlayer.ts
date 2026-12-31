@@ -1,10 +1,12 @@
 import { createEffect, createSignal, onSettled } from "solid-js";
 import { nextSpeed, rate, rewound, setRate, spaceTogglesPlay } from "./playerView";
 
-/** Where a play link asks the player to begin, for one meeting. */
+/** Where a play link or a search asks the player to begin, for one meeting. */
 export interface PlayStart {
   id: string;
   ms: number;
+  /** A passage found by a search waits there without a sound. */
+  quiet?: boolean;
 }
 
 /** The playback of one meeting's audio, around the element that `MeetingAudio` puts on the page. */
@@ -50,21 +52,22 @@ export function createPlayer(props: { meetingId: string; start: PlayStart | null
   });
 
   // A link's start waits for the audio metadata: a position cannot be set before it is known.
-  let waiting: number | null = null;
+  let waiting: PlayStart | null = null;
+  const begin = ({ ms, quiet }: PlayStart) => (quiet ? seekQuietly(ms) : seek(ms));
   createEffect(
     () => props.start,
     (start) => {
       if (start === null || start.id !== props.meetingId) return;
-      if (audio && audio.readyState >= HTMLMediaElement.HAVE_METADATA) seek(start.ms);
-      else waiting = start.ms;
+      if (audio && audio.readyState >= HTMLMediaElement.HAVE_METADATA) begin(start);
+      else waiting = start;
     },
   );
   const onMetadata = () => {
     if (audio) audio.playbackRate = rate();
     if (waiting === null) return;
-    const ms = waiting;
+    const asked = waiting;
     waiting = null;
-    seek(ms);
+    begin(asked);
   };
 
   return {

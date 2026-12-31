@@ -7,7 +7,6 @@ export const meeting: typeof English = {
     resumeHidden: "Reprenez votre dernière réunion.",
     openLatest: (title) => `Ouvrir « ${title} »`,
     noneFound: "Essayez un autre mot : la recherche lit les titres, les transcriptions et vos notes.",
-    clearSearch: "Effacer la recherche",
     copied: "Copié",
     actions: "Autres actions",
     exporter: "Exporter",

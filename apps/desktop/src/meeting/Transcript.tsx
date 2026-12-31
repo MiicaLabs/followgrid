@@ -17,6 +17,8 @@ interface TranscriptProps {
   /** Index of the line being played, or -1. */
   active: number;
   playing: boolean;
+  /** The moment a search found: its line comes into view once the lines are there. */
+  foundMs?: number | null;
   /** `null` when the meeting is not in the recent list. */
   meeting: MeetingDto | null;
   onSeek: (ms: number) => void;
@@ -48,6 +50,13 @@ export function Transcript(props: TranscriptProps) {
     () => (props.playing ? props.active : -1),
     (active) => {
       if (active >= 0) root?.querySelector("[data-active]")?.scrollIntoView({ block: "nearest" });
+    },
+  );
+
+  createEffect(
+    () => (props.foundMs == null ? -1 : lineAt(props.segments, props.foundMs)),
+    (line) => {
+      if (line >= 0) root?.querySelectorAll(".line-item")[line]?.scrollIntoView({ block: "center" });
     },
   );
 

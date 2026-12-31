@@ -21,8 +21,11 @@ export function displayTitle(title: string, startedAtMs?: number): string {
   if (!DEFAULT_TITLE.test(title)) return title;
   const name = t().format.defaultTitle;
   if (startedAtMs === undefined) return name;
-  return `${name} · ${dayLabel(startedAtMs)} ${startTime({ started_at_ms: startedAtMs })}`;
+  return `${name} · ${whenLabel(startedAtMs)}`;
 }
+
+/** "Yesterday 14:26": when a meeting started, on a line with no other date. */
+export const whenLabel = (ms: number) => `${dayLabel(ms)} ${startTime({ started_at_ms: ms })}`;
 
 /** "Today", "Yesterday", else a short local date (with the year when it is not this one). */
 export function dayLabel(ms: number, now = Date.now()): string {

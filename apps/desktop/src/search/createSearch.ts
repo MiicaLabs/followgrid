@@ -1,16 +1,16 @@
 import { createSignal, onSettled } from "solid-js";
 import { dispatchExpecting } from "../ipc";
-import type { SearchResults } from "../sidebar/meetingGroups";
+import type { SearchResults } from "./foundRows";
 
 const SEARCH_LIMIT = 50;
 const SEARCH_DEBOUNCE_MS = 250;
 
-/** The search of the meetings as it is typed; `onEmpty` runs when there is nothing left to search. */
-export function createSearch(onEmpty: () => void) {
+/** The search of the meetings as it is typed. */
+export function createSearch() {
   const [query, setQuery] = createSignal("");
   // The hits of the last search that answered; null while there is none.
   const [results, setResults] = createSignal<SearchResults | null>(null);
-  // The search of the text in the field failed: the list says so, in place of results.
+  // The search of the text in the field failed: the window says so, in place of results.
   const [failed, setFailed] = createSignal(false);
   // Titles seen in search results, for meetings older than the recent list.
   const [titles, setTitles] = createSignal(new Map<string, string>());
@@ -19,7 +19,6 @@ export function createSearch(onEmpty: () => void) {
     if (text.trim() === "") {
       setResults(null);
       setFailed(false);
-      onEmpty();
       return;
     }
     try {
@@ -46,15 +45,12 @@ export function createSearch(onEmpty: () => void) {
 
   return {
     query,
-    /** Words are being searched, so the list shows results. */
+    /** Words are being searched, so the window shows results. */
     active: () => query().trim() !== "",
     results,
     failed,
     titles,
     type,
     again: () => run(query()),
-    /** Takes a deleted meeting out of the results. */
-    forget: (id: string) =>
-      setResults((current) => current && { ...current, hits: current.hits.filter((hit) => hit.meeting_id !== id) }),
   };
 }

@@ -37,7 +37,6 @@ const MAIN_FRAMES = [
 
 /** The settings, the menu bar panel and the main window with sample data. */
 export function Screens() {
-  const [query, setQuery] = createSignal("");
   const [selected, setSelected] = createSignal<string | null>("m3");
 
   return (
@@ -78,8 +77,7 @@ export function Screens() {
         <div class="flex-none overflow-hidden rounded-card-lg bg-surface-canvas shadow-segment [&_.layout]:h-full!" style={{ width: `${size.width}px`, height: `${size.height}px` }}>
           <div class="layout">
             <Sidebar
-              query={query()}
-              onQuery={setQuery}
+              onSearch={() => undefined}
               liveMeeting={size.live ? "m4" : null}
               livePaused={false}
               liveElapsedMs={768_000}
@@ -90,8 +88,6 @@ export function Screens() {
               selected={selected()}
               onSelect={setSelected}
               onNewRecording={() => undefined}
-              searchOpen={size.live}
-              onToggleSearch={() => undefined}
               waiting={2}
               onOpenWaiting={() => undefined}
               onCollapse={() => undefined}

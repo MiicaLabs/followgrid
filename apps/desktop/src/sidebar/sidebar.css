@@ -301,20 +301,6 @@
   white-space: nowrap;
 }
 
-/* A found passage takes two lines, its matching words in ink. */
-.meeting-snippet[data-search] {
-  display: -webkit-box;
-  -webkit-line-clamp: 2;
-  -webkit-box-orient: vertical;
-  overflow-wrap: anywhere;
-  white-space: normal;
-}
-
-.meeting-snippet strong {
-  color: var(--color-text-primary);
-  font: var(--type-control);
-}
-
 .list-failure {
   display: flex;
   flex: none;
@@ -332,39 +318,4 @@
 .list-failure.empty {
   align-items: center;
   margin: auto;
-}
-
-/* The search row: the navigation row with a borderless field inside, ringed while it has focus. */
-.nav-search {
-  display: flex;
-  align-items: center;
-  box-sizing: border-box;
-  border: var(--border-hairline) solid var(--color-border-control);
-  border-radius: var(--radius-control);
-  background: var(--color-surface-canvas);
-}
-
-/* Its field is bare: the focus line goes on the edge the user sees. */
-.nav-search:focus-within {
-  outline: 2px solid var(--color-text-primary);
-  outline-offset: -2px;
-}
-
-.nav-search-input {
-  flex: 1;
-  min-width: 0;
-  padding: 0;
-  border: 0;
-  outline: 0;
-  background: transparent;
-  color: var(--color-text-primary);
-  font: var(--type-text);
-}
-
-.nav-search-input::placeholder {
-  color: var(--color-text-muted);
-}
-
-.nav-search-input::-webkit-search-cancel-button {
-  display: none;
 }

@@ -5,7 +5,6 @@ export const meeting = {
     resumeHidden: "Pick up your latest meeting.",
     openLatest: (title: string) => `Open “${title}”`,
     noneFound: "Try another word: search reads titles, transcripts and your notes.",
-    clearSearch: "Clear search",
     copied: "Copied",
     actions: "More actions",
     exporter: "Export",
