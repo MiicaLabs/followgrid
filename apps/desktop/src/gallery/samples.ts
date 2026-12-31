@@ -1,5 +1,5 @@
 import type { ActionCardDto, ActionStateDto, AiSettingsDto, MeetingDto, MeetingSummaryDto, NoteDto, SegmentDto } from "@followgrid/protocol-ts";
-import type { MeetingGroup } from "../sidebar/Sidebar";
+import type { MeetingGroup } from "../sidebar/meetingGroups";
 
 export const SAMPLE_GROUPS: MeetingGroup[] = [
   {
