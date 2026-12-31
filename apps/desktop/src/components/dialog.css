@@ -1,5 +1,7 @@
 /* Every dialog: one opaque surface, told apart from the veil by its shadow, which draws its edge. */
 :is([data-slot="dialog-content"], [data-slot="alert-dialog-content"]) {
+  width: min(460px, calc(100vw - 48px));
+  padding: 28px;
   border: 0;
   border-radius: var(--radius-card-lg);
   background: var(--color-surface-canvas);
@@ -13,6 +15,11 @@
   letter-spacing: var(--tracking-title);
 }
 
+[data-slot="alert-dialog-description"] {
+  color: var(--color-text-primary);
+  font: var(--type-text);
+}
+
 /* confirm() renders no backdrop element, so its veil is the top layer's ::backdrop. */
 [data-slot="alert-dialog-content"]:not([data-slot="alert-dialog-backdrop"] + *)::backdrop {
   background: var(--color-scrim);
@@ -22,17 +29,16 @@
 [data-slot="alert-dialog-content"] > div:has(> [data-slot="alert-dialog-close"]) {
   display: flex;
   justify-content: flex-end;
-  gap: var(--space-8);
+  gap: var(--space-12);
 }
 
-/* Every question the app asks is a deletion, so the agreeing answer is the destructive one. */
-[data-slot="alert-dialog-close"]:last-child {
-  border-color: var(--color-danger);
-  background: var(--color-danger);
+/* Red is kept for the deletion of a meeting, which says so itself. */
+[data-slot="alert-dialog-close"]:last-child:not([data-variant]) {
+  border-color: var(--color-text-primary);
+  background: var(--color-text-primary);
   color: var(--color-text-inverse);
 }
 
-[data-slot="alert-dialog-close"]:last-child:hover:not([data-disabled]) {
-  border-color: var(--color-danger-hover);
-  background: var(--color-danger-hover);
+[data-slot="alert-dialog-close"]:last-child:not([data-variant]):hover:not([data-disabled]) {
+  background: var(--color-primary-hover);
 }

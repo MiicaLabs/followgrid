@@ -17,14 +17,13 @@
 }
 
 /* An ink line would vanish on a black fill: a grey one around it reads 3:1 on both sides. */
-:is([data-variant="solid"], [data-slot="switch"][data-checked], .citation[data-playing]):focus-visible {
+:is([data-variant="solid"], [data-slot="alert-dialog-close"]:last-child:not([data-variant]), [data-slot="switch"][data-checked], .citation[data-playing]):focus-visible {
   outline-color: var(--color-border-control);
   outline-offset: 0;
 }
 
-/* A red fill is a dark surface: the line is white, inside the fill, where it reads 6.6:1.
-   The last button of a confirmation is the destructive one, see dialog.css. */
-:is([data-variant="destructive"], [data-slot="alert-dialog-close"]:last-child):focus-visible {
+/* A red fill is a dark surface: the line is white, inside the fill, where it reads 6.6:1. */
+[data-variant="destructive"]:focus-visible {
   outline-color: var(--color-text-inverse);
   outline-offset: -4px;
 }
