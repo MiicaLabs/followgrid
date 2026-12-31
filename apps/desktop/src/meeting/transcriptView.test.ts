@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { NoteDto, SegmentDto } from "@followgrid/protocol-ts";
-import { activeLine, laneBars, lineAt, moments, parseEngine, stripLength, talkShare, visibleLines } from "./transcriptView";
+import { activeLine, laneBars, lineAt, moments, parseEngine, stripLength, visibleLines } from "./transcriptView";
 
 const seg = (source: "mic" | "system", start_ms: number, end_ms: number, text = "x"): SegmentDto => ({
   source,
@@ -9,18 +9,6 @@ const seg = (source: "mic" | "system", start_ms: number, end_ms: number, text = 
   text,
 });
 const note = (timestamp_ms: number, tag: string | null): NoteDto => ({ timestamp_ms, tag, doc_json: "{}", content_md: "" });
-
-describe("talkShare", () => {
-  it("rounds the first voice and leaves the rest to the other, so they sum to 100", () => {
-    expect(talkShare([seg("mic", 0, 1000), seg("system", 1000, 3000)])).toEqual({ mic: 33, system: 67 });
-    expect(talkShare([seg("mic", 0, 410), seg("system", 410, 1000)])).toEqual({ mic: 41, system: 59 });
-  });
-
-  it("is 0 / 0 with no speech and 100 / 0 for one voice", () => {
-    expect(talkShare([])).toEqual({ mic: 0, system: 0 });
-    expect(talkShare([seg("mic", 0, 500)])).toEqual({ mic: 100, system: 0 });
-  });
-});
 
 describe("laneBars and stripLength", () => {
   it("places a voice's segments as fractions of the length and keeps them inside it", () => {

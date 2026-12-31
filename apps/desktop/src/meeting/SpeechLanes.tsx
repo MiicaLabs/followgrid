@@ -2,7 +2,8 @@ import { For } from "solid-js";
 import type { AudioSourceDto, SegmentDto } from "@followgrid/protocol-ts";
 import { t } from "../i18n";
 import { speakerLabel } from "../rules/format";
-import { laneBars, stripLength, talkShare } from "./transcriptView";
+import { talkShare } from "../rules/talkShare";
+import { laneBars, stripLength } from "./transcriptView";
 
 interface SpeechLanesProps {
   segments: SegmentDto[];
