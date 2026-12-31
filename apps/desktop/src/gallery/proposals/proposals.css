@@ -138,7 +138,7 @@
   outline-offset: 0;
 }
 
-.prop-section :is(.p11-toasts, .prop-dark) [data-g-state="Focus"] {
+.prop-section :is(.prop-messages-toasts, .prop-dark) [data-g-state="Focus"] {
   outline-color: var(--color-text-inverse);
 }
 

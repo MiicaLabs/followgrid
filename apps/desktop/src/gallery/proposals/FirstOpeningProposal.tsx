@@ -7,7 +7,7 @@ import type { ProposalSpec } from ".";
 import { BeforeActionList } from "./ActionsBefore";
 import { CARDS, GROUPS, MEETING } from "./data";
 import { Pair, Win } from "./parts";
-import "./p8-first.css";
+import "./first-opening-proposal.css";
 
 const nothing = () => undefined;
 
@@ -134,7 +134,7 @@ const CASES: { label: string; width: number; height: number; state: Queue }[] = 
 ];
 
 export const first: ProposalSpec = {
-  id: "p8-premiere-fois",
+  id: "prop-first",
   title: "Première ouverture et actions à valider",
   why: "La fenêtre vide dit quoi faire avec un seul bouton. Les propositions de l'IA se lisent en entier, leur bouton dit ce qu'on valide, et chaque décision laisse une trace.",
   covers: ["F3", "F4", "N5", "S5", "F9 (Enregistrer, à valider)"],

@@ -9,7 +9,7 @@ import { was } from "./before-strings";
 import { Pair } from "./parts";
 import "../../main/model-suggestion.css";
 import "./before-banner.css";
-import "./p12-models.css";
+import "./model-download-proposal.css";
 
 const { suggestion, models } = fr;
 
@@ -78,7 +78,7 @@ const TITLES: Record<State, string> = {
 };
 
 const Details = (props: { children: JSX.Element }) => (
-  <details class="p12-more">
+  <details class="prop-models-more">
     <summary>Détails</summary>
     {props.children}
   </details>
@@ -87,29 +87,29 @@ const Details = (props: { children: JSX.Element }) => (
 function Banner(props: { state: State }) {
   const is = (state: State) => props.state === state;
   return (
-    <aside class="surface p12-banner" data-failed={is("failed") ? "" : undefined} aria-label={TITLES[props.state]}>
-      <p class="p12-title" role="status">
+    <aside class="surface prop-models-banner" data-failed={is("failed") ? "" : undefined} aria-label={TITLES[props.state]}>
+      <p class="prop-models-title" role="status">
         <Show when={is("failed")}>
           <Icon name="circle-alert" size={14} />
         </Show>
         {TITLES[props.state]}
       </p>
       <Show when={is("suggested")}>
-        <p class="p12-help">Votre audio ne quitte pas ce Mac pour être transcrit. Rien n'est téléchargé sans votre accord.</p>
+        <p class="prop-models-help">Votre audio ne quitte pas ce Mac pour être transcrit. Rien n'est téléchargé sans votre accord.</p>
       </Show>
       <Show when={is("downloading")}>
         <DownloadBar percent={41} label={TITLES.downloading} />
-        <p class="p12-help">281 Mo sur {SIZE}, environ 2 min</p>
+        <p class="prop-models-help">281 Mo sur {SIZE}, environ 2 min</p>
       </Show>
       <Show when={is("verifying")}>
         <DownloadBar percent={100} label={TITLES.verifying} waiting />
-        <p class="p12-help">Encore un instant avant de pouvoir transcrire.</p>
+        <p class="prop-models-help">Encore un instant avant de pouvoir transcrire.</p>
       </Show>
       <Show when={is("finished")}>
-        <p class="p12-help">Vos prochaines réunions seront transcrites sur ce Mac.</p>
+        <p class="prop-models-help">Vos prochaines réunions seront transcrites sur ce Mac.</p>
       </Show>
       <Show when={is("failed")}>
-        <p class="p12-help">
+        <p class="prop-models-help">
           Vérifiez votre connexion internet. 281 Mo sont déjà là : le téléchargement reprendra à cet endroit.
         </p>
       </Show>
@@ -125,7 +125,7 @@ function Banner(props: { state: State }) {
         </Details>
       </Show>
       <Show when={!is("verifying")}>
-        <div class="p12-buttons">
+        <div class="prop-models-buttons">
           <Show when={is("suggested")}>
             <Button data-variant="ghost">{suggestion.notNow}</Button>
             <Button data-variant="solid">{suggestion.download}</Button>
@@ -160,14 +160,14 @@ const tray = new URL("../../../src-tauri/icons/tray.png", import.meta.url).href;
 
 function TrayMenu(props: { items: (string | null)[] }) {
   return (
-    <figure class="p12-mac">
-      <div class="p12-menubar">
-        <span class="p12-tray">
+    <figure class="prop-models-mac">
+      <div class="prop-models-menubar">
+        <span class="prop-models-tray">
           <img src={tray} alt="Icône Followgrid dans la barre des menus" />
         </span>
         <span>09:41</span>
       </div>
-      <ul class="p12-menu" aria-label="Menu de l'icône">
+      <ul class="prop-models-menu" aria-label="Menu de l'icône">
         <For each={props.items}>{(item) => <li data-separator={item === null ? "" : undefined}>{item}</li>}</For>
       </ul>
       <figcaption>Maquette : ce menu est dessiné par macOS. Ceci n'est pas une capture.</figcaption>
@@ -176,7 +176,7 @@ function TrayMenu(props: { items: (string | null)[] }) {
 }
 
 export const modelsAndMenu: ProposalSpec = {
-  id: "p12-modeles-menu",
+  id: "prop-models",
   title: "Modèle à télécharger et menu de l'icône",
   why: "Une seule carte, une seule barre de progression et les mots simples d'abord. Le menu de l'icône parle français.",
   covers: ["N6a", "N6b", "N6c", "N6d", "F5", "N4"],

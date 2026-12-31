@@ -8,7 +8,7 @@ import { Icon } from "../Icon";
 import type { ProposalSpec } from ".";
 import { SUMMARY } from "./data";
 import { LiveCard, Pair } from "./parts";
-import "./p5-motion.css";
+import "./motion-proposal.css";
 
 const EASE = "cubic-bezier(.23,1,.32,1)";
 const CURVE = "cubic-bezier(.23, 1, .32, 1)";
@@ -320,7 +320,7 @@ const STILL = [
 ];
 
 export const motion: ProposalSpec = {
-  id: "p5-animations",
+  id: "prop-motion",
   title: "Des animations courtes et utiles",
   why: "Elles montrent d'où vient un élément et confirment un geste. Seuls la position, l'échelle et l'opacité bougent.",
   covers: ["S3", "S4", "S5", "S6"],

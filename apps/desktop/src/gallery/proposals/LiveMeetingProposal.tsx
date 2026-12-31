@@ -12,7 +12,7 @@ import type { ProposalSpec } from ".";
 import { GROUPS, NOT_HEARD, NOTES, PEOPLE } from "./data";
 import { LiveCard, MeetingPage, Notes, OldNotes, Pair, Win } from "./parts";
 import { MeetingHead } from "./speakers";
-import "./p7-live.css";
+import "./live-meeting-proposal.css";
 
 const nothing = () => undefined;
 const TITLE = "Point produit — feuille de route T1";
@@ -184,7 +184,7 @@ const CASES: { label: string; width: number; stage: Stage }[] = [
 ];
 
 export const liveMeeting: ProposalSpec = {
-  id: "p7-en-cours",
+  id: "prop-live",
   title: "Pendant la réunion",
   why: "L'enregistrement se voit d'un coup d'œil : une carte avec le point rouge-orangé, le chrono, Pause et Arrêter prend la place du bouton de démarrage, sans niveaux ni onde. Vos notes passent devant, sans carte vide, sans export ni lecteur tant que l'appel dure.",
   covers: ["F2", "S1", "N3a (silence)", "N8a", "N8b", "N8c", "N8d", "N8e", "N8f"],
