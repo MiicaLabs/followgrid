@@ -1,6 +1,7 @@
 import { Button } from "@ui-sdk/solid/button";
 import { createMemo, createSignal, For, Show } from "solid-js";
 import type { ActionCardDto } from "@followgrid/protocol-ts";
+import { EmptyPage } from "../components/EmptyPage";
 import { ActionCardView, lineOf } from "../components/ActionCardView";
 import { stateWords } from "../components/StatePill";
 import { dispatchExpecting, errorMessage } from "../ipc";
@@ -124,7 +125,7 @@ export function ActionCards(props: ActionCardsProps) {
         <p class="hint">{t().actions.hint}</p>
       </Show>
       <ul>
-        <For each={cards()} keyed={(card) => card.id} fallback={<li class="empty">{t().actions.none}</li>}>
+        <For each={cards()} keyed={(card) => card.id} fallback={<li><EmptyPage art="actions" text={t().actions.none} /></li>}>
           {(card) => (
             <ActionCardView
               card={card()}

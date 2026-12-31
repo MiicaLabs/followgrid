@@ -7,6 +7,7 @@ import { EmptyState } from "./EmptyState";
 import { UntranscribedCard } from "./Repair";
 import { clock } from "./time";
 import { lineAt, moments, parseEngine, visibleLines, type VoiceFilter } from "./transcriptView";
+import type { SettingsTab } from "./Settings";
 
 interface TranscriptProps {
   segments: SegmentDto[];
@@ -17,7 +18,7 @@ interface TranscriptProps {
   /** `null` when the meeting is not in the recent list. */
   meeting: MeetingDto | null;
   onSeek: (ms: number) => void;
-  onOpenSettings: () => void;
+  onOpenSettings: (tab?: SettingsTab) => void;
   onTranscribe: () => void;
 }
 

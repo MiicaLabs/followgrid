@@ -40,6 +40,7 @@ import { canSummarize } from "./summaryText";
 import { Transcript } from "./Transcript";
 import { activeLine, parseEngine } from "./transcriptView";
 import { YourNotes } from "./YourNotes";
+import type { SettingsTab } from "./Settings";
 
 /** Where a play link asks the player to begin, for one meeting. */
 export interface PlayStart {
@@ -62,7 +63,7 @@ interface MeetingDetailProps {
   start: PlayStart | null;
   onCard: (card: ActionCardDto) => void;
   onDeleted: (meetingId: string) => void;
-  onOpenSettings: () => void;
+  onOpenSettings: (tab?: SettingsTab) => void;
 }
 
 export function MeetingDetail(props: MeetingDetailProps) {

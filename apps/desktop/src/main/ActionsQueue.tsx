@@ -2,6 +2,7 @@ import { Accordion, AccordionPanel, AccordionHeader, AccordionItem, AccordionTri
 import { Button } from "@ui-sdk/solid/button";
 import { createEffect, createSignal, For, Show } from "solid-js";
 import type { ActionCardDto } from "@followgrid/protocol-ts";
+import { EmptyPage } from "../components/EmptyPage";
 import { ActionContent, ActionProblems, lineOf } from "../components/ActionCardView";
 import { Notice } from "../components/Notice";
 import { stateWords } from "../components/StatePill";
@@ -114,7 +115,7 @@ export function ActionsQueue(props: ActionsQueueProps) {
           )}
         </Show>
         <Show when={read() && !readError() && inOrder().length === 0}>
-          <p class="empty">{t().actions.queueNone}</p>
+          <EmptyPage art="actions" text={t().actions.queueNone} />
         </Show>
         <For each={meetings().filter((meeting) => cardsOf(meeting.id).length > 0)} keyed={(meeting) => meeting.id}>
           {(meeting) => (
