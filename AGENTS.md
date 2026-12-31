@@ -39,7 +39,7 @@ followgrid/
 ├── packages/
 │   ├── protocol-ts/           # Types TypeScript générés automatiquement depuis followgrid-protocol (ne pas éditer à la main)
 │   ├── editor-core/           # Adaptateur headless ProseMirror / TipTap Core (JSON + export Markdown horodaté)
-│   └── design-tokens/         # Tokens CSS partagés par toutes les interfaces (thème sombre, mapping ui-sdk, polices)
+│   └── design-tokens/         # Tokens CSS (site web) et polices ; le thème de l'app est dans apps/desktop/src/styles.css
 ├── site/                      # Site et documentation (Astro + Starlight)
 └── apps/
     ├── desktop/               # Application Tauri v2 (src-tauri/) + UI SolidJS v2 + ui-sdk
