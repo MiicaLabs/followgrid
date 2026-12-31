@@ -2,11 +2,13 @@ import { createEffect, createMemo, createSignal, onSettled, Show } from "solid-j
 import type { ActionCardDto, Event } from "@followgrid/protocol-ts";
 import { ActionsQueue } from "../actions/ActionsQueue";
 import { focusIfLost, focusLater } from "../components/focusLater";
+import { RetryRow } from "../components/RetryRow";
 import { AppToasts, showProblem } from "../components/Toasts";
 import { useDaemonEvents } from "../events";
 import { FirstRun } from "../home/FirstRun";
 import { Home } from "../home/Home";
 import { ModelSuggestion } from "../home/ModelSuggestion";
+import { t } from "../i18n";
 import { errorMessage, listActionCards, subscribePlay, takeDestination } from "../ipc";
 import type { PlayStart } from "../meeting/createPlayer";
 import { MeetingDetail, type MeetingTab } from "../meeting/MeetingDetail";
@@ -20,7 +22,8 @@ import { createSearch } from "../search/createSearch";
 import { type FoundRow, foundRows, latestRows } from "../search/foundRows";
 import { SearchDialog } from "../search/SearchDialog";
 import { dayGroups } from "../sidebar/meetingGroups";
-import { ListFailure, Sidebar, SidebarToggles } from "../sidebar/Sidebar";
+import { Sidebar } from "../sidebar/Sidebar";
+import { HiddenSidebarHeader } from "../sidebar/SidebarHeader";
 import { store, stored } from "../storage";
 import { followFullscreen, listenShortcuts } from "./windowEvents";
 import "./main.css";
@@ -55,14 +58,19 @@ export function App() {
   const titles = createMemo(() => new Map(meetings.recent().map((meeting) => [meeting.id, meeting.title])));
   const titleOf = (id: string) => titles().get(id) ?? search.titles().get(id) ?? id;
 
+  /** What the pane shows; null for the selected meeting. */
+  const page = () => {
+    if (settingsOpen()) return "settings";
+    if (queueOpen()) return "queue";
+    return selected() === null ? "home" : null;
+  };
+
   const firstRun = () =>
+    page() === "home" &&
     meetings.loaded() &&
     !meetings.failed() &&
     meetings.recent().length === 0 &&
-    recording.meeting() === null &&
-    selected() === null &&
-    !settingsOpen() &&
-    !queueOpen();
+    recording.meeting() === null;
 
   const groups = createMemo(() =>
     dayGroups(meetings.recent(), (meeting) => meetings.row(meeting, recording.paused())),
@@ -215,6 +223,12 @@ export function App() {
     }
   });
 
+  const openHome = () => {
+    setSettingsOpen(false);
+    setQueueOpen(false);
+    setSelected(null);
+  };
+
   const openWaiting = () => {
     setSettingsOpen(false);
     setQueueOpen(true);
@@ -268,26 +282,22 @@ export function App() {
               {...record}
               onSearch={openSearch}
               groups={groups()}
-              selected={settingsOpen() || queueOpen() ? null : selected()}
+              page={page()}
+              onOpenHome={openHome}
+              selected={page() === null ? selected() : null}
+              onSeen={meetings.readShare}
               pending={!meetings.loaded()}
               onRetryList={meetings.failed() ? () => void retryMeetings() : undefined}
-              queueOpen={queueOpen() && !settingsOpen()}
               waiting={meetings.waitingCount()}
               onOpenWaiting={openWaiting}
               onCollapse={() => setSidebarCollapsed(true)}
-              settingsOpen={settingsOpen()}
               onOpenSettings={() => openSettings("general")}
             />
 
             <Show when={collapsed()}>
-              <SidebarToggles
-                class="sidebar-reveal"
-                collapsed
-                onSearch={openSearch}
-                onToggle={() => setSidebarCollapsed(false)}
-              >
-                <RecordControls {...record} />
-              </SidebarToggles>
+              <HiddenSidebarHeader onSearch={openSearch} onToggle={() => setSidebarCollapsed(false)}>
+                <RecordControls {...record} inline />
+              </HiddenSidebarHeader>
             </Show>
 
             <main class="detail">
@@ -330,7 +340,7 @@ export function App() {
                       }
                     >
                       <Show when={collapsed()}>
-                        <ListFailure class="text-text-secondary" onRetry={() => void retryMeetings()} />
+                        <RetryRow class="m-auto" text={t().sidebar.unreadable} onRetry={() => void retryMeetings()} />
                       </Show>
                     </Show>
                   }

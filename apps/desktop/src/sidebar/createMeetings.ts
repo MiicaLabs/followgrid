@@ -1,13 +1,13 @@
 import { createSignal } from "solid-js";
 import type { MeetingDto } from "@followgrid/protocol-ts";
 import { listMeetings } from "../ipc";
-import { displayTitle, startTime } from "../rules/format";
 import { preparationSteps } from "../rules/preparation";
 import { rowNote, totalWaiting } from "./digest";
 import { createDigests } from "./digests";
 import type { MeetingRow } from "./meetingGroups";
 import { appStore, markReviewed, needsReview } from "./reviewed";
-import { meetingSubtitle } from "./rowText";
+import { rowText } from "./rowText";
+import { createTalkShares } from "./talkShares";
 
 const MEETINGS_LIMIT = 100;
 
@@ -20,6 +20,7 @@ export function createMeetings() {
   // The reviewed ids live in local storage, which is not reactive: this tells the rows to read it again.
   const [reviewedTick, setReviewedTick] = createSignal(0);
   const { digests, sync } = createDigests();
+  const { shares, read: readShare } = createTalkShares();
 
   /** Reads the list again; null when it could not be read, which the list says while it keeps what it shows. */
   const read = async (): Promise<MeetingDto[] | null> => {
@@ -46,10 +47,10 @@ export function createMeetings() {
     const note = rowNote(digest, meeting.summary_state === "done" && needsReview(appStore, meeting));
     return {
       id: meeting.id,
-      label: displayTitle(meeting.title),
-      time: startTime(meeting),
-      detail: meetingSubtitle(meeting, note, digest, paused),
-      recording: meeting.status === "recording",
+      ...rowText(meeting, note, digest, paused),
+      share: shares().get(meeting.id),
+      orb: meeting.status === "recording" && !paused ? "recording" : meeting.status === "failed" ? "interrupted" : undefined,
+      transcribed: meeting.transcript_state === "done",
       preparing: meeting.preparation ? preparationSteps(meeting.preparation) : undefined,
     };
   };
@@ -60,6 +61,7 @@ export function createMeetings() {
     failed,
     read,
     row,
+    readShare: (id: string) => void readShare(id),
     waiting,
     waitingCount: () => totalWaiting(digests()),
     /** Counts the actions again. An event names the card, not the meeting: the open one and those waiting are read. */

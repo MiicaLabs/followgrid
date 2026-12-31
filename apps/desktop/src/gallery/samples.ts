@@ -5,21 +5,21 @@ export const SAMPLE_GROUPS: MeetingGroup[] = [
   {
     label: "Today",
     rows: [
-      { id: "m4", label: "Appel en cours", time: "10:12", detail: "in progress", recording: true },
-      { id: "m5", label: "Démo produit", time: "09:50", detail: "Transcribing · 42 %", preparing: [0.42, 0, 0] },
-      { id: "m3", label: "Point produit — roadmap T1", time: "09:30", detail: "42 min · 3 decisions · 2 actions" },
+      { id: "m4", label: "Appel en cours", detail: "10:12 · in progress", orb: "recording", transcribed: false },
+      { id: "m5", label: "Démo produit", transcribed: false, detail: "09:50 · Transcribing · 42 %", preparing: [0.42, 0, 0] },
+      { id: "m3", label: "Point produit — roadmap T1", share: 42, transcribed: true, detail: "09:30 · 42 min · 3 decisions" },
     ],
   },
   {
     label: "Yesterday",
     rows: [
-      { id: "m2", label: "Appel client — Atelier Rive", time: "16:00", detail: "1 h 05 · 2 actions to review" },
-      { id: "m1", label: "Revue hebdo équipe", time: "11:00", detail: "28 min · summary to review" },
+      { id: "m2", label: "Appel client — Atelier Rive", share: 65, transcribed: true, detail: "16:00 · 1 h 05 · 2 actions to review" },
+      { id: "m1", label: "Revue hebdo équipe", share: 30, transcribed: true, detail: "11:00 · 28 min · to review" },
     ],
   },
   {
-    label: "This week",
-    rows: [{ id: "m0", label: "Point budget", time: "14:30", detail: "55 min · 1 decision" }],
+    label: "Thursday 3 December",
+    rows: [{ id: "m0", label: "Point budget", share: 55, transcribed: true, detail: "14:30 · 55 min · 1 decision" }],
   },
 ];
 

@@ -1,6 +1,7 @@
 export const sidebar = {
   sidebar: {
     meetings: "Meetings",
+    home: "Home",
     newRecording: "Record",
     search: "Search meetings",
     searchEntry: "Search",

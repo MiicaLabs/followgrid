@@ -53,7 +53,6 @@
   --font-geist-mono: "Geist Mono", "JetBrains Mono", "IBM Plex Mono", ui-monospace, SFMono-Regular, Menlo, Monaco,
     Consolas, monospace;
   --font-weight-medium: 500;
-  --font-weight-semibold: 600;
   --tracking-title: -0.02em;
   --text-title: 44px;
   --text-title--line-height: 48px;
@@ -73,6 +72,9 @@
   --text-base: 15px;
   --text-base--line-height: 24px;
   --text-base--font-weight: 400;
+  --text-brand: 15px; /* the name of the app */
+  --text-brand--line-height: 24px;
+  --text-brand--font-weight: 600;
   --text-label: 14px;
   --text-label--line-height: 20px;
   --text-label--font-weight: 500;
@@ -88,6 +90,9 @@
   --text-caption: 12px;
   --text-caption--line-height: 16px;
   --text-caption--font-weight: 500;
+  --text-detail: 12px;
+  --text-detail--line-height: 16px;
+  --text-detail--font-weight: 400;
   --text-time: 12px; /* with font-geist-mono */
   --text-time--line-height: 16px;
   --text-time--font-weight: 400;
@@ -127,12 +132,19 @@
   --default-transition-timing-function: var(--ease-out-expo);
   --animate-spin: spin 0.8s linear infinite;
   --animate-shimmer: shimmer 1.2s linear infinite;
+  --animate-pulse: pulse 1.6s ease-in-out infinite;
   --animate-drift: drift 5s ease-in-out infinite alternate;
   --animate-drift-back: drift 7s ease-in-out infinite alternate-reverse;
 
   @keyframes spin {
     to {
       transform: rotate(360deg);
+    }
+  }
+
+  @keyframes pulse {
+    50% {
+      opacity: 0.35;
     }
   }
 
@@ -159,7 +171,6 @@
   --opacity-disabled: 0.45;
   --material-popover-fill: #fdfcfc;
   --material-sidebar-fill: #f5f3f1;
-  --material-edge-hairline: rgb(0 0 0 / 0.12);
   --material-backdrop: none;
   --surface-sidebar: var(--color-surface-sidebar);
   --backdrop-glass: none;
@@ -170,15 +181,14 @@
 :root[data-os="macos"] {
   --material-popover-fill: rgb(253 252 252 / 0.8);
   --material-sidebar-fill: rgb(245 243 241 / 0.78);
-  --material-edge-hairline: rgb(0 0 0 / 0.1);
   --material-backdrop: blur(40px);
   --surface-sidebar: color-mix(in srgb, var(--color-surface-sidebar) 55%, transparent);
   --backdrop-glass: var(--material-backdrop) saturate(185%);
   /* Clears the native traffic lights of the overlay title bar. */
   --titlebar-inset: 40px;
-  /* The logo starts 4 before this, 14 after the lights: on macOS 26 they span 18 to 78 with
-     `trafficLightPosition` x 18, and y 34 puts their centre (y - 2) on the header line, y 32. */
-  --lights-end: 96px;
+  /* 12 after the lights: on macOS 26 they span 18 to 78 with `trafficLightPosition` x 18, and y 34 puts their
+     centre (y - 2) on the header line, y 32. */
+  --lights-end: 90px;
 }
 
 /* macOS hides the lights in full screen. */
@@ -189,7 +199,6 @@
 :root[data-os="windows"] {
   --material-popover-fill: rgb(252 252 252 / 0.85);
   --material-sidebar-fill: rgb(238 238 238 / 0.85);
-  --material-edge-hairline: rgb(0 0 0 / 0.08);
   --material-backdrop: blur(30px);
   --surface-sidebar: color-mix(in srgb, var(--color-surface-sidebar) 70%, transparent);
   --backdrop-glass: var(--material-backdrop);

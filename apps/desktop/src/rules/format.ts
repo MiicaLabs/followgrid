@@ -24,25 +24,34 @@ export function displayTitle(title: string, startedAtMs?: number): string {
   return `${name} · ${whenLabel(startedAtMs)}`;
 }
 
+/** The title of a meeting under its day: a default one takes the time, "Meeting at 14:26". */
+export const titleOnDay = (meeting: Pick<MeetingDto, "title" | "started_at_ms">): string =>
+  DEFAULT_TITLE.test(meeting.title) ? t().format.titleAt(startTime(meeting)) : meeting.title;
+
 /** "Yesterday 14:26": when a meeting started, on a line with no other date. */
 export const whenLabel = (ms: number) => `${dayLabel(ms)} ${startTime({ started_at_ms: ms })}`;
 
-/** "Today", "Yesterday", else a short local date (with the year when it is not this one). */
-export function dayLabel(ms: number, now = Date.now()): string {
+/** "Today" or "Yesterday"; null for any other day. */
+export function nearDay(ms: number, now: number): string | null {
   const day = startOfDay(ms);
   const today = startOfDay(now);
   if (day === today) return t().format.today;
-  const yesterday = new Date(today);
-  yesterday.setDate(yesterday.getDate() - 1);
-  if (day === yesterday.getTime()) return t().format.yesterday;
+  return day === new Date(today).setDate(new Date(today).getDate() - 1) ? t().format.yesterday : null;
+}
+
+/** "Today", "Yesterday", else a short local date (with the year when it is not this one). */
+export function dayLabel(ms: number, now = Date.now()): string {
   const sameYear = new Date(ms).getFullYear() === new Date(now).getFullYear();
-  return sentenceCase(
-    new Date(ms).toLocaleDateString(language(), {
-      weekday: "short",
-      day: "numeric",
-      month: "short",
-      year: sameYear ? undefined : "numeric",
-    }),
+  return (
+    nearDay(ms, now) ??
+    sentenceCase(
+      new Date(ms).toLocaleDateString(language(), {
+        weekday: "short",
+        day: "numeric",
+        month: "short",
+        year: sameYear ? undefined : "numeric",
+      }),
+    )
   );
 }
 

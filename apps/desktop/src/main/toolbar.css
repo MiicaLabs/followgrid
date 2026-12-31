@@ -72,7 +72,7 @@
 /* With the sidebar hidden, the toolbar starts after the header and its start button at the top left. */
 .layout[data-collapsed]:not([data-live]) .toolbar {
   grid-template-columns: auto 1fr;
-  padding-left: calc(var(--lights-end) + 332px);
+  padding-left: calc(var(--lights-end) + 216px);
 }
 
 .layout[data-collapsed]:not([data-live]) .toolbar [data-slot="tabs-list"] {
@@ -86,10 +86,6 @@
 /* While a call is recorded, the header takes a line of its own: its controls never run into the page's. */
 .layout[data-collapsed][data-live] {
   grid-template-rows: auto minmax(0, 1fr);
-}
-
-.layout[data-live] .sidebar-reveal {
-  position: relative;
 }
 
 .layout[data-collapsed][data-live] .settings-head {

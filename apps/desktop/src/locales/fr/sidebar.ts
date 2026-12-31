@@ -3,6 +3,7 @@ import type { sidebar as English } from "../en/sidebar";
 export const sidebar: typeof English = {
   sidebar: {
     meetings: "Réunions",
+    home: "Accueil",
     newRecording: "Enregistrer",
     search: "Rechercher dans les réunions",
     searchEntry: "Rechercher",

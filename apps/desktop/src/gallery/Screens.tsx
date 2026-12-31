@@ -86,12 +86,14 @@ export function Screens() {
               onStop={() => undefined}
               groups={SAMPLE_GROUPS}
               selected={selected()}
+              page={null}
+              onOpenHome={() => undefined}
+              onSeen={() => undefined}
               onSelect={setSelected}
               onNewRecording={() => undefined}
               waiting={2}
               onOpenWaiting={() => undefined}
               onCollapse={() => undefined}
-              settingsOpen={false}
               onOpenSettings={() => undefined}
             />
             <main class="detail">

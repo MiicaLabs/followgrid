@@ -1,12 +1,14 @@
 import type { JSX } from "@solidjs/web";
 import { For, Show } from "solid-js";
-import { Count, Kbd } from "../components/Badge";
-import { Button, ICON_BUTTON } from "../components/Button";
+import { Count } from "../components/Badge";
+import { Icon, type IconName } from "../components/Icon";
+import { RetryRow } from "../components/RetryRow";
 import { t } from "../i18n";
-import { modifierKey } from "../rules/system";
-import { BrandMark, Icon } from "../components/Icon";
 import { RecordControls, type RecordProps } from "../recording/RecordControls";
+import { modifierKey } from "../rules/system";
 import type { MeetingGroup } from "./meetingGroups";
+import { MeetingItem } from "./MeetingItem";
+import { SidebarHeader } from "./SidebarHeader";
 
 interface SidebarProps extends RecordProps {
   onSearch: () => void;
@@ -16,127 +18,86 @@ interface SidebarProps extends RecordProps {
   /** Set when the meetings could not be read: reads them again. */
   onRetryList?: () => void;
   selected: string | null;
+  /** The row of a transcribed meeting is on screen. */
+  onSeen: (id: string) => void;
+  /** The page on screen, when it is not a meeting. */
+  page: "home" | "queue" | "settings" | null;
+  onOpenHome: () => void;
   /** Cards waiting for a decision, across meetings. */
   waiting: number;
   onOpenWaiting: () => void;
-  /** The page of waiting cards is on screen. */
-  queueOpen?: boolean;
-  onCollapse: () => void;
-  settingsOpen: boolean;
   onOpenSettings: () => void;
+  onCollapse: () => void;
 }
 
-/** The logo, the name, Rechercher and the sidebar toggle: the sidebar header, and the top left corner while it is hidden. */
-export function SidebarToggles(props: {
-  class: string;
-  collapsed: boolean;
-  onSearch: () => void;
-  onToggle: () => void;
-  children?: JSX.Element;
-}) {
+function NavEntry(props: { icon: IconName; label: string; selected: boolean; onClick: () => void; children?: JSX.Element }) {
   return (
-    <div class={props.class} data-tauri-drag-region>
-      <p class="brand">
-        <BrandMark />
-        Followgrid
-      </p>
-      <button
-        type="button"
-        class={ICON_BUTTON}
-        aria-label={t().sidebar.searchEntry}
-        title={`${t().sidebar.searchEntry} (${modifierKey()}K)`}
-        onClick={props.onSearch}
-      >
-        <Icon name="search" />
-      </button>
-      <button
-        type="button"
-        class={`${ICON_BUTTON} sidebar-toggle`}
-        aria-label={props.collapsed ? t().sidebar.expand : t().sidebar.collapse}
-        // A click leaves the focus, and the caret, where it was.
-        onMouseDown={(event) => event.preventDefault()}
-        onClick={props.onToggle}
-      >
-        <Icon name="panel-left" />
-      </button>
+    <button
+      type="button"
+      class="flex h-9.5 w-full flex-none cursor-default items-center gap-3 rounded-group border-0 bg-transparent px-3 text-left font-inter text-label text-text-primary hover:bg-fill-hover data-selected:bg-surface-canvas data-selected:shadow-segment"
+      data-selected={props.selected ? "" : undefined}
+      aria-current={props.selected ? "page" : undefined}
+      onClick={props.onClick}
+    >
+      <Icon name={props.icon} size={18} />
+      <span class="flex-1">{props.label}</span>
       {props.children}
-    </div>
-  );
-}
-
-/** The meetings could not be read or searched: not the same thing as having none. */
-export function ListFailure(props: { class?: string; onRetry: () => void }) {
-  return (
-    <div class={`list-failure ${props.class ?? ""}`}>
-      <p role="alert">{t().sidebar.unreadable}</p>
-      <Button size="sm" onClick={props.onRetry}>
-        {t().popover.retry}
-      </Button>
-    </div>
+    </button>
   );
 }
 
 export function Sidebar(props: SidebarProps) {
-  // Nothing waiting: the entry leaves, unless its page is the one open.
-  const queueEntry = () => props.waiting > 0 || props.queueOpen;
   return (
-    <nav class="sidebar" aria-label={t().sidebar.meetings}>
-      <SidebarToggles class="sidebar-top" collapsed={false} onSearch={props.onSearch} onToggle={props.onCollapse} />
+    <nav
+      class="sidebar flex flex-col gap-3.5 overflow-hidden bg-(--material-sidebar-fill) p-3.5 backdrop-(--backdrop-glass)"
+      aria-label={t().sidebar.meetings}
+    >
+      <SidebarHeader onSearch={props.onSearch} onToggle={props.onCollapse} />
       <RecordControls {...props} />
-      <Show when={queueEntry()}>
-      <div class="nav-entries">
-          <Button
-            class="nav-entry"
-            variant="ghost"
-            data-selected={props.queueOpen ? "" : undefined}
-            aria-current={props.queueOpen ? "page" : undefined}
+      <div class="flex flex-none flex-col gap-0.5">
+        <NavEntry icon="house" label={t().sidebar.home} selected={props.page === "home"} onClick={props.onOpenHome} />
+        {/* Nothing waiting: the entry leaves, unless its page is the one open. */}
+        <Show when={props.waiting > 0 || props.page === "queue"}>
+          <NavEntry
+            icon="square-check-big"
+            label={t().sidebar.actionsToReview}
+            selected={props.page === "queue"}
             onClick={props.onOpenWaiting}
           >
-            <span class="nav-label">{t().sidebar.actionsToReview}</span>
             <Show when={props.waiting > 0}>
               <Count>{props.waiting}</Count>
             </Show>
-          </Button>
+          </NavEntry>
+        </Show>
       </div>
-      </Show>
-      <div class="meetings-scroll">
-        <Show when={props.onRetryList}>{(retry) => <ListFailure onRetry={retry()} />}</Show>
+      {/* The last row fades out above the settings instead of being cut through its letters. The sides leave room
+          for the shadow of the selected row. */}
+      <div class="-mx-1 flex min-h-0 flex-1 flex-col gap-2 overflow-y-auto mask-b-from-[calc(100%-32px)] px-1 pb-6">
+        <Show when={props.onRetryList}>
+          {(retry) => <RetryRow class="px-3 text-item" text={t().sidebar.unreadable} onRetry={retry()} />}
+        </Show>
         <For
           each={props.groups}
+          keyed={(group) => group.label}
           fallback={
             <Show when={!props.pending && !props.onRetryList}>
-              <p class="empty text-text-secondary">{t().sidebar.none}</p>
+              <p class="px-3 text-item text-text-secondary">{t().sidebar.none}</p>
             </Show>
           }
         >
           {(group) => (
-            <section class="day-group">
-              <h2 class="day-heading">{group.label}</h2>
-              <ul class="meetings">
-                <For each={group.rows}>
-                  {(meeting) => (
+            <section>
+              <h2 class="px-3 pt-2.5 pb-1.5 text-caption text-text-muted">{group().label}</h2>
+              <ul class="m-0 flex list-none flex-col gap-0.5 p-0">
+                <For each={group().rows} keyed={(row) => row.id}>
+                  {(row) => (
                     <li>
-                      <Button
-                        class="meeting"
-                        variant="ghost"
-                        data-selected={props.selected === meeting.id ? "" : undefined}
-                        data-state={meeting.recording ? "recording" : meeting.preparing ? "preparing" : undefined}
-                        aria-current={props.selected === meeting.id ? "true" : undefined}
-                        onClick={() => props.onSelect(meeting.id)}
-                      >
-                        <span class="meeting-top">
-                          <span class="meeting-id">{meeting.label}</span>
-                          <Show when={meeting.time}>{(time) => <span class="meeting-time">{time()}</span>}</Show>
-                        </span>
-                        <span class="meeting-snippet">{meeting.detail}</span>
-                        <Show when={meeting.preparing}>
-                          {(steps) => (
-                            <span class="prep-bar" aria-hidden="true">
-                              <For each={steps()}>{(fill) => <span style={{ "--fill": `${fill * 100}%` }} />}</For>
-                            </span>
-                          )}
-                        </Show>
-                      </Button>
+                      <MeetingItem
+                        meeting={row()}
+                        selected={props.selected === row().id}
+                        onSelect={props.onSelect}
+                        onSeen={props.onSeen}
+                      />
                     </li>
                   )}
                 </For>
@@ -145,19 +106,14 @@ export function Sidebar(props: SidebarProps) {
           )}
         </For>
       </div>
-      <div class="sidebar-foot">
-        <hr class="sidebar-rule" />
-        <Button
-          class="nav-entry"
-          variant="ghost"
-          data-selected={props.settingsOpen ? "" : undefined}
-          aria-current={props.settingsOpen ? "page" : undefined}
-          onClick={props.onOpenSettings}
-        >
-          <span class="nav-label">{t().sidebar.settings}</span>
-          <Kbd>{modifierKey()},</Kbd>
-        </Button>
-      </div>
+      <NavEntry
+        icon="sliders-horizontal"
+        label={t().sidebar.settings}
+        selected={props.page === "settings"}
+        onClick={props.onOpenSettings}
+      >
+        <kbd class="border-0 bg-transparent p-0 font-inter text-meta text-text-muted">{modifierKey()} ,</kbd>
+      </NavEntry>
     </nav>
   );
 }

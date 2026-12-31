@@ -15,6 +15,7 @@ beforeAll(async () => {
 const meeting = (over: Partial<MeetingDto>) =>
   ({
     status: "ready",
+    title: "Weekly sync",
     started_at_ms: 0,
     ended_at_ms: 18 * 60_000,
     transcript_state: "done",
@@ -23,9 +24,10 @@ const meeting = (over: Partial<MeetingDto>) =>
     ...over,
   }) as MeetingDto;
 
-describe("meetingSubtitle", () => {
+describe("rowText", () => {
+  // Without the time it starts with.
   const subtitle = (over: Partial<MeetingDto>, paused = false) =>
-    rowText.meetingSubtitle(meeting(over), "none", undefined, paused);
+    rowText.rowText(meeting(over), "none", undefined, paused).detail.split(" · ").slice(1).join(" · ");
 
   it("tells a paused call from one being recorded", () => {
     expect(subtitle({ status: "recording" })).toBe("in progress");
@@ -42,5 +44,30 @@ describe("meetingSubtitle", () => {
   it("keeps the preparation short", () => {
     const preparation = { stage: "transcribing", done_ms: 42, total_ms: 100, eta_ms: 90_000 } as PreparationDto;
     expect(subtitle({ status: "preparing", preparation })).toBe("Transcribing · 42 %");
+  });
+
+  it("gives the time once, in an untitled meeting's title or before its length", () => {
+    const start = new Date(2020, 0, 5, 9, 3).getTime();
+    const time = format.startTime({ started_at_ms: start });
+    const row = (title: string) =>
+      rowText.rowText(meeting({ title, started_at_ms: start, ended_at_ms: start + 60_000 }), "none", undefined);
+    expect(row("Weekly sync")).toEqual({ label: "Weekly sync", detail: `${time} · 1 min` });
+    expect(row("Meeting 1/5/2020, 9:03:00 AM")).toEqual({ label: `Meeting at ${time}`, detail: "1 min" });
+  });
+
+  it("names the decisions, or the actions when there are none", () => {
+    const detail = (decisions: number, actions: number) =>
+      rowText.rowText(meeting({}), "counts", { decisions, actions, waiting: 0 }).detail;
+    expect(detail(2, 3)).toMatch(/2 decisions$/);
+    expect(detail(0, 3)).toMatch(/3 actions$/);
+  });
+});
+
+describe("groupLabel", () => {
+  it("names today and yesterday, and dates the other days in full", () => {
+    const now = new Date(2026, 11, 5, 12).getTime();
+    const ago = (days: number) => rowText.groupLabel(new Date(2026, 11, 5 - days, 9).getTime(), now);
+    expect([ago(0), ago(1)]).toEqual(["Today", "Yesterday"]);
+    expect(ago(2)).toMatch(/Thursday.*3/);
   });
 });

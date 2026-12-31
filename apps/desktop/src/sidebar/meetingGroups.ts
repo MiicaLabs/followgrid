@@ -4,12 +4,14 @@ import { groupLabel } from "./rowText";
 export interface MeetingRow {
   id: string;
   label: string;
-  /** The start time at the right of the title. */
-  time?: string;
-  /** The second line. */
+  /** The time, the length and the state. */
   detail: string;
-  /** The meeting is being recorded. */
-  recording?: boolean;
+  /** The user's share of the talk, once read. */
+  share?: number;
+  /** The orb of a call being recorded moves, the one of an interrupted call is grey. */
+  orb?: "recording" | "interrupted";
+  /** There is a transcript to read the share from. */
+  transcribed: boolean;
   /** Progress of the three preparation steps, 0 to 1 each, while the meeting is prepared. */
   preparing?: [number, number, number];
 }

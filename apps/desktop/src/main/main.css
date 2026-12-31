@@ -1,6 +1,5 @@
 @import "../actions/action-card.css";
 @import "./layout.css";
-@import "../sidebar/sidebar.css";
 @import "../meeting/meeting-detail.css";
 @import "../meeting/speech-lanes.css";
 @import "../meeting/player-bar.css";
@@ -13,7 +12,6 @@
 @import "../settings/settings.css";
 @import "../settings/audio-permissions.css";
 @import "../home/model-suggestion.css";
-@import "../sidebar/sidebar-reveal.css";
 @import "./toolbar.css";
 @import "../meeting/export-dialog.css";
 @import "../meeting/preparation.css";

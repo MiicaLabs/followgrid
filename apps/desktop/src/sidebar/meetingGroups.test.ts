@@ -16,7 +16,7 @@ describe("dayGroups", () => {
   it("puts the meetings of one day under one heading", () => {
     const now = Date.now();
     const list = [meeting("a", now), meeting("b", now), meeting("c", new Date(2020, 0, 5, 9).getTime())];
-    const days = groups.dayGroups(list, ({ id }) => ({ id, label: id, detail: "" }));
+    const days = groups.dayGroups(list, ({ id }) => ({ id, label: id, detail: "", transcribed: false }));
     expect(days.map((day) => day.rows.map((row) => row.id))).toEqual([["a", "b"], ["c"]]);
     expect(days[0]!.label).toBe("Today");
   });
