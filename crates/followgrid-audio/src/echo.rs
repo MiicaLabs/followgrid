@@ -38,6 +38,11 @@ const VOTE_REACH: usize = 5;
 const VOTES: usize = 5;
 const KEEP_REACH: usize = 25;
 
+/// Parts of what was kept (2 s) that are this much like the speakers' sound are still an echo.
+const SAME_PART: usize = 100;
+const SAME_STEP: usize = 25;
+const SAME_SOUND: f32 = 0.88;
+
 type Bands = [f32; BANDS];
 
 /// A band-pass filter (constant peak gain).
@@ -285,6 +290,29 @@ fn mark(heard: &[Bands], played: &[Bands], start: usize, path: Path, mask: &mut 
     for (i, slot) in mask.iter_mut().take(voice.len()).enumerate() {
         *slot = around(&voice, i, KEEP_REACH) == 0;
     }
+    // The volume may change within the window: sound louder than expected that still follows the
+    // speakers closely is their echo at its new level, since a voice over it would not.
+    let mut from = 0;
+    for run in mask[..heard.len()].chunk_by_mut(|a, b| a == b) {
+        let first = from;
+        from += run.len();
+        if run[0] {
+            continue;
+        }
+        // Overlapping parts, so that one of them starts right after the change.
+        for begin in (0..run.len()).step_by(SAME_STEP) {
+            let end = (begin + SAME_PART).min(run.len());
+            let pairs: Vec<(&Bands, &Bands)> = (first + begin..first + end)
+                .filter_map(|i| Some((&heard[i], at(played, start + i, path.shift)?)))
+                .collect();
+            if likeness(&pairs) > SAME_SOUND {
+                run[begin..end].fill(true);
+            }
+            if end == run.len() {
+                break;
+            }
+        }
+    }
 }
 
 #[cfg(test)]
@@ -343,6 +371,17 @@ mod tests {
     fn a_microphone_that_only_hears_the_speakers_is_silenced() {
         let video = voice(1, 40);
         let left = kept(&heard(&video), &video, 0..40);
+        assert!(left < 0.05, "{left}");
+    }
+
+    #[test]
+    fn the_echo_is_still_removed_after_the_volume_is_raised() {
+        let video = voice(1, 40);
+        let mut mic = heard(&video);
+        for sample in &mut mic[28 * SECOND..] {
+            *sample *= 3.0;
+        }
+        let left = kept(&mic, &video, 28..40);
         assert!(left < 0.05, "{left}");
     }
 
