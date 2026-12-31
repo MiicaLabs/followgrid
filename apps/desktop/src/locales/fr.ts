@@ -546,8 +546,8 @@ export const fr: Messages = {
     wholeSystem: "Tout le système",
     notRunning: (id) => `${id} (non lancée)`,
     refresh: "Actualiser la liste",
-    help: "Portez un casque : sinon le micro capte aussi le son de l'appel.",
-    more: "Seules les applications qui jouent du son en ce moment sont listées. Le choix s'applique à partir du prochain enregistrement, et un enregistrement ne démarre pas si l'application choisie n'est pas lancée. Votre micro n'est pas filtré.",
+    help: "Un casque sépare mieux votre voix de celles de l'appel.",
+    more: "Sans casque, le micro entend aussi les haut-parleurs. Followgrid retire cet écho de la transcription, mais si vous parlez doucement en même temps que l'appel, vos mots peuvent manquer. Seules les applications qui jouent du son en ce moment sont listées. Le choix s'applique à partir du prochain enregistrement, et un enregistrement ne démarre pas si l'application choisie n'est pas lancée. Ce choix ne change rien pour votre micro.",
   },
   problems: {
     details: "Détails techniques",
