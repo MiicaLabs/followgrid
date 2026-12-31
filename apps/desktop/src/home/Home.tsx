@@ -67,10 +67,13 @@ export function Home(props: HomeProps) {
           <Show
             when={props.liveMs !== null}
             fallback={
-              <Button variant="solid" size="lg" onClick={props.onRecord}>
-                <RecDot />
-                {t().sidebar.newRecording}
-              </Button>
+              <>
+                <Button variant="solid" size="lg" onClick={props.onRecord}>
+                  <RecDot />
+                  {t().sidebar.newRecording}
+                </Button>
+                <RecordHint />
+              </>
             }
           >
             <Button size="lg" title={t().actions.openMeeting} onClick={props.onOpenLive}>
@@ -79,7 +82,6 @@ export function Home(props: HomeProps) {
               <time class="font-geist-mono">{clock(props.liveMs ?? 0)}</time>
             </Button>
           </Show>
-          <RecordHint />
         </div>
       </div>
       <Show when={kept().length > 0}>

@@ -13,13 +13,16 @@ import {
   preparationLabel,
   startTime,
 } from "../rules/format";
+import { sentenceCase } from "../rules/time";
 import type { Digest } from "../sidebar/digest";
 
 /** The latest finished call: what it was about, or where its summary is, and the way in. */
 export function LatestMeeting(props: { meeting: MeetingDto; digest: Digest | undefined; onOpen: () => void }) {
   const overview = () => props.digest?.summary?.overview;
   const about = () =>
-    props.meeting.preparation ? preparationLabel(props.meeting.preparation) : (overview() ?? failureLabel(props.meeting));
+    props.meeting.preparation
+      ? preparationLabel(props.meeting.preparation)
+      : (overview() ?? sentenceCase(failureLabel(props.meeting) ?? ""));
   const when = () => {
     const { started_at_ms: start } = props.meeting;
     const today = nearDay(start, Date.now()) === t().format.today;

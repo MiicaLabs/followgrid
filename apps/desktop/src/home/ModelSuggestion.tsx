@@ -138,7 +138,7 @@ export function ModelSuggestion(props: { shown: boolean }) {
     })[view()];
   /** The line under the bar: how much is here, and how long the rest takes. */
   const amount = () => {
-    if (view() === "verifying") return t().suggestion.received(modelSize(totalBytes()));
+    if (view() === "verifying") return t().suggestion.received(modelSize(doneBytes()));
     if (view() === "failed") return t().suggestion.kept(modelSize(kept()));
     const left = minutes();
     return left === null ? progress() : `${progress()}, ${t().suggestion.minutes(left)}`;
