@@ -38,7 +38,6 @@ import { Icon } from "../components/Icon";
 import { ExportDialog } from "../main/ExportDialog";
 import { Notice } from "../components/Notice";
 import { TokensV1 } from "./TokensV1";
-import { Proposals } from "./proposals";
 
 const POPOVER_IDLE = { capture: null, elapsedMs: 0, saved: null, failure: null, warning: null };
 const POPOVER_STATES = [
@@ -173,26 +172,6 @@ function Specimen(props: { label: string; children: JSX.Element }) {
   );
 }
 
-function PlayerWave(props: { played: number }) {
-  return (
-    <svg class="wave" viewBox="0 0 200 48" preserveAspectRatio="none" aria-hidden="true">
-      <For each={WAVE}>
-        {(height, index) => (
-          <rect
-            class="wave-bar"
-            data-played={index() < props.played ? "" : undefined}
-            x={index() * 5}
-            y={24 - height / 2}
-            width="2"
-            height={height}
-            rx="1"
-          />
-        )}
-      </For>
-    </svg>
-  );
-}
-
 function DualWave() {
   return (
     <svg class="wave wave-dual" viewBox="0 0 200 48" preserveAspectRatio="none" aria-hidden="true">
@@ -294,7 +273,6 @@ export function Gallery() {
           </p>
         </div>
         <nav class="g-toc" aria-label="Sections">
-          <a href="#propositions">Propositions</a>
           <a href="#v1">Design v1</a>
           <a href="#couleurs">Couleurs</a>
           <a href="#typographie">Typographie</a>
@@ -312,8 +290,6 @@ export function Gallery() {
           <a href="#export">Export</a>
         </nav>
       </header>
-
-      <Proposals />
 
       <TokensV1 />
 

@@ -321,40 +321,6 @@ code {
   fill: var(--color-audio-system);
 }
 
-.wave-bar {
-  fill: var(--color-border-strong);
-}
-
-.wave-bar[data-played] {
-  fill: var(--color-text-primary);
-}
-
-.player {
-  display: flex;
-  align-items: center;
-  gap: var(--space-12);
-  width: 100%;
-  max-width: 32rem;
-}
-
-.player .wave {
-  flex: 1;
-  height: 32px;
-}
-
-.player-play {
-  flex: none;
-  width: 40px;
-  padding: 0;
-  border-radius: var(--radius-pill);
-}
-
-.player-time {
-  color: var(--color-text-secondary);
-  font-family: var(--font-geist-mono);
-  font-size: var(--font-size-12);
-}
-
 .g-lifecycle {
   display: flex;
   flex-wrap: wrap;
@@ -392,11 +358,6 @@ code {
   border-radius: var(--radius-card-lg);
   background: var(--color-surface-canvas);
   box-shadow: var(--elevation-card);
-}
-
-.frame-popover {
-  width: 380px;
-  height: 460px;
 }
 
 .frame-tray {
