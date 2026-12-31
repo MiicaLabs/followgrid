@@ -4,10 +4,6 @@ const MAX_LINES = 400;
 
 /** Files still to split. This list only shrinks: a new file never joins it. */
 const TO_SPLIT = [
-  "apps/desktop/src/gallery/Gallery.tsx",
-  "apps/desktop/src/gallery/gallery.css",
-  "apps/desktop/src/locales/en.ts",
-  "apps/desktop/src/locales/fr.ts",
   "apps/desktop/src/main/App.tsx",
   "apps/desktop/src/meeting/MeetingDetail.tsx",
 ];

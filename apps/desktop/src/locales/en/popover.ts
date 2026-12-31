@@ -1,0 +1,21 @@
+export const popover = {
+  popover: {
+    ready: "Ready to record",
+    noBot: "No bot joins the call.",
+    recording: "Recording",
+    paused: "Paused",
+    notRecorded: "Nothing is being recorded.",
+    meetingSaved: "Meeting saved",
+    notStarted: "Recording did not start",
+    noAnswer: "Followgrid is not responding",
+    failedNext: "Try again. If it happens again, open Followgrid.",
+    start: "Record",
+    stopping: "Stopping…",
+    stopShort: "Stop",
+    retry: "Try again",
+    showMeeting: "View the meeting",
+    newRecording: "New recording",
+    open: "Open Followgrid",
+  },
+  tray: { open: "Open Followgrid", panel: "Show panel", quit: "Quit Followgrid", ready: "Your meeting is transcribed. Open Followgrid to read it." },
+};

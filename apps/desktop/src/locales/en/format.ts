@@ -1,0 +1,23 @@
+export const format = {
+  format: {
+    meetingTitle: (when: string) => `Meeting ${when}`,
+    defaultTitle: "Meeting",
+    today: "Today",
+    yesterday: "Yesterday",
+    thisWeek: "This week",
+    decisions: (n: number) => (n === 1 ? "1 decision" : `${n} decisions`),
+    actions: (n: number) => (n === 1 ? "1 action" : `${n} actions`),
+    waiting: (n: number) => (n === 1 ? "1 action to review" : `${n} actions to review`),
+    toReview: "summary to review",
+    underAMinute: "under a minute",
+    minutes: (n: number) => `${n} min`,
+    inProgress: "in progress",
+    paused: "paused",
+    interrupted: "interrupted",
+    transcriptFailed: "transcription failed",
+    summaryFailed: "summary failed",
+    preparing: (percent: number) => `Transcribing · ${percent} %`,
+    summarizing: "Writing the summary…",
+    indexing: "Indexing…",
+  },
+};

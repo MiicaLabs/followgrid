@@ -1,0 +1,35 @@
+import type { exportDialog as English } from "../en/exportDialog";
+
+export const exportDialog: typeof English = {
+  exportDialog: {
+    title: "Exporter la réunion",
+    close: "Fermer",
+    format: "Format",
+    content: "Contenu",
+    summary: "Compte rendu",
+    summaryHint: "Généré par IA, marqué comme tel",
+    notes: "Vos notes",
+    notesHint: "Telles que vous les avez écrites",
+    actions: "Actions validées",
+    timestamps: "Horodatages",
+    timestampsHint: "Liens vers les passages audio",
+    transcript: "Transcription complète",
+    transcriptHint: (duration, words) => `${duration} · environ ${words} mots`,
+    noTranscript: "Pas encore de transcription",
+    destination: "Destination",
+    downloads: "Téléchargements",
+    lastFolder: (name) => `Dernier dossier (${name})`,
+    choose: "Choisir…",
+    preview: "Aperçu",
+    loading: "Préparation de l'aperçu…",
+    size: (kb) => `${kb} Ko`,
+    local: "Export local : aucun envoi réseau.",
+    copy: "Copier",
+    export: "Exporter",
+    failures: {
+      preview: { title: "Aperçu indisponible", text: "Réessayez. Si cela se reproduit, fermez puis rouvrez l'export." },
+      export: { title: "L'export a échoué", text: "Choisissez un autre dossier, puis réessayez." },
+      copy: { title: "La copie a échoué", text: "Exportez plutôt le fichier." },
+    },
+  },
+};

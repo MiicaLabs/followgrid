@@ -1,0 +1,26 @@
+export const home = {
+  firstRun: {
+    title: "Your first meeting",
+    text: "Your microphone and the call's sound are recorded separately.",
+    shortcut: (keys: string) => `Shortcut: ${keys}.`,
+  },
+  suggestion: {
+    title: (size: string) => `Accurate transcription, on this Mac (${size})`,
+    lead: "Your audio does not leave this Mac to be transcribed. Nothing is downloaded without your go-ahead.",
+    facts: (name: string, license: string, ram: number) => `${name} · ${license} licence · at least ${ram} GB of memory`,
+    download: "Download",
+    notNow: "Not now",
+    downloading: "Downloading the transcription",
+    progress: (done: string, total: string) => `${done} of ${total}`,
+    minutes: (count: number) => `about ${count} min`,
+    verifying: "Verifying the file…",
+    verifyingHelp: "One moment before you can transcribe.",
+    failed: "The download failed.",
+    checkConnection: "Check your internet connection.",
+    kept: (size: string) => `${size} is already here: the download picks up from there.`,
+    retry: "Try again",
+    doneTitle: "All set",
+    doneBody: "Your calls will be transcribed on this computer, once they are over.",
+    close: "Done",
+  },
+};
