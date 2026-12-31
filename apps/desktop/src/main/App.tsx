@@ -21,7 +21,6 @@ import {
   subscribePlay,
   takeDestination,
 } from "../ipc";
-import { Icon } from "../components/Icon";
 import {
   ListFailure,
   RecordControls,

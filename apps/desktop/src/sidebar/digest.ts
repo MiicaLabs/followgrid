@@ -1,4 +1,4 @@
-import type { ActionCardDto, MeetingDto, MeetingSummaryDto } from "@followgrid/protocol-ts";
+import type { ActionCardDto, MeetingSummaryDto } from "@followgrid/protocol-ts";
 
 /** What a sidebar row says about a finished meeting. */
 export interface Digest {

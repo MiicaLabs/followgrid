@@ -1,4 +1,3 @@
-import { Icon } from "../components/Icon";
 import { t } from "../i18n";
 import { Input } from "@ui-sdk/solid/input";
 import { createSignal, onSettled, Show } from "solid-js";

@@ -6,7 +6,7 @@ import { Input } from "@ui-sdk/solid/input";
 import { Button } from "@ui-sdk/solid/button";
 import { Menu, MenuContent, MenuItem, MenuTrigger } from "@ui-sdk/solid/menu";
 import { Tabs, TabsList, TabsPanel, TabsTab } from "@ui-sdk/solid/tabs";
-import { createEffect, createMemo, createSignal, onCleanup, onSettled, Show } from "solid-js";
+import { createEffect, createMemo, createSignal, onSettled, Show } from "solid-js";
 import type {
   ActionCardDto,
   AiSettingsDto,

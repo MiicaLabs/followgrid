@@ -14,7 +14,7 @@ import { type PrivacyMode, privacyMode, sent } from "../rules/privacy";
 import { providerLabel } from "../main/providers";
 import { RetentionSettings } from "./RetentionSettings";
 import { createScrolledPast } from "../components/scrolledPast";
-import { Section, SettingRow } from "./SettingRow";
+import { Section } from "./SettingRow";
 
 export type SettingsTab = "general" | "permissions" | "audio" | "ai" | "about";
 
