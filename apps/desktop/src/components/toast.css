@@ -1,4 +1,4 @@
-/* Messages: one light card at a time, bottom right. The mark and a word tell the state, never colour alone. */
+/* Messages: one black card at a time, bottom right. The mark and a word tell the state, never colour alone. */
 .messages {
   width: 360px;
   margin: var(--space-16);
@@ -28,10 +28,10 @@
   padding: var(--space-12) var(--space-10) var(--space-12) var(--space-16);
   border: 0;
   border-radius: var(--radius-group);
-  background: var(--color-surface-canvas);
-  box-shadow: var(--elevation-menu);
-  color: var(--color-text-primary);
-  font: var(--type-meta);
+  background: var(--color-text-primary);
+  box-shadow: none;
+  color: var(--color-text-inverse);
+  font: var(--type-item);
   transition:
     opacity var(--duration-fast) var(--ease-out-expo),
     transform var(--duration-fast) var(--ease-out-expo);
@@ -53,19 +53,6 @@
   display: grid;
   height: 20px;
   place-items: center;
-  color: var(--color-text-secondary);
-}
-
-[data-type="success"] > .message-mark {
-  color: var(--color-success);
-}
-
-[data-type="warning"] > .message-mark {
-  color: var(--color-warning);
-}
-
-[data-type="error"] > .message-mark {
-  color: var(--color-danger);
 }
 
 .message-body {
@@ -84,13 +71,12 @@
 .messages [data-slot="toast-description"] {
   /* The sentence comes before the action and the raw message, where ui-sdk would put it last. */
   order: 0;
-  color: var(--color-text-secondary);
-  font: var(--type-meta);
+  color: inherit;
+  font: inherit;
 }
 
 .message-body details {
   width: 100%;
-  color: var(--color-text-secondary);
 }
 
 .message-body summary {
@@ -105,21 +91,35 @@
   padding: var(--space-6) var(--space-8);
   overflow: auto;
   border-radius: var(--radius-tile);
-  background: var(--color-surface-sunken);
+  background: var(--color-primary-hover);
+  color: inherit;
   user-select: text;
 }
 
 .messages [data-slot="toast-action"] {
   --button-height: 28px;
-  margin-top: var(--space-6);
-  font: var(--type-control);
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+/* The card is black: the focus line is white. */
+.messages [data-slot="toast"] :focus-visible {
+  outline-color: var(--color-text-inverse);
 }
 
 .message-close {
   width: 28px;
   height: 28px;
   margin-top: calc(-1 * var(--space-4));
-  color: var(--color-text-secondary);
+  color: inherit;
+}
+
+.message-close:hover {
+  background: var(--color-primary-hover);
 }
 
 .message-more {
@@ -127,9 +127,9 @@
   margin-top: var(--space-10);
   padding: var(--space-8) 0 0;
   border: 0;
-  border-top: var(--border-hairline) solid var(--color-border-hairline);
+  border-top: var(--border-hairline) solid var(--color-text-secondary);
   background: transparent;
-  color: var(--color-text-secondary);
+  color: inherit;
   font: var(--type-control);
   cursor: pointer;
 }
