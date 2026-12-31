@@ -97,7 +97,11 @@ export function RetentionSettings() {
               class="grid grid-cols-3 gap-2.5"
               value={current().mode}
               aria-labelledby="retention-title"
-              onValueChange={(mode) => mode && void save({ mode: mode as Mode })}
+              onValueChange={(mode, details) => {
+                // The choice moves once the daemon has taken it.
+                details.cancel();
+                if (mode) void save({ mode: mode as Mode });
+              }}
             >
               <For each={modes()}>
                 {(mode) => (
