@@ -34,12 +34,12 @@ const labelOf = (key: string): string => {
 function Fields(props: { fields: Field[] }) {
   return (
     <Show when={props.fields.length > 0}>
-      <dl>
+      <dl class="m-0 grid grid-cols-[9em_minmax(0,1fr)] gap-x-3 gap-y-1">
         <For each={props.fields}>
           {(field) => (
             <>
-              <dt>{labelOf(field.key)}</dt>
-              <dd class={field.nested ? "action-nested" : undefined}>{field.value || t().actions.blank}</dd>
+              <dt class="text-text-secondary">{labelOf(field.key)}</dt>
+              <dd class="m-0 whitespace-pre-wrap">{field.value || t().actions.blank}</dd>
             </>
           )}
         </For>
@@ -56,16 +56,25 @@ export function ActionContent(props: { card: ActionCardDto; line: Line; class: s
     ...content().recipients,
   ];
   return (
-    <div class={`action-content ${props.class}`}>
+    <div class={`flex flex-col gap-1 text-meta wrap-anywhere ${props.class}`}>
       <Fields fields={first()} />
-      <Show when={content().heading}>{(heading) => <strong>{heading()}</strong>}</Show>
-      <Show when={content().excerpt}>{(excerpt) => <p>{excerpt()}</p>}</Show>
+      <Show when={content().heading}>{(heading) => <strong class="text-label">{heading()}</strong>}</Show>
+      <Show when={content().excerpt}>{(excerpt) => <p class="whitespace-pre-line">{excerpt()}</p>}</Show>
       <Fields fields={content().fields} />
-      <Show when={content().raw}>{(raw) => <pre class="action-card-payload">{raw()}</pre>}</Show>
+      <Show when={content().raw}>{(raw) => <pre class="m-0 whitespace-pre-wrap text-text-secondary">{raw()}</pre>}</Show>
       <Show when={content().empty}>
-        <p class="action-empty">{t().actions.noContent}</p>
+        <p class="text-text-secondary">{t().actions.noContent}</p>
       </Show>
     </div>
+  );
+}
+
+/** The words of the call an action comes from. */
+export function SourceQuote(props: { children: string }) {
+  return (
+    <blockquote class="m-0 border-0 border-l-2 border-border-control pl-3 text-meta wrap-anywhere text-text-secondary">
+      {props.children}
+    </blockquote>
   );
 }
 
@@ -95,24 +104,25 @@ export function ActionCardView(props: ActionCardViewProps) {
   const line = createMemo(() => lineOf(props.card, false));
   return (
     <li
-      class={`${CARD} action-card`}
+      // Reached after a decision, it clears the toolbar and the player.
+      class={`${CARD} action-card flex scroll-mt-14 scroll-mb-22 list-none flex-col gap-3`}
       data-state={props.card.state}
       data-card={props.card.id}
       tabindex="-1"
       aria-label={`${t().actions.kinds[kind().id]} · ${line().text}`}
     >
-      <div class="action-card-head">
-        <div class="action-card-title">
-          <strong>{t().actions.kinds[kind().id]}</strong>
-          <span class="action-card-kind">{line().text}</span>
+      <div class="flex items-start gap-2.5">
+        <div class="flex min-w-0 flex-1 flex-col">
+          <strong class="text-label">{t().actions.kinds[kind().id]}</strong>
+          <span class="text-meta wrap-anywhere text-text-secondary">{line().text}</span>
         </div>
         <StatePill state={props.card.state} at={props.at} />
       </div>
-      <ActionContent class="action-card-preview" card={props.card} line={line()} />
-      <Show when={props.card.source_quote}>{(quote) => <blockquote class="action-card-quote">{plain(quote())}</blockquote>}</Show>
+      <ActionContent class="rounded-control bg-surface-sidebar px-3 py-2.5" card={props.card} line={line()} />
+      <Show when={props.card.source_quote}>{(quote) => <SourceQuote>{plain(quote())}</SourceQuote>}</Show>
       <ActionProblems card={props.card} error={props.error} />
       <Show when={props.actions}>
-        <div class="action-card-buttons">{props.actions}</div>
+        <div class="flex gap-1">{props.actions}</div>
       </Show>
     </li>
   );

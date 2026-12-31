@@ -4,6 +4,7 @@ import { createSignal, onSettled, Show } from "solid-js";
 import { Tabs, TabsList, TabsPanel, TabsTab } from "../components/Tabs";
 import { Icon } from "../components/Icon";
 import { Notice } from "../components/Notice";
+import { COLUMN, PageHead } from "../components/PageHead";
 import { errorMessage, getAiSettings } from "../ipc";
 import { AiSettings } from "./AiSettings";
 import { t } from "../i18n";
@@ -13,7 +14,6 @@ import { AudioPermissions } from "./AudioPermissions";
 import { type PrivacyMode, privacyMode, sent } from "../rules/privacy";
 import { providerLabel } from "../main/providers";
 import { RetentionSettings } from "./RetentionSettings";
-import { createScrolledPast } from "../components/scrolledPast";
 import { Section } from "./SettingRow";
 
 export type SettingsTab = "general" | "permissions" | "audio" | "ai" | "about";
@@ -95,49 +95,41 @@ export function Settings(props: { meetingLive: boolean; initialTab: SettingsTab 
       },
     );
   };
-  let top!: HTMLDivElement;
-  const scrolled = createScrolledPast(() => top);
+  let page!: HTMLElement;
   onSettled(loadMode);
   const changeTab = () => {
     loadMode();
     // Another tab starts at its top, not where the last one was left.
-    top.scrollIntoView({ block: "nearest" });
+    page.scrollIntoView();
   };
   return (
-    <section class="settings" aria-labelledby="settings-title">
-      <div class="settings-top" ref={(element) => (top = element)} />
+    <section class="page" ref={(element) => (page = element)} aria-labelledby="settings-title">
       <Tabs defaultValue={props.initialTab} onValueChange={changeTab}>
-        {/* The header covers the window's drag strip, so it drags the window itself. */}
-        <div class="settings-head" data-scrolled={scrolled() ? "" : undefined} data-tauri-drag-region>
-          <div class="settings-column" data-tauri-drag-region>
-            <h1 id="settings-title" class="text-title" data-tauri-drag-region>
-              {t().settings.title}
-            </h1>
-            <TabsList aria-label={t().settings.sections}>
-              <TabsTab value="general">{t().settings.general}</TabsTab>
-              <TabsTab value="permissions">{t().settings.permissions}</TabsTab>
-              <TabsTab value="audio">{t().settings.audio}</TabsTab>
-              <TabsTab value="ai">{t().settings.ai}</TabsTab>
-              <TabsTab value="about">{t().settings.about}</TabsTab>
-            </TabsList>
-          </div>
-        </div>
-        <TabsPanel class="settings-column" value="general">
+        <PageHead id="settings-title" title={t().settings.title}>
+          <TabsList aria-label={t().settings.sections}>
+            <TabsTab value="general">{t().settings.general}</TabsTab>
+            <TabsTab value="permissions">{t().settings.permissions}</TabsTab>
+            <TabsTab value="audio">{t().settings.audio}</TabsTab>
+            <TabsTab value="ai">{t().settings.ai}</TabsTab>
+            <TabsTab value="about">{t().settings.about}</TabsTab>
+          </TabsList>
+        </PageHead>
+        <TabsPanel class={`${COLUMN} pt-1`} value="general">
           <GeneralSettings />
         </TabsPanel>
-        <TabsPanel class="settings-column" value="permissions">
+        <TabsPanel class={`${COLUMN} pt-1`} value="permissions">
           <AudioPermissions meetingLive={props.meetingLive} />
         </TabsPanel>
-        <TabsPanel class="settings-column" value="audio">
+        <TabsPanel class={`${COLUMN} pt-1`} value="audio">
           <div class="set-page">
             <CaptureApp />
             <RetentionSettings />
           </div>
         </TabsPanel>
-        <TabsPanel class="settings-column" value="ai">
+        <TabsPanel class={`${COLUMN} pt-1`} value="ai">
           <AiSettings />
         </TabsPanel>
-        <TabsPanel class="settings-column" value="about">
+        <TabsPanel class={`${COLUMN} pt-1`} value="about">
           <About settings={ai()} failure={aiFailure()} onRetry={loadMode} />
         </TabsPanel>
       </Tabs>

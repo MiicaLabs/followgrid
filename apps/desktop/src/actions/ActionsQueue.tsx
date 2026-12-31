@@ -4,7 +4,8 @@ import type { ActionCardDto } from "@followgrid/protocol-ts";
 import { Button } from "../components/Button";
 import { CARD } from "../components/card";
 import { EmptyPage } from "../components/EmptyPage";
-import { ActionContent, ActionProblems, lineOf } from "./ActionCardView";
+import { ActionContent, ActionProblems, lineOf, SourceQuote } from "./ActionCardView";
+import { COLUMN, PageHead } from "../components/PageHead";
 import { Notice } from "../components/Notice";
 import { stateWords } from "../components/StatePill";
 import { errorMessage, listActionCards } from "../ipc";
@@ -12,7 +13,6 @@ import { displayTitle } from "../rules/format";
 import { t } from "../i18n";
 import { createDecisions, DecisionButtons, focusAfter } from "./ActionCards";
 import { keepPlace, kindOf, nextWaiting, plain, queueRows } from "./actionView";
-import { createScrolledPast } from "../components/scrolledPast";
 
 interface QueueMeeting {
   id: string;
@@ -28,6 +28,16 @@ interface ActionsQueueProps {
   onOpen: (id: string) => void;
 }
 
+/** Rows are parted by a hairline: the card of the meeting is the only box. */
+const ROW = "review-row border-0 border-t border-border-hairline px-2";
+/** The line of a row, open or closed, waiting or decided. */
+const LINE = "flex min-h-10 items-center justify-start gap-2 rounded-control p-2 text-base";
+/** The kind and what it is about share a baseline, even once the line wraps. */
+const NAME = "flex min-w-0 flex-1 items-baseline gap-2 text-start";
+/** One line in a closed row; the open one shows its recipient or subject whole. */
+const TARGET =
+  "min-w-0 flex-1 truncate text-meta text-text-secondary in-data-open:whitespace-normal in-data-open:wrap-anywhere";
+
 const kindName = (card: ActionCardDto) => t().actions.kinds[kindOf(card.kind).id];
 
 /** Every card waiting for a decision, one row each under its meeting; only the open row can be decided. */
@@ -42,8 +52,6 @@ export function ActionsQueue(props: ActionsQueueProps) {
     setCards((current) => current.map((existing) => (existing.id === card.id ? card : existing))),
   );
   let root: HTMLElement | undefined;
-  let top!: HTMLDivElement;
-  const scrolled = createScrolledPast(() => top);
 
   const cardsOf = (meeting: string) => cards().filter((card) => card.meeting_id === meeting);
   const inOrder = () => meetings().flatMap((meeting) => cardsOf(meeting.id));
@@ -91,23 +99,16 @@ export function ActionsQueue(props: ActionsQueueProps) {
   };
 
   return (
-    <section class="review" aria-labelledby="review-title" ref={(element) => (root = element)}>
-      <div class="settings-top" ref={(element) => (top = element)} />
-      {/* The header covers the window's drag strip, so it drags the window itself. */}
-      <div class="settings-head" data-scrolled={scrolled() ? "" : undefined} data-tauri-drag-region>
-        <div class="settings-column" data-tauri-drag-region>
-          <h1 id="review-title" class="text-title" tabindex="-1" data-tauri-drag-region>
-            {t().actions.queueTitle}
-          </h1>
-          <Show when={inOrder().length > 0}>
-            <p class="text-meta text-text-secondary">{t().actions.hint}</p>
-          </Show>
-        </div>
-      </div>
-      <div class="settings-column review-list">
+    <section class="page relative" aria-labelledby="review-title" ref={(element) => (root = element)}>
+      <PageHead id="review-title" title={t().actions.queueTitle} focusable>
+        <Show when={inOrder().length > 0}>
+          <p class="text-meta text-text-secondary">{t().actions.hint}</p>
+        </Show>
+      </PageHead>
+      <div class={`${COLUMN} flex flex-col gap-3 pt-1`}>
         <Show when={readError()}>
           {(message) => (
-            <div class="review-unread">
+            <div class="flex flex-col items-start gap-2 [&>.notice]:self-stretch">
               <Notice role="alert" details={message()}>
                 {t().actions.notRead}
               </Notice>
@@ -120,14 +121,17 @@ export function ActionsQueue(props: ActionsQueueProps) {
         </Show>
         <For each={meetings().filter((meeting) => cardsOf(meeting.id).length > 0)} keyed={(meeting) => meeting.id}>
           {(meeting) => (
-            <section class={`${CARD} review-meeting`} aria-labelledby={`review-${meeting().id}`}>
-              <div class="review-meeting-head">
-                <h2 id={`review-${meeting().id}`}>{displayTitle(meeting().title, meeting().started_at_ms)}</h2>
-                <Button size="sm" onClick={() => props.onOpen(meeting().id)}>
+            <section class={`${CARD} p-0!`} aria-labelledby={`review-${meeting().id}`}>
+              <div class="flex items-center justify-between gap-3 py-2 pr-2 pl-4">
+                <h2 id={`review-${meeting().id}`} class="min-w-0 text-heading wrap-anywhere">
+                  {displayTitle(meeting().title, meeting().started_at_ms)}
+                </h2>
+                <Button class="flex-none" size="sm" onClick={() => props.onOpen(meeting().id)}>
                   {t().actions.openMeeting}
                 </Button>
               </div>
               <Accordion
+                class="max-w-none border-0"
                 collapsible
                 value={open() === null ? [] : [open()!]}
                 onValueChange={(value) => setPicked(value[0] ?? null)}
@@ -137,34 +141,34 @@ export function ActionsQueue(props: ActionsQueueProps) {
                     <Show
                       when={card().state === "pending_review"}
                       fallback={
-                        <div class="review-row" data-card={card().id}>
-                          <div class="review-receipt">
-                            <span class="review-name">
-                              <strong>{kindName(card())}</strong>
-                              <span class="action-target">{lineOf(card(), true).text}</span>
-                              <span class="review-state">{stateWords(card().state, decisions.at(card().id))}</span>
+                        <div class={ROW} data-card={card().id}>
+                          <div class={`${LINE} transition-opacity starting:opacity-0`}>
+                            <span class={NAME}>
+                              <strong class="flex-none text-label">{kindName(card())}</strong>
+                              <span class={TARGET}>{lineOf(card(), true).text}</span>
+                              <span class="flex-none text-meta text-text-secondary">{stateWords(card().state, decisions.at(card().id))}</span>
                             </span>
                           </div>
                         </div>
                       }
                     >
-                      <AccordionItem class="review-row" value={card().id} data-card={card().id}>
+                      <AccordionItem class={ROW} value={card().id} data-card={card().id}>
                         <AccordionHeader>
-                          <AccordionTrigger>
-                            <span class="review-name">
-                              <strong>{kindName(card())}</strong>
-                              <span class="action-target">{lineOf(card(), true).text}</span>
+                          <AccordionTrigger class={LINE}>
+                            <span class={NAME}>
+                              <strong class="flex-none text-label">{kindName(card())}</strong>
+                              <span class={TARGET}>{lineOf(card(), true).text}</span>
                             </span>
                           </AccordionTrigger>
                         </AccordionHeader>
-                        <AccordionPanel>
-                          <div class="review-body">
-                            <ActionContent class="review-text" card={card()} line={lineOf(card(), true)} />
+                        <AccordionPanel class="pb-3 text-text-primary">
+                          <div class="flex flex-col items-start gap-3 px-2 pt-1">
+                            <ActionContent class="min-w-0 self-stretch" card={card()} line={lineOf(card(), true)} />
                             <Show when={card().source_quote}>
-                              {(quote) => <blockquote class="action-card-quote">{plain(quote())}</blockquote>}
+                              {(quote) => <SourceQuote>{plain(quote())}</SourceQuote>}
                             </Show>
                             <ActionProblems card={card()} error={decisions.error(card().id)} />
-                            <div class="action-card-buttons">
+                            <div class="flex gap-1">
                               <DecisionButtons card={card()} onDecide={(type) => void decide(card(), type)} />
                             </div>
                           </div>

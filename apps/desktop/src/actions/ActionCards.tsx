@@ -116,8 +116,8 @@ export function ActionCards(props: ActionCardsProps) {
   };
 
   return (
-    <section class="actions" aria-label={t().actions.label} ref={(element) => (section = element)}>
-      <h2 class="text-heading" tabindex="-1">
+    <section class="relative flex flex-col gap-3" aria-label={t().actions.label} ref={(element) => (section = element)}>
+      <h2 class="flex items-center gap-2 text-heading" tabindex="-1">
         {t().actions.title}
         <Show when={waiting() > 0}>
           <Count>{waiting()}</Count>
@@ -126,7 +126,7 @@ export function ActionCards(props: ActionCardsProps) {
       <Show when={cards().length > 0}>
         <p class="text-meta text-text-secondary">{t().actions.hint}</p>
       </Show>
-      <ul>
+      <ul class="m-0 flex list-none flex-col gap-3 p-0">
         <For each={cards()} keyed={(card) => card.id} fallback={<li><EmptyPage text={t().actions.none} /></li>}>
           {(card) => (
             <ActionCardView
