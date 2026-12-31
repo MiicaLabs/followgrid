@@ -23,7 +23,6 @@
   --color-border-control: #8e877f;
   --color-border-emphasis: #a59f97; /* slider knob */
   --color-fill-hover: rgb(68 64 59 / 0.07);
-  --color-fill-selected: rgb(68 64 59 / 0.1);
   --color-fill-pressed: rgb(68 64 59 / 0.14);
   --color-fill-track: #8e877f; /* switch, off */
   --color-fill-lane: #e9e5e0; /* tabs, player, progress and level tracks */

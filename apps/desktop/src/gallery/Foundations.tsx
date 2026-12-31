@@ -6,7 +6,6 @@ const BASE_COLORS = [
   ["surface-canvas", "Fond de page, champs"],
   ["surface-sidebar", "Barre latérale"],
   ["fill-hover", "Survol d'une ligne"],
-  ["fill-selected", "Ligne sélectionnée"],
   ["fill-lane", "Pistes : onglets, lecteur, progression"],
   ["fill-track", "Interrupteur coupé"],
   ["scrim", "Voile derrière un dialogue"],

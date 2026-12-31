@@ -23,9 +23,9 @@ export function MeetingItem(props: {
     return () => observer.disconnect();
   });
   createEffect(
-    () => seen() && props.meeting.transcribed,
-    (ready) => {
-      if (ready) props.onSeen(props.meeting.id);
+    () => (seen() && props.meeting.transcribed ? props.meeting.id : null),
+    (id) => {
+      if (id !== null) props.onSeen(id);
     },
   );
   return (
