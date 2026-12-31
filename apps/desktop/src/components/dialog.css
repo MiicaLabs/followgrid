@@ -1,6 +1,6 @@
-/* Every dialog: one opaque surface, told apart from the white veil by its edge and shadow. */
+/* Every dialog: one opaque surface, told apart from the veil by its shadow, which draws its edge. */
 :is([data-slot="dialog-content"], [data-slot="alert-dialog-content"]) {
-  border: var(--border-hairline) solid var(--color-border-hairline);
+  border: 0;
   border-radius: var(--radius-card-lg);
   background: var(--color-surface-canvas);
   box-shadow: var(--elevation-modal);

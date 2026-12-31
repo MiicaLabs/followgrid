@@ -130,7 +130,7 @@
 .export-sheet[data-paged] {
   border-color: var(--color-border-hairline);
   background: var(--color-surface-canvas);
-  box-shadow: var(--elevation-card);
+  box-shadow: var(--elevation-segment);
 }
 
 .export-preview {

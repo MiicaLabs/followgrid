@@ -26,10 +26,10 @@
   align-items: start;
   column-gap: var(--space-12);
   padding: var(--space-12) var(--space-10) var(--space-12) var(--space-16);
-  border: var(--border-hairline) solid var(--color-border-hairline);
+  border: 0;
   border-radius: var(--radius-group);
   background: var(--color-surface-canvas);
-  box-shadow: var(--elevation-toast);
+  box-shadow: var(--elevation-menu);
   color: var(--color-text-primary);
   font: var(--type-meta);
   transition:

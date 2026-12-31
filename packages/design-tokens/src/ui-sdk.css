@@ -16,7 +16,7 @@
   --ui-ring: var(--ui-input);
   --ui-ring-border: var(--ui-foreground);
   --ui-overlay: var(--color-scrim);
-  --ui-shadow: var(--elevation-card);
+  --ui-shadow: var(--elevation-menu);
   --ui-radius: var(--radius-sm);
   --ui-spacing: var(--space-4);
   --ui-font-size: var(--font-size-15);

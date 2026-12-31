@@ -22,7 +22,7 @@
 /* Player bar: 52 high and rounded short of a pill; the fill and shadow follow the platform. */
 .player-bar {
   --player-fill: var(--color-surface-raised);
-  --player-border: var(--color-border-player);
+  --player-border: transparent;
   --player-shadow: var(--elevation-player);
   position: relative;
   display: flex;
@@ -38,8 +38,6 @@
 
 :is(:root[data-os="macos"] .player-bar, .player-bar[data-os="macos"]) {
   --player-fill: var(--color-player-fill-macos);
-  --player-border: var(--color-border-hairline);
-  --player-shadow: var(--elevation-player-macos);
 }
 
 :is(:root[data-os="windows"] .player-bar, .player-bar[data-os="windows"]) {

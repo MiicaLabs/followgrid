@@ -304,7 +304,7 @@ code {
   overflow: hidden;
   border-radius: var(--radius-card-lg);
   background: var(--color-surface-canvas);
-  box-shadow: var(--elevation-card);
+  box-shadow: var(--elevation-segment);
 }
 
 .frame-tray {

@@ -21,7 +21,7 @@
   width: 16px;
   height: 16px;
   background: var(--color-surface-canvas);
-  box-shadow: var(--elevation-knob);
+  box-shadow: var(--elevation-segment);
 }
 
 :is(label, [data-slot="label"]):has(> [data-slot="switch"]) {

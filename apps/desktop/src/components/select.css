@@ -1,10 +1,10 @@
-/* Select menu: popover material, radius 12, 4 padding, 2 gap; the chosen item is checked. */
+/* Select menu: popover material, radius 16, 4 padding, 2 gap; the chosen item is checked. */
 [data-slot="select-content"] {
   padding: var(--space-4);
-  border: var(--border-hairline) solid var(--color-border-hairline);
+  border: 0;
   border-radius: var(--radius-group);
   background: var(--material-popover-fill);
-  box-shadow: var(--elevation-popover);
+  box-shadow: var(--elevation-menu);
 }
 
 [data-slot="select-content"] > * {

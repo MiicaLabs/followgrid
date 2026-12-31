@@ -192,7 +192,7 @@
   padding: var(--space-10);
   border-radius: var(--radius-panel);
   background: var(--color-surface-canvas);
-  box-shadow: var(--elevation-card);
+  box-shadow: var(--elevation-segment);
 }
 
 /* The state, the time and, on a click, the meeting being recorded. */

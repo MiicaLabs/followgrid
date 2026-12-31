@@ -123,7 +123,6 @@
   --color-border-strong: #e0dcd7;
   --color-border-control: #8e877f;
   --color-border-emphasis: #a59f97; /* hovered field, slider knob */
-  --color-border-player: rgb(0 0 0 / 0.12);
   --color-fill-hover: rgb(68 64 59 / 0.07);
   --color-fill-selected: rgb(68 64 59 / 0.1);
   --color-fill-pressed: rgb(68 64 59 / 0.14);
@@ -164,7 +163,7 @@
   --space-64: 64px;
   --space-96: 96px;
 
-  /* Radii and borders. Controls are pills, fields and nested cards 10, menus 12, cards 16, dialogs 20;
+  /* Radii and borders. Controls are pills, fields and nested cards 10, menus 16, cards 20, dialogs 24;
      a shape nested close to another takes its radius minus the gap between them. */
   --radius-swatch: 2px; /* legend square */
   --radius-bar: 3px; /* speech bar in the overview strip */
@@ -173,9 +172,9 @@
   --radius-tile: 6px; /* brand tile, skeleton line, code block */
   --radius-sm: 8px;
   --radius-control: 10px;
-  --radius-group: 12px; /* menu, list, option card, toast */
-  --radius-panel: 16px;
-  --radius-card-lg: 20px; /* dialog, feature card */
+  --radius-group: 16px; /* menu, list, option card, toast */
+  --radius-panel: 20px;
+  --radius-card-lg: 24px; /* dialog, feature card */
   --radius-player: 22px;
   --radius-pill: 999px;
   --border-hairline: 1px;
@@ -212,16 +211,9 @@
   --opacity-stopped: 0.4;
 
   /* Elevations */
-  --elevation-modal: 0 24px 48px rgb(0 0 0 / 0.2), 0 2px 6px rgb(0 0 0 / 0.08);
-  --elevation-toast: 0 8px 24px rgb(0 0 0 / 0.12), 0 1px 2px rgb(0 0 0 / 0.06);
-  --elevation-toolbar: 0 4px 14px rgb(0 0 0 / 0.1);
-  --elevation-player: 0 1px 3px rgb(0 0 0 / 0.1);
-  --elevation-player-macos: 0 8px 24px rgb(0 0 0 / 0.12), 0 1px 2px rgb(0 0 0 / 0.06),
-    inset 0 1px 0 rgb(255 255 255 / 0.8);
+  --elevation-menu: 0 12px 32px rgb(30 24 18 / 0.16), 0 0 0 1px var(--color-border-strong);
+  --elevation-modal: 0 24px 60px rgb(30 24 18 / 0.18), 0 0 0 1px var(--color-border-strong);
+  --elevation-player: 0 0 1px rgb(0 0 0 / 0.4), 0 2px 4px rgb(0 0 0 / 0.05);
   --elevation-player-windows: 0 2px 4px rgb(0 0 0 / 0.14);
-  --elevation-card: rgba(0, 0, 0, 0.4) 0px 0px 1px 0px, rgba(0, 0, 0, 0.04) 0px 1px 1px 0px,
-    rgba(0, 0, 0, 0.04) 0px 2px 4px 0px;
-  --elevation-segment: 0 1px 2px rgb(0 0 0 / 0.12);
-  --elevation-knob: 0 1px 2px rgb(0 0 0 / 0.18);
-  --elevation-focus: 0 0 0 3px rgb(13 13 13 / 0.22);
+  --elevation-segment: 0 0 1px rgb(0 0 0 / 0.4), 0 1px 1px rgb(0 0 0 / 0.04), 0 2px 4px rgb(0 0 0 / 0.04);
 }
