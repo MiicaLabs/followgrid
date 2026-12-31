@@ -1,7 +1,6 @@
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@ui-sdk/solid/select";
 import type { JSX } from "@solidjs/web";
 import { For, Show } from "solid-js";
-import { t } from "../i18n";
 import { Icon } from "../components/Icon";
 import { Notice } from "../components/Notice";
 
@@ -116,15 +115,5 @@ export function FieldError(props: { id?: string; failure: Failure; onRetry?: () 
         {props.failure.message}
       </Notice>
     </Show>
-  );
-}
-
-/** Everything past the one line a row may show. */
-export function Details(props: { label?: string; open?: boolean; children: JSX.Element }) {
-  return (
-    <details class="set-more" open={props.open}>
-      <summary>{props.label ?? t().settings.details}</summary>
-      <div>{props.children}</div>
-    </details>
   );
 }

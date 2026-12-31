@@ -7,8 +7,9 @@ import { t } from "../i18n";
 import { cancelModel, errorMessage, getAiSettings, installModel, listModels } from "../ipc";
 import { store, stored } from "../storage";
 import { minutesLeft, type DownloadStart } from "./downloadView";
-import { DownloadBar, modelSize } from "../settings/Models";
-import { Details } from "../settings/SettingRow";
+import { Details } from "../components/Details";
+import { DownloadBar } from "../components/DownloadBar";
+import { modelSize } from "../rules/format";
 
 const DISMISSED_KEY = "followgrid.models-suggestion-dismissed";
 

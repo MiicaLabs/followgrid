@@ -4,7 +4,8 @@ import { Notice } from "../components/Notice";
 import { createMemo, createSignal, onSettled, Show } from "solid-js";
 import type { AudioAppsDto } from "@followgrid/protocol-ts";
 import { errorMessage, getAudioApps, setAudioApp } from "../ipc";
-import { Details, RowSelect, Section, SettingRow } from "./SettingRow";
+import { Details } from "../components/Details";
+import { RowSelect, Section, SettingRow } from "./SettingRow";
 
 /** Stands for "no app chosen" in the list; never a real bundle id or executable name. */
 const WHOLE_SYSTEM = "__whole_system__";

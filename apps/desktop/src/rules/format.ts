@@ -82,3 +82,9 @@ export const startTime = (meeting: Pick<MeetingDto, "started_at_ms">) =>
 
 /** Who a voice belongs to: the microphone is the user, the system's sound the other participants. */
 export const speakerLabel = (source: AudioSourceDto) => (source === "mic" ? t().transcript.you : t().transcript.others);
+
+/** "1.6 GB", "480 MB": the size of a model's download. */
+export const modelSize = (bytes: number) =>
+  bytes >= 1e9
+    ? `${(bytes / 1e9).toLocaleString(language(), { maximumFractionDigits: 1 })} ${t().models.gb}`
+    : `${Math.round(bytes / 1e6)} ${t().models.mb}`;

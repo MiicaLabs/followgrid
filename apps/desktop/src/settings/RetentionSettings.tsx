@@ -3,7 +3,8 @@ import { t } from "../i18n";
 import { Input } from "@ui-sdk/solid/input";
 import { createSignal, onSettled, Show } from "solid-js";
 import { errorMessage, getAudioSettings, setAudioSettings } from "../ipc";
-import { Details, type Failure, FieldError, RowSelect, Section, SettingRow } from "./SettingRow";
+import { Details } from "../components/Details";
+import { type Failure, FieldError, RowSelect, Section, SettingRow } from "./SettingRow";
 
 type Mode = "keep" | "days" | "zero_audio";
 

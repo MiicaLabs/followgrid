@@ -1,4 +1,5 @@
-import { t, language } from "../i18n";
+import { t } from "../i18n";
+import { DownloadBar } from "../components/DownloadBar";
 import { Notice } from "../components/Notice";
 import { confirm } from "@ui-sdk/solid/alert-dialog";
 import { Button } from "@ui-sdk/solid/button";
@@ -6,6 +7,7 @@ import { createSignal, For, onSettled, Show } from "solid-js";
 import type { ModelDto, ModelStateDto } from "@followgrid/protocol-ts";
 import { useDaemonEvents } from "../events";
 import { cancelModel, deleteModel, errorMessage, installModel, listModels } from "../ipc";
+import { modelSize } from "../rules/format";
 import { SettingRow } from "./SettingRow";
 
 /** Where a running download stands, from the last `model_progress` event. */
@@ -13,28 +15,6 @@ interface Live {
   done: number;
   total: number;
   state: ModelStateDto;
-}
-
-export const modelSize = (bytes: number) =>
-  bytes >= 1e9
-    ? `${(bytes / 1e9).toLocaleString(language(), { maximumFractionDigits: 1 })} ${t().models.gb}`
-    : `${Math.round(bytes / 1e6)} ${t().models.mb}`;
-
-/** A full-width progress bar; `waiting` shimmers while the size of the work is not known yet. */
-export function DownloadBar(props: { percent: number; label: string; waiting?: boolean }) {
-  return (
-    <div
-      class="download-bar"
-      role="progressbar"
-      aria-label={props.label}
-      aria-valuemin={0}
-      aria-valuemax={100}
-      aria-valuenow={props.percent}
-      data-waiting={props.waiting ? "true" : undefined}
-    >
-      <span style={{ width: `${props.percent}%` }} />
-    </div>
-  );
 }
 
 /** The models on this computer, their downloads in progress and what can be done with each; one store serves every card. */

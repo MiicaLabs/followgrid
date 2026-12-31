@@ -4,7 +4,8 @@ import { Icon } from "../components/Icon";
 import { language, t } from "../i18n";
 import { onThisMac } from "../rules/privacy";
 import { isTextModel, presets, providerLabel, retirement, speechPresets, timedByPassage } from "../main/providers";
-import { Details, type Failure, FieldError, RowSelect, SettingRow } from "./SettingRow";
+import { Details } from "../components/Details";
+import { type Failure, FieldError, RowSelect, SettingRow } from "./SettingRow";
 
 const LOCAL = "local";
 const OFF = "off";
