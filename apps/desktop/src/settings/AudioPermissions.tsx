@@ -13,7 +13,7 @@ import {
   stopAudioTest,
 } from "../ipc";
 import { FieldError, type Failure, SettingRow } from "./SettingRow";
-import { callState, heardAlone, type CallState } from "../rules/shortcut";
+import { callState, carriesSound, heardAlone, type CallState } from "./audioTest";
 
 const toPercent = (peak: number) => Math.round(Math.min(1, Math.max(0, peak)) * 100);
 
@@ -54,7 +54,7 @@ const systemState = (state: CallState): { text: string; tone?: Tone } =>
  * The two sources with their permission and level, then the test that moves the levels. The first
  * screen numbers the steps.
  */
-export function PermissionOnboarding(props: {
+export function AudioPermissions(props: {
   meetingLive: boolean;
   onboarding?: { onMicDenied: (denied: boolean) => void };
 }) {
@@ -110,7 +110,7 @@ export function PermissionOnboarding(props: {
     if (event.type === "audio_level" && running()) {
       peaks = { ...peaks, [event.source]: event.peak };
       setLevels((current) => ({ ...current, [event.source]: toPercent(event.peak) }));
-      if (event.peak > 0.01) setHeard((current) => ({ ...current, [event.source]: true }));
+      if (carriesSound(event.peak)) setHeard((current) => ({ ...current, [event.source]: true }));
       if (heardAlone(peaks, event.source)) setAlone((current) => ({ ...current, [event.source]: true }));
     }
   });

@@ -2,7 +2,7 @@ import { t } from "../i18n";
 import { Button } from "@ui-sdk/solid/button";
 import { createSignal } from "solid-js";
 import { getPermissions } from "../ipc";
-import { PermissionOnboarding } from "../settings/Permissions";
+import { AudioPermissions } from "../settings/AudioPermissions";
 
 const DISMISSED_KEY = "followgrid.onboarding-dismissed";
 
@@ -47,7 +47,7 @@ export function Onboarding(props: { onDone: () => void }) {
             </h1>
             <p class="hint">{t().onboarding.intro}</p>
           </div>
-          <PermissionOnboarding meetingLive={false} onboarding={{ onMicDenied: setMicDenied }} />
+          <AudioPermissions meetingLive={false} onboarding={{ onMicDenied: setMicDenied }} />
         </div>
       </div>
       <footer class="welcome-foot">

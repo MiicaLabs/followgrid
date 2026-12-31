@@ -25,7 +25,7 @@ import { ActionCardView } from "../actions/ActionCardView";
 import { PopoverView } from "../popover/PopoverView";
 import { Sidebar, type MeetingGroup } from "../sidebar/Sidebar";
 import { AiSettings } from "../settings/AiSettings";
-import { PermissionOnboarding } from "../settings/Permissions";
+import { AudioPermissions } from "../settings/AudioPermissions";
 import { Moments } from "../meeting/Moments";
 import { PlayerBar } from "../meeting/PlayerBar";
 import { ActionBanner, ActionCards } from "../actions/ActionCards";
@@ -937,7 +937,7 @@ export function Gallery() {
         </Specimen>
         <Specimen label="Réglages · Autorisations (3.7)">
           <div class="g-detail">
-            <PermissionOnboarding meetingLive={false} />
+            <AudioPermissions meetingLive={false} />
           </div>
         </Specimen>
       </Section>

@@ -1,5 +1,3 @@
-import type { AudioSourceDto, PermissionStatusDto } from "@followgrid/protocol-ts";
-
 /** The part of a key event a shortcut is read from. */
 export interface KeyPress {
   metaKey: boolean;
@@ -38,28 +36,4 @@ export function shortcutLabel(accelerator: string, mac: boolean): string {
   const modifiers = parts.map((part) => names[part] ?? part).sort((a, b) => order.indexOf(a) - order.indexOf(b));
   const shown = key.replace(/^(Key|Digit)/, "").toUpperCase();
   return mac ? [...modifiers, shown].join("") : [...modifiers, shown].join("+");
-}
-
-/** Peak above which a stream counts as carrying sound. */
-export const SOUND_PEAK = 0.01;
-
-/** True when `source` carries sound while the other stream is quiet: the two are not mixed. */
-export function heardAlone(peaks: Record<AudioSourceDto, number>, source: AudioSourceDto): boolean {
-  const other = source === "mic" ? "system" : "mic";
-  return peaks[source] > SOUND_PEAK && peaks[other] <= SOUND_PEAK;
-}
-
-export type CallState = "verified" | "silent" | "denied" | "granted" | "unchecked";
-
-/** What is known about the call's sound. macOS does not say whether it is allowed: only the level test does. */
-export function callState(
-  status: PermissionStatusDto | undefined,
-  heard: Record<AudioSourceDto, boolean>,
-  running: boolean,
-): CallState {
-  if (heard.system) return "verified";
-  if (status === "denied") return "denied";
-  // Silence proves nothing until the test is over.
-  if (heard.mic && !running) return "silent";
-  return status === "granted" ? "granted" : "unchecked";
 }

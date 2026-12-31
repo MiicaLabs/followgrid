@@ -9,7 +9,7 @@ import { AiSettings } from "./AiSettings";
 import { t } from "../i18n";
 import { CaptureApp } from "./CaptureApp";
 import { GeneralSettings } from "./GeneralSettings";
-import { PermissionOnboarding } from "./Permissions";
+import { AudioPermissions } from "./AudioPermissions";
 import { type PrivacyMode, privacyMode, sent } from "../rules/privacy";
 import { providerLabel } from "../main/providers";
 import { RetentionSettings } from "./RetentionSettings";
@@ -126,7 +126,7 @@ export function Settings(props: { meetingLive: boolean; initialTab: SettingsTab 
           <GeneralSettings />
         </TabsPanel>
         <TabsPanel class="settings-column" value="permissions">
-          <PermissionOnboarding meetingLive={props.meetingLive} />
+          <AudioPermissions meetingLive={props.meetingLive} />
         </TabsPanel>
         <TabsPanel class="settings-column" value="audio">
           <div class="set-page">
