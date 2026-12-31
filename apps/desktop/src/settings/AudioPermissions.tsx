@@ -4,7 +4,7 @@ import { createSignal, Match, onSettled, Show, Switch } from "solid-js";
 import type { AudioSourceDto, PermissionDto, PermissionKindDto, PermissionStatusDto } from "@followgrid/protocol-ts";
 import { Badge } from "../components/Badge";
 import { CARD } from "../components/card";
-import { LevelMeter } from "../components/LevelMeter";
+import { LevelBars } from "../components/LevelBars";
 import { Icon } from "../components/Icon";
 import { useDaemonEvents } from "../events";
 import {
@@ -14,47 +14,70 @@ import {
   startAudioTest,
   stopAudioTest,
 } from "../ipc";
-import { FieldError, type Failure, SettingRow } from "./SettingRow";
+import { FieldError, type Failure, HELP, Rows, RowWarning, SettingRow } from "./SettingRow";
 import { carriesSound, toPercent } from "../rules/soundLevel";
 import { callState, heardAlone, type CallState } from "./audioTest";
 
 
 const quiet = (): Record<AudioSourceDto, number> => ({ mic: 0, system: 0 });
 
-type Tone = "alert";
+const micState = (status: PermissionStatusDto): string =>
+  ({
+    granted: t().permissions.granted,
+    denied: t().permissions.denied,
+    unsupported: t().permissions.unsupported,
+    not_determined: t().permissions.notAsked,
+  })[status];
 
-/** A badge, with a mark when something will not be recorded. */
-function State(props: { tone?: Tone; children: string }) {
+const systemState = (state: CallState): string =>
+  ({
+    verified: t().permissions.verified,
+    silent: t().permissions.noSound,
+    denied: t().permissions.denied,
+    granted: t().permissions.granted,
+    unchecked: t().permissions.toVerify,
+  })[state];
+
+/** One source: whether it is allowed, its level during the test, and what to do when it will not be recorded. */
+function SourceCard(props: {
+  source: AudioSourceDto;
+  text: string;
+  state?: string;
+  level: number;
+  warning?: string;
+  /** Set when the system settings can help. */
+  onSettings?: () => void;
+}) {
+  const name = () => t().permissions[props.source];
   return (
-    <Badge>
-      <Show when={props.tone}>
-        <Icon name="circle-alert" size={12} />
-      </Show>
-      {props.children}
-    </Badge>
+    <section class={`${CARD} row-span-2 grid min-w-0 grid-rows-subgrid gap-y-4 p-5.5!`} aria-label={name()}>
+      <div class="flex items-start justify-between gap-2">
+        <div class="min-w-0">
+          <strong class="block text-label">{name()}</strong>
+          <p class={HELP}>{props.text}</p>
+        </div>
+        <Show when={props.state}>{(state) => <Badge>{state()}</Badge>}</Show>
+      </div>
+      {/* The two cards share their rows, so both drawings stand on one line whatever the texts take. */}
+      <div class="flex flex-col gap-4">
+        <LevelBars source={props.source} level={props.level} label={name()} />
+        <Show when={props.warning}>
+          <RowWarning>{props.warning}</RowWarning>
+        </Show>
+        <Show when={props.onSettings}>
+          {(open) => (
+            <Button class="self-start" size="sm" aria-label={t().permissions.openSettingsFor(name())} onClick={() => open()()}>
+              {t().permissions.openSettings}
+            </Button>
+          )}
+        </Show>
+      </div>
+    </section>
   );
 }
 
-const micState = (status: PermissionStatusDto): { text: string; tone?: Tone } =>
-  ({
-    granted: { text: t().permissions.granted },
-    denied: { text: t().permissions.denied, tone: "alert" as const },
-    unsupported: { text: t().permissions.unsupported },
-    not_determined: { text: t().permissions.notAsked },
-  })[status];
-
-const systemState = (state: CallState): { text: string; tone?: Tone } =>
-  ({
-    verified: { text: t().permissions.verified },
-    silent: { text: t().permissions.noSound, tone: "alert" as const },
-    denied: { text: t().permissions.denied, tone: "alert" as const },
-    granted: { text: t().permissions.granted },
-    unchecked: { text: t().permissions.toVerify },
-  })[state];
-
 /**
- * The two sources with their permission and level, then the test that moves the levels. The first
- * screen numbers the steps.
+ * The two sources with their permission and level, then the test that moves the levels.
  */
 export function AudioPermissions(props: {
   meetingLive: boolean;
@@ -155,90 +178,62 @@ export function AudioPermissions(props: {
     return !props.onboarding || permission.status === "denied" || (failure() !== null && !micDenied());
   };
 
-  const settingsButton = (kind: PermissionKindDto, name: string) => (
-    <Show when={needsSettings(kind)}>
-      <Button aria-label={t().permissions.openSettingsFor(name)} onClick={() => void openSettings(kind)}>
-        {t().permissions.openSettings}
-      </Button>
-    </Show>
-  );
-
-  const meter = (source: AudioSourceDto, name: string) => (
-    <LevelMeter source={source} value={levels()[source]} label={name} />
-  );
-
   const errorLine = () => <Show when={error()}>{(current) => <FieldError failure={current()} />}</Show>;
   const testFailure = () => ({
     message: `${t().permissions.testFailed} ${micDenied() ? t().permissions.allowMicRetry : t().failures.retry}`,
     details: failure(),
   });
 
-  // One slot: what happened to the test takes the place of the instruction, so nothing is added under it.
-  const testLine = () => (
-    <span class="test-status" aria-live="polite">
-      <Switch fallback={t().permissions.testText}>
-        <Match when={props.meetingLive}>{t().permissions.busy}</Match>
-        <Match when={alone().mic && alone().system}>
-          <Icon name="check" size={14} />
-          {t().permissions.separated}
-        </Match>
-        <Match when={running() && heard().mic && !heard().system}>{t().permissions.help}</Match>
-      </Switch>
-    </span>
-  );
+  const separated = () => alone().mic && alone().system;
 
   return (
-    <div class="set-page">
-      <div class={`${CARD} set-list perm-steps`} data-numbered={props.onboarding ? "" : undefined}>
-        <SettingRow
-          label={
-            <>
-              {t().permissions.mic}
-              <Show when={find("microphone")}>
-                {(permission) => (
-                  <State tone={micState(permission().status).tone}>{micState(permission().status).text}</State>
-                )}
-              </Show>
-            </>
+    <div class="flex flex-col gap-3.5">
+      <div class="grid grid-cols-2 gap-3.5">
+        <SourceCard
+          source="mic"
+          text={t().permissions.microphoneText}
+          state={find("microphone") && micState(find("microphone")!.status)}
+          level={levels().mic}
+          warning={micDenied() ? t().permissions.micLost : undefined}
+          onSettings={needsSettings("microphone") ? () => void openSettings("microphone") : undefined}
+        />
+        <SourceCard
+          source="system"
+          text={t().permissions.systemAudioText}
+          state={permissions() ? systemState(system()) : undefined}
+          level={levels().system}
+          warning={
+            system() === "denied" ? t().permissions.callLost : system() === "silent" ? t().permissions.silent : undefined
           }
-          help={micDenied() ? t().permissions.micLost : t().permissions.microphoneText}
-          below={meter("mic", t().permissions.mic)}
-        >
-          {settingsButton("microphone", t().permissions.mic)}
-        </SettingRow>
-        <SettingRow
-          label={
-            <>
-              {t().permissions.system}
-              <Show when={permissions()}>
-                <State tone={systemState(system()).tone}>{systemState(system()).text}</State>
-              </Show>
-            </>
-          }
-          help={
-            system() === "denied"
-              ? t().permissions.callLost
-              : system() === "silent"
-                ? t().permissions.silent
-                : t().permissions.systemAudioText
-          }
-          below={meter("system", t().permissions.system)}
-        >
-          {settingsButton("system_audio", t().permissions.system)}
-        </SettingRow>
+          onSettings={needsSettings("system_audio") ? () => void openSettings("system_audio") : undefined}
+        />
+      </div>
+      <Rows>
         <SettingRow
           label={t().permissions.testTitle}
-          help={failure() === null && !(props.onboarding && error()) ? testLine() : undefined}
+          help={
+            <span aria-live="polite">
+              <Switch fallback={t().permissions.testText}>
+                <Match when={props.meetingLive}>{t().permissions.busy}</Match>
+                <Match when={running() && heard().mic && !heard().system}>{t().permissions.help}</Match>
+              </Switch>
+            </span>
+          }
           below={
             <>
               <Show when={failure() !== null}>
                 <FieldError failure={testFailure()} />
               </Show>
-              <Show when={props.onboarding}>{errorLine()}</Show>
+              {errorLine()}
             </>
           }
         >
-          <Button disabled={permissions() === null || props.meetingLive} onClick={() => void toggle()}>
+          <Button
+            // The first screen keeps its one black button for the way on.
+            variant={!props.onboarding && !running() && !heard().mic && !heard().system ? "solid" : "outline"}
+            disabled={permissions() === null || props.meetingLive}
+            onClick={() => void toggle()}
+          >
             {running()
               ? t().permissions.stopTest
               : heard().mic || heard().system
@@ -246,10 +241,13 @@ export function AudioPermissions(props: {
                 : t().permissions.startTest}
           </Button>
         </SettingRow>
-      </div>
-      <Show when={!props.onboarding}>
-        <div aria-live="polite">{errorLine()}</div>
-      </Show>
+      </Rows>
+      <p class="flex items-center gap-2.5 px-1 empty:absolute" role="status">
+        <Show when={separated()}>
+          <Icon name="check" />
+          {t().permissions.separated}
+        </Show>
+      </p>
     </div>
   );
 }

@@ -27,6 +27,10 @@ export function Select(props: {
   invalid?: boolean;
   disabled?: boolean;
   placeholder?: string;
+  /** Runs as the list opens, to read its choices again. */
+  onOpen?: () => void;
+  /** A line under the choices. */
+  footer?: string;
 }) {
   return (
     <UiSelect
@@ -36,6 +40,7 @@ export function Select(props: {
       disabled={props.disabled}
       aria-invalid={props.invalid ? "true" : undefined}
       aria-describedby={props.describedBy}
+      onOpenChange={(open) => open && props.onOpen?.()}
       onValueChange={(value) => value !== null && props.onChange(value as string)}
     >
       <SelectTrigger
@@ -59,6 +64,14 @@ export function Select(props: {
             </SelectItem>
           )}
         </For>
+        <Show when={props.footer}>
+          <p
+            class="mt-1.5 max-w-70 border-t border-border-hairline px-3 pt-2.5 pb-1.5 text-meta text-text-muted"
+            role="presentation"
+          >
+            {props.footer}
+          </p>
+        </Show>
       </SelectContent>
     </UiSelect>
   );

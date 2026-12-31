@@ -1,8 +1,11 @@
 import check from "lucide-static/icons/check.svg?raw";
 import circleAlert from "lucide-static/icons/circle-alert.svg?raw";
+import cloud from "lucide-static/icons/cloud.svg?raw";
 import ellipsis from "lucide-static/icons/ellipsis.svg?raw";
 import house from "lucide-static/icons/house.svg?raw";
+import headphones from "lucide-static/icons/headphones.svg?raw";
 import info from "lucide-static/icons/info.svg?raw";
+import laptop from "lucide-static/icons/laptop.svg?raw";
 import loaderCircle from "lucide-static/icons/loader-circle.svg?raw";
 import lock from "lucide-static/icons/lock.svg?raw";
 import octagonAlert from "lucide-static/icons/octagon-alert.svg?raw";
@@ -22,9 +25,12 @@ import x from "lucide-static/icons/x.svg?raw";
 export const ICONS = {
   check,
   "circle-alert": circleAlert,
+  cloud,
   ellipsis,
   house,
+  headphones,
   info,
+  laptop,
   "loader-circle": loaderCircle,
   lock,
   "octagon-alert": octagonAlert,

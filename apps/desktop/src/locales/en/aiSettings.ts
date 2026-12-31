@@ -1,6 +1,9 @@
 export const aiSettings = {
   ai: {
     loading: "Loading…",
+    pathTitle: "Where your meetings go",
+    onThisMac: "On this Mac",
+    stepOff: "Off",
     strict: "Local Strict mode",
     strictHelpOn: "Followgrid sends no audio, transcript or notes off this Mac. An MCP assistant still reads your titles, notes and actions.",
     strictMore:

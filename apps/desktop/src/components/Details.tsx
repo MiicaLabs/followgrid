@@ -1,12 +1,12 @@
 import type { JSX } from "@solidjs/web";
 import { t } from "../i18n";
 
-/** Everything past the one line a row may show. */
-export function Details(props: { label?: string; open?: boolean; children: JSX.Element }) {
+/** The raw message of a failure, folded under the sentence that words it. */
+export function Details(props: { label?: string; children: JSX.Element }) {
   return (
-    <details class="set-more" open={props.open}>
-      <summary>{props.label ?? t().settings.details}</summary>
-      <div>{props.children}</div>
+    <details class="text-meta text-text-secondary">
+      <summary class="w-fit cursor-pointer">{props.label ?? t().settings.details}</summary>
+      <div class="pt-1 wrap-anywhere select-text">{props.children}</div>
     </details>
   );
 }

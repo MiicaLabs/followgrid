@@ -1,7 +1,7 @@
 import { Button } from "../components/Button";
 import { t } from "../i18n";
 import { ConfirmDialog } from "../components/ConfirmDialog";
-import { FIELD_ERROR } from "../components/Field";
+import { Icon } from "../components/Icon";
 import { DownloadBar } from "../components/DownloadBar";
 import { Notice } from "../components/Notice";
 import { createSignal, For, onSettled, Show } from "solid-js";
@@ -9,7 +9,7 @@ import type { ModelDto, ModelStateDto } from "@followgrid/protocol-ts";
 import { useDaemonEvents } from "../events";
 import { cancelModel, deleteModel, errorMessage, installModel, listModels } from "../ipc";
 import { modelSize } from "../rules/format";
-import { SettingRow } from "./SettingRow";
+import { HELP, RowWarning, SettingRow, STATUS } from "./SettingRow";
 
 /** Where a running download stands, from the last `model_progress` event. */
 interface Live {
@@ -112,25 +112,28 @@ export function ModelRows(props: {
       <For each={models()}>
         {(model) => (
           <SettingRow
-            label={t().ai.model}
+            label={model.name}
             help={
               <>
                 <Show when={props.help}>
                   {props.help}
                   <br />
                 </Show>
-                {model.name} · {modelSize(model.size_bytes)} · {model.license} · {t().models.ram(model.min_ram_gb)}
+                {modelSize(model.size_bytes)} · {model.license} · {t().models.ram(model.min_ram_gb)}
               </>
             }
             below={
               <>
                 <Show when={store.busy(model) || paused(model)}>
                   <DownloadBar percent={store.percent(model)} label={t().models.progressOf(model.name)} waiting={verifying(model)} />
+                  <p class={HELP} role="status">
+                    {verifying(model)
+                      ? t().models.verifying
+                      : t().models.progress(modelSize(store.received(model)), modelSize(model.size_bytes))}
+                  </p>
                 </Show>
                 <Show when={model.load_failed}>
-                  <p class={FIELD_ERROR} role="alert">
-                    {t().models.loadFailed}
-                  </p>
+                  <RowWarning role="alert">{t().models.loadFailed}</RowWarning>
                 </Show>
                 <Show when={store.failures()[model.id]}>
                   {(message) => (
@@ -143,7 +146,10 @@ export function ModelRows(props: {
             }
           >
             <Show when={model.installed}>
-              <span class="set-saved">{t().models.installed}</span>
+              <span class={STATUS}>
+                <Icon name="check" size={14} />
+                {t().models.installed}
+              </span>
               <Button
                 type="button"
                 variant="ghost"
@@ -156,13 +162,6 @@ export function ModelRows(props: {
               >
                 {t().models.deleteConfirm}
               </Button>
-            </Show>
-            <Show when={!model.installed && (store.busy(model) || paused(model))}>
-              <span class="set-saved" role="status">
-                {verifying(model)
-                  ? t().models.verifying
-                  : t().models.progress(modelSize(store.received(model)), modelSize(model.size_bytes))}
-              </span>
             </Show>
             <Show when={!store.busy(model) && !model.installed}>
               <Button
@@ -197,9 +196,13 @@ export function ModelRows(props: {
       />
       <Show when={store.error()}>
         {(message) => (
-          <Notice role="alert" details={message()} onRetry={() => void store.refresh()}>
-            {t().failures.models}
-          </Notice>
+          <SettingRow
+            below={
+              <Notice role="alert" details={message()} onRetry={() => void store.refresh()}>
+                {t().failures.models}
+              </Notice>
+            }
+          />
         )}
       </Show>
     </Show>

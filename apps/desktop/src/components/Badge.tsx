@@ -24,6 +24,15 @@ export function Count(props: { children: JSX.Element }) {
   );
 }
 
+/** One key of a shortcut, the size of a small button. */
+export function KeyCap(props: { children: JSX.Element }) {
+  return (
+    <kbd class="inline-grid h-7.5 min-w-7.5 place-items-center rounded-sm border border-b-2 border-border-hairline bg-surface-canvas px-2 font-inter text-label">
+      {props.children}
+    </kbd>
+  );
+}
+
 /** The keys of a shortcut. */
 export function Kbd(props: { children: JSX.Element }) {
   return (

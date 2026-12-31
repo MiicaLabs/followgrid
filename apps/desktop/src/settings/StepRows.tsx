@@ -1,12 +1,11 @@
 import { createSignal, Show, untrack } from "solid-js";
 import { Input } from "../components/Field";
-import { Icon } from "../components/Icon";
 import { language, t } from "../i18n";
 import { onThisMac } from "../rules/privacy";
 import { isTextModel, presets, providerLabel, retirement, speechPresets, timedByPassage } from "../main/providers";
 import { Details } from "../components/Details";
 import { Select } from "../components/Select";
-import { type Failure, FieldError, SettingRow } from "./SettingRow";
+import { type Failure, FieldError, HELP, RowWarning, SettingRow } from "./SettingRow";
 
 const LOCAL = "local";
 const OFF = "off";
@@ -110,6 +109,7 @@ export function StepRows(props: {
   const typed = (name: "url" | "model", rowId: string, label: string, help?: string) => (
     <SettingRow id={`${props.id}-${rowId}`} label={label} help={help}>
       <Input
+        class="w-60 max-w-full"
         type="text"
         value={shown()[name]}
         disabled={props.busy}
@@ -155,13 +155,10 @@ export function StepRows(props: {
           below={
             <>
               <Show when={warning()}>
-                <p class="field-warning" role="status">
-                  <Icon name="triangle-alert" size={14} />
-                  {warning()}
-                </p>
+                <RowWarning role="status">{warning()}</RowWarning>
               </Show>
               <Show when={props.modelsNote}>
-                <p class="set-help" role="status">
+                <p class={HELP} role="status">
                   {t().ai.modelsFailed}
                 </p>
                 <Details label={t().problems.details}>

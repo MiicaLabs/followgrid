@@ -2,7 +2,7 @@ import type { JSX } from "@solidjs/web";
 import { createScrolledPast } from "./scrolledPast";
 
 /** The reading column of a page with a fixed header; the pane gives up its own padding (`PANE`). */
-export const COLUMN = "mx-auto w-full max-w-204 px-10 max-[1024px]:px-6";
+export const COLUMN = "mx-auto w-full max-w-215 px-10 max-[1024px]:px-7";
 
 /** The header of a page, which stays while the rest scrolls and then takes a hairline. Its page has the `page` class.
     It covers the window's drag strip, so it drags the window itself. */
@@ -19,7 +19,7 @@ export function PageHead(props: { id: string; title: string; focusable?: boolean
         data-scrolled={scrolled() ? "" : undefined}
         data-tauri-drag-region
       >
-        <div class={`${COLUMN} flex flex-col items-start gap-2`} data-tauri-drag-region>
+        <div class={`${COLUMN} flex flex-col items-start gap-5`} data-tauri-drag-region>
           <h1 id={props.id} class="text-title" tabindex={props.focusable ? "-1" : undefined} data-tauri-drag-region>
             {props.title}
           </h1>

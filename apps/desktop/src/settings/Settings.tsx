@@ -1,8 +1,8 @@
 import type { AiSettingsDto } from "@followgrid/protocol-ts";
+import type { JSX } from "@solidjs/web";
 import { getVersion } from "@tauri-apps/api/app";
 import { createSignal, onSettled, Show } from "solid-js";
 import { Tabs, TabsList, TabsPanel, TabsTab } from "../components/Tabs";
-import { Icon } from "../components/Icon";
 import { Notice } from "../components/Notice";
 import { COLUMN, PageHead } from "../components/PageHead";
 import { errorMessage, getAiSettings } from "../ipc";
@@ -14,7 +14,8 @@ import { AudioPermissions } from "./AudioPermissions";
 import { type PrivacyMode, privacyMode, sent } from "../rules/privacy";
 import { providerLabel } from "../main/providers";
 import { RetentionSettings } from "./RetentionSettings";
-import { Section } from "./SettingRow";
+import { DataPath } from "./DataPath";
+import { PAGE, Rows, Section } from "./SettingRow";
 
 export type SettingsTab = "general" | "permissions" | "audio" | "ai" | "about";
 
@@ -38,14 +39,14 @@ const MODE: Record<PrivacyMode, { title: () => string; text: (settings: AiSettin
 function About(props: { settings: AiSettingsDto | null; failure: string | null; onRetry: () => void }) {
   const [version, setVersion] = createSignal("");
   getVersion().then(setVersion, () => undefined);
-  const Fact = (fact: { name: string; value: string }) => (
-    <div class="set-row">
-      <dt class="set-text">{fact.name}</dt>
-      <dd class="set-control">{fact.value}</dd>
+  const Fact = (fact: { name: string; children: JSX.Element }) => (
+    <div class="flex flex-wrap items-center justify-between gap-x-4 border-border-hairline px-5.5 py-4 not-first:border-t">
+      <dt class="text-label">{fact.name}</dt>
+      <dd class="m-0 wrap-anywhere select-text">{fact.children}</dd>
     </div>
   );
   return (
-    <div class="set-page">
+    <div class={PAGE}>
       <Show when={props.failure}>
         {(details) => (
           <Notice role="alert" details={details()} onRetry={props.onRetry}>
@@ -55,24 +56,22 @@ function About(props: { settings: AiSettingsDto | null; failure: string | null; 
       </Show>
       <Show when={props.settings}>
         {(settings) => (
-          <Section id="about-privacy" title={t().about.privacy}>
-            <div class="set-row set-privacy">
-              {/* No reassuring mark once something leaves the computer. */}
-              <Icon name={privacyMode(settings()) === "local" ? "lock" : "triangle-alert"} size={16} />
-              <div class="set-text">
-                <p class="set-label">{MODE[privacyMode(settings())].title()}</p>
-                <p class="set-help">{MODE[privacyMode(settings())].text(settings())}</p>
-              </div>
-            </div>
+          <Section id="about-privacy" title={MODE[privacyMode(settings())].title()}>
+            <DataPath settings={settings()} />
+            <p>{MODE[privacyMode(settings())].text(settings())}</p>
           </Section>
         )}
       </Show>
       <Section id="about-app" title="Followgrid" hint={t().about.tagline}>
-        <dl>
-          <Fact name={t().about.version} value={version()} />
-          <Fact name={t().about.licence} value="Apache-2.0" />
-          <Fact name={t().about.source} value="github.com/followgrid/followgrid" />
-        </dl>
+        <Rows>
+          <dl class="m-0">
+            <Fact name={t().about.version}>
+              <span class="font-geist-mono text-meta">{version()}</span>
+            </Fact>
+            <Fact name={t().about.licence}>Apache-2.0</Fact>
+            <Fact name={t().about.source}>github.com/followgrid/followgrid</Fact>
+          </dl>
+        </Rows>
       </Section>
     </div>
   );
@@ -114,22 +113,22 @@ export function Settings(props: { meetingLive: boolean; initialTab: SettingsTab 
             <TabsTab value="about">{t().settings.about}</TabsTab>
           </TabsList>
         </PageHead>
-        <TabsPanel class={`${COLUMN} pt-1`} value="general">
+        <TabsPanel class={`${COLUMN} pt-5`} value="general">
           <GeneralSettings />
         </TabsPanel>
-        <TabsPanel class={`${COLUMN} pt-1`} value="permissions">
+        <TabsPanel class={`${COLUMN} pt-5`} value="permissions">
           <AudioPermissions meetingLive={props.meetingLive} />
         </TabsPanel>
-        <TabsPanel class={`${COLUMN} pt-1`} value="audio">
-          <div class="set-page">
+        <TabsPanel class={`${COLUMN} pt-5`} value="audio">
+          <div class={PAGE}>
             <CaptureApp />
             <RetentionSettings />
           </div>
         </TabsPanel>
-        <TabsPanel class={`${COLUMN} pt-1`} value="ai">
+        <TabsPanel class={`${COLUMN} pt-5`} value="ai">
           <AiSettings />
         </TabsPanel>
-        <TabsPanel class={`${COLUMN} pt-1`} value="about">
+        <TabsPanel class={`${COLUMN} pt-5`} value="about">
           <About settings={ai()} failure={aiFailure()} onRetry={loadMode} />
         </TabsPanel>
       </Tabs>

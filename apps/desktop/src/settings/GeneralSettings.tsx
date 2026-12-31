@@ -1,6 +1,6 @@
 import { sendNotification } from "@tauri-apps/plugin-notification";
-import { createSignal, onSettled, Show } from "solid-js";
-import { Kbd } from "../components/Badge";
+import { createSignal, For, onSettled, Show } from "solid-js";
+import { KeyCap } from "../components/Badge";
 import { Button } from "../components/Button";
 import { Switch } from "../components/Switch";
 import { languageChoice, setLanguageChoice, t, type LanguageChoice } from "../i18n";
@@ -15,8 +15,8 @@ import {
   type ShortcutInfo,
 } from "../ipc";
 import { Select } from "../components/Select";
-import { type Failure, FieldError, Section, SettingRow } from "./SettingRow";
-import { acceleratorOf, shortcutLabel } from "../rules/shortcut";
+import { type Failure, FieldError, PAGE, Rows, Section, SettingRow } from "./SettingRow";
+import { acceleratorOf, shortcutKeys } from "../rules/shortcut";
 import { onMac } from "../rules/system";
 
 /** Which row a failure belongs to; `load` when the settings could not be read. */
@@ -127,74 +127,85 @@ export function GeneralSettings() {
   );
 
   return (
-    <div class="set-page">
+    <div class={PAGE}>
       <Problem target="load" />
-      <Section id="general">
-        <SettingRow id="language-title" label={t().language.title} help={t().language.hint}>
-          <Select
-            value={languageChoice()}
-            items={languages()}
-            labelledBy="language-title"
-            describedBy="language-title-help"
-            onChange={(value) => setLanguageChoice(value as LanguageChoice)}
-          />
-        </SettingRow>
-        <Show when={general()?.login}>
-          {(login) => (
-            <SettingRow
-              id="login-title"
-              label={t().general.login}
-              help={login() === "blocked" ? t().general.loginBlocked : t().general.loginText}
-              below={<Problem target="login" />}
-            >
-              <Toggle
+      <Section id="general-app" title={t().about.app}>
+        <Rows>
+          <SettingRow id="language-title" label={t().language.title} help={t().language.hint}>
+            <Select
+              value={languageChoice()}
+              items={languages()}
+              labelledBy="language-title"
+              describedBy="language-title-help"
+              onChange={(value) => setLanguageChoice(value as LanguageChoice)}
+            />
+          </SettingRow>
+          <Show when={general()?.login}>
+            {(login) => (
+              <SettingRow
                 id="login-title"
-                on={login() === "on"}
-                onChange={(on) => void change("login", () => setLogin(on))}
-              />
-            </SettingRow>
-          )}
-        </Show>
-        <Show when={shortcut()}>
-          {(current) => (
-            <SettingRow
-              id="shortcut-title"
-              label={t().general.shortcut}
-              help={
-                recording()
-                  ? t().general.shortcutCancel
-                  : current().active
-                    ? t().general.shortcutText
-                    : t().general.shortcutInactive
-              }
-              below={<Problem target="shortcut" />}
-            >
-              <Show when={!recording()}>
-                <Kbd>{shortcutLabel(current().accelerator, onMac())}</Kbd>
-              </Show>
-              <Button
-                aria-pressed={recording() ? "true" : "false"}
-                aria-describedby="shortcut-title"
-                onClick={() => (recording() ? stopRecording() : recordShortcut())}
+                label={t().general.login}
+                help={login() === "blocked" ? t().general.loginBlocked : t().general.loginText}
+                below={<Problem target="login" />}
               >
-                {recording() ? t().general.shortcutRecording : t().general.shortcutEdit}
-              </Button>
-            </SettingRow>
-          )}
-        </Show>
-        <Show when={general()}>
-          {(current) => (
-            <SettingRow
-              id="notify-title"
-              label={t().general.notify}
-              help={current().notify_ready ? t().general.notifyOn : t().general.notifyText}
-              below={<Problem target="notify" />}
-            >
-              <Toggle id="notify-title" on={current().notify_ready} onChange={(on) => void notify(on)} />
-            </SettingRow>
-          )}
-        </Show>
+                <Toggle
+                  id="login-title"
+                  on={login() === "on"}
+                  onChange={(on) => void change("login", () => setLogin(on))}
+                />
+              </SettingRow>
+            )}
+          </Show>
+        </Rows>
       </Section>
+      <Show when={general() && shortcut()}>
+        <Section id="general-recording" title={t().popover.recording}>
+          <Rows>
+            <Show when={shortcut()}>
+              {(current) => (
+                <SettingRow
+                  id="shortcut-title"
+                  label={t().general.shortcut}
+                  help={
+                    recording()
+                      ? t().general.shortcutCancel
+                      : current().active
+                        ? t().general.shortcutText
+                        : t().general.shortcutInactive
+                  }
+                  below={<Problem target="shortcut" />}
+                >
+                  <Show when={!recording()}>
+                    <span class={`flex gap-1 ${current().active ? "" : "opacity-(--opacity-disabled)"}`}>
+                      <For each={shortcutKeys(current().accelerator, onMac())}>{(key) => <KeyCap>{key}</KeyCap>}</For>
+                    </span>
+                  </Show>
+                  <Button
+                    size="sm"
+                    aria-pressed={recording() ? "true" : "false"}
+                    aria-describedby="shortcut-title"
+                    onClick={() => (recording() ? stopRecording() : recordShortcut())}
+                  >
+                    {recording() ? t().general.shortcutRecording : t().general.shortcutEdit}
+                  </Button>
+                </SettingRow>
+              )}
+            </Show>
+            <Show when={general()}>
+              {(current) => (
+                <SettingRow
+                  id="notify-title"
+                  label={t().general.notify}
+                  help={current().notify_ready ? t().general.notifyOn : t().general.notifyText}
+                  below={<Problem target="notify" />}
+                >
+                  <Toggle id="notify-title" on={current().notify_ready} onChange={(on) => void notify(on)} />
+                </SettingRow>
+              )}
+            </Show>
+          </Rows>
+        </Section>
+      </Show>
     </div>
   );
 }

@@ -3,6 +3,9 @@ import type { aiSettings as English } from "../en/aiSettings";
 export const aiSettings: typeof English = {
   ai: {
     loading: "Chargement…",
+    pathTitle: "Où passent vos réunions",
+    onThisMac: "Sur ce Mac",
+    stepOff: "Désactivé",
     strict: "Mode Local Strict",
     strictHelpOn: "Followgrid n'envoie hors de ce Mac ni son, ni transcription, ni notes. Un assistant MCP lit encore vos titres, notes et actions.",
     strictMore:

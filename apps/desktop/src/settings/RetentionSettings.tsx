@@ -1,159 +1,155 @@
-import { Input } from "../components/Field";
+import { Radio, RadioGroup } from "@ui-sdk/solid/radio";
+import { createSignal, For, onSettled, Show } from "solid-js";
+import { Icon } from "../components/Icon";
+import { NumberField } from "../components/NumberField";
 import { t } from "../i18n";
-import { createSignal, onSettled, Show } from "solid-js";
 import { errorMessage, getAudioSettings, setAudioSettings } from "../ipc";
-import { Details } from "../components/Details";
-import { Select } from "../components/Select";
-import { type Failure, FieldError, Section, SettingRow } from "./SettingRow";
+import { type Failure, FieldError, HELP, Rows, Section, SettingRow, STATUS } from "./SettingRow";
 
 type Mode = "keep" | "days" | "zero_audio";
 
-const modes = () => [
-  { value: "keep", label: t().retention.forever },
-  { value: "days", label: t().retention.days },
-  { value: "zero_audio", label: t().retention.zeroAudio },
+const modes = (): { value: Mode; label: string; text: string }[] => [
+  { value: "keep", label: t().retention.forever, text: t().retention.foreverText },
+  { value: "days", label: t().retention.days, text: t().retention.daysText },
+  { value: "zero_audio", label: t().retention.zeroAudio, text: t().retention.zeroAudioText },
 ];
 
-const DEFAULT_DAYS = "30";
+const CHOICE =
+  "flex h-auto w-auto cursor-default flex-col items-start justify-start gap-1.5 rounded-group border-0 bg-surface-canvas " +
+  "px-4.5 py-4 text-start text-text-primary inset-ring inset-ring-border-hairline hover:bg-surface-sunken " +
+  "data-checked:inset-ring-2 data-checked:inset-ring-text-primary " +
+  // Clear of the edge: on it, the focus would pass for the choice.
+  "focus-visible:outline-offset-2";
 
-/** Which row a save or a failure belongs to; `null` for the whole section. */
-type Field = "mode" | "days" | "budget" | null;
+const DEFAULT_DAYS = 30;
+// What the daemon accepts.
+const MAX_DAYS = 3650;
+const MAX_BUDGET_GB = 10_000;
 
+type Retention = { mode: Mode; days: number; budget: number | null };
+
+/** How long the audio is kept, and how much room it may take. Each change is saved at once. */
 export function RetentionSettings() {
-  const [loaded, setLoaded] = createSignal(false);
-  const [mode, setMode] = createSignal<Mode>("keep");
-  const [days, setDays] = createSignal(DEFAULT_DAYS);
-  const [budget, setBudget] = createSignal("");
-  const [error, setError] = createSignal<({ field: Field } & Failure) | null>(null);
-  const [saved, setSaved] = createSignal<Field>(null);
+  const [saved, setSaved] = createSignal<Retention | null>(null);
+  const [days, setDays] = createSignal<number | null>(DEFAULT_DAYS);
+  const [budget, setBudget] = createSignal<number | null>(null);
+  const [error, setError] = createSignal<Failure | null>(null);
+  /** The number just saved: a choice shows by itself that it was taken. */
+  const [done, setDone] = createSignal<"days" | "budget" | null>(null);
 
-  const show = (retention: string, budgetGb: number | null) => {
-    if (retention.startsWith("days:")) {
-      setMode("days");
-      setDays(retention.slice("days:".length));
-    } else {
-      setMode(retention === "zero_audio" ? "zero_audio" : "keep");
-    }
-    setBudget(budgetGb === null ? "" : String(budgetGb));
+  const show = ({ retention, budget_gb }: { retention: string; budget_gb: number | null }) => {
+    const kept = retention.startsWith("days:") ? Number(retention.slice("days:".length)) : null;
+    const next: Retention = {
+      mode: kept !== null ? "days" : retention === "zero_audio" ? "zero_audio" : "keep",
+      days: kept ?? saved()?.days ?? DEFAULT_DAYS,
+      budget: budget_gb,
+    };
+    setSaved(next);
+    setDays(next.days);
+    setBudget(next.budget);
+    setError(null);
   };
 
-  const load = () =>
-    getAudioSettings()
-      .then((settings) => {
-        show(settings.retention, settings.budget_gb);
-        setError(null);
-        setLoaded(true);
-      })
-      .catch((failure) => setError({ field: null, message: t().failures.retention, details: errorMessage(failure) }));
+  const refused = (failure: unknown) => setError({ message: t().failures.retention, details: errorMessage(failure) });
+  const load = () => getAudioSettings().then(show).catch(refused);
 
   onSettled(() => {
     void load();
   });
 
-  // Saved on each change, like the AI settings: a choice, or a number once its field is left.
-  const save = async (field: Field) => {
-    setSaved(null);
-    const gb = budget().trim() === "" ? null : Number(budget());
-    const count = Number(days());
-    const badDays = mode() === "days" && !Number.isInteger(count);
-    if (badDays || (gb !== null && !Number.isInteger(gb))) {
-      setError({ field: badDays ? "days" : "budget", message: t().retention.wholeNumbers, details: null });
-      return;
-    }
+  const save = async (change: Partial<Retention>, field: "days" | "budget" | null = null) => {
+    setDone(null);
+    const next = { ...saved()!, ...change };
     try {
-      const settings = await setAudioSettings(mode() === "days" ? `days:${count}` : mode(), gb);
-      show(settings.retention, settings.budget_gb);
-      setError(null);
-      setSaved(field);
+      show(await setAudioSettings(next.mode === "days" ? `days:${next.days}` : next.mode, next.budget));
+      setDone(field);
     } catch (failure) {
-      setError({ field: null, message: t().failures.retention, details: errorMessage(failure) });
+      refused(failure);
     }
   };
 
-  const saveOnEnter = (field: Field) => (event: KeyboardEvent) => event.key === "Enter" && void save(field);
-
-  const message = (field: Field) => {
-    const current = error();
-    return current && current.field === field ? current : undefined;
-  };
-
-  const Problem = (problem: { field: Field }) => (
-    <Show when={message(problem.field)}>
-      {(current) => (
-        <FieldError id="retention-error" failure={current()} onRetry={problem.field === null ? () => void load() : undefined} />
-      )}
-    </Show>
-  );
-
-  const Saved = (done: { field: Field }) => (
-    <span class="set-saved" role="status">
-      <Show when={saved() === done.field}>{t().ai.saved}</Show>
+  const Saved = (row: { field: "days" | "budget" }) => (
+    <span class={STATUS} role="status">
+      <Show when={done() === row.field}>
+        <Icon name="check" size={14} />
+        {t().ai.saved}
+      </Show>
     </span>
-  );
-
-  const number = (field: "days" | "budget", value: () => string, set: (value: string) => void) => (
-    <>
-      <Saved field={field} />
-      <Input
-        type="number"
-        min="1"
-        max={field === "days" ? "3650" : "10000"}
-        value={value()}
-        placeholder={field === "budget" ? t().retention.noLimit : undefined}
-        aria-labelledby={`retention-${field}`}
-        aria-invalid={message(field) ? "true" : undefined}
-        aria-describedby={message(field) ? "retention-error" : undefined}
-        onValueChange={set}
-        onBlur={() => void save(field)}
-        onKeyDown={saveOnEnter(field)}
-      />
-    </>
   );
 
   return (
     <Section id="retention-title" title={t().retention.title} hint={t().retention.help}>
+      <Show when={error()}>
+        {(failure) => <FieldError failure={failure()} onRetry={() => void load()} />}
+      </Show>
       {/* No default in place of a setting that could not be read: it would pass for the user's choice. */}
       <Show
-        when={loaded()}
+        when={saved()}
         fallback={
-          <SettingRow
-            help={error() ? undefined : <span role="status">{t().ai.loading}</span>}
-            below={error() ? <Problem field={null} /> : undefined}
-          />
+          <Show when={!error()}>
+            <p role="status">{t().ai.loading}</p>
+          </Show>
         }
       >
-        <SettingRow id="retention-mode" label={t().retention.keepLabel} below={<Problem field={null} />}>
-          <Saved field="mode" />
-          <Select
-            value={mode()}
-            items={modes()}
-            labelledBy="retention-mode"
-            onChange={(value) => {
-              if (value === mode()) return;
-              setMode(value as Mode);
-              void save("mode");
-            }}
-          />
-        </SettingRow>
-        <Show when={mode() === "days"}>
-          <SettingRow id="retention-days" label={t().retention.daysLabel} below={<Problem field="days" />}>
-            {number("days", days, setDays)}
-          </SettingRow>
-        </Show>
-        <SettingRow
-          id="retention-budget"
-          label={t().retention.budget}
-          below={
-            <>
-              <Problem field="budget" />
-              <Details>
-                <p>{t().retention.more}</p>
-              </Details>
-            </>
-          }
-        >
-          {number("budget", budget, setBudget)}
-        </SettingRow>
+        {(current) => (
+          <>
+            <RadioGroup
+              class="grid grid-cols-3 gap-2.5"
+              value={current().mode}
+              aria-labelledby="retention-title"
+              onValueChange={(mode) => mode && void save({ mode: mode as Mode })}
+            >
+              <For each={modes()}>
+                {(mode) => (
+                  <Radio
+                    class={CHOICE}
+                    value={mode.value}
+                    aria-labelledby={`retention-${mode.value}`}
+                    aria-describedby={`retention-${mode.value}-text`}
+                  >
+                    <span class="text-label" id={`retention-${mode.value}`}>
+                      {mode.label}
+                    </span>
+                    <span class={HELP} id={`retention-${mode.value}-text`}>
+                      {mode.text}
+                    </span>
+                  </Radio>
+                )}
+              </For>
+            </RadioGroup>
+            <Rows>
+              <Show when={current().mode === "days"}>
+                <SettingRow id="retention-days-label" label={t().retention.daysLabel}>
+                  <Saved field="days" />
+                  <NumberField
+                    value={days()}
+                    min={1}
+                    max={MAX_DAYS}
+                    unit={t().retention.daysUnit}
+                    labelledBy="retention-days-label"
+                    onChange={setDays}
+                    // An emptied field goes back to the number in use.
+                    onCommit={(value) => (value === null ? setDays(current().days) : void save({ days: value }, "days"))}
+                  />
+                </SettingRow>
+              </Show>
+              <SettingRow id="retention-budget" label={t().retention.budget} help={t().retention.budgetText}>
+                <Saved field="budget" />
+                <NumberField
+                  value={budget()}
+                  min={1}
+                  max={MAX_BUDGET_GB}
+                  unit={t().models.gb}
+                  labelledBy="retention-budget"
+                  describedBy="retention-budget-help"
+                  placeholder={t().retention.noLimit}
+                  onChange={setBudget}
+                  onCommit={(value) => void save({ budget: value }, "budget")}
+                />
+              </SettingRow>
+            </Rows>
+          </>
+        )}
       </Show>
     </Section>
   );

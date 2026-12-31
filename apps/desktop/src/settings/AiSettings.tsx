@@ -13,11 +13,12 @@ import {
   type AiEngines,
 } from "../ipc";
 import { settingsProblem } from "../rules/problems";
+import { DataPath } from "./DataPath";
 import { KeyRow } from "./KeyRow";
 import { createModels, ModelRows } from "./Models";
 import { presets, providerLabel } from "../main/providers";
 import { Select } from "../components/Select";
-import { type Failure, FieldError, Section, SettingRow } from "./SettingRow";
+import { type Failure, FieldError, HELP, PAGE, Rows, Section, SettingRow } from "./SettingRow";
 import { type Endpoint, StepRows } from "./StepRows";
 
 const languages = () => [
@@ -47,7 +48,7 @@ function worded(message: string): Failure {
 
 /** Local Strict, who does each step and with which model, then the keys they need. Choices save on change. */
 export function AiSettings() {
-  const [loaded, setLoaded] = createSignal(false);
+  const [current, setCurrent] = createSignal<AiSettingsDto | null>(null);
   const [engines, setEngines] = createSignal<AiEngines>({
     speech_engine: "local",
     summary_engine: "off",
@@ -80,6 +81,7 @@ export function AiSettings() {
   };
 
   const show = (settings: AiSettingsDto) => {
+    setCurrent(settings);
     const next: Record<Step, Endpoint> = {
       summary: { url: settings.base_url ?? "", model: settings.model ?? "", keyStored: settings.key_stored },
       speech: { url: settings.stt_base_url ?? "", model: settings.stt_model ?? "", keyStored: settings.stt_key_stored },
@@ -113,7 +115,6 @@ export function AiSettings() {
       .then((settings) => {
         show(settings);
         setError(null);
-        setLoaded(true);
       })
       .catch((failure) => setError({ target: "load", message: t().failures.ai, details: errorMessage(failure) }));
 
@@ -213,64 +214,75 @@ export function AiSettings() {
   const downloading = () => store.models().some((model) => model.family === "stt" && store.busy(model));
 
   return (
-    <div class="set-page ai-page">
+    <div class={PAGE}>
       <Problem target="load" />
       {/* No default in place of settings that could not be read: they say what leaves this Mac. */}
-      <Show when={loaded()} fallback={<Show when={!failure("load")}><p role="status">{t().ai.loading}</p></Show>}>
-        <Section id="ai-strict">
-          <SettingRow
-            id="ai-strict-title"
-            label={t().ai.strict}
-            help={strict() ? t().ai.strictHelpOn : t().ai.strictHelpOff}
-            below={
-              <>
-                <Show when={strict()}>
-                  <p class="set-help">{t().ai.strictMore}</p>
-                </Show>
-                <Problem target="strict" />
-              </>
-            }
-          >
-            <Switch
-              checked={strict()}
-              disabled={busy()}
-              aria-labelledby="ai-strict-title"
-              aria-describedby="ai-strict-title-help"
-              onCheckedChange={(on) => void run(() => setLocalStrict(on), "strict")}
-             />
-          </SettingRow>
+      <Show when={current()} fallback={<Show when={!failure("load")}><p role="status">{t().ai.loading}</p></Show>}>
+        <Section id="ai-path" title={t().ai.pathTitle}>
+          <Show when={current()}>{(settings) => <DataPath settings={settings()} />}</Show>
+          <Rows>
+            <SettingRow
+              id="ai-strict-title"
+              label={t().ai.strict}
+              help={strict() ? t().ai.strictHelpOn : t().ai.strictHelpOff}
+              below={
+                <>
+                  <Show when={strict()}>
+                    <p class={HELP}>{t().ai.strictMore}</p>
+                  </Show>
+                  <Problem target="strict" />
+                </>
+              }
+            >
+              <Switch
+                checked={strict()}
+                disabled={busy()}
+                aria-labelledby="ai-strict-title"
+                aria-describedby="ai-strict-title-help"
+                onCheckedChange={(on) => void run(() => setLocalStrict(on), "strict")}
+               />
+            </SettingRow>
+          </Rows>
         </Section>
 
         <Section id="ai-speech-title" title={t().ai.speechTitle}>
-          <Who step="speech" />
-          <Show when={engines().speech_engine === "local" || downloading()}>
-            <ModelRows store={store} family="stt" />
-          </Show>
+          <Rows>
+            <Who step="speech" />
+            <Show when={engines().speech_engine === "local" || downloading()}>
+              <ModelRows store={store} family="stt" />
+            </Show>
+          </Rows>
         </Section>
 
         <Section id="ai-summary-title" title={t().ai.summaryTitle}>
-          <Who step="summary" />
-          <Show when={uses("summary")}>
-            <SettingRow id="ai-language" label={t().ai.summaryLanguage}>
-              <Select
-                value={engines().summary_language}
-                items={languages()}
-                disabled={busy()}
-                labelledBy="ai-language"
-                onChange={(value) => pickEngines({ summary_language: value as AiEngines["summary_language"] }, "summary")}
-              />
-            </SettingRow>
-          </Show>
+          <Rows>
+            <Who step="summary" />
+            <Show when={uses("summary")}>
+              <SettingRow id="ai-language" label={t().ai.summaryLanguage}>
+                <Select
+                  value={engines().summary_language}
+                  items={languages()}
+                  disabled={busy()}
+                  labelledBy="ai-language"
+                  onChange={(value) => pickEngines({ summary_language: value as AiEngines["summary_language"] }, "summary")}
+                />
+              </SettingRow>
+            </Show>
+          </Rows>
         </Section>
 
         <Show when={keyIds().length > 0}>
           <Section id="ai-keys-title" title={t().ai.keysTitle}>
-            <For each={keyIds()}>{(id) => <Key id={id} />}</For>
+            <Rows>
+              <For each={keyIds()}>{(id) => <Key id={id} />}</For>
+            </Rows>
           </Section>
         </Show>
 
         <Section id="ai-search-title" title={t().ai.semanticTitle}>
-          <ModelRows store={store} family="embeddings" help={t().ai.semanticHint} />
+          <Rows>
+            <ModelRows store={store} family="embeddings" help={t().ai.semanticHint} />
+          </Rows>
         </Section>
       </Show>
     </div>

@@ -3,7 +3,7 @@ import { Button } from "../components/Button";
 import { Input } from "../components/Field";
 import { Icon } from "../components/Icon";
 import { t } from "../i18n";
-import { type Failure, FieldError, SettingRow } from "./SettingRow";
+import { type Failure, FieldError, RowWarning, SettingRow, STATUS } from "./SettingRow";
 
 /** A provider's key: a state once it is stored, a field to add or replace it otherwise. */
 export function KeyRow(props: {
@@ -40,16 +40,13 @@ export function KeyRow(props: {
       below={
         <>
           <Show when={props.warning}>
-            <p class="field-warning">
-              <Icon name="triangle-alert" size={14} />
-              {props.warning}
-            </p>
+            <RowWarning muted>{props.warning}</RowWarning>
           </Show>
           <Show when={props.error}>{(error) => <FieldError id={`${props.id}-error`} failure={error()} />}</Show>
         </>
       }
     >
-      <span class="set-key" role="status">
+      <span class={STATUS} role="status">
         <Show when={!editing()}>
           <Icon name="lock" size={14} />
           {t().ai.keyStored}
@@ -88,7 +85,7 @@ export function KeyRow(props: {
         }
       >
         <form
-          class="set-control"
+          class="flex max-w-full flex-wrap items-center gap-2"
           onSubmit={async (event: SubmitEvent) => {
             event.preventDefault();
             if (await props.onSave(key())) close();
@@ -96,6 +93,7 @@ export function KeyRow(props: {
         >
           <Input
             ref={(element: HTMLInputElement) => (input = element)}
+            class="w-60 max-w-full"
             type="password"
             autocomplete="off"
             placeholder={t().ai.apiKey}
