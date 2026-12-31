@@ -2,6 +2,7 @@ import type { MeetingDto } from "@followgrid/protocol-ts";
 import { language, t } from "../i18n";
 import {
   durationLabel,
+  failureLabel,
   meetingLength,
   nearDay,
   preparationLabel,
@@ -14,13 +15,6 @@ import type { Digest, RowNote } from "./digest";
 
 /** The sidebar heading of a day: today, yesterday, else the full date. */
 export const groupLabel = (ms: number, now = Date.now()): string => nearDay(ms, now) ?? fullDate(ms, now, language());
-
-/** The part of a finished meeting that is missing because something went wrong. */
-function failureLabel(meeting: MeetingDto): string | null {
-  if (meeting.status === "failed") return t().format.interrupted;
-  if (meeting.transcript_state === "failed") return t().format.transcriptFailed;
-  return meeting.summary_state === "failed" ? t().format.summaryFailed : null;
-}
 
 /** How a meeting went, "12 min · 3 decisions", or what it is doing now. */
 function meetingSubtitle(

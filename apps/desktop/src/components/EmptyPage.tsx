@@ -23,27 +23,6 @@ const Starts = () => (
 const Join = () => <path d="M104 56c14 0 10 16 24 16M104 88c14 0 10-16 24-16" />;
 
 const ART = {
-  /* A recorded call, written down: the lines in blue are yours. */
-  home: () => (
-    <>
-      <path class={SOFT} d="M16 56H104M16 88H104" />
-      <Join />
-      <path class={`${ME} ${VOICE}`} d="M27 56h22M77 56h10" />
-      <path class={VOICE} d="M59 88h8M83 88h18" />
-      <Sheet x={128} />
-      <path class={INK} d="M144 34h40" />
-      <path class={SOFT} d="M144 52h64M144 64h52M144 76h60M144 116h48" />
-      <path class={ME} d="M138 90v12M146 90h56M146 102h36" />
-    </>
-  ),
-  first: () => (
-    <>
-      <Join />
-      <Starts />
-      <Sheet x={128} />
-      <path class={`${SOFT} ${DASH}`} d="M144 34h40M144 56h64M144 72h52M144 88h60M144 104h36" />
-    </>
-  ),
   /* Both tracks were recorded and hold no words: nothing reaches the page. */
   speech: () => (
     <>

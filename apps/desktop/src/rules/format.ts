@@ -75,6 +75,13 @@ export function preparationLabel(preparation: PreparationDto): string {
   return t().format.preparing(transcribedPercent(preparation));
 }
 
+/** The part of a finished meeting that is missing because something went wrong. */
+export function failureLabel(meeting: MeetingDto): string | null {
+  if (meeting.status === "failed") return t().format.interrupted;
+  if (meeting.transcript_state === "failed") return t().format.transcriptFailed;
+  return meeting.summary_state === "failed" ? t().format.summaryFailed : null;
+}
+
 /** What a meeting being recorded is doing. */
 export const recordingLabel = (paused: boolean) => (paused ? t().format.paused : t().format.inProgress);
 

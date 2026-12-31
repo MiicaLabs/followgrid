@@ -1,9 +1,5 @@
 export const meeting = {
   meeting: {
-    select: "Select a meeting",
-    resume: "Pick up your latest meeting, or choose one from the list.",
-    resumeHidden: "Pick up your latest meeting.",
-    openLatest: (title: string) => `Open “${title}”`,
     noneFound: "Try another word: search reads titles, transcripts and your notes.",
     copied: "Copied",
     actions: "More actions",

@@ -59,6 +59,7 @@ export function createMeetings() {
     recent,
     loaded,
     failed,
+    digests,
     read,
     row,
     readShare: (id: string) => void readShare(id),

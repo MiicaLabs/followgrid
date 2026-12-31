@@ -11,11 +11,9 @@
 @import "../onboarding/onboarding.css";
 @import "../settings/settings.css";
 @import "../settings/audio-permissions.css";
-@import "../home/model-suggestion.css";
 @import "./toolbar.css";
 @import "../meeting/export-dialog.css";
 @import "../meeting/preparation.css";
 @import "../meeting/repair.css";
 @import "../settings/ai-settings.css";
-@import "../home/first-run.css";
 @import "./narrow-window.css";

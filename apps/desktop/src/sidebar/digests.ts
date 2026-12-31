@@ -3,7 +3,7 @@ import type { MeetingDto } from "@followgrid/protocol-ts";
 import { getMeetingSummary, listActionCards } from "../ipc";
 import { digestOf, type Digest } from "./digest";
 
-/** Counts per recent meeting, loaded from the stored summary and action cards. A failed load leaves the row without counts. */
+/** The summary and the counts per recent meeting, loaded from the stored summary and action cards. A failed load leaves the row without counts. */
 export function createDigests() {
   const [digests, setDigests] = createSignal(new Map<string, Digest>());
   const seen = new Map<string, string>();

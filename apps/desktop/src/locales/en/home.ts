@@ -1,20 +1,29 @@
 export const home = {
+  home: {
+    latest: "Latest meeting",
+    openSummary: "Open the summary",
+    takeaways: "Worth remembering from your latest meetings",
+    kinds: { decision: "Decision", action: "Next step" },
+  },
   firstRun: {
     title: "Your first meeting",
     text: "Your microphone and the call's sound are recorded separately.",
     shortcut: (keys: string) => `Shortcut: ${keys}.`,
   },
   suggestion: {
-    title: (size: string) => `Accurate transcription, on this Mac (${size})`,
+    title: "Accurate transcription, on this Mac",
     lead: "Your audio does not leave this Mac to be transcribed. Nothing is downloaded without your go-ahead.",
-    facts: (name: string, license: string, ram: number) => `${name} · ${license} licence · at least ${ram} GB of memory`,
+    facts: (name: string, size: string, license: string, ram: number) =>
+      `${name} · ${size} · ${license} licence · at least ${ram} GB of memory`,
     download: "Download",
     notNow: "Not now",
     downloading: "Downloading the transcription",
+    canRecord: "You can already record.",
     progress: (done: string, total: string) => `${done} of ${total}`,
     minutes: (count: number) => `about ${count} min`,
     verifying: "Verifying the file…",
     verifyingHelp: "One moment before you can transcribe.",
+    received: (size: string) => `${size} received`,
     failed: "The download failed.",
     checkConnection: "Check your internet connection.",
     kept: (size: string) => `${size} is already here: the download picks up from there.`,

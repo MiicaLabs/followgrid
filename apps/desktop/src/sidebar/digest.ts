@@ -1,7 +1,8 @@
 import type { ActionCardDto, MeetingSummaryDto } from "@followgrid/protocol-ts";
 
-/** What a sidebar row says about a finished meeting. */
+/** What the sidebar row and the home page say about a finished meeting. */
 export interface Digest {
+  summary: MeetingSummaryDto | null;
   decisions: number;
   actions: number;
   /** Action cards waiting for the user's decision. */
@@ -12,6 +13,7 @@ export type RowNote = "waiting" | "review" | "counts" | "none";
 
 export function digestOf(summary: MeetingSummaryDto | null, cards: ActionCardDto[]): Digest {
   return {
+    summary,
     decisions: summary?.decisions.length ?? 0,
     actions: summary?.action_items.length ?? 0,
     waiting: cards.filter((card) => card.state === "pending_review").length,

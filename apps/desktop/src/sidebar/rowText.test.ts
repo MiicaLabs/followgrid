@@ -57,7 +57,7 @@ describe("rowText", () => {
 
   it("names the decisions, or the actions when there are none", () => {
     const detail = (decisions: number, actions: number) =>
-      rowText.rowText(meeting({}), "counts", { decisions, actions, waiting: 0 }).detail;
+      rowText.rowText(meeting({}), "counts", { summary: null, decisions, actions, waiting: 0 }).detail;
     expect(detail(2, 3)).toMatch(/2 decisions$/);
     expect(detail(0, 3)).toMatch(/3 actions$/);
   });

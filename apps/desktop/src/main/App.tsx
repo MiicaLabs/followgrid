@@ -2,13 +2,11 @@ import { createEffect, createMemo, createSignal, onSettled, Show } from "solid-j
 import type { ActionCardDto, Event } from "@followgrid/protocol-ts";
 import { ActionsQueue } from "../actions/ActionsQueue";
 import { focusIfLost, focusLater } from "../components/focusLater";
-import { RetryRow } from "../components/RetryRow";
 import { AppToasts, showProblem } from "../components/Toasts";
 import { useDaemonEvents } from "../events";
 import { FirstRun } from "../home/FirstRun";
 import { Home } from "../home/Home";
 import { ModelSuggestion } from "../home/ModelSuggestion";
-import { t } from "../i18n";
 import { errorMessage, listActionCards, subscribePlay, takeDestination } from "../ipc";
 import type { PlayStart } from "../meeting/createPlayer";
 import { MeetingDetail, type MeetingTab } from "../meeting/MeetingDetail";
@@ -92,6 +90,8 @@ export function App() {
     focusIfLost(collapsed() ? ".sidebar-reveal .sidebar-toggle" : ".sidebar .meeting", ".sidebar-toggle");
   };
 
+  const retryList = () => (meetings.failed() ? () => void retryMeetings() : undefined);
+
   const loadCards = async (id: string) => {
     try {
       const fetched = await listActionCards(id);
@@ -130,6 +130,12 @@ export function App() {
     open(id);
   };
 
+  /** Opens a meeting and plays it from there. */
+  const play = (id: string, ms: number) => {
+    setStart({ id, ms });
+    open(id);
+  };
+
   const newRecording = async () => {
     const id = await recording.start();
     if (id === null) return;
@@ -150,8 +156,7 @@ export function App() {
       if (to === null) return;
       if (to.view === "settings") return openSettings("general");
       if (to.view === "meeting") return select(to.meeting_id);
-      setStart({ id: to.meeting_id, ms: to.seconds * 1000 });
-      open(to.meeting_id);
+      play(to.meeting_id, to.seconds * 1000);
     } catch (failure) {
       fail(failure);
     }
@@ -286,8 +291,8 @@ export function App() {
               onOpenHome={openHome}
               selected={page() === null ? selected() : null}
               onSeen={meetings.readShare}
-              pending={!meetings.loaded()}
-              onRetryList={meetings.failed() ? () => void retryMeetings() : undefined}
+              pending={!meetings.loaded() || meetings.failed()}
+              onRetryList={page() === "home" ? undefined : retryList()}
               waiting={meetings.waitingCount()}
               onOpenWaiting={openWaiting}
               onCollapse={() => setSidebarCollapsed(true)}
@@ -304,10 +309,6 @@ export function App() {
               <Show when={firstRun()}>
                 <FirstRun onRecord={(event) => void recordFirst(event)} />
               </Show>
-              {/* Hidden, not unmounted, off the home screen: unmounting would drop its download queue. */}
-              <div hidden={settingsOpen() || selected() !== null}>
-                <ModelSuggestion shown={!settingsOpen() && selected() === null} secondary={firstRun()} />
-              </div>
               <Show
                 when={!settingsOpen()}
                 fallback={<Settings meetingLive={recording.meeting() !== null} initialTab={settingsTab()} />}
@@ -326,22 +327,18 @@ export function App() {
                   when={selected()}
                   keyed
                   fallback={
-                    // With the sidebar hidden, the page says it: the list is not there to.
-                    <Show
-                      when={meetings.failed()}
-                      fallback={
-                        <Show when={meetings.loaded() && !firstRun()}>
-                          <Home
-                            latest={meetings.recent()[0]}
-                            sidebarHidden={collapsed()}
-                            onOpen={select}
-                          />
-                        </Show>
-                      }
-                    >
-                      <Show when={collapsed()}>
-                        <RetryRow class="m-auto" text={t().sidebar.unreadable} onRetry={() => void retryMeetings()} />
-                      </Show>
+                    <Show when={(meetings.loaded() || meetings.failed()) && !firstRun()}>
+                      <Home
+                        meetings={meetings.recent()}
+                        digests={meetings.digests()}
+                        liveMs={recording.meeting() === null ? null : recording.elapsedMs()}
+                        paused={recording.paused()}
+                        onRetryList={retryList()}
+                        onRecord={(event) => void recordFirst(event)}
+                        onOpenLive={() => select(recording.meeting()!)}
+                        onOpen={select}
+                        onPlay={play}
+                      />
                     </Show>
                   }
                 >
@@ -363,6 +360,10 @@ export function App() {
                 </Show>
                 </Show>
               </Show>
+              {/* Hidden, not unmounted, off the home screen: unmounting would drop its download queue. */}
+              <div hidden={page() !== "home"} class={`mx-auto w-full ${firstRun() ? "mb-auto max-w-141" : "max-w-225"}`}>
+                <ModelSuggestion shown={page() === "home"} />
+              </div>
             </main>
           </div>
           <SearchDialog

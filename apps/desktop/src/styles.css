@@ -54,6 +54,10 @@
     Consolas, monospace;
   --font-weight-medium: 500;
   --tracking-title: -0.02em;
+  --text-display: 48px; /* the home page */
+  --text-display--line-height: 53px;
+  --text-display--font-weight: 300;
+  --text-display--letter-spacing: var(--tracking-title);
   --text-title: 44px;
   --text-title--line-height: 48px;
   --text-title--font-weight: 300;

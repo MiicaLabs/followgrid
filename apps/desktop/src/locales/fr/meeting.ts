@@ -2,10 +2,6 @@ import type { meeting as English } from "../en/meeting";
 
 export const meeting: typeof English = {
   meeting: {
-    select: "Sélectionnez une réunion",
-    resume: "Reprenez la dernière réunion, ou choisissez-en une dans la liste.",
-    resumeHidden: "Reprenez votre dernière réunion.",
-    openLatest: (title) => `Ouvrir « ${title} »`,
     noneFound: "Essayez un autre mot : la recherche lit les titres, les transcriptions et vos notes.",
     copied: "Copié",
     actions: "Autres actions",

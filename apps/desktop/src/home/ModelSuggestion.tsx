@@ -2,7 +2,6 @@ import { createEffect, createSignal, For, Show } from "solid-js";
 import type { ModelDto } from "@followgrid/protocol-ts";
 import { Button } from "../components/Button";
 import { CARD } from "../components/card";
-import { Icon } from "../components/Icon";
 import { useDaemonEvents } from "../events";
 import { t } from "../i18n";
 import { cancelModel, errorMessage, getAiSettings, installModel, listModels } from "../ipc";
@@ -25,11 +24,7 @@ export const suggestedModels = (models: ModelDto[]): ModelDto[] =>
  * Offers a transcription model while speech is set to this device and none is installed; downloads
  * start only when the user agrees. `shown` is whether the home screen is in view.
  */
-export function ModelSuggestion(props: {
-  shown: boolean;
-  /** The screen already has its black button (record): the download is outlined. */
-  secondary?: boolean;
-}) {
+export function ModelSuggestion(props: { shown: boolean }) {
   const [models, setModels] = createSignal<ModelDto[]>([]);
   const [local, setLocal] = createSignal(false);
   const [hidden, setHidden] = createSignal(dismissed());
@@ -126,12 +121,28 @@ export function ModelSuggestion(props: {
   };
   const title = () =>
     ({
-      suggested: t().suggestion.title(modelSize(totalBytes())),
+      suggested: t().suggestion.title,
       downloading: t().suggestion.downloading,
       verifying: t().suggestion.verifying,
       finished: t().suggestion.doneTitle,
       failed: t().suggestion.failed,
     })[view()];
+
+  const lead = () =>
+    ({
+      suggested: t().suggestion.lead,
+      downloading: t().suggestion.canRecord,
+      verifying: t().suggestion.verifyingHelp,
+      finished: t().suggestion.doneBody,
+      failed: t().suggestion.checkConnection,
+    })[view()];
+  /** The line under the bar: how much is here, and how long the rest takes. */
+  const amount = () => {
+    if (view() === "verifying") return t().suggestion.received(modelSize(totalBytes()));
+    if (view() === "failed") return t().suggestion.kept(modelSize(kept()));
+    const left = minutes();
+    return left === null ? progress() : `${progress()}, ${t().suggestion.minutes(left)}`;
+  };
 
   const download = () => {
     setError(null);
@@ -146,57 +157,39 @@ export function ModelSuggestion(props: {
 
   return (
     <Show when={!hidden() && (needed() || running() || finished())}>
-      <aside class={`${CARD} model-banner`} data-failed={view() === "failed" ? "" : undefined} aria-labelledby="model-banner-title">
+      <aside class={`${CARD} flex flex-col gap-3`} aria-labelledby="model-banner-title">
         <div role="status">
           <h2 id="model-banner-title" class="text-heading">
-            <Show when={view() === "failed"}>
-              <Icon name="circle-alert" size={14} />
-            </Show>
             {title()}
           </h2>
         </div>
+        <p>{lead()}</p>
         <Show when={view() === "suggested"}>
-          <p class="text-meta text-text-secondary">{t().suggestion.lead}</p>
-          <Show when={kept() > 0}>
-            <DownloadBar percent={percent()} label={t().suggestion.downloading} />
-            <p class="text-meta text-text-secondary">{progress()}</p>
-          </Show>
+          <For each={rows()}>
+            {(model) => (
+              <p class="text-meta text-text-muted">
+                {t().suggestion.facts(model.name, modelSize(model.size_bytes), model.license, model.min_ram_gb)}
+              </p>
+            )}
+          </For>
         </Show>
-        <Show when={view() === "downloading" || view() === "verifying"}>
+        <Show when={running() || (view() !== "finished" && kept() > 0)}>
           <DownloadBar percent={percent()} label={t().suggestion.downloading} waiting={verifying()} />
-          <p class="text-meta text-text-secondary">
-            {verifying()
-              ? t().suggestion.verifyingHelp
-              : minutes() === null
-                ? progress()
-                : `${progress()}, ${t().suggestion.minutes(minutes()!)}`}
-          </p>
-        </Show>
-        <Show when={view() === "finished"}>
-          <p class="text-meta text-text-secondary">{t().suggestion.doneBody}</p>
+          <p class="text-meta text-text-muted">{amount()}</p>
         </Show>
         <Show when={view() === "failed"}>
-          <p class="text-meta text-text-secondary">
-            {t().suggestion.checkConnection}
-            <Show when={kept() > 0}> {t().suggestion.kept(modelSize(kept()))}</Show>
-          </p>
           <Details>
-            <code>{error()}</code>
-          </Details>
-        </Show>
-        <Show when={view() === "suggested"}>
-          <Details>
-            <For each={rows()}>{(model) => <p>{t().suggestion.facts(model.name, model.license, model.min_ram_gb)}</p>}</For>
+            <code class="wrap-anywhere select-text">{error()}</code>
           </Details>
         </Show>
         <Show when={view() !== "verifying"}>
-          <div class="model-banner-actions">
+          <div class="mt-1 flex flex-wrap gap-2">
             <Show when={view() === "suggested" || view() === "failed"}>
+              <Button variant="solid" onClick={download}>
+                {view() === "failed" ? t().suggestion.retry : kept() > 0 ? t().models.resume : t().suggestion.download}
+              </Button>
               <Button variant="ghost" onClick={dismiss}>
                 {t().suggestion.notNow}
-              </Button>
-              <Button variant={props.secondary ? undefined : "solid"} onClick={download}>
-                {view() === "failed" ? t().suggestion.retry : kept() > 0 ? t().models.resume : t().suggestion.download}
               </Button>
             </Show>
             <Show when={view() === "downloading"}>
@@ -205,9 +198,7 @@ export function ModelSuggestion(props: {
               </Button>
             </Show>
             <Show when={view() === "finished"}>
-              <Button variant="solid" onClick={dismiss}>
-                {t().suggestion.close}
-              </Button>
+              <Button onClick={dismiss}>{t().suggestion.close}</Button>
             </Show>
           </div>
         </Show>
