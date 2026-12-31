@@ -12,7 +12,7 @@ export function ExportView(props: { onChoice: (choice: string) => void }) {
     <Section
       id="export"
       title="Export"
-      note="Le dialogue d'export (860 de large) avec la réunion d'exemple servie par la galerie : page pour PDF et DOCX, source pour Markdown."
+      note="Le dialogue d'export (900 de large) avec la réunion d'exemple servie par la galerie : page pour PDF et DOCX, source pour Markdown."
     >
       <Button variant="solid" onClick={() => setExporting(true)}>
         Ouvrir l'export

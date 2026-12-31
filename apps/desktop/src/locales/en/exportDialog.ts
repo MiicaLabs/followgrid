@@ -12,7 +12,7 @@ export const exportDialog = {
     timestamps: "Timestamps",
     timestampsHint: "Links to the audio passages",
     transcript: "Full transcript",
-    transcriptHint: (duration: string, words: string) => `${duration} · about ${words} words`,
+    transcriptHint: (duration: string, words: string) => `${duration}, about ${words} words`,
     noTranscript: "No transcript yet",
     destination: "Destination",
     downloads: "Downloads",

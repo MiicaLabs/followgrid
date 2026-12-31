@@ -14,7 +14,7 @@ export const exportDialog: typeof English = {
     timestamps: "Horodatages",
     timestampsHint: "Liens vers les passages audio",
     transcript: "Transcription complète",
-    transcriptHint: (duration, words) => `${duration} · environ ${words} mots`,
+    transcriptHint: (duration, words) => `${duration}, environ ${words} mots`,
     noTranscript: "Pas encore de transcription",
     destination: "Destination",
     downloads: "Téléchargements",
