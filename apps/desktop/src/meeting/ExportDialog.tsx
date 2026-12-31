@@ -1,7 +1,7 @@
 import { Dialog, DialogBackdrop, DialogClose, DialogContent, DialogTitle } from "@ui-sdk/solid/dialog";
-import { createEffect, createMemo, createSignal, For, Show } from "solid-js";
+import { For, Show } from "solid-js";
 import type { JSX } from "@solidjs/web";
-import type { ExportFormatDto, ExportOptionsDto } from "@followgrid/protocol-ts";
+import type { ExportFormatDto } from "@followgrid/protocol-ts";
 import { Button, ICON_BUTTON } from "../components/Button";
 import { DIALOG, DIALOG_TITLE } from "../components/dialog";
 import { Select } from "../components/Select";
@@ -10,19 +10,10 @@ import { Tabs, TabsList, TabsTab } from "../components/Tabs";
 import { Icon } from "../components/Icon";
 import { durationLabel } from "../rules/format";
 import { language, t } from "../i18n";
-import {
-  FOLLOW_UP_ACTIONS,
-  errorMessage,
-  exportDestinations,
-  exportMarkdown,
-  exportPreview,
-  exportToFolder,
-  type ExportDestination,
-  type ExportDestinations,
-  type ExportLine,
-} from "../ipc";
-import { store, stored } from "../storage";
-import { approximateWords, exportFileName, kilobytes, storedFormat } from "./exportName";
+import { FOLLOW_UP_ACTIONS, type ExportDestination } from "../ipc";
+import { createExport, FORMAT_NAMES, type Part } from "./createExport";
+import { approximateWords } from "./exportName";
+import { ExportPreview } from "./ExportPreview";
 
 interface ExportDialogProps {
   open: boolean;
@@ -39,179 +30,11 @@ interface ExportDialogProps {
   onSaved: (name: string, folder: string, format: string) => void;
 }
 
-type Part = "summary" | "notes" | "actions" | "timestamps" | "transcript";
-
-/** In the order they are offered. */
-const FORMAT_NAMES: Record<ExportFormatDto, string> = { pdf: "PDF", docx: "DOCX", md: "Markdown" };
-
-const FORMAT_KEY = "followgrid.export-format";
-
-const lastFormat = () => storedFormat(stored(FORMAT_KEY));
-
-/** The Markdown source, or the lines of the page a PDF or DOCX file will hold. */
-type Preview = { paged: false; text: string } | { paged: true; lines: ExportLine[] };
-
-/** What failed, which decides the advice; the message as it came stays folded away. */
-interface Failure {
-  what: "preview" | "export" | "copy";
-  details: string;
-}
-
-/** The switches the dialog opens with: everything but the full transcript. */
-const OPENING: Record<Part, boolean> = {
-  summary: true,
-  notes: true,
-  actions: FOLLOW_UP_ACTIONS,
-  timestamps: true,
-  transcript: false,
-};
-
 export function ExportDialog(props: ExportDialogProps) {
-  const [parts, setParts] = createSignal(OPENING);
-  const [format, setFormat] = createSignal<ExportFormatDto>(lastFormat());
-  const [destination, setDestination] = createSignal<ExportDestination>("downloads");
-  const [places, setPlaces] = createSignal<ExportDestinations>({ downloads: null, last: null });
-  const [preview, setPreview] = createSignal<Preview | null>(null);
-  const [failure, setFailure] = createSignal<Failure | null>(null);
-  const [busy, setBusy] = createSignal(false);
-  const fail = (what: Failure["what"], error: unknown) => setFailure({ what, details: errorMessage(error) });
-  // Counts the tries, so that the preview can be asked for again with nothing else changed.
-  const [attempt, setAttempt] = createSignal(0);
-
-  const options = createMemo<ExportOptionsDto>(() => ({
-    ...parts(),
-    mark_ai: true,
-    language: language(),
-  }));
-
-  // Opens with the default switches, the last format and a fresh look at the folders.
-  createEffect(
-    () => props.open,
-    (open) => {
-      if (!open) return;
-      setParts(OPENING);
-      setFormat(lastFormat());
-      setDestination("downloads");
-      setFailure(null);
-      setPreview(null);
-      exportDestinations().then(setPlaces, () => setPlaces({ downloads: null, last: null }));
-    },
-  );
-
-  const choose = (next: ExportFormatDto) => {
-    setFormat(next);
-    store(FORMAT_KEY, next);
-  };
-
-  let view: HTMLElement | undefined;
-  /** Set when the transcript is switched on: the next preview scrolls to it, leaving the focus alone. */
-  let reveal = false;
-
-  // An answer that arrives after a newer request is dropped.
-  let latest = 0;
-  createEffect(
-    () => (props.open ? { id: props.meetingId, options: options(), format: format(), attempt: attempt() } : null),
-    (request) => {
-      if (request === null) return;
-      const mine = ++latest;
-      const answer: Promise<Preview> =
-        request.format === "md"
-          ? exportMarkdown(request.id, request.options).then((text) => ({ paged: false, text }))
-          : exportPreview(request.id, request.options, request.format).then((lines) => ({ paged: true, lines }));
-      answer.then(
-        (next) => {
-          if (mine !== latest) return;
-          setPreview(next);
-          setFailure(null);
-          if (!reveal) return;
-          reveal = false;
-          // The transcript is the last part of the file, so its heading is the last one.
-          // A timeout, not a frame: a hidden window gets no frames.
-          setTimeout(() => {
-            const head = Array.from(view?.querySelectorAll<HTMLElement>('[data-kind="heading"]') ?? []).at(-1);
-            if (view && head) view.scrollTop = head.offsetTop - 12;
-          });
-        },
-        (error) => {
-          if (mine !== latest) return;
-          setPreview(null);
-          fail("preview", error);
-        },
-      );
-    },
-  );
-
-  const toggle = (part: Part, on: boolean) => {
-    if (part === "transcript") reveal = on;
-    setParts((current) => ({ ...current, [part]: on }));
-  };
-
-  // A preview of the other kind is not shown while the new one is on its way.
-  const source = () => {
-    const known = preview();
-    return known !== null && !known.paged && format() === "md" ? known.text : null;
-  };
-  const page = () => {
-    const known = preview();
-    return known !== null && known.paged && format() !== "md" ? known.lines : null;
-  };
-
-  const fileName = () => exportFileName(props.title, props.startedAtMs, format());
-  // Only the Markdown preview is the file itself, so only it has the file's size.
-  const size = () => {
-    const text = source();
-    return text === null ? "" : t().exportDialog.size(kilobytes(new TextEncoder().encode(text).length));
-  };
-
-  const copy = async () => {
-    const text = source();
-    if (text === null) return;
-    setFailure(null);
-    try {
-      await navigator.clipboard.writeText(text);
-      props.onCopied();
-      props.onClose();
-    } catch (error) {
-      fail("copy", error);
-    }
-  };
-
-  const save = async () => {
-    setBusy(true);
-    setFailure(null);
-    try {
-      const name = await exportToFolder(props.meetingId, options(), format(), destination());
-      if (name !== null) {
-        // The folder just written to is now the last one; Downloads keeps its translated name.
-        const folder =
-          destination() === "downloads"
-            ? t().exportDialog.downloads
-            : ((await exportDestinations().catch(() => null))?.last ?? "");
-        props.onSaved(name, folder, FORMAT_NAMES[format()]);
-        props.onClose();
-      }
-    } catch (error) {
-      fail("export", error);
-    } finally {
-      setBusy(false);
-    }
-  };
-
-  const retry = async (what: Failure["what"]) => {
-    if (what === "export") await save();
-    else if (what === "copy") await copy();
-    else {
-      setFailure(null);
-      setAttempt((tries) => tries + 1);
-    }
-    // The button left with the error: the keyboard goes on from the preview that took its place.
-    setTimeout(() => {
-      if (view?.isConnected && !document.activeElement?.closest(".export-dialog button, .export-dialog [tabindex='0']")) view.focus();
-    });
-  };
+  const file = createExport(props);
 
   const destinations = () => {
-    const known = places();
+    const known = file.places();
     const items = [{ value: "downloads", label: t().exportDialog.downloads }];
     if (known.last !== null) items.push({ value: "last", label: t().exportDialog.lastFolder(known.last) });
     items.push({ value: "choose", label: t().exportDialog.choose });
@@ -226,11 +49,9 @@ export function ExportDialog(props: ExportDialogProps) {
           <span class="text-meta text-text-secondary">{hint}</span>
         </Show>
       </span>
-      <Switch checked={parts()[part]} disabled={disabled} onCheckedChange={(on) => toggle(part, on)} />
+      <Switch checked={file.parts()[part]} disabled={disabled} onCheckedChange={(on) => file.toggle(part, on)} />
     </label>
   );
-
-  const loading = () => <span class="export-loading">{t().exportDialog.loading}</span>;
 
   return (
     <Dialog open={props.open} onOpenChange={(open) => !open && props.onClose()}>
@@ -246,7 +67,7 @@ export function ExportDialog(props: ExportDialogProps) {
           <div class="export-options">
             <div class="export-group">
               <span class="export-label">{t().exportDialog.format}</span>
-              <Tabs value={format()} onValueChange={(value) => choose(value as ExportFormatDto)}>
+              <Tabs value={file.format()} onValueChange={(value) => file.choose(value as ExportFormatDto)}>
                 <TabsList aria-label={t().exportDialog.format}>
                   <For each={Object.entries(FORMAT_NAMES)}>{([value, name]) => <TabsTab value={value}>{name}</TabsTab>}</For>
                 </TabsList>
@@ -274,9 +95,9 @@ export function ExportDialog(props: ExportDialogProps) {
               <span class="export-label" id="export-destination">{t().exportDialog.destination}</span>
               <Select
                 labelledBy="export-destination"
-                value={destination()}
+                value={file.destination()}
                 items={destinations()}
-                onChange={(value) => setDestination(value as ExportDestination)}
+                onChange={(value) => file.setDestination(value as ExportDestination)}
               />
             </div>
           </div>
@@ -284,90 +105,25 @@ export function ExportDialog(props: ExportDialogProps) {
             <div class="export-preview-head">
               <span class="export-label">{t().exportDialog.preview}</span>
               <span class="export-file">
-                {fileName()}
-                <Show when={size()}> · {size()}</Show>
+                {file.fileName()}
+                <Show when={file.size()}> · {file.size()}</Show>
               </span>
             </div>
-            {/* A failure takes the preview's place: the options keep their room. */}
-            <Show
-              when={failure()}
-              fallback={
-                <div class="export-sheet" data-paged={format() === "md" ? undefined : ""}>
-                  <Show
-                    when={format() === "md"}
-                    fallback={
-                      <div
-                        class="export-preview"
-                        role="group"
-                        tabindex="0"
-                        aria-label={t().exportDialog.preview}
-                        ref={(element) => (view = element)}
-                      >
-                        <Show when={page()} fallback={loading()}>
-                          {(lines) => <For each={lines()}>{(line) => <p data-kind={line.kind}>{line.text}</p>}</For>}
-                        </Show>
-                      </div>
-                    }
-                  >
-                    <pre
-                      class="export-preview"
-                      role="group"
-                      tabindex="0"
-                      aria-label={t().exportDialog.preview}
-                      ref={(element) => (view = element)}
-                    >
-                      <Show when={source()} fallback={loading()}>
-                        {(text) => (
-                          <For each={text().split("\n")}>
-                            {(line) => (
-                              <span
-                                class={line.startsWith("#") ? "export-heading" : undefined}
-                                data-kind={line.startsWith("## ") ? "heading" : undefined}
-                              >
-                                {line}
-                              </span>
-                            )}
-                          </For>
-                        )}
-                      </Show>
-                    </pre>
-                  </Show>
-                </div>
-              }
-            >
-              {(failed) => (
-                <div class="export-sheet">
-                  <div class="export-failure" role="alert">
-                    <Icon name="octagon-alert" size={18} />
-                    <div>
-                      <p class="export-failure-title">{t().exportDialog.failures[failed().what].title}</p>
-                      <p>{t().exportDialog.failures[failed().what].text}</p>
-                      <Button size="sm" disabled={busy()} onClick={() => void retry(failed().what)}>
-                        {t().popover.retry}
-                      </Button>
-                      <details>
-                        <summary>{t().problems.details}</summary>
-                        <code>{failed().details}</code>
-                      </details>
-                    </div>
-                  </div>
-                </div>
-              )}
-            </Show>
+            <ExportPreview of={file} />
           </div>
         </div>
         <hr class="export-rule" />
         <footer class="export-foot">
           <p class="export-local">{t().exportDialog.local}</p>
-          <Show when={format() === "md"}>
-            <Button disabled={source() === null} onClick={() => void copy()}>
+          <Show when={file.format() === "md"}>
+            <Button disabled={file.source() === null} onClick={() => void file.copy()}>
               {t().exportDialog.copy}
             </Button>
           </Show>
           <Button
             variant="solid"
-            disabled={busy() || (source() === null && page() === null)}
-            onClick={() => void save()}
+            disabled={file.busy() || (file.source() === null && file.page() === null)}
+            onClick={() => void file.save()}
           >
             {t().exportDialog.export}
           </Button>
