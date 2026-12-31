@@ -16,7 +16,7 @@ import '../styles/mockups.css';
     <title>Followgrid — Gardez vos appels humains</title>
     <meta
       name="description"
-      content="Followgrid est un assistant de réunion open source, local-first et sans bot. Capture locale, notes horodatées reliées à l'audio et actions validées en 1 clic, sous votre contrôle."
+      content="Followgrid est un assistant de réunion open source, local-first et sans bot. Capture locale, notes horodatées reliées à l'audio et compte rendu structuré, sous votre contrôle."
     />
     <meta name="theme-color" content="#fdfcfc" />
     <meta property="og:title" content="Followgrid — Gardez vos appels humains" />
@@ -60,9 +60,6 @@ import '../styles/mockups.css';
         <symbol id="i-speaker" viewBox="0 0 24 24"><path d="M4.5 9.5h3l4.5-4v13l-4.5-4h-3z" /><path d="M15.5 9a4 4 0 0 1 0 6M18 6.5a7.5 7.5 0 0 1 0 11" /></symbol>
         <symbol id="i-spark" viewBox="0 0 24 24"><path d="M12 3.5c.6 3.9 2.6 5.9 6.5 6.5-3.9.6-5.9 2.6-6.5 6.5-.6-3.9-2.6-5.9-6.5-6.5 3.9-.6 5.9-2.6 6.5-6.5Z" /></symbol>
         <symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5" /><path d="m16 16 4 4" /></symbol>
-        <symbol id="i-mail" viewBox="0 0 24 24"><rect x="3.5" y="5.5" width="17" height="13" rx="2.5" /><path d="m4.5 7 7.5 6 7.5-6" /></symbol>
-        <symbol id="i-task" viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="4" /><path d="m8.5 12 2.5 2.5 4.5-5" /></symbol>
-        <symbol id="i-crm" viewBox="0 0 24 24"><rect x="3.5" y="5" width="17" height="14" rx="2.5" /><circle cx="9" cy="11" r="2.2" /><path d="M5.8 16c.6-1.6 1.8-2.4 3.2-2.4s2.6.8 3.2 2.4M14.5 10h3.5M14.5 13.5h3.5" /></symbol>
         <symbol id="i-robot" viewBox="0 0 24 24"><rect x="5" y="8" width="14" height="10.5" rx="3" /><path d="M12 8V5" /><circle cx="12" cy="4.2" r=".8" /><circle cx="9.5" cy="13" r="1" /><circle cx="14.5" cy="13" r="1" /><path d="M3 12.5v2M21 12.5v2" /></symbol>
         <symbol id="i-cloud" viewBox="0 0 24 24"><path d="M7.5 18.5h9a4 4 0 0 0 .6-7.95A5.5 5.5 0 0 0 6.6 9.6a4.5 4.5 0 0 0 .9 8.9Z" /></symbol>
         <symbol id="i-laptop" viewBox="0 0 24 24"><rect x="5" y="5" width="14" height="10" rx="1.5" /><path d="M3 18.5h18" /></symbol>
@@ -76,7 +73,6 @@ import '../styles/mockups.css';
         <symbol id="i-browser" viewBox="0 0 24 24"><rect x="3.5" y="4.5" width="17" height="15" rx="2.5" /><path d="M3.5 9h17" /></symbol>
         <symbol id="i-users" viewBox="0 0 24 24"><circle cx="9" cy="9" r="3" /><path d="M3.5 18.5c.8-2.8 2.9-4.5 5.5-4.5s4.7 1.7 5.5 4.5M15.5 6.2a3 3 0 0 1 0 5.6M17 14.3c1.7.6 2.9 2 3.5 4.2" /></symbol>
         <symbol id="i-sync" viewBox="0 0 24 24"><path d="M19 8.5A7.5 7.5 0 0 0 5.4 9M5 15.5A7.5 7.5 0 0 0 18.6 15M19 4.5v4h-4M5 19.5v-4h4" /></symbol>
-        <symbol id="i-edit" viewBox="0 0 24 24"><path d="M4.5 19.5h4l10-10-4-4-10 10z" /></symbol>
         <symbol id="i-camera" viewBox="0 0 24 24"><rect x="3.5" y="6.5" width="12" height="11" rx="2.5" /><path d="m15.5 10.5 5-3v9l-5-3" /></symbol>
         <symbol id="i-screen" viewBox="0 0 24 24"><rect x="3.5" y="4.5" width="17" height="12" rx="2" /><path d="M12 16.5v3M8 19.5h8" /></symbol>
         <symbol id="i-hangup" viewBox="0 0 24 24"><path d="M3.5 13.5c4.8-4.7 12.2-4.7 17 0l-2 2.5-3-1.2v-2.3a10 10 0 0 0-7 0v2.3l-3 1.2z" /></symbol>
@@ -166,8 +162,7 @@ import '../styles/mockups.css';
 
             <p class="lede hero__lede" data-intro>
               Followgrid enregistre vos réunions directement sur votre ordinateur, sans inviter de robot. Vos
-              notes restent reliées à chaque instant de l'échange, et les suites sont prêtes à valider&nbsp;—
-              jamais envoyées sans vous.
+              notes restent reliées à chaque instant de l'échange, et un compte rendu les complète après l'appel.
             </p>
 
             <div class="hero__cta" data-hero-cta data-intro>
@@ -384,7 +379,7 @@ import '../styles/mockups.css';
         <div class="container flow__grid">
           <div class="flow__left">
             <p class="eyebrow">Le flux</p>
-            <h2 class="display flow__title" id="flow-title">Trois temps, <span class="muted">zéro friction.</span></h2>
+            <h2 class="display flow__title" id="flow-title">Deux temps, <span class="muted">zéro friction.</span></h2>
 
             <div class="flow__track">
               <div class="flow__rail" aria-hidden="true"><span class="flow__rail-fill" data-flow-progress></span></div>
@@ -484,85 +479,6 @@ import '../styles/mockups.css';
                         <time class="player__time mono" data-player-time>00:00</time>
                       </div>
                       <code class="editor__link mono" data-player-link>followgrid://play/m_8f2c?t=0</code>
-                    </div>
-                  </div>
-                </li>
-
-                <li class="flow__step" data-flow-step>
-                  <span class="flow__num mono">03</span>
-                  <div class="flow__step-copy">
-                    <h3 class="title-sm">Valider les actions en 1 clic</h3>
-                    <p class="body-sm">
-                      E-mail de suivi, note CRM, tâche ou webhook&nbsp;: Followgrid prépare tout et rien ne part sans
-                      votre validation explicite. L'envoi depuis Followgrid est prévu.
-                    </p>
-                  </div>
-
-                  <!-- Panel 03 · Cartes d'actions -->
-                  <div class="flow__panel" data-flow-panel>
-                    <div class="actions" data-actions>
-                      <ol class="lifecycle" aria-label="Cycle de vie de l'action">
-                        <li data-stage="proposed">Proposée</li>
-                        <li data-stage="edited">Modifiée</li>
-                        <li data-stage="approved">Validée</li>
-                        <li data-stage="queued">En file</li>
-                        <li data-stage="executed">Exécutée (prévu)</li>
-                      </ol>
-                      <div class="action-stack">
-                        <article class="action-card" data-action-card data-state="proposed" aria-live="polite">
-                          <header class="action-card__head">
-                            <span class="icon-plate"><svg class="icon"><use href="#i-mail" /></svg></span>
-                            <div>
-                              <strong>E-mail de suivi</strong>
-                              <span>Brouillon préparé</span>
-                            </div>
-                            <span class="status" data-action-status
-                              ><span class="status__dot"></span><span data-status-label>Brouillon</span></span
-                            >
-                          </header>
-                          <dl class="action-card__fields">
-                            <div><dt>À</dt><dd>camille@acme.example</dd></div>
-                            <div><dt>Objet</dt><dd>Suite à notre échange — prochaines étapes</dd></div>
-                          </dl>
-                          <p class="action-card__body" data-action-body>
-                            Bonjour Camille, merci pour cet échange. Comme convenu, nous lançons le pilote avec trois
-                            équipes dès janvier…
-                          </p>
-                          <p class="action-card__source">
-                            <svg class="icon"><use href="#i-play" /></svg>Cité à 12:31&nbsp;·
-                            <q>On part sur trois équipes pour le pilote.</q>
-                          </p>
-                          <footer class="action-card__foot">
-                            <button class="btn btn--outline btn--sm" type="button" data-action-edit>
-                              <svg class="icon"><use href="#i-edit" /></svg>Modifier
-                            </button>
-                            <button class="btn btn--filled btn--sm" type="button" data-action-validate>
-                              <svg class="icon"><use href="#i-check" /></svg><span data-validate-label>Valider</span>
-                            </button>
-                          </footer>
-                          <div class="action-card__done" data-action-done>
-                            <svg class="icon"><use href="#i-check" /></svg>
-                            <span data-done-label>Validée en 1 clic</span>
-                            <button class="action-card__replay" type="button" data-action-reset>
-                              <svg class="icon"><use href="#i-replay" /></svg><span class="visually-hidden">Rejouer</span>
-                            </button>
-                          </div>
-                        </article>
-                        <article class="action-card action-card--ghost">
-                          <span class="icon-plate"><svg class="icon"><use href="#i-crm" /></svg></span>
-                          <div><strong>Note CRM · HubSpot</strong><span>Prochaine étape&nbsp;: pilote en janvier</span></div>
-                          <span class="status"><span class="status__dot"></span>Brouillon</span>
-                        </article>
-                        <article class="action-card action-card--ghost">
-                          <span class="icon-plate"><svg class="icon"><use href="#i-task" /></svg></span>
-                          <div><strong>Tâche · Linear</strong><span>Préparer le pilote trois équipes</span></div>
-                          <span class="status"><span class="status__dot"></span>Brouillon</span>
-                        </article>
-                      </div>
-                      <p class="actions__note">
-                        <svg class="icon"><use href="#i-wifi-off" /></svg>Hors ligne&nbsp;? L'action attend en file et part
-                        une seule fois au retour du réseau.
-                      </p>
                     </div>
                   </div>
                 </li>
@@ -830,8 +746,7 @@ import '../styles/mockups.css';
                   <span class="icon-plate"><svg class="icon"><use href="#i-plug" /></svg></span>
                   <h3 class="heading-sm">Serveur MCP local</h3>
                   <p class="body-sm">
-                    Vos agents IA interrogent votre mémoire de réunions en local. Ils peuvent proposer des actions,
-                    jamais les exécuter sans votre accord.
+                    Vos agents IA interrogent votre mémoire de réunions en local, en lecture seule.
                   </p>
                 </div>
                 <div class="eco__visual">
@@ -841,11 +756,8 @@ import '../styles/mockups.css';
 <span class="term__line"> </span>
 <span class="term__line">search_meetings(<span class="term__str">"décisions Acme"</span>)</span>
 <span class="term__line term__muted">  ↳ 3 extraits · Point découverte, 24 nov.</span>
-<span class="term__line">get_meeting_summary(<span class="term__str">"m_8f2c"</span>)</span>
-<span class="term__line term__muted">  ↳ Pilote avec trois équipes en janvier · 12:31</span>
-<span class="term__line"> </span>
-<span class="term__line">propose_action(<span class="term__str">"email"</span>, …)</span>
-<span class="term__line">  <span class="term__badge">Proposée</span> en attente de votre validation</span></pre>
+<span class="term__line">get_meeting(<span class="term__str">"m_8f2c"</span>)</span>
+<span class="term__line term__muted">  ↳ Pilote avec trois équipes en janvier · 12:31</span></pre>
                   </div>
                 </div>
               </section>
@@ -913,8 +825,7 @@ import '../styles/mockups.css';
             <div class="marquee__viewport">
               <ul class="marquee__track" data-marquee-track>
                 <li>Google Meet</li><li>Zoom</li><li>Microsoft Teams</li><li>Slack Huddle</li><li>Discord</li>
-                <li>Gmail</li><li>HubSpot</li><li>Linear</li><li>Obsidian</li><li>Logseq</li><li>n8n</li><li>Make</li>
-                <li>Zapier</li>
+                <li>Obsidian</li><li>Logseq</li>
               </ul>
             </div>
           </div>
@@ -945,7 +856,7 @@ import '../styles/mockups.css';
               <ul class="plan__list">
                 <li><svg class="icon"><use href="#i-check" /></svg>Capture sans bot sur macOS et Windows</li>
                 <li><svg class="icon"><use href="#i-check" /></svg>Notes hybrides reliées à l'audio</li>
-                <li><svg class="icon"><use href="#i-check" /></svg>Actions validées en 1 clic</li>
+                <li><svg class="icon"><use href="#i-check" /></svg>Compte rendu structuré après l'appel</li>
                 <li><svg class="icon"><use href="#i-check" /></svg>Recherche locale, export Markdown</li>
                 <li><svg class="icon"><use href="#i-check" /></svg>Serveur MCP, CLI et compagnon navigateur</li>
                 <li><svg class="icon"><use href="#i-check" /></svg>100&nbsp;% fonctionnel hors ligne</li>

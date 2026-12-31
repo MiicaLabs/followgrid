@@ -32,7 +32,6 @@ export const keep = new Set([
   'Audio',
   'Notes',
   'Transcription',
-  'camille@acme.example',
   'sk-••••••••••••••3f9a',
   'Markdown & Obsidian',
   'CLI',
@@ -48,10 +47,8 @@ export const keep = new Set([
   '[12:31](followgrid://play/m_8f2c?t=751)',
   '[23:14](followgrid://play/m_8f2c?t=1394)',
   'search_meetings(',
-  'get_meeting_summary(',
-  'propose_action(',
+  'get_meeting(',
   '"m_8f2c"',
-  '"email"',
   'followgrid doctor',
   'followgrid search',
   '--json',
@@ -63,21 +60,15 @@ export const keep = new Set([
   'Microsoft Teams',
   'Slack Huddle',
   'Discord',
-  'Gmail',
-  'HubSpot',
-  'Linear',
   'Obsidian',
   'Logseq',
-  'n8n',
-  'Make',
-  'Zapier',
 ]);
 
 export const strings = {
   // Head
   'Followgrid — Gardez vos appels humains': 'Followgrid — Keep your calls human',
-  "Followgrid est un assistant de réunion open source, local-first et sans bot. Capture locale, notes horodatées reliées à l'audio et actions validées en 1 clic, sous votre contrôle.":
-    'Followgrid is an open-source, local-first meeting assistant with no bot. Local capture, timestamped notes linked to the audio and actions approved in one click, on your terms.',
+  "Followgrid est un assistant de réunion open source, local-first et sans bot. Capture locale, notes horodatées reliées à l'audio et compte rendu structuré, sous votre contrôle.":
+    'Followgrid is an open-source, local-first meeting assistant with no bot. Local capture, timestamped notes linked to the audio and a structured summary, on your terms.',
   'Assistant de réunion open source, local-first et sans bot. Automatisez la suite, sous votre contrôle.':
     'An open-source, local-first meeting assistant with no bot. Automate the follow-up, on your terms.',
 
@@ -97,8 +88,8 @@ export const strings = {
   'Sans bot': 'No bot',
   'Gardez vos appels humains.': 'Keep your calls human.',
   'Automatisez la suite, sous votre contrôle.': 'Automate the follow-up, on your terms.',
-  "Followgrid enregistre vos réunions directement sur votre ordinateur, sans inviter de robot. Vos notes restent reliées à chaque instant de l'échange, et les suites sont prêtes à valider — jamais envoyées sans vous.":
-    'Followgrid records your meetings right on your computer, without inviting a bot. Your notes stay linked to every moment of the conversation, and follow-ups are ready to approve — never sent without you.',
+  "Followgrid enregistre vos réunions directement sur votre ordinateur, sans inviter de robot. Vos notes restent reliées à chaque instant de l'échange, et un compte rendu les complète après l'appel.":
+    'Followgrid records your meetings right on your computer, without inviting a bot. Your notes stay linked to every moment of the conversation, and a summary completes them after the call.',
   'Télécharger pour macOS': 'Download for macOS',
   'Télécharger pour Windows': 'Download for Windows',
   'Voir sur GitHub': 'View on GitHub',
@@ -149,7 +140,7 @@ export const strings = {
 
   // Flow
   'Le flux': 'The flow',
-  'Trois temps,': 'Three steps,',
+  'Deux temps,': 'Two steps,',
   'zéro friction.': 'zero friction.',
   'Capturer sans gêner': 'Capture without intruding',
   'Lancez la capture en un clic ou par raccourci. Votre voix et celle de vos interlocuteurs sont enregistrées séparément, sur votre machine.':
@@ -173,35 +164,7 @@ export const strings = {
   'Prochaines étapes': 'Next steps',
   "Thomas partage l'accès de test vendredi": 'Thomas shares the test access on Friday',
   "Lire l'extrait": 'Play the clip',
-  'Valider les actions en 1 clic': 'Approve actions in one click',
-  "E-mail de suivi, note CRM, tâche ou webhook : Followgrid prépare tout et rien ne part sans votre validation explicite. L'envoi depuis Followgrid est prévu.":
-    'Follow-up email, CRM note, task or webhook: Followgrid drafts it all and nothing goes out without your explicit approval. Sending from Followgrid is planned.',
-  "Cycle de vie de l'action": 'Action lifecycle',
-  Proposée: 'Proposed',
-  Modifiée: 'Edited',
-  Validée: 'Approved',
-  'En file': 'Queued',
-  'Exécutée (prévu)': 'Executed (planned)',
-  'E-mail de suivi': 'Follow-up email',
-  'Brouillon préparé': 'Draft ready',
-  Brouillon: 'Draft',
-  À: 'To',
-  Objet: 'Subject',
-  'Suite à notre échange — prochaines étapes': 'Following up on our call — next steps',
-  'Bonjour Camille, merci pour cet échange. Comme convenu, nous lançons le pilote avec trois équipes dès janvier…':
-    'Hi Camille, thanks for the call. As agreed, we are starting the pilot with three teams in January…',
-  'Cité à 12:31 ·': 'Quoted at 12:31 ·',
-  'On part sur trois équipes pour le pilote.': "Let's go with three teams for the pilot.",
-  Modifier: 'Edit',
-  Valider: 'Approve',
-  'Validée en 1 clic': 'Approved in one click',
   Rejouer: 'Replay',
-  'Note CRM · HubSpot': 'CRM note · HubSpot',
-  'Prochaine étape : pilote en janvier': 'Next step: pilot in January',
-  'Tâche · Linear': 'Task · Linear',
-  'Préparer le pilote trois équipes': 'Prepare the three-team pilot',
-  "Hors ligne ? L'action attend en file et part une seule fois au retour du réseau.":
-    'Offline? The action waits in the queue and goes out exactly once when the network is back.',
 
   // Privacy
   'Confidentialité & contrôle': 'Privacy & control',
@@ -279,14 +242,13 @@ export const strings = {
   '## Prochaines étapes': '## Next steps',
   '- [ ] Thomas · accès de test · vendredi': '- [ ] Thomas · test access · Friday',
   'Serveur MCP local': 'Local MCP server',
-  'Vos agents IA interrogent votre mémoire de réunions en local. Ils peuvent proposer des actions, jamais les exécuter sans votre accord.':
-    'Your AI agents query your meeting memory locally. They can propose actions, never run them without your approval.',
+  'Vos agents IA interrogent votre mémoire de réunions en local, en lecture seule.':
+    'Your AI agents query your meeting memory locally, read-only.',
   'agent · followgrid mcp': 'agent · followgrid mcp',
   '› Quelles décisions avons-nous prises avec Acme ?': '› What did we decide with Acme?',
   '"décisions Acme"': '"Acme decisions"',
   '↳ 3 extraits · Point découverte, 24 nov.': '↳ 3 excerpts · Discovery call, Nov 24',
   '↳ Pilote avec trois équipes en janvier · 12:31': '↳ Pilot with three teams in January · 12:31',
-  'en attente de votre validation': 'awaiting your approval',
   'Diagnostic, recherche et export depuis le terminal, en texte ou en JSON, pour vos scripts et vos workflows.':
     'Diagnostics, search and export from the terminal, as text or JSON, for your scripts and workflows.',
   '✓ Micro et audio système': '✓ Microphone and system audio',
@@ -315,7 +277,7 @@ export const strings = {
   'Tout Followgrid, sur votre machine.': 'All of Followgrid, on your machine.',
   'Capture sans bot sur macOS et Windows': 'Bot-free capture on macOS and Windows',
   "Notes hybrides reliées à l'audio": 'Hybrid notes linked to the audio',
-  'Actions validées en 1 clic': 'Actions approved in one click',
+  "Compte rendu structuré après l'appel": 'Structured summary after the call',
   'Recherche locale, export Markdown': 'Local search, Markdown export',
   'Serveur MCP, CLI et compagnon navigateur': 'MCP server, CLI and browser companion',
   '100 % fonctionnel hors ligne': '100% functional offline',

@@ -464,7 +464,7 @@
   }
 }
 
-/* ================= Flow (3 temps) ================= */
+/* ================= Flow (2 temps) ================= */
 
 .flow__grid {
   --panel-h: min(600px, calc(100svh - var(--nav-height) - 96px));
