@@ -17,7 +17,6 @@ import {
   subscribeShortcut,
 } from "../ipc";
 import { PopoverView, type PopoverViewProps } from "./PopoverView";
-import "./popover.css";
 
 export function Popover() {
   const [capture, setCapture] = createSignal<{ id: string; title: string; paused: boolean } | null>(null);
