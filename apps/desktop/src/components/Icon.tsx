@@ -6,7 +6,6 @@ import house from "lucide-static/icons/house.svg?raw";
 import headphones from "lucide-static/icons/headphones.svg?raw";
 import info from "lucide-static/icons/info.svg?raw";
 import laptop from "lucide-static/icons/laptop.svg?raw";
-import loaderCircle from "lucide-static/icons/loader-circle.svg?raw";
 import lock from "lucide-static/icons/lock.svg?raw";
 import octagonAlert from "lucide-static/icons/octagon-alert.svg?raw";
 import panelLeft from "lucide-static/icons/panel-left.svg?raw";
@@ -31,7 +30,6 @@ export const ICONS = {
   headphones,
   info,
   laptop,
-  "loader-circle": loaderCircle,
   lock,
   "octagon-alert": octagonAlert,
   "panel-left": panelLeft,
