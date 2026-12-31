@@ -11,7 +11,8 @@
   align-content: start;
   gap: var(--space-2);
   min-height: 56px;
-  padding: var(--space-16) var(--space-8) var(--space-8) var(--space-10);
+  /* The 38 px start button is centred on the traffic lights, 32 from the top. */
+  padding: 13px var(--space-8) var(--space-6) var(--space-10);
   background: var(--color-surface-canvas);
 }
 

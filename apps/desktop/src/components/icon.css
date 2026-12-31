@@ -8,20 +8,20 @@
 .icon svg {
   width: 100%;
   height: 100%;
-  stroke-width: 1.5;
+  stroke-width: 1.7;
 }
 
 .icon[data-filled] svg {
   fill: currentcolor;
 }
 
-/* The Followgrid logo: the waveform on a 22 px dark tile. */
+/* The Followgrid logo: the waveform on a 28 px dark tile. */
 .brand-mark {
   display: inline-grid;
   place-items: center;
-  width: 22px;
-  height: 22px;
-  border-radius: var(--radius-tile);
+  width: 28px;
+  height: 28px;
+  border-radius: var(--radius-sm);
   background: var(--color-text-primary);
   color: var(--color-text-inverse);
 }

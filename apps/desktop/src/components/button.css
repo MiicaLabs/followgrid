@@ -1,4 +1,4 @@
-/* Buttons: pills in three heights (28, 32, 40). Every ui-sdk part that renders a button shares the look.
+/* Buttons: pills in three heights (32, 38, 46). Every ui-sdk part that renders a button shares the look.
    Focus is the one line of focus.css. */
 :is(
   [data-slot="button"],
@@ -12,14 +12,14 @@
   [data-slot="tooltip-trigger"],
   [data-slot="toast-action"]
 ) {
-  --button-height: 32px;
+  --button-height: 38px;
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: var(--space-6);
+  gap: var(--space-8);
   height: var(--button-height);
-  padding-inline: 14px;
-  border: var(--border-hairline) solid var(--color-border-hairline);
+  padding-inline: 18px;
+  border: var(--border-hairline) solid var(--color-border-strong);
   border-radius: var(--radius-pill);
   background: var(--color-surface-canvas);
   color: var(--color-text-primary);
@@ -35,16 +35,18 @@
 
   /* List rows are buttons too: they do not shrink. */
   &:active:not([data-disabled], .meeting, .nav-entry) {
-    transform: scale(0.97);
+    transform: scale(0.98);
   }
 
   &[data-size="sm"] {
-    --button-height: 28px;
+    --button-height: 32px;
+    padding-inline: 14px;
+    font: var(--type-control);
   }
 
   &[data-size="lg"] {
-    --button-height: 40px;
-    padding-inline: 22px;
+    --button-height: 46px;
+    padding-inline: var(--space-24);
   }
 
   &[data-variant="solid"] {
@@ -78,21 +80,16 @@
   }
 
   &[data-disabled] {
-    color: var(--color-text-disabled);
+    opacity: var(--opacity-disabled);
     cursor: default;
-  }
-
-  &:is([data-variant="solid"], [data-variant="destructive"])[data-disabled] {
-    border-color: transparent;
-    background: var(--color-border-strong);
   }
 
   &[data-pending]::before {
     content: "";
-    width: 14px;
-    height: 14px;
-    border: 2px solid currentcolor;
-    border-top-color: transparent;
+    width: 16px;
+    height: 16px;
+    border: 2px solid var(--color-fill-lane);
+    border-top-color: currentcolor;
     border-radius: 50%;
     animation: button-spin 0.8s linear infinite;
   }

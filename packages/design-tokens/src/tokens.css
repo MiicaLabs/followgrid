@@ -198,7 +198,7 @@
   --font-size-32: 32px;
   --font-size-44: 44px;
   --font-weight-semibold: 600;
-  --opacity-stopped: 0.4;
+  --opacity-disabled: 0.45;
 
   /* Elevations */
   --elevation-menu: 0 12px 32px rgb(30 24 18 / 0.16), 0 0 0 1px var(--color-border-strong);

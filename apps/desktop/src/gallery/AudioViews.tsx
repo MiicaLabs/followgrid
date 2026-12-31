@@ -45,7 +45,7 @@ export function AudioViews() {
         </div>
       </Specimen>
       <Specimen label="Forme d'onde · Active et Atténuée">
-        <figure class="g-figure" style={{ opacity: "var(--opacity-stopped)" }}>
+        <figure class="g-figure" style={{ opacity: "var(--opacity-disabled)" }}>
           <DualWave />
         </figure>
         <figure class="g-figure">

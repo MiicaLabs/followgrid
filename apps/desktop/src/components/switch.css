@@ -13,7 +13,7 @@
 
 /* Disabled fades, so on and off stay apart. */
 [data-slot="switch"][data-disabled] {
-  opacity: var(--opacity-stopped);
+  opacity: var(--opacity-disabled);
 }
 
 [data-slot="switch-thumb"],
