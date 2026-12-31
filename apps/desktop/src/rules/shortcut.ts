@@ -27,13 +27,17 @@ export function acceleratorOf(press: KeyPress): string | null {
 const MAC: Record<string, string> = { Control: "⌃", Ctrl: "⌃", Alt: "⌥", Option: "⌥", Shift: "⇧", Super: "⌘", Cmd: "⌘", Command: "⌘", CmdOrCtrl: "⌘" };
 const OTHER: Record<string, string> = { Control: "Ctrl", Ctrl: "Ctrl", CmdOrCtrl: "Ctrl", Alt: "Alt", Option: "Alt", Shift: "Shift", Super: "Win", Cmd: "Win", Command: "Win" };
 
-/** "⌥⌘R" on macOS, "Ctrl+Alt+R" elsewhere, modifiers in the platform's usual order. */
-export function shortcutLabel(accelerator: string, mac: boolean): string {
+/** The keys as they are written on the keyboard, modifiers in the platform's usual order. */
+export function shortcutKeys(accelerator: string, mac: boolean): string[] {
   const names = mac ? MAC : OTHER;
   const order = mac ? ["⌃", "⌥", "⇧", "⌘"] : ["Ctrl", "Alt", "Shift", "Win"];
   const parts = accelerator.split("+");
   const key = parts.pop() ?? "";
   const modifiers = parts.map((part) => names[part] ?? part).sort((a, b) => order.indexOf(a) - order.indexOf(b));
   const shown = key.replace(/^(Key|Digit)/, "").toUpperCase();
-  return mac ? [...modifiers, shown].join("") : [...modifiers, shown].join("+");
+  return [...modifiers, shown];
 }
+
+/** "⌥⌘R" on macOS, "Ctrl+Alt+R" elsewhere. */
+export const shortcutLabel = (accelerator: string, mac: boolean): string =>
+  shortcutKeys(accelerator, mac).join(mac ? "" : "+");

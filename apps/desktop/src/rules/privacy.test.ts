@@ -1,6 +1,6 @@
 import type { AiSettingsDto } from "@followgrid/protocol-ts";
 import { describe, expect, it } from "vitest";
-import { privacyMode, sent } from "./privacy";
+import { placeOf, privacyMode, sent } from "./privacy";
 
 const cloud: AiSettingsDto = {
   speech_engine: "cloud",
@@ -38,5 +38,15 @@ describe("what leaves this Mac", () => {
     expect(sent({ ...cloud, stt_base_url: here })).toEqual({ audio: false, text: true });
     // Cloud transcription with no provider picked sends no audio.
     expect(sent({ ...cloud, stt_base_url: null })).toEqual({ audio: false, text: true });
+  });
+
+  it("places each step", () => {
+    expect(placeOf(cloud)).toEqual({ speech: "cloud", summary: "cloud" });
+    expect(placeOf({ ...cloud, speech_engine: "local", summary_engine: "off" })).toEqual({ speech: "here", summary: "off" });
+    // Local Strict blocks a provider, so its step does not happen; a server on this Mac still answers.
+    expect(placeOf({ ...cloud, local_strict: true, base_url: "http://localhost:11434/v1" })).toEqual({
+      speech: "off",
+      summary: "here",
+    });
   });
 });
