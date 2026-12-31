@@ -4,6 +4,7 @@ import { EmptyArt } from "../components/EmptyPage";
 import { t } from "../i18n";
 import { getShortcut } from "../ipc";
 import { shortcutLabel } from "../rules/shortcut";
+import { onMac } from "../rules/system";
 
 /** No meeting yet: the one thing to do. */
 export function FirstRun(props: { onRecord: (event: MouseEvent) => void }) {
@@ -12,7 +13,7 @@ export function FirstRun(props: { onRecord: (event: MouseEvent) => void }) {
   onSettled(() => {
     void getShortcut().then(
       ({ accelerator, active }) =>
-        setKeys(active ? shortcutLabel(accelerator, document.documentElement.dataset.os === "macos") : null),
+        setKeys(active ? shortcutLabel(accelerator, onMac()) : null),
       () => undefined,
     );
   });

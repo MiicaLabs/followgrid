@@ -32,6 +32,7 @@ import { displayTitle, meetingMeta } from "../rules/format";
 import { ActionBanner, ActionCards } from "../actions/ActionCards";
 import { DeleteDialog } from "./DeleteDialog";
 import { commandProblem } from "../rules/problems";
+import { onMac } from "../rules/system";
 import { ExportDialog } from "./ExportDialog";
 import { PlayerBar } from "./PlayerBar";
 import { nextSpeed, rate, rewound, setRate, spaceTogglesPlay } from "./playerView";
@@ -221,7 +222,7 @@ export function MeetingDetail(props: MeetingDetailProps) {
       title: t().meeting.exportedTitle(format),
       text: folder ? `${folder} · ${name}` : name,
       action: {
-        label: document.documentElement.dataset.os === "macos" ? t().meeting.revealFinder : t().meeting.reveal,
+        label: onMac() ? t().meeting.revealFinder : t().meeting.reveal,
         onAction: () => revealExport(name).catch(failCommand),
       },
     });

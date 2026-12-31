@@ -1,5 +1,7 @@
 import type { AiSettingsDto } from "@followgrid/protocol-ts";
-import type { PrivacyMode } from "../sidebar/Sidebar";
+
+/** Where the data goes, as Settings > Informations says it. */
+export type PrivacyMode = "local" | "cloud-summary" | "cloud-speech";
 
 /** A server at this Mac's own address: Local Strict lets it through. Same hosts as `is_loopback_url` in followgrid-ai. */
 export function onThisMac(url: string | null): boolean {

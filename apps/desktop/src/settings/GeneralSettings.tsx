@@ -15,6 +15,7 @@ import {
 } from "../ipc";
 import { type Failure, FieldError, RowSelect, Section, SettingRow } from "./SettingRow";
 import { acceleratorOf, shortcutLabel } from "../rules/shortcut";
+import { onMac } from "../rules/system";
 
 /** Which row a failure belongs to; `load` when the settings could not be read. */
 type Target = "load" | "login" | "shortcut" | "notify";
@@ -26,8 +27,6 @@ export function GeneralSettings() {
   const [recording, setRecording] = createSignal(false);
   const [busy, setBusy] = createSignal(false);
   const [error, setError] = createSignal<({ target: Target } & Failure) | null>(null);
-
-  const mac = () => document.documentElement.dataset.os === "macos";
 
   // Language names are written in their own language so each is found whatever the UI shows.
   const languages = () => [
@@ -171,7 +170,7 @@ export function GeneralSettings() {
               below={<Problem target="shortcut" />}
             >
               <Show when={!recording()}>
-                <kbd class="kbd">{shortcutLabel(current().accelerator, mac())}</kbd>
+                <kbd class="kbd">{shortcutLabel(current().accelerator, onMac())}</kbd>
               </Show>
               <Button
                 aria-pressed={recording() ? "true" : "false"}

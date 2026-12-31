@@ -7,7 +7,7 @@ import type { PopoverTarget } from "../ipc";
 import { warningProblem } from "../rules/problems";
 import { clock } from "../rules/time";
 import { Icon } from "../components/Icon";
-import { modifierKey } from "../sidebar/Sidebar";
+import { modifierKey } from "../rules/system";
 
 export interface PopoverViewProps {
   /** The meeting being recorded. */

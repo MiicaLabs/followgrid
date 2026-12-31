@@ -3,6 +3,7 @@ import type { JSX } from "@solidjs/web";
 import { createEffect, For, Show } from "solid-js";
 import { t } from "../i18n";
 import type { Piece } from "./snippet";
+import { modifierKey } from "../rules/system";
 import { clock } from "../rules/time";
 import { Icon } from "../components/Icon";
 
@@ -24,9 +25,6 @@ export interface MeetingGroup {
   label: string | null;
   rows: MeetingRow[];
 }
-
-/** Where the data goes, as Settings > Informations says it. */
-export type PrivacyMode = "local" | "cloud-summary" | "cloud-speech";
 
 /** The start button and, while a call is recorded, its state and controls. */
 interface RecordProps {
@@ -65,9 +63,6 @@ interface SidebarProps extends RecordProps {
   settingsOpen: boolean;
   onOpenSettings: () => void;
 }
-
-/** ⌘ on macOS, Ctrl elsewhere. */
-export const modifierKey = () => (document.documentElement.dataset.os === "macos" ? "⌘" : "Ctrl+");
 
 /** The logo, the name, Rechercher and the sidebar toggle: the sidebar header, and the top left corner while it is hidden. */
 export function SidebarToggles(props: {
