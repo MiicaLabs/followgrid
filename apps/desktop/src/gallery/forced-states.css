@@ -1,0 +1,40 @@
+/* Forced states for the button matrix: hover and focus cannot be pressed on a static page. */
+[data-g-state='Focus'] {
+  outline: 2px solid var(--color-text-primary);
+  outline-offset: -2px;
+}
+
+[data-slot='button'][data-g-state='Survol'] {
+  background: var(--color-secondary-hover);
+}
+
+[data-slot='button'][data-variant='solid'][data-g-state='Survol'] {
+  background: var(--color-primary-hover);
+}
+
+[data-slot='button'][data-variant='ghost'][data-g-state='Survol'] {
+  background: var(--color-fill-hover);
+}
+
+[data-slot='button'][data-variant='destructive'][data-g-state='Survol'] {
+  border-color: var(--color-danger-hover);
+  background: var(--color-danger-hover);
+}
+
+[data-g-state='Focus']:is([data-slot='switch'], [data-variant='solid'], [data-checked]) {
+  outline-offset: 0;
+}
+
+[data-g-state='Focus']:is([data-variant='solid'], [data-checked]) {
+  outline-color: var(--color-border-control);
+}
+
+[data-g-state='Focus'][data-variant='destructive'] {
+  outline-color: var(--color-text-inverse);
+  outline-offset: -4px;
+}
+
+.citation[data-g-state='Survol'] {
+  background: var(--color-fill-pressed);
+  color: var(--color-text-primary);
+}
