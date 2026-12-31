@@ -58,11 +58,8 @@ Example configuration for an MCP client:
 | `search_meetings` | full-text search across titles, notes and transcripts |
 | `list_meetings` | list meetings |
 | `get_meeting` | the detail of one meeting |
-| `propose_action_card` | propose an action card, to be approved in the app |
 
 ### Safeguards
 
-- An agent can read and propose, never execute. A proposed card appears in the app, with its full content shown before approval. Only the desktop interface can approve or reject it.
-- `propose_action_card` needs the desktop app to be running.
+- An agent can read, never change or run anything. The server also lists `propose_action_card`, reserved for future follow-up actions: in this version it refuses every call.
 - While Local Strict is on, the server returns no transcript-derived text (search then returns notes only). It is on if you turned it on in the app (Settings > AI) or if you pass `--local-strict`. The setting is read on every call, so it also applies to a server that is already running; if it cannot be read, it counts as on. `--allow-transcripts` lifts this: keep it for a client you run yourself, because a client backed by a remote model would send the transcript out.
-- A present `source_ts_ms` timestamp must be a non-negative integer, otherwise the proposal is refused.

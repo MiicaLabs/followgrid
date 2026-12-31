@@ -58,11 +58,8 @@ Exemple de configuration pour un client MCP :
 | `search_meetings` | recherche plein texte dans les titres, notes et transcriptions |
 | `list_meetings` | liste des réunions |
 | `get_meeting` | le détail d'une réunion |
-| `propose_action_card` | propose une carte d'action, à valider dans l'application |
 
 ### Garde-fous
 
-- Un agent peut lire et proposer, jamais exécuter. Une carte proposée apparaît dans l'application, avec son contenu complet affiché avant approbation. Seule l'interface du bureau peut l'approuver ou la rejeter.
-- `propose_action_card` demande l'application de bureau en cours d'exécution.
+- Un agent peut lire, jamais modifier ni exécuter. Le serveur liste aussi `propose_action_card`, réservé aux futures actions de suivi : dans cette version, il refuse chaque appel.
 - Quand Local Strict est actif, le serveur ne renvoie pas de texte issu des transcriptions (la recherche ne renvoie alors que des notes). Il l'est si vous l'avez activé dans l'application (Réglages > IA) ou si vous passez `--local-strict`. Le réglage est relu à chaque appel, donc il vaut aussi pour un serveur déjà lancé ; s'il ne peut pas être lu, il compte comme actif. `--allow-transcripts` lève cette retenue : réservez-la à un client que vous exécutez vous-même, car un client adossé à un modèle distant enverrait la transcription à l'extérieur.
-- Un horodatage `source_ts_ms` présent doit être un entier positif ou nul, sinon la proposition est refusée.
