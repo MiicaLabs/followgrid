@@ -1,8 +1,4 @@
 @media (max-width: 1024px) {
-  .detail {
-    padding: 64px 28px var(--space-16);
-  }
-
   .toolbar {
     margin: -52px -12px -8px;
   }

@@ -82,12 +82,3 @@
 .layout[data-collapsed]:not([data-live]) .toolbar-actions {
   grid-column: 2;
 }
-
-/* While a call is recorded, the header takes a line of its own: its controls never run into the page's. */
-.layout[data-collapsed][data-live] {
-  grid-template-rows: auto minmax(0, 1fr);
-}
-
-.layout[data-collapsed][data-live] .settings-head {
-  padding-top: var(--space-20);
-}

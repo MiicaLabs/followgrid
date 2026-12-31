@@ -30,6 +30,11 @@
   user-select: none;
 }
 
+/* While a call is recorded with the sidebar hidden, the window's header has a line of its own above. */
+.layout[data-collapsed][data-live] .settings-head {
+  padding-top: var(--space-20);
+}
+
 .settings-head[data-scrolled] {
   border-bottom-color: var(--color-border-hairline);
 }

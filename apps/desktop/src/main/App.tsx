@@ -1,6 +1,7 @@
 import { createEffect, createMemo, createSignal, onSettled, Show } from "solid-js";
 import type { ActionCardDto, Event } from "@followgrid/protocol-ts";
 import { ActionsQueue } from "../actions/ActionsQueue";
+import { LAYOUT, PANE, TITLEBAR_DRAG } from "../components/pane";
 import { focusIfLost, focusLater } from "../components/focusLater";
 import { AppToasts, showProblem } from "../components/Toasts";
 import { useDaemonEvents } from "../events";
@@ -281,8 +282,8 @@ export function App() {
     <>
       <Show when={onboarding() !== null}>
         <Show when={!onboarding()} fallback={<Onboarding onDone={() => setOnboarding(false)} />}>
-          <div class="layout" data-collapsed={collapsed() ? "" : undefined} data-live={recording.meeting() ? "" : undefined}>
-            <div class="titlebar-drag" data-tauri-drag-region />
+          <div class={LAYOUT} data-collapsed={collapsed() ? "" : undefined} data-live={recording.meeting() ? "" : undefined}>
+            <div class={TITLEBAR_DRAG} data-tauri-drag-region />
             <Sidebar
               {...record}
               onSearch={openSearch}
@@ -305,7 +306,7 @@ export function App() {
               </HiddenSidebarHeader>
             </Show>
 
-            <main class="detail">
+            <main class={PANE}>
               <Show when={firstRun()}>
                 <FirstRun onRecord={(event) => void recordFirst(event)} />
               </Show>

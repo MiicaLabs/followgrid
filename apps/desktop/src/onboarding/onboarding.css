@@ -1,5 +1,6 @@
 /* First launch: the button that leaves it stays in view; if anything scrolls, only the middle does. */
 .welcome {
+  background: var(--color-surface-canvas);
   display: flex;
   flex-direction: column;
   height: 100vh;

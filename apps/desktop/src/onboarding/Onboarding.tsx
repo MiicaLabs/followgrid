@@ -1,3 +1,4 @@
+import { TITLEBAR_DRAG } from "../components/pane";
 import { Button } from "../components/Button";
 import { t } from "../i18n";
 import { createSignal } from "solid-js";
@@ -29,7 +30,7 @@ export function Onboarding(props: { onDone: () => void }) {
   };
   return (
     <main class="welcome">
-      <div class="titlebar-drag" data-tauri-drag-region />
+      <div class={TITLEBAR_DRAG} data-tauri-drag-region />
       <div class="welcome-body">
         <div class="welcome-column">
           <div>

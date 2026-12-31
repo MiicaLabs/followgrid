@@ -49,7 +49,7 @@ function NavEntry(props: { icon: IconName; label: string; selected: boolean; onC
 export function Sidebar(props: SidebarProps) {
   return (
     <nav
-      class="sidebar flex flex-col gap-3.5 overflow-hidden bg-(--material-sidebar-fill) p-3.5 backdrop-(--backdrop-glass)"
+      class="sidebar in-[.layout[data-collapsed]]:hidden flex flex-col gap-3.5 overflow-hidden bg-(--material-sidebar-fill) p-3.5 backdrop-(--backdrop-glass)"
       aria-label={t().sidebar.meetings}
     >
       <SidebarHeader onSearch={props.onSearch} onToggle={props.onCollapse} />
