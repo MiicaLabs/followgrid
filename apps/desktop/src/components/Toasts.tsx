@@ -13,14 +13,14 @@ const MARKS: Record<Tone, IconName> = { error: "octagon-alert", warning: "triang
     list reads from top to bottom, the most important first; open, it scrolls when the cards outgrow the window,
     and 100px keeps the top card in it above the player. */
 const REGION =
-  "m-4 w-[360px] [&_[data-slot=toast-list]]:flex-col [&[data-open]_[data-slot=toast-list]]:max-h-[calc(100vh-100px)] " +
+  "m-4 w-[400px] [&_[data-slot=toast-list]]:flex-col [&[data-open]_[data-slot=toast-list]]:max-h-[calc(100vh-100px)] " +
   "[&[data-open]_[data-slot=toast-list]]:overflow-y-auto [:root:has(.player-dock)_&]:bottom-17 " +
   "[:root:has(.welcome-foot)_&]:bottom-14 [:root:has([role$=dialog][data-open])_&]:bottom-0!";
 
 /** Black, with a white focus line. It fades in; one that leaves does not push the next one around. */
 const CARD =
-  "grid flex-none grid-cols-[18px_minmax(0,1fr)_28px] items-start gap-x-3 gap-y-0 rounded-group border-0 bg-text-primary " +
-  "py-3 pr-2.5 pl-4 text-item text-text-inverse shadow-none transition-[opacity,translate] motion-reduce:transition-none " +
+  "grid flex-none grid-cols-[20px_minmax(0,1fr)_28px] items-center gap-x-3 gap-y-0 rounded-group border-0 bg-text-primary " +
+  "py-3.5 pr-2.5 pl-4.5 text-item text-text-inverse shadow-none transition-[opacity,translate] motion-reduce:transition-none " +
   "data-starting-style:translate-y-1 data-starting-style:opacity-0 [&_:focus-visible]:outline-text-inverse";
 
 const messages = createToaster<JSX.Element>();
@@ -97,23 +97,24 @@ export function AppToasts() {
     >
       {(message) => (
         <Toast class={CARD} data-message={message.id}>
-          <span class="grid h-5 place-items-center">
-            <Icon name={MARKS[message.type as Tone]} size={18} />
-          </span>
-          <div class="flex min-w-0 flex-col items-start gap-1 wrap-anywhere">
-            <ToastTitle class="text-label">
-              <span class="sr-only">{t().messages.states[message.type as Tone]}</span>
-              {message.title}
-            </ToastTitle>
-            <ToastDescription class="order-none text-item text-inherit" />
-            <Show when={message.data as string | null | undefined}>
-              {(details) => (
-                <details class="w-full">
-                  <summary class="w-fit cursor-pointer">{t().problems.details}</summary>
-                  <code class="mt-1 block max-h-24 overflow-auto rounded-tile bg-primary-hover px-2 py-1.5 text-inherit select-text">{details()}</code>
-                </details>
-              )}
-            </Show>
+          <Icon name={MARKS[message.type as Tone]} size={20} />
+          {/* The action sits at the end of the text, or under it when the two do not fit side by side. */}
+          <div class="flex min-w-0 flex-wrap items-center gap-x-4 gap-y-1 wrap-anywhere">
+            <div class="flex min-w-0 flex-1 basis-45 flex-col items-start">
+              <ToastTitle class="text-label">
+                <span class="sr-only">{t().messages.states[message.type as Tone]}</span>
+                {message.title}
+              </ToastTitle>
+              <ToastDescription class="order-none text-item text-inherit" />
+              <Show when={message.data as string | null | undefined}>
+                {(details) => (
+                  <details class="w-full">
+                    <summary class="w-fit cursor-pointer">{t().problems.details}</summary>
+                    <code class="mt-1 block max-h-24 overflow-auto rounded-tile bg-primary-hover px-2 py-1.5 text-inherit select-text">{details()}</code>
+                  </details>
+                )}
+              </Show>
+            </div>
             <Show when={message.action}>
               <ToastAction
                 class="h-7 border-0 bg-transparent p-0 text-label text-inherit underline underline-offset-3 hover:bg-transparent hover:decoration-2"
@@ -122,7 +123,7 @@ export function AppToasts() {
             </Show>
           </div>
           <ToastClose
-            class="-mt-1 inline-grid size-7 cursor-default place-items-center rounded-pill text-inherit hover:bg-primary-hover hover:text-inherit"
+            class="inline-grid size-7 cursor-default place-items-center rounded-pill text-inherit hover:bg-primary-hover hover:text-inherit"
             aria-label={t().meeting.closeToast}
             onMouseDown={keepFocus}
           >
