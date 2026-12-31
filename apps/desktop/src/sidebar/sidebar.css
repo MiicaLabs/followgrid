@@ -103,13 +103,6 @@
   background: var(--color-fill-selected);
 }
 
-.privacy-mode {
-  margin: 0;
-  padding: var(--space-2) var(--space-10);
-  color: var(--color-text-secondary);
-  font: var(--type-meta);
-}
-
 .meetings-scroll {
   display: flex;
   flex: 1;

@@ -279,7 +279,6 @@ export function subscribe(handler: (event: Event) => void): Promise<() => void> 
   });
 }
 
-/** A `followgrid://play` link the shell accepted and kept for this window. */
 /** Where the popover can send the main window: a meeting, or the settings. */
 export type PopoverTarget = { view: "meeting"; meeting_id: string } | { view: "settings" };
 
