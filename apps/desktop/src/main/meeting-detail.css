@@ -13,6 +13,11 @@
   margin: auto;
 }
 
+/* The model offer's empty wrapper would put a gap above the queue's title only. */
+.detail > div:not([class], :has(*)):has(+ .review) {
+  display: none;
+}
+
 .meeting-detail {
   display: flex;
   flex-direction: column;
@@ -30,7 +35,7 @@
 .meeting-head {
   display: flex;
   flex-direction: column;
-  gap: var(--space-8);
+  gap: var(--space-4);
 }
 
 /* When, and where the call was captured. */

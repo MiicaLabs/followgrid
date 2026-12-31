@@ -18,6 +18,10 @@
   font: var(--type-meta);
 }
 
+.notes-head {
+  align-items: baseline;
+}
+
 .notes-marks > span {
   margin-right: var(--space-4);
 }

@@ -22,10 +22,14 @@
 
 .summary-head {
   display: flex;
-  align-items: center;
+  align-items: baseline;
   gap: var(--space-8);
   /* The head stays close to the overview it names. */
   margin-bottom: calc(-1 * var(--space-12));
+}
+
+.summary-head .icon-button {
+  align-self: center;
 }
 
 .summary-section h3 {

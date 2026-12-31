@@ -117,6 +117,11 @@
   gap: var(--space-16);
   min-height: 0;
   overflow-y: auto;
+  /* The last row fades out above the footer instead of being cut through its letters. */
+  --fade: linear-gradient(#000 calc(100% - var(--space-32)), transparent);
+  padding-bottom: var(--space-24);
+  -webkit-mask-image: var(--fade);
+  mask-image: var(--fade);
 }
 
 .day-group {
@@ -126,7 +131,8 @@
 }
 
 .day-heading {
-  padding: 0 var(--space-10);
+  /* Where the row titles start: rows have a hairline border. */
+  padding: 0 calc(var(--space-10) + var(--border-hairline));
   color: var(--color-text-secondary);
   font: var(--type-caption);
 }

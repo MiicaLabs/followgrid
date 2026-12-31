@@ -87,11 +87,9 @@
 /* Following the player must not leave the line under the header or behind the player bar. */
 .line-item .line {
   align-self: stretch;
+  /* Speakers and words start on the column's edge; the tint reaches past it. */
+  margin-inline: calc(-1 * var(--space-16));
   scroll-margin-block: 64px 96px;
-}
-
-.line-item .badge {
-  margin-left: var(--space-16);
 }
 
 .line-time {

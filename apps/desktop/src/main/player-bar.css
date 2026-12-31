@@ -1,14 +1,13 @@
 /* Pinned to the bottom of the scrolling detail pane, even when the meeting is short. The 120 px fade
    (clear to white) sits under it, so the text scrolls away behind the bar. */
-/* 8 wider than the reading column on each side, centred with it. */
+/* The reading column's two edges are the player's. */
 .player-dock {
   position: sticky;
   bottom: 0;
   align-self: center;
   box-sizing: border-box;
-  width: min(100% + 16px, 656px);
-  /* The margin box stays within the column, so the extra 8 do not make the pane scroll sideways. */
-  margin: auto -8px 0;
+  width: min(100%, 640px);
+  margin: auto 0 0;
 }
 
 .player-dock::before {
