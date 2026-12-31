@@ -25,7 +25,6 @@ import { Sidebar } from "../sidebar/Sidebar";
 import { HiddenSidebarHeader } from "../sidebar/SidebarHeader";
 import { store, stored } from "../storage";
 import { followFullscreen, listenShortcuts } from "./windowEvents";
-import "./main.css";
 
 const COLLAPSED_KEY = "followgrid.sidebarCollapsed";
 

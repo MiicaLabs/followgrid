@@ -315,23 +315,3 @@
   height: 100%;
   overflow: hidden;
 }
-
-/* Read by the screens that still have a stylesheet of their own; goes away with the last of them. */
-:root {
-  --space-2: 2px;
-  --space-4: 4px;
-  --space-6: 6px;
-  --space-8: 8px;
-  --space-10: 10px;
-  --space-12: 12px;
-  --space-16: 16px;
-  --space-20: 20px;
-  --space-24: 24px;
-  --space-32: 32px;
-  --space-40: 40px;
-  --border-hairline: 1px;
-  --type-heading: var(--text-heading--font-weight) var(--text-heading)/var(--text-heading--line-height) var(--font-inter);
-  --type-text: var(--text-base--font-weight) var(--text-base)/var(--text-base--line-height) var(--font-inter);
-  --type-label: var(--text-label--font-weight) var(--text-label)/var(--text-label--line-height) var(--font-inter);
-  --type-meta: var(--text-meta--font-weight) var(--text-meta)/var(--text-meta--line-height) var(--font-inter);
-}

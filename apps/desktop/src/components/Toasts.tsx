@@ -9,13 +9,13 @@ import { Icon, type IconName } from "./Icon";
 const DURATION: Record<Tone, number> = { error: Infinity, warning: Infinity, success: 5000, info: 8000 };
 const MARKS: Record<Tone, IconName> = { error: "octagon-alert", warning: "triangle-alert", success: "check", info: "info" };
 
-/** Above the player and the welcome screen's button; at the bottom while a dialog is open, which makes room. The
+/** Above the player; at the bottom while a dialog is open, which makes room. The
     list reads from top to bottom, the most important first; open, it scrolls when the cards outgrow the window,
     and 100px keeps the top card in it above the player. */
 const REGION =
   "m-4 w-[400px] [&_[data-slot=toast-list]]:flex-col [&[data-open]_[data-slot=toast-list]]:max-h-[calc(100vh-100px)] " +
   "[&[data-open]_[data-slot=toast-list]]:overflow-y-auto [:root:has(.player-dock)_&]:bottom-17 " +
-  "[:root:has(.welcome-foot)_&]:bottom-14 [:root:has([role$=dialog][data-open])_&]:bottom-0!";
+  "[:root:has([role$=dialog][data-open])_&]:bottom-0!";
 
 /** Black, with a white focus line. It fades in; one that leaves does not push the next one around. */
 const CARD =
