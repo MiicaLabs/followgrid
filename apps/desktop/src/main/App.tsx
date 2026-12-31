@@ -9,7 +9,8 @@ import { FirstRun } from "../home/FirstRun";
 import { Home } from "../home/Home";
 import { ModelSuggestion } from "../home/ModelSuggestion";
 import { errorMessage, listActionCards, subscribePlay, takeDestination } from "../ipc";
-import { MeetingDetail, type MeetingTab, type PlayStart } from "../meeting/MeetingDetail";
+import type { PlayStart } from "../meeting/createPlayer";
+import { MeetingDetail, type MeetingTab } from "../meeting/MeetingDetail";
 import { Onboarding, needsOnboarding } from "../onboarding/Onboarding";
 import { createRecording } from "../recording/createRecording";
 import { RecordControls, type RecordProps } from "../recording/RecordControls";
@@ -64,7 +65,9 @@ export function App() {
     !queueOpen();
 
   const groups = createMemo(() =>
-    search.active() ? resultGroups(search.results(), meetings.recent()) : dayGroups(meetings.recent(), (meeting) => meetings.row(meeting, recording.paused())),
+    search.active()
+      ? resultGroups(search.results(), meetings.recent())
+      : dayGroups(meetings.recent(), (meeting) => meetings.row(meeting, recording.paused())),
   );
   const noneFound = () => search.active() && search.results() !== null && !search.failed() && groups().length === 0;
 
