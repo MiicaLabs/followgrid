@@ -1758,7 +1758,9 @@ version = "0.1.0"
 dependencies = [
  "followgrid-domain",
  "keyring",
+ "objc2",
  "objc2-av-foundation",
+ "objc2-foundation",
  "reqwest",
  "tempfile",
  "thiserror 2.0.21",

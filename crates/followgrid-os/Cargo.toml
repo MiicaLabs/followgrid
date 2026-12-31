@@ -16,7 +16,9 @@ zeroize.workspace = true
 
 # Native permission queries; each platform reaches its own OS API.
 [target.'cfg(target_os = "macos")'.dependencies]
+objc2.workspace = true
 objc2-av-foundation.workspace = true
+objc2-foundation.workspace = true
 
 [target.'cfg(target_os = "windows")'.dependencies]
 windows.workspace = true
