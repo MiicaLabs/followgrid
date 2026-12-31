@@ -21,6 +21,8 @@ interface SummaryProps {
   onSeek: (ms: number) => void;
   onOpenSettings: () => void;
   onSummarize: () => void;
+  /** `false` when there is no transcript and no note to summarize. */
+  material?: boolean;
 }
 
 function Section(props: { title: string; items: SummaryItemDto[]; onSeek: (ms: number) => void }) {
@@ -121,6 +123,7 @@ export function Summary(props: SummaryProps) {
             fallback={
               <EmptyState
                 what="summary"
+                material={props.material}
                 meeting={props.meeting}
                 onOpenSettings={props.onOpenSettings}
                 onRetry={props.onSummarize}

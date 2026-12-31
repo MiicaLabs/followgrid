@@ -5,6 +5,8 @@ import type { MeetingDto } from "@followgrid/protocol-ts";
 
 interface EmptyStateProps {
   what: "summary" | "transcript";
+  /** Summary only: `false` when there is no transcript and no note to write it from. */
+  material?: boolean;
   /** `null` when the meeting is not in the recent list. */
   meeting: MeetingDto | null;
   onOpenSettings: () => void;
@@ -51,8 +53,10 @@ export function EmptyState(props: EmptyStateProps) {
   const state = () => (props.what === "transcript" ? props.meeting?.transcript_state : props.meeting?.summary_state);
   const fixable = () =>
     props.meeting?.status === "ready" && (state() === "failed" || state() === "unavailable");
+  const barren = () => props.what === "summary" && props.material === false;
   // Notes written since may give an empty summary something to say.
-  const retryable = () => fixable() || (props.what === "summary" && props.meeting?.status === "ready" && state() === "empty");
+  const retryable = () =>
+    !barren() && (fixable() || (props.what === "summary" && props.meeting?.status === "ready" && state() === "empty"));
   // With no provider, trying again cannot work: the settings come first.
   const needsProvider = () => fixable() && state() === "unavailable";
   const settings = () => (
@@ -64,7 +68,11 @@ export function EmptyState(props: EmptyStateProps) {
   );
   return (
     <div class="empty-state">
-      <p class="empty">{reason(props.what, props.meeting)}</p>
+      <p class="empty">
+        {barren() && state() === "empty" && props.meeting?.status === "ready"
+          ? t().empty.summary.nothingHeard
+          : reason(props.what, props.meeting)}
+      </p>
       <div class="empty-actions">
         <Show when={needsProvider()}>{settings()}</Show>
         <Show when={retryable()}>

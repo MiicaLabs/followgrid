@@ -227,6 +227,7 @@ export const en = {
       failed: "The summary could not be written. Check the AI provider in Settings, then try again.",
       unavailable: "No summary: set up an AI provider in Settings.",
       empty: "No summary: this meeting has no transcript.",
+      nothingHeard: "No summary: nothing was transcribed. Write notes to be able to generate one.",
       none: "No summary was generated.",
     },
     transcript: {

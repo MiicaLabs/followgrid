@@ -10,6 +10,7 @@ const MEETING_NOTE_MS = 0;
 
 interface NoteEditorProps {
   meetingId: string;
+  onSaved?: () => void;
 }
 
 export function NoteEditor(props: NoteEditorProps) {
@@ -39,6 +40,7 @@ export function NoteEditor(props: NoteEditorProps) {
           content_md: toMarkdown(doc),
         });
         setError(null);
+        props.onSaved?.();
       } catch (failure) {
         // Kept, so that trying again or leaving the meeting saves it.
         pending ??= doc;

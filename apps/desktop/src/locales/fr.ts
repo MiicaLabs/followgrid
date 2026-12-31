@@ -229,6 +229,7 @@ export const fr: Messages = {
       failed: "La génération du compte rendu a échoué. Vérifiez le fournisseur d'IA dans les Réglages, puis relancez-la.",
       unavailable: "Aucun compte rendu : configurez un fournisseur d'IA dans les Réglages.",
       empty: "Pas de compte rendu : cette réunion n'a pas de transcription.",
+      nothingHeard: "Pas de compte rendu : rien n’a été transcrit. Écrivez des notes pour pouvoir le générer.",
       none: "Aucun compte rendu n'a été produit.",
     },
     transcript: {

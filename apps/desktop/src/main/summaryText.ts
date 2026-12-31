@@ -20,3 +20,7 @@ export function summaryText(summary: MeetingSummaryDto, labels: SummaryLabels): 
     .filter((part) => part !== "")
     .join("\n\n");
 }
+
+/** A summary has something to be written from: a transcript or a note, the daemon's own rule. */
+export const canSummarize = (segments: readonly unknown[], notes: readonly { content_md: string }[]): boolean =>
+  segments.length > 0 || notes.some((note) => note.content_md.trim() !== "");

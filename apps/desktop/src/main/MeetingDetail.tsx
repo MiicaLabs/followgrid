@@ -36,6 +36,7 @@ import { PlayerBar } from "./PlayerBar";
 import { nextSpeed, rate, rewound, setRate, spaceTogglesPlay } from "./playerView";
 import { SpeechLanes } from "./SpeechLanes";
 import { Summary } from "./Summary";
+import { canSummarize } from "./summaryText";
 import { Transcript } from "./Transcript";
 import { activeLine, parseEngine } from "./transcriptView";
 import { YourNotes } from "./YourNotes";
@@ -371,6 +372,8 @@ export function MeetingDetail(props: MeetingDetailProps) {
                   onSeek={seek}
                   onOpenSettings={props.onOpenSettings}
                   onSummarize={() => void again("meeting_summarize")}
+                  // Unknown until both are read: the button stays.
+                  material={!read().segments || !read().notes || canSummarize(segments(), notes())}
                 />
               </Show>
               <YourNotes
@@ -381,6 +384,8 @@ export function MeetingDetail(props: MeetingDetailProps) {
                 playedMs={playedMs()}
                 onSeek={seek}
                 onChanged={() => void load()}
+                // The notes only: a summary can be offered as soon as something is written.
+                onNoteSaved={() => void listNotes(props.meetingId).then(setNotes, () => undefined)}
               />
               <Show when={recording() && afterCall()}>{(text) => <p class="hint">{text()}</p>}</Show>
             </div>
