@@ -2,18 +2,13 @@ import { t } from "../i18n";
 import { Button } from "@ui-sdk/solid/button";
 import { createSignal } from "solid-js";
 import { getPermissions } from "../ipc";
+import { store, stored } from "../storage";
 import { AudioPermissions } from "../settings/AudioPermissions";
 
 const DISMISSED_KEY = "followgrid.onboarding-dismissed";
 
 // A webview that cannot read its storage counts as already onboarded, so the shell is never blocked.
-const dismissed = () => {
-  try {
-    return localStorage.getItem(DISMISSED_KEY) === "1";
-  } catch {
-    return true;
-  }
-};
+const dismissed = () => stored(DISMISSED_KEY, "1") === "1";
 
 /** True on a launch where the user has not continued past the permission check and one is missing. */
 export async function needsOnboarding(): Promise<boolean> {
@@ -29,11 +24,7 @@ export async function needsOnboarding(): Promise<boolean> {
 export function Onboarding(props: { onDone: () => void }) {
   const [micDenied, setMicDenied] = createSignal(false);
   const done = () => {
-    try {
-      localStorage.setItem(DISMISSED_KEY, "1");
-    } catch {
-      // The shell opens anyway; the check may show again on the next launch.
-    }
+    store(DISMISSED_KEY, "1");
     props.onDone();
   };
   return (

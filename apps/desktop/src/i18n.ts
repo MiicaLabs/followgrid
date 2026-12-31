@@ -1,6 +1,7 @@
 import { createSignal } from "solid-js";
 import { en, type Messages } from "./locales/en";
 import { fr } from "./locales/fr";
+import { store, stored } from "./storage";
 
 export type Language = "en" | "fr";
 export type LanguageChoice = Language | "system";
@@ -9,12 +10,8 @@ const STORAGE_KEY = "followgrid.language";
 const DICTIONARIES: Record<Language, Messages> = { en, fr };
 
 function storedChoice(): LanguageChoice {
-  try {
-    const value = localStorage.getItem(STORAGE_KEY);
-    return value === "en" || value === "fr" ? value : "system";
-  } catch {
-    return "system";
-  }
+  const value = stored(STORAGE_KEY);
+  return value === "en" || value === "fr" ? value : "system";
 }
 
 const systemLanguage = (): Language => (navigator.language.toLowerCase().startsWith("fr") ? "fr" : "en");
@@ -33,12 +30,7 @@ export const t = (): Messages => DICTIONARIES[language()];
 export const languageChoice = choice;
 
 export function setLanguageChoice(value: LanguageChoice) {
-  try {
-    if (value === "system") localStorage.removeItem(STORAGE_KEY);
-    else localStorage.setItem(STORAGE_KEY, value);
-  } catch {
-    // Storage unavailable: the choice still applies to this window until it closes.
-  }
+  store(STORAGE_KEY, value === "system" ? null : value);
   setChoice(value);
   document.documentElement.lang = language();
 }

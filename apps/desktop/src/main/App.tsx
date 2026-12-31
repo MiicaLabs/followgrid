@@ -38,6 +38,7 @@ import { MeetingDetail, type MeetingTab, type PlayStart } from "../meeting/Meeti
 import { ModelSuggestion } from "../home/ModelSuggestion";
 import { Onboarding, needsOnboarding } from "../onboarding/Onboarding";
 import { appStore, markReviewed, needsReview } from "../sidebar/reviewed";
+import { store, stored } from "../storage";
 import { Settings, type SettingsTab } from "../settings/Settings";
 import { groupLabel, meetingSubtitle } from "../sidebar/rowText";
 import { snippetPieces } from "../sidebar/snippet";
@@ -47,14 +48,6 @@ const SEARCH_LIMIT = 50;
 const MEETINGS_LIMIT = 100;
 const SEARCH_DEBOUNCE_MS = 250;
 const COLLAPSED_KEY = "followgrid.sidebarCollapsed";
-
-const storedCollapsed = () => {
-  try {
-    return localStorage.getItem(COLLAPSED_KEY) === "1";
-  } catch {
-    return false;
-  }
-};
 
 export function App() {
   // The hits of the last search that answered, with its words; null while there is none.
@@ -92,7 +85,7 @@ export function App() {
   // The reviewed ids live in local storage, which is not reactive: this tells the rows to read it again.
   const [reviewedTick, setReviewedTick] = createSignal(0);
   const [searchOpen, setSearchOpen] = createSignal(false);
-  const [collapsed, setCollapsed] = createSignal(storedCollapsed());
+  const [collapsed, setCollapsed] = createSignal(stored(COLLAPSED_KEY) === "1");
   const { digests, sync } = createDigests();
   // A failed command is said once in a toast; a repeat of the same failure updates that toast.
   const fail = (failure: unknown) => showProblem(commandProblem(errorMessage(failure)));
@@ -210,11 +203,7 @@ export function App() {
 
   const setSidebarCollapsed = (value: boolean) => {
     setCollapsed(value);
-    try {
-      localStorage.setItem(COLLAPSED_KEY, value ? "1" : "0");
-    } catch {
-      // The sidebar still follows the button for this session.
-    }
+    store(COLLAPSED_KEY, value ? "1" : "0");
     // What held the focus goes away with the sidebar or its header: the other toggle takes it.
     if (document.activeElement?.closest(".sidebar, .sidebar-reveal")) {
       const twin = value ? ".sidebar-reveal" : ".sidebar";

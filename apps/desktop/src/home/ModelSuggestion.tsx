@@ -5,6 +5,7 @@ import { Icon } from "../components/Icon";
 import { useDaemonEvents } from "../events";
 import { t } from "../i18n";
 import { cancelModel, errorMessage, getAiSettings, installModel, listModels } from "../ipc";
+import { store, stored } from "../storage";
 import { minutesLeft, type DownloadStart } from "./downloadView";
 import { DownloadBar, modelSize } from "../settings/Models";
 import { Details } from "../settings/SettingRow";
@@ -12,13 +13,7 @@ import { Details } from "../settings/SettingRow";
 const DISMISSED_KEY = "followgrid.models-suggestion-dismissed";
 
 // A webview that cannot read its storage counts as dismissed, so the banner never blocks or nags.
-const dismissed = () => {
-  try {
-    return localStorage.getItem(DISMISSED_KEY) === "1";
-  } catch {
-    return true;
-  }
-};
+const dismissed = () => stored(DISMISSED_KEY, "1") === "1";
 
 /** The recommended transcription models that are not installed yet; search works without one. */
 export const suggestedModels = (models: ModelDto[]): ModelDto[] =>
@@ -143,11 +138,7 @@ export function ModelSuggestion(props: {
   };
 
   const dismiss = () => {
-    try {
-      localStorage.setItem(DISMISSED_KEY, "1");
-    } catch {
-      // The banner is hidden for this session; it may show again on the next launch.
-    }
+    store(DISMISSED_KEY, "1");
     setHidden(true);
   };
 

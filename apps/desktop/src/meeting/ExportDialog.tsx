@@ -20,6 +20,7 @@ import {
   type ExportDestinations,
   type ExportLine,
 } from "../ipc";
+import { store, stored } from "../storage";
 import { approximateWords, exportFileName, kilobytes, storedFormat } from "./exportName";
 
 interface ExportDialogProps {
@@ -44,13 +45,7 @@ const FORMAT_NAMES: Record<ExportFormatDto, string> = { pdf: "PDF", docx: "DOCX"
 
 const FORMAT_KEY = "followgrid.export-format";
 
-function lastFormat(): ExportFormatDto {
-  try {
-    return storedFormat(localStorage.getItem(FORMAT_KEY));
-  } catch {
-    return "pdf";
-  }
-}
+const lastFormat = () => storedFormat(stored(FORMAT_KEY));
 
 /** The Markdown source, or the lines of the page a PDF or DOCX file will hold. */
 type Preview = { paged: false; text: string } | { paged: true; lines: ExportLine[] };
@@ -104,11 +99,7 @@ export function ExportDialog(props: ExportDialogProps) {
 
   const choose = (next: ExportFormatDto) => {
     setFormat(next);
-    try {
-      localStorage.setItem(FORMAT_KEY, next);
-    } catch {
-      // Without storage the next export opens on PDF.
-    }
+    store(FORMAT_KEY, next);
   };
 
   let view: HTMLElement | undefined;
