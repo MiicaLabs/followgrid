@@ -15,7 +15,7 @@
 
 .notes-marks {
   color: var(--color-text-secondary);
-  font-size: var(--font-size-13);
+  font: var(--type-meta);
 }
 
 .notes-marks > span {
@@ -29,7 +29,6 @@
   margin: 0;
   padding: 0;
   list-style: none;
-  font-size: var(--font-size-16);
 }
 
 .your-notes .moments li {
@@ -50,7 +49,6 @@
   margin-inline: calc(-1 * var(--space-8));
   padding: var(--space-4) var(--space-8);
   border-radius: var(--radius-tile);
-  font-size: var(--font-size-16);
 }
 
 .editor .ProseMirror {

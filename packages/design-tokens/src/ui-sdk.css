@@ -7,7 +7,7 @@
   --ui-background: var(--color-surface-canvas);
   --ui-foreground: var(--color-text-primary);
   --ui-muted: var(--color-surface-sunken);
-  --ui-muted-foreground: var(--color-text-muted);
+  --ui-muted-foreground: var(--color-text-secondary);
   --ui-border: var(--color-border-hairline);
   --ui-input: var(--color-border-control);
   --ui-primary: var(--ui-foreground);
@@ -20,7 +20,7 @@
   --ui-radius: var(--radius-sm);
   --ui-spacing: var(--space-4);
   --ui-font-size: var(--font-size-14);
-  --ui-line-height: 1.5;
+  --ui-line-height: 22px;
   --ui-font-sans: var(--font-inter);
   --ui-font-mono: var(--font-geist-mono);
 }

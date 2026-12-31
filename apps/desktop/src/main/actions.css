@@ -62,8 +62,7 @@
 
 .review-meeting h2 {
   min-width: 0;
-  font-size: var(--font-size-14);
-  font-weight: var(--font-weight-semibold);
+  font: var(--type-heading);
   overflow-wrap: anywhere;
 }
 
@@ -92,8 +91,7 @@
   min-height: 40px;
   padding: var(--space-8);
   border-radius: var(--radius-control);
-  font-size: var(--font-size-14);
-  font-weight: var(--font-weight-regular);
+  font: var(--type-text);
 }
 
 /* The kind and its line share a baseline, even once the line wraps. */
@@ -108,7 +106,7 @@
 
 .review-row strong {
   flex: none;
-  font-weight: var(--font-weight-medium);
+  font: var(--type-label);
 }
 
 /* A closed row keeps to one line; the open one shows its recipient or subject whole. */
@@ -117,6 +115,7 @@
   min-width: 0;
   overflow: hidden;
   color: var(--color-text-secondary);
+  font: var(--type-meta);
   text-overflow: ellipsis;
   white-space: nowrap;
 }
@@ -140,7 +139,7 @@
 .review-state {
   flex: none;
   color: var(--color-text-secondary);
-  font-size: var(--font-size-13);
+  font: var(--type-meta);
 }
 
 .review-meeting [data-slot="accordion-panel"] {
@@ -162,5 +161,5 @@
   gap: var(--space-4);
   align-self: stretch;
   min-width: 0;
-  font-size: var(--font-size-14);
+  font: var(--type-meta);
 }

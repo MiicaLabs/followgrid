@@ -13,11 +13,6 @@
   margin-bottom: auto;
 }
 
-.first-run h1 {
-  font-size: var(--font-size-24);
-  font-weight: var(--font-weight-semibold);
-}
-
 .first-run .rec-dot {
   width: 10px;
   height: 10px;

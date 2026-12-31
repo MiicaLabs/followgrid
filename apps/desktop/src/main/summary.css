@@ -12,8 +12,6 @@
 
 .summary .overview {
   margin: 0;
-  font-size: var(--font-size-16);
-  line-height: 1.55;
 }
 
 .summary-section {
@@ -41,8 +39,6 @@
 
 .summary li {
   flex-wrap: wrap;
-  font-size: var(--font-size-14);
-  line-height: 1.5;
 }
 
 .summary ul,

@@ -8,7 +8,5 @@
   border-radius: var(--radius-kbd);
   background: var(--color-surface-canvas);
   color: var(--color-text-secondary);
-  font-family: inherit;
-  font-size: var(--font-size-11);
-  font-weight: var(--font-weight-medium);
+  font: var(--font-weight-medium) var(--font-size-11)/16px var(--font-inter);
 }

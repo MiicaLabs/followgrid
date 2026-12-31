@@ -35,8 +35,7 @@
   gap: var(--space-8);
   margin: 0 auto 0 0;
   padding-left: var(--space-10);
-  font-size: var(--font-size-16);
-  font-weight: var(--font-weight-semibold);
+  font: var(--type-heading);
   pointer-events: none;
 }
 
@@ -48,7 +47,6 @@
 
 .sidebar .empty {
   padding: var(--space-8) var(--space-12);
-  color: var(--color-text-muted);
 }
 
 /* Its button and card are laid out by what holds them. */
@@ -94,7 +92,6 @@
   width: 100%;
   height: 32px;
   padding-inline: var(--space-10);
-  font-weight: var(--font-weight-regular);
 }
 
 .nav-label {
@@ -104,14 +101,13 @@
 
 .sidebar .nav-entry[data-selected] {
   background: var(--color-fill-selected);
-  font-weight: var(--font-weight-semibold);
 }
 
 .privacy-mode {
   margin: 0;
   padding: var(--space-2) var(--space-10);
   color: var(--color-text-secondary);
-  font-size: var(--font-size-12);
+  font: var(--type-meta);
 }
 
 .meetings-scroll {
@@ -131,9 +127,8 @@
 
 .day-heading {
   padding: 0 var(--space-10);
-  color: var(--color-text-muted);
-  font-size: var(--font-size-12);
-  font-weight: var(--font-weight-medium);
+  color: var(--color-text-secondary);
+  font: var(--type-caption);
 }
 
 .meetings {
@@ -166,10 +161,6 @@
 .sidebar .meeting[data-selected],
 .sidebar .meeting[data-selected]:hover:not([data-disabled]) {
   background: var(--color-fill-selected);
-}
-
-.sidebar .meeting[data-selected] .meeting-id {
-  font-weight: var(--font-weight-semibold);
 }
 
 /* Recording: the time reads in ink. Preparation: the subtitle darkens and a three-step bar follows. */
@@ -213,19 +204,18 @@
   height: 28px;
   padding-inline: var(--space-4);
   border-radius: var(--radius-control);
-  font-size: var(--font-size-13);
+  font: var(--type-control);
 }
 
 .live-head strong {
   flex: 1;
-  font-weight: var(--font-weight-semibold);
+  font: var(--type-control);
   text-align: left;
 }
 
 .live-head time {
-  font-size: var(--font-size-16);
+  font: var(--type-heading);
   font-variant-numeric: tabular-nums;
-  font-weight: var(--font-weight-semibold);
 }
 
 .live-dot {
@@ -249,14 +239,13 @@
 .live-warning {
   margin: 0;
   padding-inline: var(--space-4);
-  font-size: var(--font-size-12);
+  font: var(--type-meta);
 }
 
 .live-warning {
   display: flex;
   gap: var(--space-6);
   color: var(--color-warning);
-  line-height: 1.45;
 }
 
 .live-warning .icon {
@@ -284,24 +273,22 @@
   min-width: 0;
   overflow: hidden;
   overflow-wrap: anywhere;
-  font-size: var(--font-size-14);
-  font-weight: var(--font-weight-medium);
+  font: var(--type-label);
 }
 
 .meeting-time {
   flex: none;
-  color: var(--color-text-muted);
-  font-family: var(--font-geist-mono);
-  font-size: var(--font-size-12);
-  font-weight: var(--font-weight-regular);
+  color: var(--color-text-secondary);
+  font: var(--type-caption);
+  font-variant-numeric: tabular-nums;
 }
 
 .meeting-snippet {
   max-width: 100%;
   overflow: hidden;
-  color: var(--color-text-muted);
-  font-size: var(--font-size-13);
-  font-weight: var(--font-weight-regular);
+  color: var(--color-text-secondary);
+  font: var(--type-meta);
+  font-variant-numeric: tabular-nums;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
@@ -317,7 +304,7 @@
 
 .meeting-snippet strong {
   color: var(--color-text-primary);
-  font-weight: var(--font-weight-semibold);
+  font: var(--type-control);
 }
 
 .list-failure {
@@ -357,8 +344,7 @@
   outline: 0;
   background: transparent;
   color: var(--color-text-primary);
-  font: inherit;
-  font-size: var(--font-size-14);
+  font: var(--type-text);
 }
 
 .nav-search-input::placeholder {

@@ -1,15 +1,20 @@
 /* One section title, one subtitle and one help style. */
 :is(.set-section, .settings-step, .ai-step, .notes-head, .summary, .moments, .transcript, .prep-card, .untranscribed, .model-banner) :is(h2, h3),
 .actions h2 {
-  font-size: var(--font-size-16);
-  font-weight: var(--font-weight-semibold);
+  font: var(--type-heading);
 }
 
 .summary-section h3 {
-  font-size: var(--font-size-13);
+  font: var(--type-control);
 }
 
 .hint {
-  color: var(--color-text-muted);
-  font-size: var(--font-size-13);
+  color: var(--color-text-secondary);
+  font: var(--type-meta);
+}
+
+/* One title per page. */
+:is(.meeting-detail, .settings, .review, .first-run, .welcome) h1 {
+  font: var(--type-title);
+  letter-spacing: -0.3px;
 }

@@ -89,6 +89,18 @@ describe("desktop app styles", () => {
     expect(found).toEqual([]);
   });
 
+  it("set text through the role tokens", () => {
+    // dev-pill and secret are drawn by the gallery only.
+    const found = Object.entries(app)
+      .filter(([path]) => path.endsWith(".css") && !/\/gallery\/|dev-pill|secret/.test(path))
+      .flatMap(([path, source]) =>
+        [...uncommented(path, source).matchAll(/(?<![\w-])(?:font-size|font-weight|line-height)\s*:[^;}]*/g)].map(
+          (match) => `${path} ${match[0]}`,
+        ),
+      );
+    expect(found).toEqual([]);
+  });
+
   const check = (source: string, path = "a.css") => scan(path, source, new Set(["--web"]), (name) => name === "--ok");
 
   it.each([

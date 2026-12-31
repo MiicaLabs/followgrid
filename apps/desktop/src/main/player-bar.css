@@ -63,8 +63,8 @@
   height: 28px;
   padding-inline: 5px 6px;
   border-radius: var(--radius-pill);
-  font-family: var(--font-geist-mono);
-  font-size: var(--font-size-12);
+  font: var(--type-caption);
+  font-variant-numeric: tabular-nums;
 }
 
 .player-speed {
@@ -72,9 +72,8 @@
   height: 28px;
   padding-inline: 8px;
   border-radius: var(--radius-pill);
-  font-family: var(--font-geist-mono);
-  font-size: var(--font-size-12);
-  font-weight: var(--font-weight-regular);
+  font: var(--type-caption);
+  font-variant-numeric: tabular-nums;
 }
 
 .player-slider {
@@ -101,9 +100,9 @@
 }
 
 .player-time {
-  color: var(--color-text-muted);
-  font-family: var(--font-geist-mono);
-  font-size: var(--font-size-13);
+  color: var(--color-text-secondary);
+  font: var(--type-meta);
+  font-variant-numeric: tabular-nums;
 }
 
 .player-time-now {

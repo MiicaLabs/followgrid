@@ -65,7 +65,25 @@ Use a desktop app token instead, or add one to that group of `tokens.css`.
 | Scale | Names |
 | :--- | :--- |
 | Colours | `--color-surface-*`, `--color-text-*`, `--color-border-*`, `--color-fill-*`, `--color-audio-*` and the role names next to them |
-| Text | `--font-size-11`, `12`, `12-5`, `13`, `14`, `16`, `20`, `24`, `32` |
+| Text | `--type-*`, the roles below. `--font-size-*` for the gallery and the two exceptions |
 | Spacing | `--space-*`, named by pixel value |
 | Radius | `--radius-control`, `card`, `card-lg`, `group`, `panel`, `player`, `pill`, `badge`, and the small `sm`, `tile`, `kbd`, `xs`, `bar`, `swatch` |
 | Shadow | `--elevation-*`, plus the per-OS `float` and `popover` in `platform.css` |
+
+### Text roles
+
+Each value is a whole `font`: write `font: var(--type-meta)`, never a size, weight or line height on its own.
+`font` resets `font-variant-numeric`, so declare `tabular-nums` after it.
+
+| Token | Size / line, weight | Used for |
+| :--- | :--- | :--- |
+| `--type-title` | 24/30, 600 | the page title, with `-0.3px` letter spacing |
+| `--type-heading` | 16/24, 600 | sections, dialog titles, the live timer, the brand |
+| `--type-text` | 14/22, 400 | summary, notes, transcript, fields, empty states |
+| `--type-label` | 14/20, 500 | buttons, row titles, settings, cards, navigation |
+| `--type-meta` | 13/18, 400 | date and source line, help, snippets, messages |
+| `--type-control` | 13/18, 500 | tabs, sub-headings, "Details", speaker names |
+| `--type-caption` | 12/16, 500 | days, times, timestamps, badges, counts |
+
+Two exceptions: the key hint (11/16) and code (12/18, Geist Mono). Letter spacing is 0 everywhere else.
+Text to read is `--color-text-primary` or `--color-text-secondary`; `--color-text-muted` is for placeholders.

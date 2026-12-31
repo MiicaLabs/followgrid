@@ -17,6 +17,6 @@
   border-radius: var(--radius-control);
 }
 
-.banner {
-  font-size: var(--font-size-14);
+.banner strong {
+  font: var(--type-label);
 }

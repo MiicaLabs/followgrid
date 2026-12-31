@@ -19,11 +19,11 @@
   align-items: center;
   gap: var(--space-8);
   min-height: 28px;
-  font-weight: var(--font-weight-medium);
+  font: var(--type-label);
 }
 
 .set-choice[data-disabled] > label {
-  color: var(--color-text-muted);
+  color: var(--color-text-secondary);
 }
 
 /* Lined up with the label, past the radio. */
@@ -79,7 +79,7 @@
   display: inline-flex;
   align-items: center;
   gap: var(--space-6);
-  font-size: var(--font-size-13);
+  font: var(--type-meta);
 }
 
 /* A field's warning: icon and text in ink, never colour alone. */
@@ -88,7 +88,7 @@
   align-items: flex-start;
   gap: var(--space-6);
   color: var(--color-text-primary);
-  font-size: var(--font-size-13);
+  font: var(--type-meta);
 }
 
 .field-warning .icon {

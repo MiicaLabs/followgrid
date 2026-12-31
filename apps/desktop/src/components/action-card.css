@@ -22,13 +22,12 @@
 }
 
 .action-card-title strong {
-  font-size: var(--font-size-14);
-  font-weight: var(--font-weight-medium);
+  font: var(--type-label);
 }
 
 .action-card-kind {
-  color: var(--color-text-muted);
-  font-size: var(--font-size-13);
+  color: var(--color-text-secondary);
+  font: var(--type-meta);
   overflow-wrap: anywhere;
 }
 
@@ -38,7 +37,7 @@
   padding-left: var(--space-12);
   border-left: 2px solid var(--color-border-control);
   color: var(--color-text-secondary);
-  font-size: var(--font-size-13);
+  font: var(--type-meta);
 }
 
 /* The preview block of the card */
@@ -49,22 +48,20 @@
   padding: 10px 12px;
   border-radius: var(--radius-control);
   background: var(--color-surface-sidebar);
-  font-size: var(--font-size-13);
+  font: var(--type-meta);
 }
 
 .action-card-preview strong {
-  font-weight: var(--font-weight-medium);
+  font: var(--type-label);
 }
 
 .action-card-preview p {
   margin: 0;
-  color: var(--color-text-secondary);
 }
 
 .action-card-payload {
   margin: 0;
   color: var(--color-text-secondary);
-  font-family: var(--font-geist-mono);
   white-space: pre-wrap;
   overflow-wrap: anywhere;
 }
@@ -94,10 +91,6 @@
 .action-content dd {
   margin: 0;
   white-space: pre-wrap;
-}
-
-.action-content .action-nested {
-  font-family: var(--font-geist-mono);
 }
 
 .action-card-buttons {
