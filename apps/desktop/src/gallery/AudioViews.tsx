@@ -1,7 +1,6 @@
 import { AudioOrb } from "../components/AudioOrb";
-import { LevelMeter } from "../components/LevelMeter";
+import { LevelBars } from "../components/LevelBars";
 import { PlayerBar } from "../meeting/PlayerBar";
-import { LevelBars } from "../recording/LevelBars";
 import { Section, Specimen } from "./Section";
 
 /** What shows sound: levels and the player. */
@@ -18,15 +17,9 @@ export function AudioViews() {
         <AudioOrb share={50} size={30} state="interrupted" />
       </Specimen>
       <Specimen label="Niveaux">
-        <div class="flex w-80 flex-col gap-2">
-          <LevelMeter source="mic" value={62} label="Ma voix" />
-          <LevelMeter source="system" value={35} label="Audio système" />
-        </div>
-      </Specimen>
-      <Specimen label="Niveaux pendant l'enregistrement">
         <div class="grid w-160 grid-cols-2 gap-8">
-          <LevelBars source="mic" level={55} heard />
-          <LevelBars source="system" level={0} heard={false} />
+          <LevelBars source="mic" level={55} label="Votre micro" />
+          <LevelBars source="system" level={0} label="Son de l'appel" />
         </div>
       </Specimen>
       <Specimen label="Barre de lecture">

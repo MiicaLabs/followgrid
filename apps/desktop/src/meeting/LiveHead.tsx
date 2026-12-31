@@ -1,13 +1,13 @@
-import { Show } from "solid-js";
+import { For, Show } from "solid-js";
 import type { MeetingDto } from "@followgrid/protocol-ts";
 import { AudioOrb } from "../components/AudioOrb";
 import { Button } from "../components/Button";
+import { LevelBars } from "../components/LevelBars";
 import { RecDot } from "../components/RecDot";
 import { StateCard } from "../components/StateCard";
 import { t } from "../i18n";
 import { createLevels } from "../recording/createLevels";
 import type { Recording } from "../recording/createRecording";
-import { LevelBars } from "../recording/LevelBars";
 import { clock } from "../rules/time";
 import { MeetingTitle } from "./MeetingTitle";
 
@@ -77,8 +77,19 @@ export function LiveHead(props: LiveHeadProps) {
         </Button>
       </div>
       <div class="grid w-full grid-cols-2 gap-8 text-left">
-        <LevelBars source="mic" level={levels().mic} heard={heard().mic} />
-        <LevelBars source="system" level={levels().system} heard={heard().system} />
+        <For each={["mic", "system"] as const}>
+          {(source) => (
+            <div class="flex min-w-0 flex-col gap-2">
+              <p class="flex justify-between gap-2 text-meta">
+                {t().permissions[source]}
+                <Show when={heard()[source]}>
+                  <span class="text-text-muted">{t().meeting.heard}</span>
+                </Show>
+              </p>
+              <LevelBars source={source} level={levels()[source]} label={t().permissions[source]} />
+            </div>
+          )}
+        </For>
       </div>
       <Show when={props.live.warning()}>
         {(warning) => (
