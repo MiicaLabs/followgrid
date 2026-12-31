@@ -6,6 +6,7 @@
 //! that could not be transcribed can be later; they also go with the meeting and with its
 //! audio retention.
 
+use followgrid_audio::{EchoMask, Loudness};
 use followgrid_domain::{
     AudioSource, DomainError, MeetingId, Result as DomainResult, SampleReader,
 };
@@ -17,6 +18,8 @@ use std::path::PathBuf;
 /// Samples per millisecond at the speech rate (16 kHz).
 const SAMPLES_PER_MS: u64 = 16;
 const BYTES_PER_SAMPLE: u64 = 2;
+/// Samples held at a time while a channel is measured (10 s).
+const LOUDNESS_BLOCK: usize = 160_000;
 
 const CHANNELS: [(AudioSource, &str); 2] = [
     (AudioSource::Mic, "mic.pcm"),
@@ -107,6 +110,30 @@ impl Spool {
             .collect())
     }
 
+    /// What the microphone only heard from the speakers. Empty unless both channels were kept.
+    pub(crate) fn echo(&self, id: &MeetingId) -> io::Result<EchoMask> {
+        if self.channels(id).len() < CHANNELS.len() {
+            return Ok(EchoMask::default());
+        }
+        Ok(EchoMask::new(
+            &self.loudness(id, AudioSource::Mic)?,
+            &self.loudness(id, AudioSource::System)?,
+        ))
+    }
+
+    fn loudness(&self, id: &MeetingId, source: AudioSource) -> io::Result<Loudness> {
+        let mut loudness = Loudness::default();
+        let mut start = 0;
+        loop {
+            let block = self.read(id, source, start, LOUDNESS_BLOCK)?;
+            if block.is_empty() {
+                return Ok(loudness);
+            }
+            loudness.push(&block);
+            start += block.len() as u64;
+        }
+    }
+
     /// Removes one meeting's files; nothing to remove is not an error.
     pub(crate) fn remove(&self, id: &MeetingId) -> io::Result<()> {
         match fs::remove_dir_all(self.root.join(id.as_str())) {
@@ -146,13 +173,18 @@ pub(crate) struct SpoolReader<'a> {
     pub(crate) spool: &'a Spool,
     pub(crate) id: &'a MeetingId,
     pub(crate) source: AudioSource,
+    /// What to leave out of the channel; empty for all but the microphone.
+    pub(crate) echo: EchoMask,
 }
 
 impl SampleReader for SpoolReader<'_> {
     fn read(&mut self, start: u64, max: usize) -> DomainResult<Vec<f32>> {
-        self.spool
+        let mut samples = self
+            .spool
             .read(self.id, self.source, start, max)
-            .map_err(|err| DomainError::Storage(format!("spool read failed: {err}")))
+            .map_err(|err| DomainError::Storage(format!("spool read failed: {err}")))?;
+        self.echo.apply(start, &mut samples);
+        Ok(samples)
     }
 }
 
@@ -244,6 +276,7 @@ mod tests {
             spool: &spool,
             id: &id,
             source: AudioSource::System,
+            echo: EchoMask::default(),
         };
         assert_eq!(reader.read(0, 100).unwrap().len(), 100);
         assert_eq!(reader.read(300, 100).unwrap().len(), 20);
