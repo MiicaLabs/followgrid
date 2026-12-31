@@ -1,37 +1,31 @@
 import { confirm } from "@ui-sdk/solid/alert-dialog";
 import { Button } from "@ui-sdk/solid/button";
-import { Progress, ProgressIndicator, ProgressLabel, ProgressTrack, ProgressValue } from "@ui-sdk/solid/progress";
-import { createToaster, toast as appToast } from "@ui-sdk/solid/toast";
 import { createSignal } from "solid-js";
+import { DownloadBar } from "../components/DownloadBar";
 import { Notice } from "../components/Notice";
-import { showProblem } from "../components/Toasts";
+import { showMessage, showProblem } from "../components/Toasts";
 import { DeleteDialog } from "../meeting/DeleteDialog";
 import { warningProblem } from "../rules/problems";
 import { card } from "./samples";
 import { Section, Specimen } from "./Section";
 
-/** The toasts of the design system page, apart from the app's own. */
-export const toaster = createToaster();
-
 /** Alerts, dialogs, toasts and progress. */
 export function Feedback(props: { lastChoice: string; onChoice: (choice: string) => void }) {
   const [deleting, setDeleting] = createSignal(false);
-  const showToasts = () => {
-    appToast({
+  const showExported = () =>
+    showMessage({
       id: "export",
-      title: "Export Markdown enregistré",
-      description: "Téléchargements · 2026-12-05 Point architecture release v1.md",
+      tone: "success",
+      title: "Export PDF enregistré",
+      text: "Dans Téléchargements.",
       action: { label: "Afficher", onAction: () => props.onChoice("Afficher") },
-      duration: Infinity,
     });
-    appToast({ id: "deleted", title: "Réunion supprimée définitivement", description: "Audio, transcription et notes effacés de cet ordinateur.", duration: Infinity });
-  };
 
   const askConfirm = async () => {
     const yes = await confirm({
-      title: "Delete this meeting?",
-      description: "Its transcript, notes, actions and audio are erased from this device. This cannot be undone.",
-      confirmLabel: "Delete",
+      title: "Supprimer Multilingual E5 small ?",
+      description: "Le modèle est supprimé de cet ordinateur. Vous pourrez le télécharger à nouveau plus tard.",
+      confirmLabel: "Supprimer",
     });
     props.onChoice(yes ? "Confirmé" : "Annulé");
   };
@@ -43,20 +37,15 @@ export function Feedback(props: { lastChoice: string; onChoice: (choice: string)
           La capture est simulée : rien n'est enregistré depuis votre micro.
         </Notice>
       </Specimen>
-      <Specimen label="Dialogue de confirmation · toast">
-        <Button data-variant="destructive" onClick={askConfirm}>
-          Supprimer la réunion…
-        </Button>
-        <Button onClick={() => toaster("Action validée en 1 clic", { action: { label: "Annuler", onAction: () => props.onChoice("Annulé via le toast") } })}>Afficher un toast</Button>
+      <Specimen label="Confirmer une suppression">
+        <Button onClick={askConfirm}>Supprimer un modèle…</Button>
         <span class="g-note">
           Dernier choix : <code>{props.lastChoice}</code>
         </span>
       </Specimen>
-      <Specimen label="Modale · Supprimer et toasts (page 04)">
-        <Button data-variant="destructive" onClick={() => setDeleting(true)}>
-          Supprimer… (modale)
-        </Button>
-        <Button onClick={showToasts}>Toasts export et suppression</Button>
+      <Specimen label="Supprimer une réunion · messages">
+        <Button onClick={() => setDeleting(true)}>Supprimer la réunion…</Button>
+        <Button onClick={showExported}>Message de réussite</Button>
         <Button
           onClick={() =>
             showProblem(
@@ -65,7 +54,7 @@ export function Feedback(props: { lastChoice: string; onChoice: (choice: string)
             )
           }
         >
-          Toast d'erreur
+          Message d'erreur
         </Button>
         <DeleteDialog
           open={deleting()}
@@ -78,13 +67,8 @@ export function Feedback(props: { lastChoice: string; onChoice: (choice: string)
         />
       </Specimen>
       <Specimen label="Progression">
-        <Progress value={60}>
-          <ProgressLabel>Transcription</ProgressLabel>
-          <ProgressValue />
-          <ProgressTrack>
-            <ProgressIndicator />
-          </ProgressTrack>
-        </Progress>
+        <DownloadBar percent={60} label="Téléchargement" />
+        <DownloadBar percent={30} label="Préparation" waiting />
       </Specimen>
     </Section>
   );

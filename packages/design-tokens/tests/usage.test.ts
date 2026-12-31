@@ -90,9 +90,8 @@ describe("desktop app styles", () => {
   });
 
   it("set text through the role tokens", () => {
-    // dev-pill and secret are drawn by the gallery only.
     const found = Object.entries(app)
-      .filter(([path]) => path.endsWith(".css") && !/\/gallery\/|dev-pill|secret/.test(path))
+      .filter(([path]) => path.endsWith(".css") && !path.includes("/gallery/"))
       .flatMap(([path, source]) =>
         [...uncommented(path, source).matchAll(/(?<![\w-])(?:font-size|font-weight|line-height)\s*:[^;}]*/g)].map(
           (match) => `${path} ${match[0]}`,

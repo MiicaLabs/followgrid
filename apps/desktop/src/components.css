@@ -7,14 +7,11 @@
 @import "./components/badge.css";
 @import "./components/card.css";
 @import "./components/kbd.css";
-@import "./components/secret.css";
 @import "./components/notice.css";
 @import "./components/meter.css";
 @import "./components/download-bar.css";
-@import "./components/dev-pill.css";
 @import "./components/field.css";
 @import "./components/select.css";
-@import "./components/radio.css";
 @import "./components/switch.css";
 @import "./components/tabs.css";
 @import "./components/toast.css";

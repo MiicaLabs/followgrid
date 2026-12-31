@@ -1,10 +1,7 @@
 /* Segmented tab and track: a 34 high pill (3 padding) holding 28 high pill tabs; the selected tab has a shadow but no edge of its own. */
 [data-slot="tabs-list"] {
-  width: fit-content;
-}
-
-:is([data-slot="segmented-control"], [data-slot="tabs-list"]) {
   display: inline-flex;
+  width: fit-content;
   flex-wrap: nowrap;
   gap: var(--space-2);
   box-sizing: border-box;
@@ -14,7 +11,7 @@
   background: var(--color-fill-lane);
 }
 
-:is([data-slot="segmented-control-item"], [data-slot="tabs-tab"]) {
+[data-slot="tabs-tab"] {
   height: 28px;
   margin: 0;
   padding-inline: var(--space-12);
@@ -25,29 +22,19 @@
   font: var(--type-control);
 }
 
-:is([data-slot="segmented-control-item"], [data-slot="tabs-tab"]):hover:not([data-checked], [data-selected]) {
+[data-slot="tabs-tab"]:hover:not([data-selected]) {
   background: var(--color-fill-hover);
 }
 
-:is([data-slot="segmented-control-item"][data-checked], [data-slot="tabs-tab"][data-selected]) {
-  color: var(--color-text-primary);
-}
-
 [data-slot="tabs-tab"][data-selected] {
-  background: var(--color-surface-canvas);
-  box-shadow: var(--elevation-segment);
-}
-
-[data-slot="segmented-control-indicator"] {
-  border: 0;
-  border-radius: var(--radius-pill);
+  color: var(--color-text-primary);
   background: var(--color-surface-canvas);
   box-shadow: var(--elevation-segment);
 }
 
 /* Forced colours drop backgrounds and shadows: the chosen tab keeps a system highlight. */
 @media (forced-colors: active) {
-  :is([data-slot="segmented-control-item"][data-checked], [data-slot="tabs-tab"][data-selected]) {
+  [data-slot="tabs-tab"][data-selected] {
     forced-color-adjust: none;
     background: Highlight;
     color: HighlightText;

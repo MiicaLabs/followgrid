@@ -70,7 +70,6 @@ export function Buttons() {
           <span class="badge">IA</span>
           <span class="badge">Neutre</span>
           <span class="count">2</span>
-          <span class="dev-pill">En développement</span>
         </Specimen>
         <Specimen label="Puce de temps · Repos, Survol, Lecture">
           <button type="button" class="citation">

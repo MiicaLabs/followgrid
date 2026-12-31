@@ -1,5 +1,4 @@
 import { OverlayHost } from "@ui-sdk/solid/overlays";
-import { Toast, ToastAction, ToastRegion, ToastTitle } from "@ui-sdk/solid/toast";
 import { createSignal } from "solid-js";
 import { AppToasts } from "../components/Toasts";
 import { ActionViews } from "./ActionViews";
@@ -7,7 +6,7 @@ import { AudioViews } from "./AudioViews";
 import { Buttons } from "./Buttons";
 import { Controls } from "./Controls";
 import { ExportView } from "./ExportView";
-import { Feedback, toaster } from "./Feedback";
+import { Feedback } from "./Feedback";
 import { Fields } from "./Fields";
 import { Foundations } from "./Foundations";
 import { MeetingViews } from "./MeetingViews";
@@ -59,14 +58,6 @@ export function Gallery() {
       <Screens />
       <ExportView onChoice={setLastChoice} />
 
-      <ToastRegion toaster={toaster}>
-        {() => (
-          <Toast>
-            <ToastTitle />
-            <ToastAction />
-          </Toast>
-        )}
-      </ToastRegion>
       <AppToasts />
       <OverlayHost />
     </div>

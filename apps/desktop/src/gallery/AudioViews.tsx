@@ -66,12 +66,6 @@ export function AudioViews() {
           </Specimen>
         )}
       </For>
-      <Specimen label="Clé stockée">
-        <span class="secret">
-          <code>sk-••••…3f9a</code>
-          <span class="badge">Trousseau</span>
-        </span>
-      </Specimen>
     </Section>
   );
 }
