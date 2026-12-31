@@ -28,7 +28,7 @@ const queued = messages.toasts;
 // The region shows the queue's head: the most important, or the one the keyboard is on, which a newcomer
 // must not take away.
 messages.toasts = () =>
-  byImportance(queued(), document.activeElement?.closest<HTMLElement>(".messages [data-message]")?.dataset.message);
+  byImportance(queued(), document.activeElement?.closest<HTMLElement>("[data-message]")?.dataset.message);
 
 interface Message {
   /** A message with the id of one still shown replaces it instead of stacking. */
