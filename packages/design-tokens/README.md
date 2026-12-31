@@ -8,7 +8,7 @@ stylesheets you need.
 | :--- | :--- |
 | `tokens.css` | Light theme: colours, typography, spacing, layout, radii, shadows, motion. |
 | `ui-sdk.css` | Maps the tokens onto ui-sdk's `--ui-*` theme, pill buttons, focus outline. |
-| `platform.css` | Design v1 platform tokens (material, window and popover radii, elevations) for Linux on `:root`, then macOS and Windows under `:root[data-os="macos"]` and `[data-os="windows"]`. |
+| `platform.css` | Design v1 platform tokens (materials) for Linux on `:root`, then macOS and Windows under `:root[data-os="macos"]` and `[data-os="windows"]`. |
 | `fonts.css` | Bundled Inter Variable and Geist Mono files. No remote request. |
 
 ```css
@@ -25,7 +25,7 @@ whatever the import order.
 ## Two palettes
 
 `tokens.css` is grouped into shared, website and desktop app tokens. The
-**desktop app** uses the neutral palette and the scales listed below, and
+**desktop app** uses the warm Studio palette and the scales listed below, and
 `ui-sdk.css` maps them onto ui-sdk. The **website** uses the warm beige palette
 (eggshell, warm taupe, stone, ink and their derived names) and its own type,
 radius and shadow scales, which the app does not read.
@@ -67,8 +67,8 @@ Use a desktop app token instead, or add one to that group of `tokens.css`.
 | Colours | `--color-surface-*`, `--color-text-*`, `--color-border-*`, `--color-fill-*`, `--color-audio-*` and the role names next to them |
 | Text | `--type-*`, the roles below. `--font-size-*` for the gallery and the two exceptions |
 | Spacing | `--space-*`, named by pixel value |
-| Radius | `--radius-control`, `card`, `card-lg`, `group`, `panel`, `player`, `pill`, `badge`, and the small `sm`, `tile`, `kbd`, `xs`, `bar`, `swatch` |
-| Shadow | `--elevation-*`, plus the per-OS `float` and `popover` in `platform.css` |
+| Radius | `--radius-control`, `group`, `panel`, `card-lg`, `player`, `pill`, and the small `sm`, `tile`, `kbd`, `xs`, `swatch` |
+| Shadow | `--elevation-segment`, `player`, `menu`, `modal`: something laid over the page. Cards have none |
 
 ### Text roles
 
@@ -77,13 +77,17 @@ Each value is a whole `font`: write `font: var(--type-meta)`, never a size, weig
 
 | Token | Size / line, weight | Used for |
 | :--- | :--- | :--- |
-| `--type-title` | 24/30, 600 | the page title, with `-0.3px` letter spacing |
-| `--type-heading` | 16/24, 600 | sections, dialog titles, the live timer, the brand |
-| `--type-text` | 14/22, 400 | summary, notes, transcript, fields, empty states |
+| `--type-title` | 44/48, 300 | the page title |
+| `--type-section` | 30/33, 300 | dialog titles |
+| `--type-heading` | 24/28, 300 | sections, state cards, the live timer |
+| `--type-lead` | 17/27, 400 | the overview that opens a summary |
+| `--type-text` | 15/24, 400 | decisions, notes, transcript, fields, empty states |
 | `--type-label` | 14/20, 500 | buttons, row titles, settings, cards, navigation |
-| `--type-meta` | 13/18, 400 | date and source line, help, snippets, messages |
-| `--type-control` | 13/18, 500 | tabs, sub-headings, "Details", speaker names |
-| `--type-caption` | 12/16, 500 | days, times, timestamps, badges, counts |
+| `--type-meta` | 13/20, 400 | date and source line, help, snippets, messages |
+| `--type-control` | 13/20, 500 | tabs, sub-headings, "Details", speaker names |
+| `--type-caption` | 12/16, 500 | days, badges, counts |
+| `--type-time` | 12/16, 400, Geist Mono | timestamps and the player |
 
-Two exceptions: the key hint (11/16) and code (12/18, Geist Mono). Letter spacing is 0 everywhere else.
+`title`, `section` and `heading` take `letter-spacing: var(--tracking-title)`; the rest has none.
+Three exceptions: the key hint (11/16), the brand (15/24, 600) and code (12/18, Geist Mono).
 Text to read is `--color-text-primary` or `--color-text-secondary`; `--color-text-muted` is for placeholders.

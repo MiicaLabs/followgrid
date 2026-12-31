@@ -23,31 +23,38 @@ const DERIVED_COLORS = [
   ["warning", "Avertissement (toujours avec icône ou libellé)"],
 ] as const;
 
-// Only what the v1 section above does not show.
-const TYPE_SCALE = [
-  ["32", "300 · Waldenburg", "Chaque fait renvoie à son audio"],
-  ["20", "500 · Waldenburg", "Le produit propose, vous décidez"],
-  ["12-5", "400 · Inter", "Aucun participant n'est ajouté à l'appel."],
-  ["mono", "13 · Geist Mono", "04:12 · followgrid://play/m1?t=252"],
+const TYPE_ROLES = [
+  ["title", "44/48 · 300", "Point projet, Atelier Nord"],
+  ["section", "30/33 · 300", "Compte rendu"],
+  ["heading", "24/28 · 300", "Transcription"],
+  ["lead", "17/27 · 400", "L'équipe confirme la date du 14 décembre."],
+  ["text", "15/24 · 400", "La livraison reste le 14 décembre."],
+  ["label", "14/20 · 500", "Exporter"],
+  ["meta", "13/20 · 400", "42 min, 2 décisions"],
+  ["control", "13/20 · 500", "Participants à l'appel"],
+  ["caption", "12/16 · 500", "Noté par vous"],
+  ["time", "12/16 · Geist Mono", "04:12"],
 ] as const;
 
-const SPACES = [4, 8, 12, 16, 20, 24, 32, 40, 48, 64, 96] as const;
+/** The light titles, which take the tighter letter spacing. */
+const TITLES: readonly string[] = ["title", "section", "heading"];
+
+const SPACES = [4, 8, 12, 16, 20, 24, 32, 40, 48, 64] as const;
 
 const RADII = [
   ["swatch", "2 · légende"],
-  ["bar", "3 · barre de parole"],
   ["kbd", "5 · raccourcis"],
   ["tile", "6 · tuiles, code"],
   ["sm", "8 · petits éléments"],
   ["control", "10 · champs, cartes imbriquées"],
-  ["group", "12 · menus, toasts"],
-  ["panel", "16 · cartes"],
-  ["card-lg", "20 · dialogues"],
+  ["group", "16 · menus, messages"],
+  ["panel", "20 · cartes"],
+  ["card-lg", "24 · dialogues"],
   ["player", "22 · lecteur"],
   ["pill", "pilule · boutons"],
 ] as const;
 
-const SHADOWS = ["card", "toolbar", "toast", "player", "player-macos", "player-windows", "segment", "knob", "focus"] as const;
+const SHADOWS = ["segment", "player", "player-windows", "menu", "modal"] as const;
 
 function tokenValue(name: string): string {
   return getComputedStyle(document.documentElement).getPropertyValue(`--color-${name}`).trim();
@@ -86,15 +93,15 @@ export function Foundations() {
         </ul>
       </Section>
 
-      <Section id="typographie" title="Typographie" note="Waldenburg (titres) retombe sur Inter ; Inter pour l'interface ; Geist Mono pour les horodatages et les valeurs.">
+      <Section id="typographie" title="Typographie" note="Un rôle donne la taille, la graisse et l'interligne. Inter partout, en graisse 300 pour les titres ; Geist Mono pour les horodatages.">
         <ul class="g-type">
-          <For each={TYPE_SCALE}>
-            {([name, spec, sample]) => (
+          <For each={TYPE_ROLES}>
+            {([role, spec, sample]) => (
               <li>
                 <span class="g-label">
-                  {name === "mono" ? name : `${name.replace("-", ",")} px`} <code>{spec}</code>
+                  {role} <code>{spec}</code>
                 </span>
-                <span class="g-type-sample" data-type={name}>
+                <span style={{ font: `var(--type-${role})`, "letter-spacing": TITLES.includes(role) ? "var(--tracking-title)" : undefined }}>
                   {sample}
                 </span>
               </li>
@@ -103,7 +110,7 @@ export function Foundations() {
         </ul>
       </Section>
 
-      <Section id="formes" title="Espacement, formes et ombres" note="Base de 4px. Rayons : pilule sur les boutons, 10 sur les champs, 16 sur les cartes, 20 sur les dialogues. Une forme emboîtée prend le rayon extérieur moins l'écart.">
+      <Section id="formes" title="Espacement, formes et ombres" note="Base de 4px. Rayons : pilule sur les boutons, 10 sur les champs, 20 sur les cartes, 24 sur les dialogues. Une forme emboîtée prend le rayon extérieur moins l'écart.">
         <Specimen label="Espacement">
           <For each={SPACES}>
             {(space) => (

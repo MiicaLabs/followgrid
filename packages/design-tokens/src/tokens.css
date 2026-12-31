@@ -129,9 +129,7 @@
   --color-fill-track: #8e877f; /* switch, off */
   --color-fill-lane: #e9e5e0; /* tabs, player, progress and level tracks */
   --color-step-dot: #a59f97;
-  --color-ink-inverse: #000000;
   --color-scrim: rgb(235 232 228 / 0.78); /* veil behind every dialog */
-  --color-focus-ring: rgb(13 13 13 / 0.2);
   --color-audio-me-tint: rgb(4 71 255 / 0.08);
   --color-audio-system-tint: rgb(255 71 4 / 0.08);
   --color-danger-hover: #912018;
@@ -141,11 +139,6 @@
   --color-canvas-veil: rgb(253 252 252 / 0.92); /* fade under the player bar */
   --color-player-fill-macos: rgb(253 252 252 / 0.72);
   --color-player-fill-windows: rgb(243 243 243 / 0.92);
-  /* On an ink surface (toasts) */
-  --color-text-inverse-secondary: rgb(255 255 255 / 0.8);
-  --color-text-inverse-muted: rgb(255 255 255 / 0.64);
-  --color-fill-inverse: rgb(255 255 255 / 0.12);
-  --color-fill-inverse-subtle: rgb(255 255 255 / 0.08);
 
   /* Spacing */
   --space-2: 2px;
@@ -161,12 +154,10 @@
   --space-40: 40px;
   --space-48: 48px;
   --space-64: 64px;
-  --space-96: 96px;
 
   /* Radii and borders. Controls are pills, fields and nested cards 10, menus 16, cards 20, dialogs 24;
      a shape nested close to another takes its radius minus the gap between them. */
   --radius-swatch: 2px; /* legend square */
-  --radius-bar: 3px; /* speech bar in the overview strip */
   --radius-xs: 4px;
   --radius-kbd: 5px;
   --radius-tile: 6px; /* brand tile, skeleton line, code block */
@@ -196,7 +187,6 @@
   --tracking-title: -0.02em; /* with title, section and heading */
   --font-size-11: 11px; /* shortcut chip, recording pill, error details */
   --font-size-12: 12px;
-  --font-size-12-5: 12.5px;
   --font-size-13: 13px;
   --font-size-14: 14px;
   --font-size-15: 15px;

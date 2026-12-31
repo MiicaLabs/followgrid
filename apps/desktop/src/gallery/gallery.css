@@ -6,7 +6,7 @@
   gap: var(--space-64);
   max-width: 72rem;
   margin: 0 auto;
-  padding: var(--space-32) var(--space-24) var(--space-96);
+  padding: var(--space-32) var(--space-24) var(--space-64);
 }
 
 .g-header {
@@ -137,35 +137,6 @@ code {
   gap: var(--space-4);
 }
 
-.g-type-sample[data-type='32'] {
-  font-family: var(--font-waldenburg);
-  font-size: var(--font-size-32);
-  font-weight: var(--font-weight-light);
-  line-height: 1.13;
-  letter-spacing: -0.64px;
-}
-
-.g-type-sample[data-type='20'] {
-  font-family: var(--font-waldenburg);
-  font-size: var(--font-size-20);
-  font-weight: var(--font-weight-medium);
-  line-height: 1.35;
-}
-
-.g-type-sample[data-type='12-5'] {
-  font-family: var(--font-inter);
-  font-size: var(--font-size-12-5);
-  font-weight: var(--font-weight-regular);
-  line-height: 1.45;
-}
-
-.g-type-sample[data-type='mono'] {
-  font-family: var(--font-geist-mono);
-  font-size: var(--font-size-13);
-  font-weight: var(--font-weight-regular);
-  line-height: 1.69;
-}
-
 .g-space {
   display: inline-flex;
   flex-direction: column;
@@ -217,10 +188,6 @@ code {
 
 .g-space-bar[data-space='64'] {
   inline-size: var(--space-64);
-}
-
-.g-space-bar[data-space='96'] {
-  inline-size: var(--space-96);
 }
 
 .g-box {
