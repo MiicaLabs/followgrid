@@ -9,7 +9,7 @@ import type { PrivacyMode } from "../components/Sidebar";
 import { AiSettings } from "./AiSettings";
 import { t } from "../i18n";
 import { CaptureApp } from "./CaptureApp";
-import { LanguageSettings } from "./LanguageSettings";
+import { GeneralSettings } from "./GeneralSettings";
 import { PermissionOnboarding } from "./PermissionOnboarding";
 import { privacyMode, sent } from "./privacy";
 import { providerLabel } from "./providers";
@@ -79,7 +79,7 @@ function About(props: { settings: AiSettingsDto | null; failure: string | null; 
   );
 }
 
-/** Language, permissions and audio test, audio capture and retention, AI (profile and models), and About, one tab each. */
+/** General preferences, permissions and audio test, audio capture and retention, AI (profile and models), and About, one tab each. */
 export function Settings(props: { meetingLive: boolean; initialTab: SettingsTab }) {
   // Read again on every tab change, so About shows what was just chosen in the AI tab.
   const [ai, setAi] = createSignal<AiSettingsDto | null>(null);
@@ -124,7 +124,7 @@ export function Settings(props: { meetingLive: boolean; initialTab: SettingsTab 
           </div>
         </div>
         <TabsPanel class="settings-column" value="general">
-          <LanguageSettings />
+          <GeneralSettings />
         </TabsPanel>
         <TabsPanel class="settings-column" value="permissions">
           <PermissionOnboarding meetingLive={props.meetingLive} />

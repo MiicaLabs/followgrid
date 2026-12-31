@@ -1,7 +1,6 @@
 import { t } from "../i18n";
 import { Button } from "@ui-sdk/solid/button";
 import { Meter, MeterIndicator, MeterTrack } from "@ui-sdk/solid/meter";
-import { sendNotification } from "@tauri-apps/plugin-notification";
 import { createSignal, Match, onSettled, Show, Switch } from "solid-js";
 import type { AudioSourceDto, PermissionDto, PermissionKindDto, PermissionStatusDto } from "@followgrid/protocol-ts";
 import { Icon } from "../components/Icon";
@@ -9,17 +8,12 @@ import { useDaemonEvents } from "../events";
 import {
   errorMessage,
   getPermissions,
-  getShortcut,
   openPermissionSettings,
-  setShortcut,
   startAudioTest,
   stopAudioTest,
-  type ShortcutInfo,
 } from "../ipc";
 import { FieldError, type Failure, SettingRow } from "./SettingRow";
-import { acceleratorOf, callState, heardAlone, shortcutLabel, type CallState } from "./shortcutView";
-
-const NOTIFICATIONS_ASKED_KEY = "followgrid.notifications-asked";
+import { callState, heardAlone, type CallState } from "./shortcutView";
 
 const toPercent = (peak: number) => Math.round(Math.min(1, Math.max(0, peak)) * 100);
 
@@ -56,26 +50,15 @@ const systemState = (state: CallState): { text: string; tone?: Tone } =>
     unchecked: { text: t().permissions.toVerify },
   })[state];
 
-const notificationsAsked = () => {
-  try {
-    return localStorage.getItem(NOTIFICATIONS_ASKED_KEY) === "1";
-  } catch {
-    return false;
-  }
-};
-
 /**
- * The two sources with their permission and level, then the test that moves the levels. Settings adds
- * notifications and the global shortcut; the first screen numbers the steps and leaves those out.
+ * The two sources with their permission and level, then the test that moves the levels. The first
+ * screen numbers the steps.
  */
 export function PermissionOnboarding(props: {
   meetingLive: boolean;
   onboarding?: { onMicDenied: (denied: boolean) => void };
 }) {
   const [permissions, setPermissions] = createSignal<PermissionDto[] | null>(null);
-  const [shortcut, setShortcutInfo] = createSignal<ShortcutInfo | null>(null);
-  const [recordingShortcut, setRecordingShortcut] = createSignal(false);
-  const [asked, setAsked] = createSignal(notificationsAsked());
   const [running, setRunning] = createSignal(false);
   const [levels, setLevels] = createSignal(quiet());
   const [heard, setHeard] = createSignal<Record<AudioSourceDto, boolean>>({ mic: false, system: false });
@@ -83,8 +66,6 @@ export function PermissionOnboarding(props: {
   const [error, setError] = createSignal<Failure | null>(null);
   const [failure, setFailure] = createSignal<string | null>(null);
   let peaks = quiet();
-
-  const mac = () => document.documentElement.dataset.os === "macos";
 
   const find = (kind: PermissionKindDto) => permissions()?.find((permission) => permission.kind === kind);
   const micDenied = () => find("microphone")?.status === "denied";
@@ -111,16 +92,10 @@ export function PermissionOnboarding(props: {
 
   onSettled(() => {
     void refresh();
-    if (!props.onboarding) {
-      getShortcut()
-        .then(setShortcutInfo)
-        .catch(refused);
-    }
     // Back from the system settings: show the new state.
     window.addEventListener("focus", refresh);
     return () => {
       window.removeEventListener("focus", refresh);
-      window.removeEventListener("keydown", recordKey, true);
       void stopAudioTest().catch(() => undefined);
     };
   });
@@ -166,42 +141,6 @@ export function PermissionOnboarding(props: {
     } catch (failed) {
       refused(failed);
     }
-  };
-
-  // On desktop the system's answer cannot be read back: the first notification is what makes it ask.
-  const askNotifications = () => {
-    sendNotification({ title: "Followgrid", body: t().permissions.notificationTest });
-    try {
-      localStorage.setItem(NOTIFICATIONS_ASKED_KEY, "1");
-    } catch {
-      // Asked again on the next visit.
-    }
-    setAsked(true);
-  };
-
-  function stopRecording() {
-    window.removeEventListener("keydown", recordKey, true);
-    setRecordingShortcut(false);
-  }
-
-  function recordKey(event: KeyboardEvent) {
-    // Tab leaves the recording and moves on, so the keyboard is never trapped.
-    if (event.key === "Tab") return stopRecording();
-    event.preventDefault();
-    event.stopPropagation();
-    if (event.key === "Escape") return stopRecording();
-    const accelerator = acceleratorOf(event);
-    if (!accelerator) return;
-    stopRecording();
-    setShortcut(accelerator)
-      .then(setShortcutInfo)
-      .catch(() => setError({ message: t().permissions.shortcutRefused, details: null }));
-  }
-
-  const recordShortcut = () => {
-    setError(null);
-    setRecordingShortcut(true);
-    window.addEventListener("keydown", recordKey, true);
   };
 
   // The first screen offers the system settings only where something is wrong; Settings, until it is allowed.
@@ -309,44 +248,6 @@ export function PermissionOnboarding(props: {
                 : t().permissions.startTest}
           </Button>
         </SettingRow>
-        <Show when={!props.onboarding}>
-          <SettingRow
-            label={
-              <>
-                {t().permissions.notifications}
-                <State>{asked() ? t().permissions.asked : t().permissions.notAsked}</State>
-              </>
-            }
-            help={asked() ? t().permissions.notificationsAsked : t().permissions.notificationsText}
-          >
-            <Show when={!asked()}>
-              <Button onClick={askNotifications}>{t().permissions.allow}</Button>
-            </Show>
-          </SettingRow>
-          <Show when={shortcut()}>
-            {(current) => (
-              <SettingRow
-                label={
-                  <>
-                    {t().permissions.shortcut(shortcutLabel(current().accelerator, mac()))}
-                    <State tone={current().active ? "status" : undefined}>
-                      {current().active ? t().permissions.active : t().permissions.inactive}
-                    </State>
-                  </>
-                }
-                help={t().permissions.shortcutText}
-              >
-                <Button
-                  data-variant="ghost"
-                  aria-pressed={recordingShortcut() ? "true" : "false"}
-                  onClick={() => (recordingShortcut() ? stopRecording() : recordShortcut())}
-                >
-                  {recordingShortcut() ? t().permissions.recording : t().permissions.edit}
-                </Button>
-              </SettingRow>
-            )}
-          </Show>
-        </Show>
       </div>
       <Show when={!props.onboarding}>
         <div aria-live="polite">{errorLine()}</div>

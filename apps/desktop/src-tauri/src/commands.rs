@@ -1,3 +1,5 @@
+use std::sync::PoisonError;
+
 use followgrid_daemon::Line;
 use followgrid_protocol::{Command, ExportFormatDto, ExportOptionsDto};
 use serde::{Deserialize, Serialize};
@@ -5,6 +7,7 @@ use tauri::{AppHandle, Manager, State, WebviewWindow};
 use tauri_plugin_dialog::DialogExt;
 
 use crate::export_folder;
+use crate::general::ReadyText;
 use crate::pending::{Destination, Pending};
 use crate::play_link::is_id;
 use crate::state::AppState;
@@ -107,7 +110,7 @@ fn popover_may_send(command: &Command) -> bool {
     }
 }
 
-fn main_only(window_label: &str) -> Result<(), String> {
+pub(crate) fn main_only(window_label: &str) -> Result<(), String> {
     if window_label == MAIN {
         Ok(())
     } else {
@@ -147,7 +150,7 @@ pub fn popover_fit(window: WebviewWindow, height: f64) -> Result<(), String> {
     crate::windows::fit_popover(&window, height).map_err(|error| error.to_string())
 }
 
-/// The menu bar icon's menu, in the language the popover shows. Not `async`: menus are built on
+/// The menu bar icon's menu and the notification's text, in the language the popover shows. Not `async`: menus are built on
 /// the main thread.
 #[tauri::command]
 pub fn tray_menu(
@@ -156,8 +159,13 @@ pub fn tray_menu(
     open: String,
     panel: String,
     quit: String,
+    ready: String,
 ) -> Result<(), String> {
     popover_only(window.label())?;
+    *app.state::<ReadyText>()
+        .0
+        .lock()
+        .unwrap_or_else(PoisonError::into_inner) = ready;
     crate::tray::relabel(&app, [&open, &panel, &quit]).map_err(|error| error.to_string())
 }
 

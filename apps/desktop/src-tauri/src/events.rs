@@ -1,8 +1,10 @@
+use std::collections::HashSet;
 use std::sync::mpsc::Receiver;
 
 use followgrid_protocol::Event;
 use tauri::{AppHandle, Emitter};
 
+use crate::general;
 use crate::windows::{MAIN, POPOVER};
 
 /// Channel the webviews listen on. A plain string, not a URL scheme.
@@ -28,16 +30,30 @@ pub fn recipients(event: &Event) -> &'static [&'static str] {
     }
 }
 
-/// Relays daemon events to their recipient windows until the daemon drops its sender.
+/// Relays daemon events to their recipient windows until the daemon drops its sender, and
+/// announces each recorded meeting once it is ready.
 pub fn forward(app: AppHandle, events: Receiver<Event>) -> std::io::Result<()> {
     std::thread::Builder::new()
         .name("followgrid-events".into())
         .spawn(move || {
+            let mut preparing = HashSet::new();
             for event in events {
                 for label in recipients(&event) {
                     if let Err(error) = app.emit_to(*label, EVENT_CHANNEL, &event) {
                         eprintln!("event forwarding to {label} failed: {error}");
                     }
+                }
+                match event {
+                    Event::MeetingStopped { meeting_id } => {
+                        preparing.insert(meeting_id);
+                    }
+                    Event::MeetingUpdated { meeting_id }
+                        if preparing.contains(&meeting_id)
+                            && general::announce_when_ready(&app, &meeting_id) =>
+                    {
+                        preparing.remove(&meeting_id);
+                    }
+                    _ => {}
                 }
             }
         })
