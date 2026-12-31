@@ -1,11 +1,7 @@
-import { Radio, RadioGroup, RadioIndicator } from "@ui-sdk/solid/radio";
 import { Switch, SwitchThumb } from "@ui-sdk/solid/switch";
-import type { JSX } from "@solidjs/web";
-import { createSignal, onSettled, Show } from "solid-js";
+import { createSignal, For, onSettled, Show } from "solid-js";
 import type { AiSettingsDto } from "@followgrid/protocol-ts";
-import { Icon } from "../components/Icon";
-import { Notice } from "../components/Notice";
-import { language, t } from "../i18n";
+import { t } from "../i18n";
 import {
   clearAiKey,
   errorMessage,
@@ -16,12 +12,12 @@ import {
   setLocalStrict,
   type AiEngines,
 } from "../ipc";
-import { createModels, ModelRows } from "./Models";
 import { settingsProblem } from "./errorView";
-import { onThisMac, sent } from "./privacy";
-import { ProviderRows } from "./ProviderRows";
-import { presets, providerLabel, retirement, timedByPassage } from "./providers";
-import { Details, type Failure, FieldError, RowSelect, Section, SettingRow } from "./SettingRow";
+import { KeyRow } from "./KeyRow";
+import { createModels, ModelRows } from "./Models";
+import { presets, providerLabel } from "./providers";
+import { type Failure, FieldError, RowSelect, Section, SettingRow } from "./SettingRow";
+import { type Endpoint, StepRows } from "./StepRows";
 
 const languages = () => [
   { value: "auto", label: t().ai.languageAuto },
@@ -31,11 +27,11 @@ const languages = () => [
 
 /** The two steps that may use a provider, each with its own. */
 type Step = "summary" | "speech";
+const STEPS: Step[] = ["speech", "summary"];
 
 /** Where a failure shows. */
-type Target = "load" | "strict" | "speech" | "summary" | "provider" | "key" | "speechProvider" | "speechKey";
+type Target = "load" | "strict" | Step | `key:${string}`;
 
-type Endpoint = { url: string; model: string; keyStored: boolean };
 /** A provider's live model list, and why it could not be read. */
 type List = { ids: string[]; note: string | null };
 
@@ -48,42 +44,7 @@ function worded(message: string): Failure {
   return known ? { message: errors[known], details: null } : { message: errors.other, details: message };
 }
 
-/** One choice of a list: its radio and label, why it is unavailable, and what belongs to it. */
-function Choice(props: {
-  id: string;
-  value: string;
-  title: string;
-  disabled?: boolean;
-  note?: string;
-  badge?: string;
-  children?: JSX.Element;
-}) {
-  return (
-    <div class="set-choice" data-disabled={props.disabled ? "" : undefined}>
-      <label data-slot="label">
-        <Radio value={props.value} disabled={props.disabled} aria-describedby={props.note ? props.id : undefined}>
-          <RadioIndicator />
-        </Radio>
-        {props.title}
-        <Show when={props.badge}>
-          <span class="badge" data-tone="status">
-            {props.badge}
-          </span>
-        </Show>
-      </label>
-      <div class="set-choice-body">
-        <Show when={props.note}>
-          <p id={props.id} class="set-help">
-            {props.note}
-          </p>
-        </Show>
-        {props.children}
-      </div>
-    </div>
-  );
-}
-
-/** Local Strict, the engine of each step, and the provider each may use. Choices save on change. */
+/** Local Strict, who does each step and with which model, then the keys they need. Choices save on change. */
 export function AiSettings() {
   const [loaded, setLoaded] = createSignal(false);
   const [engines, setEngines] = createSignal<AiEngines>({
@@ -97,12 +58,9 @@ export function AiSettings() {
     speech: { url: "", model: "", keyStored: false },
   });
   const [lists, setLists] = createSignal<Record<Step, List>>({ summary: NO_LIST, speech: NO_LIST });
-  // A provider that still needs setting up stays on screen for as long as the tab is open.
-  const [setup, setSetup] = createSignal(false);
   const store = createModels();
   const [busy, setBusy] = createSignal(false);
   const [error, setError] = createSignal<({ target: Target } & Failure) | null>(null);
-  const [keyNote, setKeyNote] = createSignal<{ step: Step; text: string } | null>(null);
   // The endpoints whose model list was requested, so a save that keeps one does not read the keychain again.
   const listedFor: Record<Step, string> = { summary: "", speech: "" };
 
@@ -133,10 +91,9 @@ export function AiSettings() {
     setStrict(settings.local_strict);
     const before = saved();
     setSaved(next);
-    if (!next.summary.url || !next.summary.keyStored) setSetup(true);
     // The speech list is only asked for once cloud transcription is the choice.
     const wanted = { summary: true, speech: settings.speech_engine === "cloud" && !settings.local_strict };
-    for (const step of ["summary", "speech"] as const) {
+    for (const step of STEPS) {
       const { url, keyStored } = next[step];
       // The live list belongs to one endpoint and needs its stored key.
       if (url !== before[step].url || !keyStored) {
@@ -165,7 +122,6 @@ export function AiSettings() {
 
   const run = async (action: () => Promise<AiSettingsDto>, target: Target) => {
     setBusy(true);
-    setKeyNote(null);
     try {
       show(await action());
       setError(null);
@@ -178,19 +134,19 @@ export function AiSettings() {
     }
   };
 
-  const commit = (step: Step, url: string, model: string) => {
-    const endpoint = { url, model };
-    void run(
-      () => setAiSettings(engines(), step === "summary" ? endpoint : null, step === "speech" ? endpoint : null),
-      step === "summary" ? "provider" : "speechProvider",
+  const saveEndpoint = (step: Step, url: string, model: string) =>
+    run(
+      () =>
+        setAiSettings(
+          { ...engines(), [`${step}_engine`]: "cloud" },
+          step === "summary" ? { url, model } : null,
+          step === "speech" ? { url, model } : null,
+        ),
+      step,
     );
-  };
 
-  const pickEngines = (patch: Partial<AiEngines>) =>
-    void run(() => setAiSettings({ ...engines(), ...patch }, null, null), patch.speech_engine ? "speech" : "summary");
-
-  const picked = (current: string, change: (value: string) => void) => (value: string | null) =>
-    value !== null && value !== current && change(value);
+  const pickEngines = (patch: Partial<AiEngines>, step: Step) =>
+    void run(() => setAiSettings({ ...engines(), ...patch }, null, null), step);
 
   const failure = (target: Target) => {
     const current = error();
@@ -205,108 +161,58 @@ export function AiSettings() {
     </Show>
   );
 
-  const provider = (step: Step) => providerLabel(saved()[step].url) ?? "";
-  /** A provider with a key, or a server on this Mac, which needs none. */
-  const ready = (step: Step) => saved()[step].keyStored || onThisMac(saved()[step].url);
+  const uses = (step: Step) => engines()[`${step}_engine`] === "cloud";
+  const presetOf = (step: Step) => presets.find((p) => p.url === saved()[step].url);
+  // A preset's key is filed under the provider, so both steps read the same one; two custom servers each have theirs.
+  const keyId = (step: Step) => presetOf(step)?.id ?? `custom-${step}`;
+  const stepsOf = (id: string) => STEPS.filter((step) => saved()[step].url && keyId(step) === id);
+  // A stored key stays listed once nothing uses it, so it can still be removed.
+  const keyIds = () => [
+    ...new Set(STEPS.filter((step) => saved()[step].url && (uses(step) || saved()[step].keyStored)).map(keyId)),
+  ];
 
-  // Where the call's audio goes, said next to the choice before and after it is made.
-  const speechLine = () => {
-    if (strict()) return t().ai.strictBlocks;
-    const { url } = saved().speech;
-    const chosen = engines().speech_engine === "cloud";
-    if (!url) return chosen ? t().ai.speechNoProvider : t().ai.speechPickAfter;
-    if (onThisMac(url)) return t().ai.speechOnThisMac;
-    if (!chosen) return t().ai.audioWouldGoTo(provider("speech"));
-    return ready("speech") ? t().ai.audioGoesTo(provider("speech")) : t().ai.speechNoKey(provider("speech"));
-  };
-  // What leaves this Mac with these settings, said where the summary is chosen.
-  const summaryLine = () => {
-    const { audio, text } = sent({
-      ...engines(),
-      local_strict: strict(),
-      base_url: saved().summary.url,
-      model: saved().summary.model,
-      stt_base_url: ready("speech") ? saved().speech.url : null,
-      stt_model: saved().speech.model,
-      key_stored: saved().summary.keyStored,
-      stt_key_stored: saved().speech.keyStored,
-    });
-    if (audio && text) return t().ai.privacyBoth(provider("speech"), provider("summary"));
-    if (audio) return t().ai.privacyAudio(provider("speech"));
-    return text ? t().ai.privacyText(provider("summary")) : t().ai.privacyNone;
-  };
-  const summaryCloudDisabled = () => strict() || !saved().summary.url;
-  const summaryCloudNote = () =>
-    strict() ? t().ai.strictBlocks : !saved().summary.url ? t().ai.summaryCloudNeeds : undefined;
-
-  // What the provider may do with what it is sent; nothing reaches it under Local Strict.
-  const warning = (step: Step) => {
-    const note = presets.find((p) => p.url === saved()[step].url)?.note;
-    return !strict() && note && note !== "anthropicCompat" ? t().ai[note] : undefined;
-  };
-  const speechCloud = () => engines().speech_engine === "cloud";
-  const summaryCloud = () => engines().summary_engine === "cloud";
-  // Said once when both steps use the provider it is about.
-  const summaryWarning = () => (speechCloud() && warning("speech") === warning("summary") ? undefined : warning("summary"));
-  const retires = () => {
-    const day = retirement(saved().speech.url, saved().speech.model);
-    return day && new Date(day).toLocaleDateString(language(), { dateStyle: "long", timeZone: "UTC" });
-  };
-  // A preset's key is filed under the provider, so both steps read the same one.
-  const keyShared = (other: string) =>
-    saved().summary.url === saved().speech.url && presets.some((p) => p.url === saved().speech.url)
-      ? t().ai.keyShared(other)
-      : undefined;
-  const sttModels = () => store.models().filter((model) => model.family === "stt");
-
-  const providerRows = (step: Step, children?: JSX.Element) => {
-    const transcription = step === "speech";
-    const keyAction = async (action: () => Promise<AiSettingsDto>, done: string) => {
-      const ok = await run(action, transcription ? "speechKey" : "key");
-      if (ok) setKeyNote({ step, text: done });
-      return ok;
-    };
+  const Key = (key: { id: string }) => {
+    const step = () => stepsOf(key.id)[0] ?? "summary";
+    const used = () => stepsOf(key.id).filter(uses);
+    const target = `key:${key.id}` as const;
+    const note = () => presetOf(step())?.note;
     return (
-      <ProviderRows
-        id={`ai-${step}`}
-        speech={transcription}
-        url={saved()[step].url}
-        model={saved()[step].model}
-        keyStored={saved()[step].keyStored}
-        keyShared={keyShared(transcription ? t().ai.theSummary : t().ai.theTranscription)}
+      <KeyRow
+        id={`ai-key-${key.id}`}
+        provider={providerLabel(saved()[step()].url) ?? ""}
+        use={
+          used().length === 2 ? t().ai.keyForBoth : used()[0] === "speech" ? t().ai.keyForSpeech : used()[0] ? t().ai.keyForSummary : t().ai.keyUnused
+        }
+        // Nothing reaches a provider no step uses, or any of them under Local Strict.
+        warning={used().length > 0 && !strict() && note() ? t().ai[note()!] : undefined}
+        stored={saved()[step()].keyStored}
         busy={busy()}
-        models={lists()[step].ids}
-        modelsNote={lists()[step].note}
-        error={failure(transcription ? "speechProvider" : "provider")}
-        keyError={failure(transcription ? "speechKey" : "key")}
-        keyNote={keyNote()?.step === step ? keyNote()?.text : null}
-        onSave={(url, model) => commit(step, url, model)}
-        onKey={(key) => keyAction(() => setAiKey(key, transcription), t().ai.keySaved)}
-        onRemoveKey={() => keyAction(() => clearAiKey(transcription), t().ai.keyRemoved)}
-      >
-        {children}
-      </ProviderRows>
+        error={failure(target)}
+        onSave={(value) => run(() => setAiKey(value, step() === "speech"), target)}
+        onRemove={() => run(() => clearAiKey(step() === "speech"), target)}
+      />
     );
   };
 
-  const summaryRows = () =>
-    providerRows(
-      "summary",
-      <Show when={summaryCloud()}>
-        <SettingRow id="ai-language" label={t().ai.summaryLanguage}>
-          <RowSelect
-            value={engines().summary_language}
-            items={languages()}
-            disabled={busy()}
-            labelledBy="ai-language"
-            onChange={(value) => pickEngines({ summary_language: value as AiEngines["summary_language"] })}
-          />
-        </SettingRow>
-      </Show>,
-    );
+  const Who = (row: { step: Step }) => (
+    <StepRows
+      id={`ai-${row.step}`}
+      speech={row.step === "speech"}
+      engine={engines()[`${row.step}_engine`]}
+      saved={saved()[row.step]}
+      strict={strict()}
+      busy={busy()}
+      models={lists()[row.step].ids}
+      modelsNote={lists()[row.step].note}
+      error={failure(row.step)}
+      onEngine={(engine) => pickEngines({ [`${row.step}_engine`]: engine }, row.step)}
+      onEndpoint={(url, model) => saveEndpoint(row.step, url, model)}
+    />
+  );
+  const downloading = () => store.models().some((model) => model.family === "stt" && store.busy(model));
 
   return (
-    <div class="set-page">
+    <div class="set-page ai-page">
       <Problem target="load" />
       {/* No default in place of settings that could not be read: they say what leaves this Mac. */}
       <Show when={loaded()} fallback={<Show when={!failure("load")}><p role="status">{t().ai.loading}</p></Show>}>
@@ -318,9 +224,7 @@ export function AiSettings() {
             below={
               <>
                 <Show when={strict()}>
-                  <Details>
-                    <p>{t().ai.strictMore}</p>
-                  </Details>
+                  <p class="set-help">{t().ai.strictMore}</p>
                 </Show>
                 <Problem target="strict" />
               </>
@@ -338,94 +242,37 @@ export function AiSettings() {
           </SettingRow>
         </Section>
 
-        <section class="set-section" aria-labelledby="ai-speech-title">
-          <h2 id="ai-speech-title">{t().ai.speechTitle}</h2>
-          <Show when={speechCloud() && warning("speech")}>
-            <Notice role="status">{warning("speech")}</Notice>
+        <Section id="ai-speech-title" title={t().ai.speechTitle}>
+          <Who step="speech" />
+          <Show when={engines().speech_engine === "local" || downloading()}>
+            <ModelRows store={store} family="stt" />
           </Show>
-          <RadioGroup
-            class="surface set-list"
-            aria-labelledby="ai-speech-title"
-            value={engines().speech_engine}
-            disabled={busy()}
-            onValueChange={picked(engines().speech_engine, (value) =>
-              pickEngines({ speech_engine: value as AiEngines["speech_engine"] }),
-            )}
-          >
-            <Choice
-              id="ai-speech-local"
-              value="local"
-              title={t().ai.speechLocal}
-              badge={sttModels().some((model) => model.installed) ? t().models.installed : undefined}
-            >
-              <Show when={engines().speech_engine === "local" || sttModels().some(store.busy)}>
-                <ModelRows store={store} family="stt" help={t().ai.speechLocalHelp} />
-              </Show>
-            </Choice>
-            <Choice
-              id="ai-speech-cloud"
-              value="cloud"
-              title={saved().speech.url ? t().ai.speechBy(provider("speech")) : t().ai.speechCloud}
-              disabled={strict()}
-              note={speechLine()}
-            >
-              <Show when={speechCloud()}>
-                <Show when={!strict() && timedByPassage(saved().speech.url, saved().speech.model)}>
-                  <p class="set-help">{t().ai.timedByPassage}</p>
-                </Show>
-                <Show when={retires()}>
-                  <p class="field-warning" role="status">
-                    <Icon name="triangle-alert" size={14} />
-                    {t().ai.modelRetires(retires()!)}
-                  </p>
-                </Show>
-                {providerRows("speech")}
-              </Show>
-            </Choice>
-            <Choice id="ai-speech-off" value="off" title={t().ai.speechOff} />
-          </RadioGroup>
-          <Problem target="speech" />
-        </section>
+        </Section>
 
-        <section class="set-section" aria-labelledby="ai-summary-title">
-          <h2 id="ai-summary-title">{t().ai.summaryTitle}</h2>
-          <Show when={summaryWarning()}>
-            <Notice role="status">{summaryWarning()}</Notice>
+        <Section id="ai-summary-title" title={t().ai.summaryTitle}>
+          <Who step="summary" />
+          <Show when={uses("summary")}>
+            <SettingRow id="ai-language" label={t().ai.summaryLanguage}>
+              <RowSelect
+                value={engines().summary_language}
+                items={languages()}
+                disabled={busy()}
+                labelledBy="ai-language"
+                onChange={(value) => pickEngines({ summary_language: value as AiEngines["summary_language"] }, "summary")}
+              />
+            </SettingRow>
           </Show>
-          <RadioGroup
-            class="surface set-list"
-            aria-labelledby="ai-summary-title"
-            value={engines().summary_engine}
-            disabled={busy()}
-            onValueChange={picked(engines().summary_engine, (value) =>
-              pickEngines({ summary_engine: value as AiEngines["summary_engine"] }),
-            )}
-          >
-            <Choice id="ai-summary-off" value="off" title={t().ai.summaryOff} />
-            <Choice
-              id="ai-summary-cloud"
-              value="cloud"
-              title={saved().summary.url ? t().ai.summaryBy(provider("summary")) : t().ai.summaryCloud}
-              disabled={summaryCloudDisabled()}
-              note={summaryCloudNote()}
-            >
-              <Show when={summaryCloud() && saved().summary.url}>
-                <p class="set-help">{summaryLine()}</p>
-              </Show>
-              <Show
-                when={setup() || summaryCloud()}
-                fallback={<Details label={t().ai.providerAndKey}>{summaryRows()}</Details>}
-              >
-                {summaryRows()}
-              </Show>
-            </Choice>
-          </RadioGroup>
-          <Problem target="summary" />
-        </section>
+        </Section>
 
-        <div class="surface set-list">
-          <ModelRows store={store} family="embeddings" label={t().ai.semanticTitle} help={t().ai.semanticHint} installedBadge />
-        </div>
+        <Show when={keyIds().length > 0}>
+          <Section id="ai-keys-title" title={t().ai.keysTitle}>
+            <For each={keyIds()}>{(id) => <Key id={id} />}</For>
+          </Section>
+        </Show>
+
+        <Section id="ai-search-title" title={t().ai.semanticTitle}>
+          <ModelRows store={store} family="embeddings" help={t().ai.semanticHint} />
+        </Section>
       </Show>
     </div>
   );

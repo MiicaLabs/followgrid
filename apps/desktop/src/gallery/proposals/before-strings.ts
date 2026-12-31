@@ -37,6 +37,16 @@ export const was = {
     speechLocal: "Sur cet appareil",
     speechCloud: "Fournisseur cloud",
     summaryCloud: "Fournisseur cloud",
+    speechOff: "Désactivée",
+    summaryOff: "Désactivé",
+    summaryLanguage: "Langue du compte rendu",
+    custom: "Autre (saisir l'URL)",
+    keyInKeychain: "Enregistrée dans le Trousseau",
+    regionUs: "Fournisseur américain, soumis au CLOUD Act",
+    checked: (month: string) =>
+      `Modèles recommandés vérifiés en ${month}. Une fois la clé enregistrée, la liste actuelle du fournisseur s'y ajoute.`,
+    privacyText: (provider: string) =>
+      `Après l'appel, la transcription et vos notes sont envoyées à ${provider}. L'audio n'est pas envoyé.`,
   },
   captureApp: {
     help: "Seules les applications qui jouent du son en ce moment sont listées. Le choix s'applique à partir du prochain enregistrement, et un enregistrement ne démarre pas si l'application choisie n'est pas lancée. Votre micro n'est pas filtré : portez un casque pour qu'il ne capte pas l'autre côté de l'appel.",

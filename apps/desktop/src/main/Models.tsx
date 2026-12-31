@@ -6,7 +6,7 @@ import { createSignal, For, onSettled, Show } from "solid-js";
 import type { ModelDto, ModelStateDto } from "@followgrid/protocol-ts";
 import { useDaemonEvents } from "../events";
 import { cancelModel, deleteModel, errorMessage, installModel, listModels } from "../ipc";
-import { Details, SettingRow } from "./SettingRow";
+import { SettingRow } from "./SettingRow";
 
 /** Where a running download stands, from the last `model_progress` event. */
 interface Live {
@@ -125,10 +125,7 @@ export type ModelsStore = ReturnType<typeof createModels>;
 export function ModelRows(props: {
   store: ModelsStore;
   family: ModelDto["family"];
-  help: string;
-  /** Names the row where no section title or radio does. */
-  label?: string;
-  installedBadge?: boolean;
+  help?: string;
 }) {
   const { store } = props;
   const models = () => store.models().filter((model) => model.family === props.family);
@@ -139,8 +136,16 @@ export function ModelRows(props: {
       <For each={models()}>
         {(model) => (
           <SettingRow
-            label={props.label ?? (models().length > 1 ? model.name : undefined)}
-            help={props.help}
+            label={t().ai.model}
+            help={
+              <>
+                <Show when={props.help}>
+                  {props.help}
+                  <br />
+                </Show>
+                {model.name} · {modelSize(model.size_bytes)} · {model.license} · {t().models.ram(model.min_ram_gb)}
+              </>
+            }
             below={
               <>
                 <Show when={store.busy(model) || paused(model)}>
@@ -158,32 +163,26 @@ export function ModelRows(props: {
                     </Notice>
                   )}
                 </Show>
-                <Details>
-                  <p>
-                    {model.name} · {modelSize(model.size_bytes)} · {model.license} · {t().models.ram(model.min_ram_gb)}
-                  </p>
-                  <Show when={model.installed}>
-                    <Button type="button" data-size="sm" aria-label={`${t().models.remove} ${model.name}`} onClick={() => void store.remove(model)}>
-                      {t().models.remove}
-                    </Button>
-                  </Show>
-                </Details>
               </>
             }
           >
-            <Show when={props.installedBadge && model.installed}>
-              <span class="badge" data-tone="status">
-                {t().models.installed}
-              </span>
+            <Show when={model.installed}>
+              <span class="set-saved">{t().models.installed}</span>
+              <Button
+                type="button"
+                data-variant="ghost"
+                data-size="sm"
+                aria-label={`${t().models.remove} ${model.name}`}
+                onClick={() => void store.remove(model)}
+              >
+                {t().models.deleteConfirm}
+              </Button>
             </Show>
-            {/* The size before a download, how far it got after. */}
-            <Show when={!model.installed}>
+            <Show when={!model.installed && (store.busy(model) || paused(model))}>
               <span class="set-saved" role="status">
                 {verifying(model)
                   ? t().models.verifying
-                  : store.busy(model) || paused(model)
-                    ? t().models.progress(modelSize(store.received(model)), modelSize(model.size_bytes))
-                    : modelSize(model.size_bytes)}
+                  : t().models.progress(modelSize(store.received(model)), modelSize(model.size_bytes))}
               </span>
             </Show>
             <Show when={!store.busy(model) && !model.installed}>

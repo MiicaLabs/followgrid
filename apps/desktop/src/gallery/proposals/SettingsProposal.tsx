@@ -121,13 +121,13 @@ function OldAi(props: { strict?: boolean }) {
             <Show when={props.strict} fallback={
               <>
                 <div class="ai-provider">
-                  <span class="ai-region">{ai.regionUs}</span>
-                  <p class="hint">{ai.checked("2026-12")}</p>
+                  <span class="ai-region">{was.ai.regionUs}</span>
+                  <p class="hint">{was.ai.checked("2026-12")}</p>
                   <p class="hint">{ai.googleFree}</p>
                 </div>
                 <p class="privacy">
                   <Icon name="info" size={14} />
-                  {ai.privacyText("Google Gemini")}
+                  {was.ai.privacyText("Google Gemini")}
                 </p>
               </>
             }>
@@ -189,7 +189,7 @@ function Ai(props: { strict?: boolean }) {
         <Choice value="cloud" title="Avec un fournisseur cloud" off>
           <p class="prop-settings-help">{strict() ? ai.strictBlocks : was.ai.speechCloudNoStt("Google Gemini")}</p>
         </Choice>
-        <Choice value="off" title={ai.speechOff} />
+        <Choice value="off" title={was.ai.speechOff} />
       </RadioGroup>
 
       <p class="prop-settings-section">{ai.summaryTitle}</p>
@@ -197,7 +197,7 @@ function Ai(props: { strict?: boolean }) {
         <Notice role="status">{ai.googleFree}</Notice>
       </Show>
       <RadioGroup class="surface prop-settings-group" defaultValue="cloud" aria-label={ai.summaryTitle}>
-        <Choice value="off" title={ai.summaryOff} />
+        <Choice value="off" title={was.ai.summaryOff} />
         <Choice value="cloud" title="Rédigé par Google Gemini" off={strict()}>
           <Show
             when={!strict()}
@@ -208,7 +208,7 @@ function Ai(props: { strict?: boolean }) {
             </p>
             <div class="prop-settings-line">
               <Icon name="lock" size={14} />
-              <span>{ai.keyInKeychain}</span>
+              <span>{was.ai.keyInKeychain}</span>
               <Button data-variant="ghost" data-size="sm">
                 {ai.replaceKey}
               </Button>
@@ -217,20 +217,20 @@ function Ai(props: { strict?: boolean }) {
               </Button>
             </div>
             <div class="prop-settings-field">
-              <span>{ai.summaryLanguage}</span>
-              <Menu label={ai.summaryLanguage} value={ai.languageAuto} options={[ai.languageAuto, "Français", "English"]} />
+              <span>{was.ai.summaryLanguage}</span>
+              <Menu label={was.ai.summaryLanguage} value={ai.languageAuto} options={[ai.languageAuto, "Français", "English"]} />
             </div>
             <More>
               <div class="prop-settings-field">
                 <span>Fournisseur</span>
-                <Menu label="Fournisseur" value="Google Gemini (AI Studio)" options={["Google Gemini (AI Studio)", "Mistral", ai.custom]} />
+                <Menu label="Fournisseur" value="Google Gemini (AI Studio)" options={["Google Gemini (AI Studio)", "Mistral", was.ai.custom]} />
               </div>
               <div class="prop-settings-field">
                 <span>{ai.model}</span>
                 <Menu label={ai.model} value="gemini-2.5-flash-lite" options={["gemini-2.5-flash-lite", "gemini-2.5-flash"]} />
               </div>
-              <p>{ai.regionUs}.</p>
-              <p>{ai.checked("2026-12")}</p>
+              <p>{was.ai.regionUs}.</p>
+              <p>{was.ai.checked("2026-12")}</p>
             </More>
           </Show>
         </Choice>

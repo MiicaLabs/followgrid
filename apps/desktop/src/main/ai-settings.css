@@ -1,69 +1,40 @@
-/* Settings > IA: the choices of a step as rows of one surface. */
-.set-list[data-slot="radio-group"] {
+/* Settings > IA: one column of controls, whatever they say. */
+.ai-page .set-control > :is([data-slot="select-trigger"], [data-slot="input"][type="text"]) {
+  width: 17rem;
+}
+
+.set-control [data-slot="select-value"] {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* A choice and what tells it apart, on one line of the menu. */
+.select-line {
   display: flex;
-  flex-direction: column;
-  gap: 0;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-16);
+  min-width: 13.5rem;
 }
 
-.set-choice {
-  padding: var(--space-4) var(--space-16);
-}
-
-.set-choice + .set-choice {
-  border-top: var(--border-hairline) solid var(--color-border-hairline);
-}
-
-.set-choice > label {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: var(--space-8);
-  min-height: 28px;
-  font: var(--type-label);
-}
-
-.set-choice[data-disabled] > label {
+.select-line > span + span {
   color: var(--color-text-secondary);
+  font: var(--type-meta);
 }
 
-/* Lined up with the label, past the radio. */
-.set-choice-body {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-4);
-  padding-inline-start: var(--space-24);
+/* A line between the groups of a menu. */
+[data-slot="select-item"][data-first] {
+  margin-top: var(--space-6);
 }
 
-/* The last line, often "Details", keeps off the surface's edge. */
-.set-choice-body > :last-child {
-  margin-bottom: var(--space-4);
-}
-
-.set-choice-body:empty {
-  display: none;
-}
-
-/* Rows inside a choice sit on the choice's own edges. */
-.set-choice-body .set-row,
-.set-more .set-row {
-  align-self: stretch;
-  min-height: 36px;
-  padding-inline: 0;
-}
-
-.set-sub {
-  display: flex;
-  flex-direction: column;
-}
-
-/* A bare label: the key and its two buttons stay on its line. With help, the control wraps instead of squeezing it. */
-.set-sub .set-text:not(:has(.set-help)) {
-  flex-basis: 6rem;
-}
-
-/* Settings are dense: the Notice keeps its edge with less air inside. */
-.set-section > .notice {
-  padding-block: var(--space-8);
+[data-slot="select-item"][data-first]::before {
+  content: "";
+  position: absolute;
+  top: -5px;
+  right: var(--space-8);
+  left: var(--space-8);
+  border-top: var(--border-hairline) solid var(--color-border-hairline);
 }
 
 .set-control form.set-control {
@@ -80,6 +51,11 @@
   align-items: center;
   gap: var(--space-6);
   font: var(--type-meta);
+}
+
+/* Stays announced, but takes no gap before the key field while it says nothing. */
+.set-key:empty {
+  position: absolute;
 }
 
 /* A field's warning: icon and text in ink, never colour alone. */
