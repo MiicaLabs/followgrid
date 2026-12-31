@@ -1,14 +1,12 @@
-import { createEffect, createSignal, Show, untrack } from "solid-js";
+import { Show } from "solid-js";
 import type { MeetingDto, SegmentDto } from "@followgrid/protocol-ts";
 import { AudioOrb } from "../components/AudioOrb";
-import { ICON_BUTTON } from "../components/Button";
-import { Input } from "../components/Field";
 import { Icon } from "../components/Icon";
 import { t } from "../i18n";
-import { renameMeeting } from "../ipc";
 import { providerOfHost } from "../main/providers";
-import { meetingMeta, titleOnDay } from "../rules/format";
+import { meetingMeta } from "../rules/format";
 import { talkShare } from "../rules/talkShare";
+import { MeetingTitle } from "./MeetingTitle";
 import { SpeechLanes } from "./SpeechLanes";
 import { parseEngine } from "./transcriptView";
 
@@ -62,75 +60,19 @@ export function MeetingHead(props: MeetingHeadProps) {
   /** Both voices known and told apart. */
   const voices = () => !props.meeting?.voices_mixed && props.segments.length > 0;
 
-  // The title is edited in place; the list refreshes once the daemon announces the change.
-  const [draft, setDraft] = createSignal(untrack(() => props.title));
-  createEffect(
-    () => props.title,
-    (title) => {
-      setDraft(title);
-    },
-  );
-  const rename = async () => {
-    props.onRenaming(false);
-    const title = draft().trim();
-    if (title === "" || title === props.title) {
-      setDraft(props.title);
-      return;
-    }
-    try {
-      await renameMeeting(props.meetingId, title);
-    } catch (failure) {
-      setDraft(props.title);
-      props.onFailure(failure);
-    }
-  };
-
   return (
     <header class="flex flex-col gap-5.5" ref={props.ref}>
       <div class="flex items-center gap-8">
         <div class="flex min-w-0 flex-1 flex-col gap-2.5">
           <p class="text-text-muted tabular-nums">{props.meeting ? meetingMeta(props.meeting, props.paused) : ""}</p>
-          <div class="title-row text-title text-balance">
-            <Show
-              when={props.renaming}
-              fallback={
-                <>
-                  <h1 class="inline text-title wrap-anywhere">
-                    {props.meeting ? titleOnDay(props.meeting) : props.title}
-                  </h1>{" "}
-                  <button
-                    type="button"
-                    class={`${ICON_BUTTON} align-middle`}
-                    aria-label={t().meeting.rename}
-                    onClick={() => props.onRenaming(true)}
-                  >
-                    <Icon name="pencil" />
-                  </button>
-                </>
-              }
-            >
-              <h1>
-                <Input
-                  class="title-input -ml-2 h-13! w-[calc(100%+16px)] px-1.75! text-title!"
-                  type="text"
-                  aria-label={t().meeting.titleLabel}
-                  value={draft()}
-                  maxlength={200}
-                  ref={(field) => setTimeout(() => (field.focus(), field.select()))}
-                  onValueChange={setDraft}
-                  onBlur={() => void rename()}
-                  onKeyDown={(event) => {
-                    if (event.key !== "Enter" && event.key !== "Escape") return;
-                    if (event.key === "Escape") setDraft(props.title);
-                    const row = event.currentTarget.closest(".title-row");
-                    event.currentTarget.blur();
-                    // Back to the button that opened the field.
-                    setTimeout(() => row?.querySelector<HTMLElement>(".icon-button")?.focus());
-                  }}
-                />
-              </h1>
-            </Show>
-          </div>
+          <MeetingTitle
+            meetingId={props.meetingId}
+            title={props.title}
+            meeting={props.meeting}
+            renaming={props.renaming}
+            onRenaming={props.onRenaming}
+            onFailure={props.onFailure}
+          />
           <p class="flex items-center gap-1.5 text-meta text-text-muted">
             <Icon name="lock" size={14} />
             {source()}
