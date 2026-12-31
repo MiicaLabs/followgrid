@@ -589,6 +589,7 @@ export const fr: Messages = {
     models: "Les modèles n'ont pas pu être lus ou modifiés. Réessayez.",
     retention: "La conservation de l'audio n'a pas pu être lue ou enregistrée. Réessayez.",
     ai: "Les réglages de l'IA n'ont pas pu être lus. Réessayez.",
+    privacy: "Impossible de lire les réglages : Followgrid ne peut pas dire ce qui quitte ce Mac. Réessayez.",
     retry: "Réessayez.",
     search: "La recherche a échoué.",
     command: "L'action n'a pas abouti. Réessayez.",

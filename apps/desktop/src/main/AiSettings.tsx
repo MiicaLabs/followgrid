@@ -155,9 +155,9 @@ export function AiSettings() {
       .then((settings) => {
         show(settings);
         setError(null);
+        setLoaded(true);
       })
-      .catch((failure) => setError({ target: "load", message: t().failures.ai, details: errorMessage(failure) }))
-      .finally(() => setLoaded(true));
+      .catch((failure) => setError({ target: "load", message: t().failures.ai, details: errorMessage(failure) }));
 
   onSettled(() => {
     void load();
@@ -307,8 +307,9 @@ export function AiSettings() {
 
   return (
     <div class="set-page">
-      <Show when={loaded()} fallback={<p role="status">{t().ai.loading}</p>}>
-        <Problem target="load" />
+      <Problem target="load" />
+      {/* No default in place of settings that could not be read: they say what leaves this Mac. */}
+      <Show when={loaded()} fallback={<Show when={!failure("load")}><p role="status">{t().ai.loading}</p></Show>}>
         <Section id="ai-strict">
           <SettingRow
             id="ai-strict-title"

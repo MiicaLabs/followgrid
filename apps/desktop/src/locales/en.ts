@@ -587,6 +587,7 @@ export const en = {
     models: "The models could not be read or changed. Try again.",
     retention: "The audio retention setting could not be read or saved. Try again.",
     ai: "The AI settings could not be read. Try again.",
+    privacy: "The settings could not be read, so Followgrid cannot say what leaves this Mac. Try again.",
     retry: "Try again.",
     search: "The search failed.",
     command: "That did not work. Try again.",
