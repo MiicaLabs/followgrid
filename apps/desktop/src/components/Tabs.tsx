@@ -1,4 +1,4 @@
-import { TabsList as UiTabsList, TabsPanel as UiTabsPanel, TabsTab as UiTabsTab } from "@ui-sdk/solid/tabs";
+import { TabsList as UiTabsList, TabsTab as UiTabsTab } from "@ui-sdk/solid/tabs";
 import { styled } from "./styled";
 
 export { Tabs } from "@ui-sdk/solid/tabs";
@@ -18,4 +18,4 @@ export const TabsTab = styled(
     "forced-colors:data-selected:text-[HighlightText] forced-colors:data-selected:forced-color-adjust-none",
 );
 
-export const TabsPanel = styled(UiTabsPanel, "pt-4");
+export { TabsPanel } from "@ui-sdk/solid/tabs";

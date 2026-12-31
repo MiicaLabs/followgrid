@@ -82,14 +82,14 @@ export function ActionBanner(props: { cards: ActionCardDto[]; onOpen: () => void
   const kinds = createMemo(() => summary().pendingKinds.map((kind) => t().actions.bannerKinds[kind]).join(" · "));
   return (
     <Show when={summary().total > 0}>
-      <section class={`${CARD} todo-banner`} aria-label={t().actions.label}>
-        <p>
+      <section class={`${CARD} flex items-center gap-3`} aria-label={t().actions.label}>
+        <p class="flex min-w-0 flex-1 flex-col">
           <strong class="text-label">
             {summary().waiting > 0 ? t().actions.bannerWaiting(summary().waiting) : t().actions.bannerTotal(summary().total)}
           </strong>
-          <span>{[t().actions.bannerBy, kinds()].filter(Boolean).join(" · ")}</span>
+          <span class="text-meta text-text-muted">{[t().actions.bannerBy, kinds()].filter(Boolean).join(" · ")}</span>
         </p>
-        <Button size="sm" onClick={props.onOpen}>
+        <Button class="flex-none" size="sm" onClick={props.onOpen}>
           {t().actions.open}
         </Button>
       </section>
@@ -127,7 +127,7 @@ export function ActionCards(props: ActionCardsProps) {
         <p class="text-meta text-text-secondary">{t().actions.hint}</p>
       </Show>
       <ul>
-        <For each={cards()} keyed={(card) => card.id} fallback={<li><EmptyPage art="actions" text={t().actions.none} /></li>}>
+        <For each={cards()} keyed={(card) => card.id} fallback={<li><EmptyPage text={t().actions.none} /></li>}>
           {(card) => (
             <ActionCardView
               card={card()}

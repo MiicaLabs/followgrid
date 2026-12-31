@@ -4,6 +4,7 @@ import { createSignal, For, Show } from "solid-js";
 import type { NoteDto } from "@followgrid/protocol-ts";
 import { Notice } from "../components/Notice";
 import { dispatch, errorMessage } from "../ipc";
+import { ITEM } from "./item";
 import { Moments } from "./Moments";
 import { NoteEditor } from "./NoteEditor";
 
@@ -47,25 +48,28 @@ export function YourNotes(props: YourNotesProps) {
   };
 
   return (
-    <section class="your-notes" aria-labelledby="notes-title">
-      <div class="notes-head">
+    <section class="rounded-card-lg border border-border-strong px-7 py-6.5" aria-labelledby="notes-title">
+      <div class="flex flex-wrap items-center justify-between gap-x-4 pb-3">
         <h2 id="notes-title" class="text-heading">{t().notes.label}</h2>
-        <span class="text-meta text-text-secondary">{t().notes.never}</span>
-      </div>
-      <div class="notes-marks" role="group" aria-labelledby="marks-title">
-        <span id="marks-title">{t().notes.mark}</span>
-        <For each={KINDS}>
-          {(kind) => (
-            <Button size="sm" onClick={() => void mark(kind)}>
-              {t().moments.kinds[kind]}
-            </Button>
-          )}
-        </For>
+        <span class="text-meta text-text-muted">{t().notes.never}</span>
       </div>
       <Moments notes={props.notes} onSeek={props.onSeek} />
-      <Show when={props.read}>
-        <NoteEditor meetingId={props.meetingId} onSaved={props.onNoteSaved} />
-      </Show>
+      <div class={ITEM}>
+        <div class="min-w-0 flex-[1_1_20rem]">
+          <Show when={props.read}>
+            <NoteEditor meetingId={props.meetingId} onSaved={props.onNoteSaved} />
+          </Show>
+        </div>
+        <div class="flex flex-wrap gap-2" role="group" aria-label={t().notes.mark}>
+          <For each={KINDS}>
+            {(kind) => (
+              <Button size="sm" onClick={() => void mark(kind)}>
+                {t().moments.kinds[kind]}
+              </Button>
+            )}
+          </For>
+        </div>
+      </div>
       <Show when={error()}>
         {(message) => (
           <Notice role="alert" details={message()}>

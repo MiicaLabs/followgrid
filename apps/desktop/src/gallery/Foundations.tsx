@@ -54,11 +54,10 @@ const RADII = [
   ["group", "16 · menus, messages"],
   ["panel", "20 · cartes"],
   ["card-lg", "24 · dialogues"],
-  ["player", "22 · lecteur"],
   ["pill", "pilule · boutons"],
 ] as const;
 
-const SHADOWS = ["segment", "player", "player-windows", "menu", "modal"] as const;
+const SHADOWS = ["segment", "player", "menu", "modal"] as const;
 
 function tokenValue(name: string): string {
   return getComputedStyle(document.documentElement).getPropertyValue(`--color-${name}`).trim();

@@ -1,4 +1,3 @@
-import { For } from "solid-js";
 import type { MeetingDto } from "@followgrid/protocol-ts";
 import { ActionCards } from "../actions/ActionCards";
 import { Summary } from "../meeting/Summary";
@@ -9,25 +8,7 @@ import { Section, Specimen } from "./Section";
 /** The transcript and the summary, in each of their states. */
 export function MeetingViews() {
   return (
-    <Section id="cartes" title="Transcription et compte rendu" note="Penpot : Ligne de transcription (Vous / Participants à l'appel x Repos / Lecture) et Carte de compte rendu (Prêt / Génération / Échec).">
-      <Specimen label="Ligne de transcription">
-        <ol class="transcript w-144">
-          <For each={[["mic", false], ["mic", true], ["system", false], ["system", true]] as const}>
-            {([source, active]) => (
-              <li class="line" data-source={source} data-active={active ? "" : undefined}>
-                <div class="line-head">
-                  <span class="speaker">{source === "mic" ? "Vous" : "Participants à l'appel"}</span>
-                  <button type="button" class="line-time">
-                    04:32
-                  </button>
-                  {active ? <span class="line-playing">Lecture en cours</span> : null}
-                </div>
-                <span class="line-text">On s'engage à livrer la maquette vendredi.</span>
-              </li>
-            )}
-          </For>
-        </ol>
-      </Specimen>
+    <Section id="cartes" title="Transcription et compte rendu" note="La transcription avec un tour lu, le compte rendu, et ce qui prend leur place.">
       <Specimen label="Onglet Transcription · Réunion prête (3.2)">
         <div class="@container/detail w-160 max-w-full">
           <Transcript
@@ -39,6 +20,7 @@ export function MeetingViews() {
             onSeek={() => undefined}
             onOpenSettings={() => undefined}
             onTranscribe={() => undefined}
+            onDelete={() => undefined}
           />
         </div>
       </Specimen>
@@ -50,11 +32,13 @@ export function MeetingViews() {
           onSeek={() => undefined}
           onOpenSettings={() => undefined}
           onSummarize={() => undefined}
+                onMenu={() => undefined}
+                onDelete={() => undefined}
         />
       </Specimen>
       <Specimen label="Préparation · Transcription en cours (3.3A)">
         <div class="@container/detail w-160 max-w-full">
-          <div class="column">
+          <div class="flex flex-col gap-9">
               <Summary
                 summary={null}
                 meeting={preparing("transcribing")}
@@ -62,6 +46,8 @@ export function MeetingViews() {
                 onSeek={() => undefined}
                 onOpenSettings={() => undefined}
                 onSummarize={() => undefined}
+                onMenu={() => undefined}
+                onDelete={() => undefined}
               />
             <ActionCards cards={[]} onCard={() => undefined} />
           </div>
@@ -69,7 +55,7 @@ export function MeetingViews() {
       </Specimen>
       <Specimen label="Préparation · Compte rendu en cours (3.3B)">
         <div class="@container/detail w-160 max-w-full">
-          <div class="column">
+          <div class="flex flex-col gap-9">
               <Summary
                 summary={null}
                 meeting={preparing("summarizing")}
@@ -77,6 +63,8 @@ export function MeetingViews() {
                 onSeek={() => undefined}
                 onOpenSettings={() => undefined}
                 onSummarize={() => undefined}
+                onMenu={() => undefined}
+                onDelete={() => undefined}
               />
             <ActionCards cards={[]} onCard={() => undefined} />
           </div>
@@ -101,6 +89,7 @@ export function MeetingViews() {
             onSeek={() => undefined}
             onOpenSettings={() => undefined}
             onTranscribe={() => undefined}
+            onDelete={() => undefined}
           />
         </div>
       </Specimen>
@@ -113,6 +102,8 @@ export function MeetingViews() {
             onSeek={() => undefined}
             onOpenSettings={() => undefined}
             onSummarize={() => undefined}
+                onMenu={() => undefined}
+                onDelete={() => undefined}
           />
         </div>
       </Specimen>

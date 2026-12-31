@@ -1,17 +1,16 @@
 import { For, createSignal } from "solid-js";
 import type { MeetingDto } from "@followgrid/protocol-ts";
-import { Button, ICON_BUTTON } from "../components/Button";
-import { Tabs, TabsList, TabsTab } from "../components/Tabs";
+import { LAYOUT, PANE } from "../components/pane";
+import { Tabs } from "../components/Tabs";
 import { ActionBanner } from "../actions/ActionCards";
-import { Icon } from "../components/Icon";
-import { Moments } from "../meeting/Moments";
-import { SpeechLanes } from "../meeting/SpeechLanes";
+import { MeetingHead } from "../meeting/MeetingHead";
+import { MeetingToolbar } from "../meeting/MeetingToolbar";
 import { Summary } from "../meeting/Summary";
 import { PopoverView } from "../popover/PopoverView";
 import { AiSettings } from "../settings/AiSettings";
 import { AudioPermissions } from "../settings/AudioPermissions";
 import { Sidebar } from "../sidebar/Sidebar";
-import { card, SAMPLE_SUMMARY, SAMPLE_NOTES, SAMPLE_SEGMENTS, SAMPLE_GROUPS } from "./samples";
+import { card, SAMPLE_SUMMARY, SAMPLE_SEGMENTS, SAMPLE_GROUPS } from "./samples";
 import { Section, Specimen } from "./Section";
 
 const POPOVER_IDLE = { capture: null, elapsedMs: 0, saved: null, failure: null, warning: null };
@@ -28,6 +27,15 @@ const POPOVER_STATES = [
   { ...POPOVER_IDLE, saved: { meetingId: "m1", title: "Weekly sync", durationMs: 2_520_000 } },
   { ...POPOVER_IDLE, failure: { kind: "start" as const, message: "Microphone access was denied." } },
 ];
+
+const SAMPLE_MEETING = {
+  title: "Point produit — roadmap T1",
+  status: "ready",
+  transcript_state: "done",
+  started_at_ms: new Date(2026, 11, 5, 9, 30).getTime(),
+  ended_at_ms: new Date(2026, 11, 5, 10, 12).getTime(),
+  transcript_engine: "local",
+} as MeetingDto;
 
 /** The main window at the size of the design board and in a narrower one, where a call is being recorded. */
 const MAIN_FRAMES = [
@@ -75,7 +83,7 @@ export function Screens() {
         <For each={MAIN_FRAMES}>
           {(size) => (
         <div class="flex-none overflow-hidden rounded-card-lg bg-surface-canvas shadow-segment [&_.layout]:h-full!" style={{ width: `${size.width}px`, height: `${size.height}px` }}>
-          <div class="layout">
+          <div class={LAYOUT}>
             <Sidebar
               onSearch={() => undefined}
               liveMeeting={size.live ? "m4" : null}
@@ -96,72 +104,40 @@ export function Screens() {
               onCollapse={() => undefined}
               onOpenSettings={() => undefined}
             />
-            <main class="detail">
-              <Tabs class="meeting-detail" value="notes">
-                <div class="toolbar">
-                  <TabsList aria-label="Meeting sections">
-                    <TabsTab value="notes">Notes</TabsTab>
-                    <TabsTab value="transcription">Transcription</TabsTab>
-                    <TabsTab value="actions">Actions · 2</TabsTab>
-                  </TabsList>
-                  <span class="toolbar-actions">
-                    <Button>
-                      <Icon name="share" />
-                      Export
-                    </Button>
-                    <button type="button" class={ICON_BUTTON} aria-label="More actions">
-                      <Icon name="ellipsis" />
-                    </button>
-                  </span>
-                </div>
-                <header class="meeting-head">
-                  <div class="meeting-kicker">
-                    <p class="meeting-meta">Saturday 5 December · 09:30 · 42 min · Zoom</p>
-                    <span class="meeting-source">
-                      <span>
-                        <Icon name="lock" size={14} />
-                        Captured locally
-                      </span>
-                    </span>
-                  </div>
-                  <div class="title-row">
-                    <h1>Point produit — roadmap T1</h1>
-                    <button type="button" class={ICON_BUTTON} aria-label="Rename the meeting">
-                      <Icon name="pencil" />
-                    </button>
-                  </div>
-                  <SpeechLanes segments={SAMPLE_SEGMENTS} durationMs={1_080_000} onSeek={() => undefined} />
-                </header>
-                <div class="column">
+            <main class={PANE}>
+              <Tabs class="meeting-detail flex flex-col gap-4" value="notes">
+                <MeetingToolbar
+                  scrolled={false}
+                  waitingCards={2}
+                  actions={{ onExport: () => undefined, onMenu: () => undefined }}
+                />
+                <div class="mx-auto flex w-full max-w-190 flex-col gap-9">
+                  <MeetingHead
+                    ref={() => undefined}
+                    paused={false}
+                    meetingId="m3"
+                    title="Point produit — roadmap T1"
+                    meeting={SAMPLE_MEETING}
+                    segments={SAMPLE_SEGMENTS}
+                    durationMs={1_080_000}
+                    renaming={false}
+                    onRenaming={() => undefined}
+                    playing={false}
+                    onPlay={() => undefined}
+                    onSeek={() => undefined}
+                    onFailure={() => undefined}
+                  />
                   <ActionBanner cards={[card("pending_review")]} onOpen={() => undefined} />
                   <Summary
                     summary={SAMPLE_SUMMARY}
-                    meeting={{ status: "ready" } as MeetingDto}
+                    meeting={SAMPLE_MEETING}
                     settings={null}
                     onSeek={() => undefined}
                     onOpenSettings={() => undefined}
+                    onMenu={() => undefined}
                     onSummarize={() => undefined}
+                    onDelete={() => undefined}
                   />
-                  <section class="your-notes" aria-label="Vos notes">
-                    <div class="notes-head">
-                      <h2>Vos notes</h2>
-                      <span class="text-meta text-text-secondary">Jamais réécrites par l'IA.</span>
-                    </div>
-                    <div class="notes-marks">
-                      <span>Marquer ce moment</span>
-                      <Button size="sm">Décision</Button>
-                      <Button size="sm">Action</Button>
-                      <Button size="sm">Question</Button>
-                    </div>
-                    <Moments notes={SAMPLE_NOTES} onSeek={() => undefined} />
-                    <div class="editor" style={{ "--placeholder": '"Écrivez… Tapez / pour marquer une Décision, une Action ou une Question."' }}>
-                      <div class="ProseMirror">
-                        <p>
-                          <br />
-                        </p>
-                      </div>
-                    </div>
-                  </section>
                 </div>
               </Tabs>
             </main>

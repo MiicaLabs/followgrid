@@ -1,8 +1,7 @@
 import { Show } from "solid-js";
 import type { AiSettingsDto, MeetingDto } from "@followgrid/protocol-ts";
-import { CARD } from "../components/card";
 import { Button } from "../components/Button";
-import { Icon } from "../components/Icon";
+import { StateCard } from "../components/StateCard";
 import { durationLabel, meetingLength } from "../rules/format";
 import { t } from "../i18n";
 import { providerLabel } from "../main/providers";
@@ -14,36 +13,28 @@ export function UntranscribedCard(props: {
   onListen: () => void;
   onOpenSettings: () => void;
 }) {
-  const length = () => {
+  const text = () => {
     const ms = meetingLength(props.meeting);
-    return ms === null ? "" : durationLabel(ms);
+    return [
+      t().repair.audioKept(ms === null ? "" : durationLabel(ms)),
+      props.meeting.transcript_state === "failed" && t().repair.lastFailed,
+      props.meeting.voices_mixed && t().repair.mono,
+    ]
+      .filter(Boolean)
+      .join(" ");
   };
   return (
-    <section class={`${CARD} untranscribed`} aria-label={t().repair.untranscribedTitle}>
-      <h2 class="text-heading">{t().repair.untranscribedTitle}</h2>
-      <p>
-        {t().repair.audioKept(length())}
-        <Show when={props.meeting.transcript_state === "failed"}> {t().repair.lastFailed}</Show>
-      </p>
-      <div class="repair-actions">
-        <Button variant="solid" onClick={props.onTranscribe}>
-          {t().repair.transcribeNow}
+    <StateCard title={t().repair.untranscribedTitle} text={text()}>
+      <Button variant="solid" onClick={props.onTranscribe}>
+        {t().repair.transcribeNow}
+      </Button>
+      <Button onClick={props.onListen}>{t().repair.listenFirst}</Button>
+      <Show when={props.meeting.transcript_state === "unavailable"}>
+        <Button variant="ghost" onClick={props.onOpenSettings}>
+          {t().repair.transcriptionSettings}
         </Button>
-        <Button onClick={props.onListen}>
-          {t().repair.listenFirst}
-        </Button>
-        <Show when={props.meeting.transcript_state === "unavailable"}>
-          <Button variant="ghost" onClick={props.onOpenSettings}>
-            {t().repair.transcriptionSettings}
-          </Button>
-        </Show>
-      </div>
-      <Show when={props.meeting.voices_mixed}>
-        <p class="mono-note">
-          {t().repair.mono}
-        </p>
       </Show>
-    </section>
+    </StateCard>
   );
 }
 
@@ -52,8 +43,11 @@ export function SummaryFailed(props: {
   meeting: MeetingDto;
   settings: AiSettingsDto | null;
   onRegenerate: () => void;
-  onChangeProvider: () => void;
+  onOpenSettings: () => void;
 }) {
+  const refused = () => props.meeting.summary_failure === "credentials";
+  const title = () =>
+    props.meeting.summary_failure === "rate_limit" ? t().repair.summaryDelayedTitle : t().repair.summaryFailedTitle;
   const reason = () => {
     const provider = providerLabel(props.settings?.base_url ?? null) ?? t().repair.theProvider;
     const failure = t().repair.failure;
@@ -69,22 +63,19 @@ export function SummaryFailed(props: {
     }
   };
   return (
-    <>
-      <div class={`${CARD} failure-banner`} role="alert">
-        <Icon name="circle-alert" size={14} />
-        <div>
-          <p class="failure-title">{t().repair.summaryFailedTitle}</p>
-          <p class="failure-detail">{reason()}</p>
-        </div>
-      </div>
-      <div class="repair-actions">
-        <Button variant="solid" onClick={props.onRegenerate}>
-          {t().repair.regenerate}
+    <StateCard title={title()} text={reason()} role="alert">
+      {/* The same key would be refused again: it comes first. */}
+      <Show when={refused()}>
+        <Button variant="solid" onClick={props.onOpenSettings}>
+          {t().repair.checkKey}
         </Button>
-        <Button onClick={props.onChangeProvider}>
-          {t().repair.changeProvider}
-        </Button>
-      </div>
-    </>
+      </Show>
+      <Button variant={refused() ? "outline" : "solid"} onClick={props.onRegenerate}>
+        {t().repair.regenerate}
+      </Button>
+      <Show when={!refused()}>
+        <Button onClick={props.onOpenSettings}>{t().repair.changeProvider}</Button>
+      </Show>
+    </StateCard>
   );
 }

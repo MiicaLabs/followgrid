@@ -30,14 +30,10 @@
   --color-step-dot: #a59f97;
   --color-scrim: rgb(235 232 228 / 0.78); /* veil behind every dialog */
   --color-canvas-veil: rgb(253 252 252 / 0.92); /* fade under the player bar */
-  --color-player-fill-macos: rgb(253 252 252 / 0.72);
-  --color-player-fill-windows: rgb(243 243 243 / 0.92);
 
   /* Colours: blue is my voice, orange the participants and the recording dot */
   --color-audio-me: #0447ff;
-  --color-audio-me-tint: rgb(4 71 255 / 0.08);
   --color-audio-system: #ff4704;
-  --color-audio-system-tint: rgb(255 71 4 / 0.08);
   --color-sphere-pink: #ff8fc0; /* audio orb, between the two voices */
   --color-sphere-peach: #ffd2bd; /* audio orb, behind them */
 
@@ -75,9 +71,9 @@
   --text-base: 15px;
   --text-base--line-height: 24px;
   --text-base--font-weight: 400;
-  --text-brand: 15px; /* the name of the app */
-  --text-brand--line-height: 24px;
-  --text-brand--font-weight: 600;
+  --text-strong: 15px; /* the name of the app, the kind of a note, the words found */
+  --text-strong--line-height: 24px;
+  --text-strong--font-weight: 600;
   --text-label: 14px;
   --text-label--line-height: 20px;
   --text-label--font-weight: 500;
@@ -118,14 +114,12 @@
   --radius-control: 10px;
   --radius-group: 16px;
   --radius-panel: 20px;
-  --radius-player: 22px;
   --radius-card-lg: 24px;
   --radius-pill: 999px;
 
   /* Shadows mark what lies over the page. Cards and messages have none. */
   --shadow-segment: 0 0 1px rgb(0 0 0 / 0.4), 0 1px 1px rgb(0 0 0 / 0.04), 0 2px 4px rgb(0 0 0 / 0.04);
   --shadow-player: 0 0 1px rgb(0 0 0 / 0.4), 0 2px 4px rgb(0 0 0 / 0.05);
-  --shadow-player-windows: 0 2px 4px rgb(0 0 0 / 0.14);
   --shadow-menu: 0 12px 32px rgb(30 24 18 / 0.16), 0 0 0 1px var(--color-border-strong);
   --shadow-modal: 0 24px 60px rgb(30 24 18 / 0.18), 0 0 0 1px var(--color-border-strong);
 
@@ -294,6 +288,14 @@
   overflow: hidden;
 }
 
+/* The main window never scrolls as a page: the sidebar list and the pane scroll on their own. The gallery
+   nests the layout deeper and keeps its page scroll. */
+:root:has(> body > #root > .layout),
+:root:has(> body > #root > .layout) body {
+  height: 100%;
+  overflow: hidden;
+}
+
 /* Read by the screens that still have a stylesheet of their own; goes away with the last of them. */
 :root {
   --space-2: 2px;
@@ -309,11 +311,7 @@
   --space-40: 40px;
   --border-hairline: 1px;
   --type-heading: var(--text-heading--font-weight) var(--text-heading)/var(--text-heading--line-height) var(--font-inter);
-  --type-lead: var(--text-lead--font-weight) var(--text-lead)/var(--text-lead--line-height) var(--font-inter);
   --type-text: var(--text-base--font-weight) var(--text-base)/var(--text-base--line-height) var(--font-inter);
   --type-label: var(--text-label--font-weight) var(--text-label)/var(--text-label--line-height) var(--font-inter);
   --type-meta: var(--text-meta--font-weight) var(--text-meta)/var(--text-meta--line-height) var(--font-inter);
-  --type-control: var(--text-control--font-weight) var(--text-control)/var(--text-control--line-height) var(--font-inter);
-  --type-caption: var(--text-caption--font-weight) var(--text-caption)/var(--text-caption--line-height) var(--font-inter);
-  --type-time: var(--text-time--font-weight) var(--text-time)/var(--text-time--line-height) var(--font-geist-mono);
 }

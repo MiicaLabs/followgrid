@@ -2,30 +2,33 @@ import { t } from "../i18n";
 import { For, Show } from "solid-js";
 import type { NoteDto } from "@followgrid/protocol-ts";
 import { Citation } from "../components/Citation";
+import { ITEM, ITEM_TEXT } from "./item";
+import { moments } from "./transcriptView";
 
 interface MomentsProps {
   notes: NoteDto[];
   onSeek: (ms: number) => void;
 }
 
-/** One line per note taken at a point of the call, as opposed to the meeting's own note at its start. */
+/** One line per note taken at a point of the call: "Décision. On garde le 14."; a marker without text is just its kind. */
 export function Moments(props: MomentsProps) {
-  const moments = () => props.notes.filter((note) => note.timestamp_ms !== 0 || note.tag !== null);
-  /** "Décision : on garde le 14."; a marker without text is just its kind. */
-  const line = (note: NoteDto) => {
-    const text = note.content_md.trim();
-    const kind = note.tag === null ? "" : (t().moments.kinds[note.tag] ?? note.tag);
-    if (note.tag === null || note.tag === "marker") return text === "" ? kind : text;
-    return text === "" ? kind : t().moments.labelled(kind, text);
+  const kind = (note: NoteDto) => {
+    if (note.tag === null || (note.tag === "marker" && note.content_md.trim() !== "")) return "";
+    return t().moments.kinds[note.tag] ?? note.tag;
   };
   return (
-    <Show when={moments().length > 0}>
-      <ul class="moments" aria-label={t().moments.title}>
-        <For each={moments()}>
+    <Show when={moments(props.notes).length > 0}>
+      <ul class="m-0 list-none p-0" aria-label={t().moments.title}>
+        <For each={moments(props.notes)}>
           {(note) => (
-            <li>
+            <li class={ITEM}>
+              <span class={ITEM_TEXT}>
+                <Show when={kind(note)}>
+                  <strong class="text-strong">{kind(note)}.</strong>{" "}
+                </Show>
+                {note.content_md.trim()}
+              </span>
               <Citation atMs={note.timestamp_ms} kind={note.tag ?? "note"} onSeek={props.onSeek} />
-              <span>{line(note)}</span>
             </li>
           )}
         </For>

@@ -1,17 +1,17 @@
 import { Badge } from "../components/Badge";
 import { ICON_BUTTON } from "../components/Button";
-import { Menu, MenuContent, MenuItem, MenuTrigger } from "../components/Menu";
-import { t } from "../i18n";
+import { Menu, MenuContent, MenuTrigger } from "../components/Menu";
+import { language, t } from "../i18n";
 import { Icon } from "../components/Icon";
-import { showMessage } from "../components/Toasts";
 import { For, Show } from "solid-js";
 import type { AiSettingsDto, MeetingDto, MeetingSummaryDto, SummaryItemDto } from "@followgrid/protocol-ts";
-import { errorMessage } from "../ipc";
 import { Citation } from "../components/Citation";
 import { EmptyState } from "./EmptyState";
+import { ITEM, ITEM_TEXT } from "./item";
 import { PreparationCard } from "./Preparation";
 import { SummaryFailed } from "./Repair";
-import { summaryText } from "./summaryText";
+import { SummaryMenuItems } from "./SummaryMenuItems";
+import { distinctMoments } from "./summaryText";
 
 interface SummaryProps {
   /** `null` while no summary has been stored. */
@@ -22,68 +22,69 @@ interface SummaryProps {
   settings: AiSettingsDto | null;
   onSeek: (ms: number) => void;
   onOpenSettings: () => void;
+  /** An entry of the summary's menu. */
+  onMenu: (value: string) => void;
   onSummarize: () => void;
+  onDelete: () => void;
   /** `false` when there is no transcript and no note to summarize. */
   material?: boolean;
 }
 
 function Section(props: { title: string; items: SummaryItemDto[]; onSeek: (ms: number) => void }) {
   return (
-    <section class="summary-section">
-      <h3 class="text-control">{props.title}</h3>
-      <Show when={props.items.length > 0} fallback={<p class="text-meta text-text-secondary">{t().summary.nothing}</p>}>
-        <ul>
-          <For each={props.items}>
-            {(item) => (
-              <li>
-                <span class="item-text">{item.text}</span>
-                <Show when={item.noted}>
-                  <Badge tone="human">
-                    {t().summary.noted}
-                  </Badge>
-                </Show>
-                <span class="citations">
-                  <For each={item.citations}>
-                    {(citation) => (
-                      <Citation atMs={citation.at_ms} kind={citation.kind} onSeek={props.onSeek} />
-                    )}
+    <section>
+      <h3 class="pb-2 text-label text-text-secondary">{props.title}</h3>
+      <ul class="m-0 list-none p-0">
+        <For each={props.items}>
+          {(item) => (
+            <li class={ITEM}>
+              <span class={ITEM_TEXT}>{item.text}</span>
+              <Show when={item.noted}>
+                <Badge tone="human">{t().summary.noted}</Badge>
+              </Show>
+              <Show when={item.citations.length > 0}>
+                <span class="inline-flex flex-wrap gap-1">
+                  <For each={distinctMoments(item.citations)}>
+                    {(citation) => <Citation atMs={citation.at_ms} kind={citation.kind} onSeek={props.onSeek} />}
                   </For>
                 </span>
-              </li>
-            )}
-          </For>
-        </ul>
-      </Show>
+              </Show>
+            </li>
+          )}
+        </For>
+      </ul>
     </section>
   );
 }
 
-/** Every string here comes from a model and is shown as text, never as markup. */
-export function Summary(props: SummaryProps) {
-  const copy = async () => {
-    const summary = props.summary;
-    if (!summary) return;
-    try {
-      await navigator.clipboard.writeText(
-        summaryText(summary, {
-          decisions: t().summary.decisions,
-          actionItems: t().summary.actionItems,
-          openQuestions: t().summary.openQuestions,
-          nothing: t().summary.nothing,
-        }),
-      );
-      showMessage({ id: "copied", tone: "success", title: t().meeting.copiedTitle, text: t().meeting.copiedText });
-    } catch (failure) {
-      showMessage({
-        id: "copied",
-        tone: "error",
-        title: t().summary.copyFailed,
-        text: t().meeting.copyFailedText,
-        details: errorMessage(failure),
-      });
-    }
-  };
+/** The written summary: the overview, the parts that hold something, then one line for those that do not. */
+function Written(props: { summary: MeetingSummaryDto; onSeek: (ms: number) => void }) {
+  const sections = () => [
+    { title: t().summary.decisions, one: t().summary.one.decision, items: props.summary.decisions },
+    { title: t().summary.actionItems, one: t().summary.one.actionItem, items: props.summary.action_items },
+    { title: t().summary.openQuestions, one: t().summary.one.openQuestion, items: props.summary.open_questions },
+  ];
+  const missing = () => sections().filter((section) => section.items.length === 0).map((section) => section.one);
+  return (
+    <>
+      <p class="text-lead">{props.summary.overview}</p>
+      <For each={sections().filter((section) => section.items.length > 0)}>
+        {(section) => <Section title={section.title} items={section.items} onSeek={props.onSeek} />}
+      </For>
+      <Show when={missing().length > 0}>
+        <p class="text-text-muted">
+          {t().summary.noneOf(new Intl.ListFormat(language(), { type: "disjunction" }).format(missing()))}
+        </p>
+      </Show>
+      <Show when={props.summary.truncated}>
+        <p class="text-meta text-text-muted">{t().summary.truncated}</p>
+      </Show>
+    </>
+  );
+}
 
+/** The summary of a meeting, or what stands in its place. Its text comes from a model and is never read as markup. */
+export function Summary(props: SummaryProps) {
   const preparation = () => props.meeting?.preparation ?? null;
   // One progress design until there is something to read.
   const progress = () => {
@@ -98,65 +99,55 @@ export function Summary(props: SummaryProps) {
 
   return (
     <Show when={!absent()}>
-    <Show when={!progress()} fallback={<PreparationCard preparation={progress()!} settings={props.settings} />}>
-    <section class="summary" aria-label={t().summary.title}>
-      <div class="summary-head">
-        <h2 class="text-heading">{t().summary.title}</h2>
-        <span class="text-meta text-text-secondary">{t().summary.aiBadge}</span>
-        <Show when={props.summary}>
-          <Menu onAction={(value) => (value === "copy" ? void copy() : props.onSummarize())}>
-            <MenuTrigger class={ICON_BUTTON} aria-label={t().summary.menu}>
-              <Icon name="ellipsis" />
-            </MenuTrigger>
-            <MenuContent>
-              <Show when={props.meeting?.status === "ready"}>
-                <MenuItem value="regenerate">{t().summary.regenerate}</MenuItem>
-              </Show>
-              <MenuItem value="copy">{t().summary.copy}</MenuItem>
-            </MenuContent>
-          </Menu>
-        </Show>
-      </div>
-      <Show
-        when={props.summary}
-        fallback={
-          <Show
-            when={failed()}
-            fallback={
-              <EmptyState
-                what="summary"
-                material={props.material}
-                meeting={props.meeting}
-                onOpenSettings={props.onOpenSettings}
-                onRetry={props.onSummarize}
-              />
-            }
-          >
-            {(meeting) => (
-              <SummaryFailed
-                meeting={meeting()}
-                settings={props.settings}
-                onRegenerate={props.onSummarize}
-                onChangeProvider={props.onOpenSettings}
-              />
-            )}
-          </Show>
-        }
-      >
-        {(summary) => (
-          <>
-            <p class="overview">{summary().overview}</p>
-            <Section title={t().summary.decisions} items={summary().decisions} onSeek={props.onSeek} />
-            <Section title={t().summary.actionItems} items={summary().action_items} onSeek={props.onSeek} />
-            <Section title={t().summary.openQuestions} items={summary().open_questions} onSeek={props.onSeek} />
-            <Show when={summary().truncated}>
-              <p class="text-meta text-text-secondary">{t().summary.truncated}</p>
+      <Show when={!progress()} fallback={<PreparationCard preparation={progress()!} settings={props.settings} />}>
+        <Show
+          when={props.summary}
+          fallback={
+            <Show
+              when={failed()}
+              fallback={
+                <EmptyState
+                  what="summary"
+                  material={props.material}
+                  meeting={props.meeting}
+                  onOpenSettings={props.onOpenSettings}
+                  onRetry={props.onSummarize}
+                  onDelete={props.onDelete}
+                />
+              }
+            >
+              {(meeting) => (
+                <SummaryFailed
+                  meeting={meeting()}
+                  settings={props.settings}
+                  onRegenerate={props.onSummarize}
+                  onOpenSettings={props.onOpenSettings}
+                />
+              )}
             </Show>
-          </>
-        )}
+          }
+        >
+          {(summary) => (
+            <section class="flex flex-col gap-6" aria-label={t().summary.title}>
+              <div class="-mb-2 flex items-center justify-between gap-4">
+                <h2 class="text-section">{t().summary.title}</h2>
+                <span class="flex items-center gap-1.5 text-meta text-text-muted">
+                  {t().summary.aiBadge}
+                  <Menu onAction={(value) => props.onMenu(value as string)}>
+                    <MenuTrigger class={ICON_BUTTON} aria-label={t().summary.menu}>
+                      <Icon name="ellipsis" size={18} />
+                    </MenuTrigger>
+                    <MenuContent>
+                      <SummaryMenuItems ready={props.meeting?.status === "ready"} />
+                    </MenuContent>
+                  </Menu>
+                </span>
+              </div>
+              <Written summary={summary()} onSeek={props.onSeek} />
+            </section>
+          )}
+        </Show>
       </Show>
-    </section>
-    </Show>
     </Show>
   );
 }

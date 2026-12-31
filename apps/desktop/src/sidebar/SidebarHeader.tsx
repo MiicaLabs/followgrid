@@ -43,7 +43,7 @@ export function SidebarHeader(props: HeaderProps) {
   return (
     <div class="flex h-9 flex-none items-center" data-tauri-drag-region>
       {/* A click on the name falls through to the header, which drags the window. */}
-      <p class="pointer-events-none mr-auto ml-[max(12px,calc(var(--lights-end)-14px))] text-brand">Followgrid</p>
+      <p class="pointer-events-none mr-auto ml-[max(12px,calc(var(--lights-end)-14px))] text-strong">Followgrid</p>
       <SearchButton onSearch={props.onSearch} />
       <ToggleButton hidden={false} onToggle={props.onToggle} />
     </div>

@@ -1,8 +1,6 @@
-import { Button, ICON_BUTTON } from "../components/Button";
-import { Menu, MenuContent, MenuItem, MenuTrigger } from "../components/Menu";
-import { Tabs, TabsList, TabsPanel, TabsTab } from "../components/Tabs";
+import { MenuItem, MenuSeparator } from "../components/Menu";
+import { Tabs, TabsPanel } from "../components/Tabs";
 import { t } from "../i18n";
-import { Icon } from "../components/Icon";
 import { focusIfLost, focusLater } from "../components/focusLater";
 import { Notice } from "../components/Notice";
 import { showMessage, showProblem } from "../components/Toasts";
@@ -11,6 +9,7 @@ import type { ActionCardDto, AiSettingsDto, MeetingDto } from "@followgrid/proto
 import { FOLLOW_UP_ACTIONS, deleteMeeting, dispatchExpecting, errorMessage, getAiSettings, revealExport } from "../ipc";
 import { displayTitle, meetingLength } from "../rules/format";
 import { ActionBanner, ActionCards } from "../actions/ActionCards";
+import { copySummary, showCopied } from "./copySummary";
 import { createContent } from "./createContent";
 import { createPlayer, type PlayStart } from "./createPlayer";
 import { DeleteDialog } from "./DeleteDialog";
@@ -19,8 +18,10 @@ import { onMac } from "../rules/system";
 import { ExportDialog } from "./ExportDialog";
 import { MeetingAudio } from "./MeetingAudio";
 import { MeetingHead } from "./MeetingHead";
+import { MeetingToolbar } from "./MeetingToolbar";
 import { PlayerBar } from "./PlayerBar";
 import { Summary } from "./Summary";
+import { SummaryMenuItems } from "./SummaryMenuItems";
 import { canSummarize } from "./summaryText";
 import { Transcript } from "./Transcript";
 import { activeLine } from "./transcriptView";
@@ -71,13 +72,13 @@ export function MeetingDetail(props: MeetingDetailProps) {
     return ai.summary_engine === "cloud" ? t().meeting.summaryAfterCall : t().meeting.transcriptAfterCall;
   };
 
-  // The toolbar takes a hairline once the heading has passed under it, 56 px from the top of the pane.
+  // The toolbar takes a hairline once the heading has passed under it, 64 px from the top of the pane.
   const [scrolled, setScrolled] = createSignal(false);
   let head!: HTMLElement;
   onSettled(() => {
     const observer = new IntersectionObserver(
       ([entry]) => setScrolled(entry!.boundingClientRect.top < entry!.rootBounds!.top),
-      { rootMargin: "-56px 0px 0px", threshold: 1 },
+      { rootMargin: "-64px 0px 0px", threshold: 1 },
     );
     observer.observe(head);
     return () => observer.disconnect();
@@ -100,6 +101,7 @@ export function MeetingDetail(props: MeetingDetailProps) {
 
   const [exporting, setExporting] = createSignal(false);
   const [deleting, setDeleting] = createSignal(false);
+  const [renaming, setRenaming] = createSignal(false);
   const remove = async () => {
     try {
       await deleteMeeting(props.meetingId);
@@ -109,9 +111,6 @@ export function MeetingDetail(props: MeetingDetailProps) {
       failCommand(failure);
     }
   };
-
-  const copied = () =>
-    showMessage({ id: "copied", tone: "success", title: t().meeting.copiedTitle, text: t().meeting.copiedText });
 
   const saved = (name: string, folder: string, format: string) =>
     showMessage({
@@ -146,55 +145,61 @@ export function MeetingDetail(props: MeetingDetailProps) {
     }
   };
 
+  /** The menus of the meeting and of its summary. */
+  const onMenu = (value: string) => {
+    const current = summary();
+    if (value === "rename") setRenaming(true);
+    else if (value === "delete") setDeleting(true);
+    else if (value === "regenerate") void again("meeting_summarize");
+    else if (value === "copy" && current) void copySummary(current);
+  };
+
   return (
     <>
-      <Tabs class="meeting-detail" value={props.tab} onValueChange={(value) => props.onTab(value as MeetingTab)}>
-        <div class="toolbar" data-scrolled={scrolled() ? "" : undefined}>
-          <TabsList aria-label={t().meeting.sections}>
-            <TabsTab value="notes">{t().meeting.notes}</TabsTab>
-            <TabsTab value="transcription">{t().meeting.transcription}</TabsTab>
-            <Show when={FOLLOW_UP_ACTIONS}>
-              <TabsTab value="actions">{t().meeting.actionsTab(waitingCards())}</TabsTab>
-            </Show>
-          </TabsList>
-          <Show when={!recording()}>
-            <span class="toolbar-actions">
-              <Button onClick={() => setExporting(true)}>
-                <Icon name="share" />
-                {t().meeting.exporter}
-              </Button>
-              <Menu onAction={(value) => value === "delete" && setDeleting(true)}>
-                <MenuTrigger class={ICON_BUTTON} aria-label={t().meeting.actions}>
-                  <Icon name="ellipsis" />
-                </MenuTrigger>
-                <MenuContent>
-                  <MenuItem value="delete">{t().meeting.delete}</MenuItem>
-                </MenuContent>
-              </Menu>
-            </span>
+      <Tabs
+        class="meeting-detail flex flex-col gap-4"
+        value={props.tab}
+        onValueChange={(value) => props.onTab(value as MeetingTab)}
+      >
+        <MeetingToolbar
+          scrolled={scrolled()}
+          waitingCards={waitingCards()}
+          actions={recording() ? undefined : { onExport: () => setExporting(true), onMenu }}
+        >
+          <MenuItem value="rename">{t().meeting.renameEntry}</MenuItem>
+          <Show when={summary()}>
+            <SummaryMenuItems ready={status() === "ready"} />
           </Show>
-        </div>
-        <MeetingHead
-          ref={(element) => (head = element)}
-          meetingId={props.meetingId}
-          title={props.title}
-          meeting={props.meeting}
-          paused={props.paused}
-          segments={segments()}
-          durationMs={player.durationMs()}
-          onSeek={player.seek}
-          onFailure={failCommand}
-        />
-        <Show when={error()}>
-          {(message) => (
-            <Notice role="alert" details={message()} onRetry={() => void reload()}>
-              {t().failures.meeting}
-            </Notice>
-          )}
-        </Show>
+          <MenuSeparator />
+          <MenuItem value="delete">{t().meeting.delete}</MenuItem>
+        </MeetingToolbar>
+        {/* One reading column, centred in the pane; the toolbar keeps the pane's width. */}
+        <div class="mx-auto flex w-full max-w-190 flex-col gap-9 [@media(max-height:760px)]:gap-6">
+          <MeetingHead
+            ref={(element) => (head = element)}
+            meetingId={props.meetingId}
+            title={props.title}
+            meeting={props.meeting}
+            paused={props.paused}
+            segments={segments()}
+            durationMs={player.durationMs()}
+            renaming={renaming()}
+            onRenaming={setRenaming}
+            playing={player.playing()}
+            onPlay={player.playable() ? player.toggle : undefined}
+            onSeek={player.seek}
+            onFailure={failCommand}
+          />
+          <Show when={error()}>
+            {(message) => (
+              <Notice role="alert" details={message()} onRetry={() => void reload()}>
+                {t().failures.meeting}
+              </Notice>
+            )}
+          </Show>
           <TabsPanel value="notes">
             {/* The parts above the notes come and go; the notes themselves never remount or move. */}
-            <div class="column">
+            <div class="flex min-w-0 flex-col gap-9 [@media(max-height:760px)]:gap-6">
               <ActionBanner cards={props.cards} onOpen={openActions} />
               <Show when={read().summary || props.meeting?.preparation}>
                 <Summary
@@ -203,7 +208,9 @@ export function MeetingDetail(props: MeetingDetailProps) {
                   settings={settings()}
                   onSeek={player.seek}
                   onOpenSettings={props.onOpenSettings}
+                  onMenu={onMenu}
                   onSummarize={() => void again("meeting_summarize")}
+                  onDelete={() => setDeleting(true)}
                   // Unknown until both are read: the button stays.
                   material={!read().segments || !read().notes || canSummarize(segments(), notes())}
                 />
@@ -218,7 +225,7 @@ export function MeetingDetail(props: MeetingDetailProps) {
                 onChanged={() => void loadAll()}
                 onNoteSaved={loadNotes}
               />
-              <Show when={recording() && afterCall()}>{(text) => <p class="text-meta text-text-secondary">{text()}</p>}</Show>
+              <Show when={recording() && afterCall()}>{(text) => <p class="text-meta text-text-muted">{text()}</p>}</Show>
             </div>
           </TabsPanel>
           <TabsPanel value="transcription">
@@ -233,6 +240,7 @@ export function MeetingDetail(props: MeetingDetailProps) {
                 onSeek={player.seek}
                 onOpenSettings={props.onOpenSettings}
                 onTranscribe={() => void again("meeting_transcribe")}
+                onDelete={() => setDeleting(true)}
               />
             </Show>
           </TabsPanel>
@@ -241,6 +249,7 @@ export function MeetingDetail(props: MeetingDetailProps) {
               <ActionCards cards={props.cards} onCard={props.onCard} />
             </TabsPanel>
           </Show>
+        </div>
       </Tabs>
       {/* Outside the article, so it pins to the bottom of the whole pane. */}
       <Show when={!recording() && player.playable()}>
@@ -254,7 +263,7 @@ export function MeetingDetail(props: MeetingDetailProps) {
         startedAtMs={props.meeting?.started_at_ms ?? Date.now()}
         durationMs={length()}
         transcriptWords={segments().reduce((sum, segment) => sum + segment.text.split(/\s+/).filter(Boolean).length, 0)}
-        onCopied={copied}
+        onCopied={showCopied}
         onSaved={saved}
       />
       <DeleteDialog

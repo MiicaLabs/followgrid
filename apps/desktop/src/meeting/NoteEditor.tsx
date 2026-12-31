@@ -8,6 +8,15 @@ const SAVE_DEBOUNCE_MS = 600;
 /** The meeting's own note sits at the start of the recording; each save replaces it. */
 const MEETING_NOTE_MS = 0;
 
+/** The placeholder, a CSS string on the host, shows while the document holds one empty paragraph. The inner space is
+    for the focus line, taken back outside so the text stays on the column's edge. */
+const EDITOR =
+  "editor -mx-2 min-h-12 rounded-tile px-2 py-1 focus-within:outline-2 focus-within:-outline-offset-2 " +
+  "focus-within:outline-text-primary [&_.ProseMirror]:min-h-10 [&_.ProseMirror]:outline-none " +
+  "[&_.ProseMirror>p:only-child:has(>br:only-child)]:before:pointer-events-none " +
+  "[&_.ProseMirror>p:only-child:has(>br:only-child)]:before:text-text-muted " +
+  "[&_.ProseMirror>p:only-child:has(>br:only-child)]:before:content-(--placeholder)";
+
 interface NoteEditorProps {
   meetingId: string;
   onSaved?: () => void;
@@ -81,7 +90,7 @@ export function NoteEditor(props: NoteEditorProps) {
 
   return (
     <>
-      <div class="editor" style={{ "--placeholder": JSON.stringify(t().notes.placeholder) }} ref={(element) => (host = element)} />
+      <div class={EDITOR} style={{ "--placeholder": JSON.stringify(t().notes.placeholder) }} ref={(element) => (host = element)} />
       <Show when={error()}>
         {(failure) => (
           <Notice

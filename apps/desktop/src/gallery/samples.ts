@@ -65,11 +65,6 @@ export const SAMPLE_SUMMARY: MeetingSummaryDto = {
   open_questions: [],
 };
 
-export const SAMPLE_NOTES: NoteDto[] = [
-  { timestamp_ms: 252_000, tag: "decision", doc_json: "{}", content_md: "on garde le 14. Je confirme à Claire ce soir." },
-  { timestamp_ms: 662_000, tag: null, doc_json: "{}", content_md: "Marc doute sur l'export PDF, à creuser avant jeudi." },
-];
-
 const seg = (source: "mic" | "system", start_ms: number, end_ms: number, text: string): SegmentDto => ({ source, start_ms, end_ms, text });
 
 /** A made-up call for the transcript tab, in the words of board 3.2. */

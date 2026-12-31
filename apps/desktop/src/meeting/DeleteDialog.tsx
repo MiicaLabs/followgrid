@@ -33,7 +33,7 @@ export function DeleteDialog(props: DeleteDialogProps) {
       onClose={props.onClose}
       onConfirm={props.onDelete}
     >
-      <ul class="m-0 flex list-none flex-col gap-2 rounded-control bg-surface-sunken px-3.5 py-3 text-base text-text-secondary">
+      <ul class="m-0 list-none p-0 text-text-muted">
         <li>
           {props.durationMs > 0
             ? t().meeting.deleteAudioFor(durationLabel(props.durationMs))
@@ -47,7 +47,7 @@ export function DeleteDialog(props: DeleteDialogProps) {
         </li>
       </ul>
       <Show when={executed().length > 0}>
-        <p class="text-meta text-text-secondary">{t().meeting.deleteActionsStay(executed().join(", "))}</p>
+        <p class="text-meta text-text-muted">{t().meeting.deleteActionsStay(executed().join(", "))}</p>
       </Show>
     </ConfirmDialog>
   );

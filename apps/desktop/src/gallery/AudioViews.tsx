@@ -1,4 +1,3 @@
-import { For } from "solid-js";
 import { AudioOrb } from "../components/AudioOrb";
 import { LevelMeter } from "../components/LevelMeter";
 import { PlayerBar } from "../meeting/PlayerBar";
@@ -23,15 +22,11 @@ export function AudioViews() {
           <LevelMeter source="system" value={35} label="Audio système" />
         </div>
       </Specimen>
-      <For each={["macos", "windows", "linux"] as const}>
-        {(os) => (
-          <Specimen label={`Barre de lecture · ${os}`}>
-            <div class="w-128 [&_.player-dock]:static! [&_.player-dock]:m-0! [&_.player-dock]:before:hidden!">
-              <PlayerBar playable playing={false} playedMs={72_000} durationMs={252_000} rate={1} onToggle={() => {}} onBack={() => {}} onRate={() => {}} onSeek={() => {}} os={os} />
-            </div>
-          </Specimen>
-        )}
-      </For>
+      <Specimen label="Barre de lecture">
+        <div class="w-128 [&_.player-dock]:before:hidden!">
+          <PlayerBar playable playing={false} playedMs={72_000} durationMs={252_000} rate={1} onToggle={() => {}} onBack={() => {}} onRate={() => {}} onSeek={() => {}} />
+        </div>
+      </Specimen>
     </Section>
   );
 }

@@ -116,7 +116,7 @@ export function ActionsQueue(props: ActionsQueueProps) {
           )}
         </Show>
         <Show when={read() && !readError() && inOrder().length === 0}>
-          <EmptyPage art="actions" text={t().actions.queueNone} />
+          <EmptyPage text={t().actions.queueNone} />
         </Show>
         <For each={meetings().filter((meeting) => cardsOf(meeting.id).length > 0)} keyed={(meeting) => meeting.id}>
           {(meeting) => (
