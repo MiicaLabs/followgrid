@@ -35,6 +35,11 @@ describe("rowText", () => {
     expect(format.meetingMeta(meeting({ status: "recording" }), true)).toContain("paused");
   });
 
+  it("gives the time beside a title, unless the title is the time", () => {
+    const parts = (title: string) => format.meetingMeta(meeting({ title })).split(" · ").length;
+    expect(parts("Weekly sync")).toBe(parts("Meeting 1/5/2020, 9:03:00 AM") + 1);
+  });
+
   it("says what went wrong", () => {
     expect(subtitle({ status: "failed" })).toBe("18 min · interrupted");
     expect(subtitle({ transcript_state: "failed", summary_state: "empty" })).toBe("18 min · transcription failed");

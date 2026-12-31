@@ -85,12 +85,16 @@ export function failureLabel(meeting: MeetingDto): string | null {
 /** What a meeting being recorded is doing. */
 export const recordingLabel = (paused: boolean) => (paused ? t().format.paused : t().format.inProgress);
 
-/** "Saturday 5 December · 08:02 · 12 min · Zoom": the line above a meeting's title; no app for a whole-system capture. */
+/**
+ * "Saturday 5 December · 08:02 · 12 min · Zoom": the line above a meeting's title; no app for a whole-system
+ * capture, and no time when the title itself gives it.
+ */
 export function meetingMeta(meeting: MeetingDto, paused = false, now = Date.now()): string {
   const length = meetingLength(meeting);
   const duration =
     meeting.status === "recording" ? recordingLabel(paused) : length !== null ? durationLabel(length) : null;
-  return [fullDate(meeting.started_at_ms, now, language()), startTime(meeting), duration, meeting.capture_app]
+  const time = DEFAULT_TITLE.test(meeting.title) ? null : startTime(meeting);
+  return [fullDate(meeting.started_at_ms, now, language()), time, duration, meeting.capture_app]
     .filter(Boolean)
     .join(" · ");
 }

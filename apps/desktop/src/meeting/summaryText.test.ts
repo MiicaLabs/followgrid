@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { MeetingSummaryDto } from "@followgrid/protocol-ts";
-import { canSummarize, summaryText } from "./summaryText";
+import { canSummarize, distinctMoments, summaryText } from "./summaryText";
 
 const labels = { decisions: "Decisions", actionItems: "Actions", openQuestions: "Questions", nothing: "Nothing noted." };
 const item = (text: string) => ({ text, noted: false, citations: [] });
@@ -16,6 +16,14 @@ describe("summaryText", () => {
 
   it("leaves out an empty overview", () => {
     expect(summaryText(summary(""), labels).startsWith("Decisions\n- Ship Friday")).toBe(true);
+  });
+});
+
+describe("distinctMoments", () => {
+  it("keeps one of the moments less than five seconds apart", () => {
+    const at = (...times: number[]) => distinctMoments(times.map((at_ms) => ({ at_ms }))).map((moment) => moment.at_ms);
+    expect(at(1000, 5999, 6000)).toEqual([1000, 6000]);
+    expect(at(60_000, 0, 57_000)).toEqual([60_000, 0]);
   });
 });
 

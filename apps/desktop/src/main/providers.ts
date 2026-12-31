@@ -108,6 +108,10 @@ export const retirement = (url: string, model: string): string | undefined =>
 export const timedByPassage = (url: string, model: string): boolean =>
   host(url) === "api.scaleway.ai" || (OPENAI.includes(host(url)) && !model.startsWith("whisper"));
 
+/** The provider's name when only its host was kept, or the host itself. */
+export const providerOfHost = (name: string): string =>
+  providerLabel(presets.find((preset) => host(preset.url) === name)?.url ?? null) ?? name;
+
 /** The provider's name for a sentence ("Google Gemini"), or the host of a custom endpoint; `null` with no endpoint. */
 export function providerLabel(baseUrl: string | null): string | null {
   if (!baseUrl) return null;
