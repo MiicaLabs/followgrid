@@ -1,9 +1,10 @@
 import { resolve } from "node:path";
 import solid from "@solidjs/vite-plugin";
+import tailwindcss from "@tailwindcss/vite";
 import { defineConfig } from "vite";
 
 export default defineConfig({
-  plugins: [solid()],
+  plugins: [solid(), tailwindcss()],
   clearScreen: false,
   // Without this, ui-sdk components throw in dev: its core must be one shared copy.
   optimizeDeps: { exclude: ["@ui-sdk/core"] },
