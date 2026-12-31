@@ -4,6 +4,7 @@ import type { Messages } from "./en";
 export const fr: Messages = {
   format: {
     meetingTitle: (when) => `Réunion du ${when}`,
+    defaultTitle: "Réunion",
     today: "Aujourd'hui",
     yesterday: "Hier",
     thisWeek: "Cette semaine",

@@ -6,6 +6,7 @@ import { ActionContent, ActionProblems, lineOf } from "../components/ActionCardV
 import { Notice } from "../components/Notice";
 import { stateWords } from "../components/StatePill";
 import { errorMessage, listActionCards } from "../ipc";
+import { displayTitle } from "../format";
 import { t } from "../i18n";
 import { createDecisions, DecisionButtons, focusAfter } from "./ActionCards";
 import { keepPlace, kindOf, nextWaiting, plain, queueRows } from "./actionView";
@@ -14,6 +15,7 @@ import { createScrolledPast } from "./scrolledPast";
 interface QueueMeeting {
   id: string;
   title: string;
+  started_at_ms: number;
 }
 
 interface ActionsQueueProps {
@@ -70,7 +72,7 @@ export function ActionsQueue(props: ActionsQueueProps) {
   // A meeting leaves the props once nothing waits in it; it stays here with its receipts.
   let known: QueueMeeting[] = [];
   createEffect(
-    () => ({ waiting: props.meetings.map(({ id, title }) => ({ id, title })), tick: props.tick }),
+    () => ({ waiting: props.meetings.map(({ id, title, started_at_ms }) => ({ id, title, started_at_ms })), tick: props.tick }),
     ({ waiting }) => {
       const gone = known.filter((meeting) => !waiting.some((other) => other.id === meeting.id));
       known = keepPlace(known, [...waiting, ...gone]);
@@ -118,7 +120,7 @@ export function ActionsQueue(props: ActionsQueueProps) {
           {(meeting) => (
             <section class="surface review-meeting" aria-labelledby={`review-${meeting().id}`}>
               <div class="review-meeting-head">
-                <h2 id={`review-${meeting().id}`}>{meeting().title}</h2>
+                <h2 id={`review-${meeting().id}`}>{displayTitle(meeting().title, meeting().started_at_ms)}</h2>
                 <Button data-size="sm" onClick={() => props.onOpen(meeting().id)}>
                   {t().actions.openMeeting}
                 </Button>

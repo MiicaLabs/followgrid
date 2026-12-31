@@ -2,6 +2,7 @@
 export const en = {
   format: {
     meetingTitle: (when: string) => `Meeting ${when}`,
+    defaultTitle: "Meeting",
     today: "Today",
     yesterday: "Yesterday",
     thisWeek: "This week",

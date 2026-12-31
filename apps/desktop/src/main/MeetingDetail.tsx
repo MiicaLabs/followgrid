@@ -27,7 +27,7 @@ import {
   renameMeeting,
   revealExport,
 } from "../ipc";
-import { meetingMeta } from "../format";
+import { displayTitle, meetingMeta } from "../format";
 import { ActionBanner, ActionCards } from "./ActionCards";
 import { DeleteDialog } from "./DeleteDialog";
 import { commandProblem } from "./errorView";
@@ -313,7 +313,8 @@ export function MeetingDetail(props: MeetingDetailProps) {
               when={renaming()}
               fallback={
                 <>
-                  <h1>{props.title}</h1>
+                  {/* The line above gives the date; without it the stored title is shown. */}
+                  <h1>{props.meeting ? displayTitle(props.title) : props.title}</h1>
                   <button
                     type="button"
                     class="icon-button"
@@ -436,7 +437,7 @@ export function MeetingDetail(props: MeetingDetailProps) {
         open={deleting()}
         onClose={() => setDeleting(false)}
         onDelete={remove}
-        title={props.title}
+        title={props.meeting ? displayTitle(props.title, props.meeting.started_at_ms) : props.title}
         durationMs={props.meeting?.ended_at_ms ? props.meeting.ended_at_ms - props.meeting.started_at_ms : 0}
         notes={notes().length}
         cards={props.cards}

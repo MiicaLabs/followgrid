@@ -7,7 +7,7 @@ import { commandProblem, warningProblem } from "./errorView";
 import { createEffect, createMemo, createSignal, onSettled, Show } from "solid-js";
 import type { ActionCardDto, Event, MeetingDto, SearchHitDto, Warning } from "@followgrid/protocol-ts";
 import { useDaemonEvents } from "../events";
-import { defaultMeetingTitle, groupLabel, meetingSubtitle, startTime } from "../format";
+import { defaultMeetingTitle, displayTitle, groupLabel, meetingSubtitle, startTime } from "../format";
 import { preparationSteps } from "./preparationView";
 import {
   dispatch,
@@ -119,7 +119,7 @@ export function App() {
     const note = rowNote(digest, meeting.summary_state === "done" && needsReview(appStore, meeting));
     return {
       id: meeting.id,
-      label: meeting.title,
+      label: displayTitle(meeting.title),
       time: startTime(meeting),
       detail: meetingSubtitle(meeting, note, digest, livePaused()),
       recording: meeting.status === "recording",
@@ -147,7 +147,10 @@ export function App() {
       seen.add(hit.meeting_id);
       // A passage found by meaning holds no matching word: its brackets are all its own.
       const words = hit.source_type === "semantic" ? "" : found!.query;
-      rows.push({ id: hit.meeting_id, label: hit.title, detail: snippetPieces(hit.snippet, words) });
+      // A result shows no date: a default title takes it along, when the meeting is in the recent list.
+      const started = recent().find((meeting) => meeting.id === hit.meeting_id)?.started_at_ms;
+      const label = started === undefined ? hit.title : displayTitle(hit.title, started);
+      rows.push({ id: hit.meeting_id, label, detail: snippetPieces(hit.snippet, words) });
     }
     return rows.length > 0 ? [{ label: null, rows }] : [];
   });

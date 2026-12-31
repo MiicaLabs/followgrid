@@ -1,7 +1,7 @@
 import { Button } from "@ui-sdk/solid/button";
 import { createEffect, Show } from "solid-js";
 import type { Warning } from "@followgrid/protocol-ts";
-import { durationLabel } from "../format";
+import { displayTitle, durationLabel } from "../format";
 import { t } from "../i18n";
 import type { PopoverTarget } from "../ipc";
 import { warningProblem } from "../main/errorView";
@@ -42,8 +42,10 @@ export function PopoverView(props: PopoverViewProps) {
     return saved() ? words.meetingSaved : words.ready;
   };
   const line = () => {
-    if (props.capture) return paused() ? t().popover.notRecorded : props.capture.title;
-    return failed() ? t().popover.failedNext : (saved()?.title ?? t().popover.noBot);
+    if (props.capture) return paused() ? t().popover.notRecorded : displayTitle(props.capture.title);
+    if (failed()) return t().popover.failedNext;
+    const last = saved();
+    return last ? displayTitle(last.title) : t().popover.noBot;
   };
   // Beside the state: a warning from the daemon, or a command that failed while the panel stays.
   const note = () => {
