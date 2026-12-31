@@ -61,7 +61,11 @@ export async function listMeetings(limit: number, offset = 0): Promise<MeetingDt
   return reply.data;
 }
 
+/** Nothing that ships creates a follow-up action yet: until something does, the app shows no trace of them. */
+export const FOLLOW_UP_ACTIONS: boolean = false;
+
 export async function listActionCards(meetingId: string): Promise<ActionCardDto[]> {
+  if (!FOLLOW_UP_ACTIONS) return [];
   const reply = await dispatchExpecting(
     { type: "list_action_cards", meeting_id: meetingId },
     "action_cards",

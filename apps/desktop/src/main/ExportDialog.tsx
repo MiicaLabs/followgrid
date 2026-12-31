@@ -10,6 +10,7 @@ import { Icon } from "../components/Icon";
 import { durationLabel } from "../format";
 import { language, t } from "../i18n";
 import {
+  FOLLOW_UP_ACTIONS,
   errorMessage,
   exportDestinations,
   exportMarkdown,
@@ -64,7 +65,7 @@ interface Failure {
 const OPENING: Record<Part, boolean> = {
   summary: true,
   notes: true,
-  actions: true,
+  actions: FOLLOW_UP_ACTIONS,
   timestamps: true,
   transcript: false,
 };
@@ -265,7 +266,7 @@ export function ExportDialog(props: ExportDialogProps) {
               <span class="export-label">{t().exportDialog.content}</span>
               {row("summary", t().exportDialog.summary, t().exportDialog.summaryHint)}
               {row("notes", t().exportDialog.notes, t().exportDialog.notesHint)}
-              {row("actions", t().exportDialog.actions)}
+              <Show when={FOLLOW_UP_ACTIONS}>{row("actions", t().exportDialog.actions)}</Show>
               {row("timestamps", t().exportDialog.timestamps, t().exportDialog.timestampsHint)}
               {row(
                 "transcript",

@@ -16,6 +16,7 @@ import type {
   SegmentDto,
 } from "@followgrid/protocol-ts";
 import {
+  FOLLOW_UP_ACTIONS,
   audioUrl,
   deleteMeeting,
   dispatchExpecting,
@@ -280,7 +281,9 @@ export function MeetingDetail(props: MeetingDetailProps) {
           <TabsList aria-label={t().meeting.sections}>
             <TabsTab value="notes">{t().meeting.notes}</TabsTab>
             <TabsTab value="transcription">{t().meeting.transcription}</TabsTab>
-            <TabsTab value="actions">{t().meeting.actionsTab(waitingCards())}</TabsTab>
+            <Show when={FOLLOW_UP_ACTIONS}>
+              <TabsTab value="actions">{t().meeting.actionsTab(waitingCards())}</TabsTab>
+            </Show>
           </TabsList>
           <Show when={!recording()}>
             <span class="toolbar-actions">
@@ -405,9 +408,11 @@ export function MeetingDetail(props: MeetingDetailProps) {
               />
             </Show>
           </TabsPanel>
-          <TabsPanel value="actions">
-            <ActionCards cards={props.cards} onCard={props.onCard} />
-          </TabsPanel>
+          <Show when={FOLLOW_UP_ACTIONS}>
+            <TabsPanel value="actions">
+              <ActionCards cards={props.cards} onCard={props.onCard} />
+            </TabsPanel>
+          </Show>
       </Tabs>
       {/* Outside the article, so it pins to the bottom of the whole pane. */}
       <Show when={!recording() && playable()}>
