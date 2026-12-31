@@ -18,7 +18,7 @@ const BUTTON_STATES = ["Repos", "Survol", "Focus", "Désactivé", "Chargement"] 
 export function Buttons() {
   return (
     <>
-      <Section id="boutons" title="Boutons" note="Un seul bouton plein par zone. Une icône seule exige un aria-label. Penpot : Bouton, Primaire / Secondaire / Fantôme / Destructif x Repos / Survol / Focus / Désactivé / Chargement.">
+      <Section id="boutons" title="Boutons" note="Un seul bouton plein par zone. Une icône seule exige un aria-label. Le rouge confirme la suppression définitive d'une réunion, rien d'autre.">
         <For each={BUTTON_TYPES}>
           {([penpot, variant]) => (
             <Specimen label={penpot}>
@@ -37,16 +37,16 @@ export function Buttons() {
             </Specimen>
           )}
         </For>
-        <Specimen label="Tailles : compact 28 · défaut 32 · grand 40">
+        <Specimen label="Tailles : petit 32 · moyen 38 · grand 46">
           <Button data-variant="solid" data-size="sm">
-            Compact
+            Petit
           </Button>
-          <Button data-variant="solid">Défaut</Button>
+          <Button data-variant="solid">Moyen</Button>
           <Button data-variant="solid" data-size="lg">
             Grand
           </Button>
         </Specimen>
-        <Specimen label="Bouton icône (32 × 32) · Puce de raccourci">
+        <Specimen label="Bouton icône (36 × 36) · Puce de raccourci">
           <Button class="icon-button" aria-label="Fermer">
             <Icon name="x" />
           </Button>
@@ -59,29 +59,26 @@ export function Buttons() {
       </Section>
 
       <Section id="etiquettes" title="Chips, tags et statuts">
-        <Specimen label="Badge · Statut, Local, Humain, IA, Neutre">
-          <span class="badge" data-tone="status">
+        <Specimen label="Badge · neutre, noté par vous, compteur">
+          <span class="badge">
             Prêt
           </span>
-          <span class="badge">Local</span>
           <span class="badge" data-tone="human">
             Noté par vous
           </span>
-          <span class="badge">IA</span>
-          <span class="badge">Neutre</span>
           <span class="count">2</span>
         </Specimen>
         <Specimen label="Puce de temps · Repos, Survol, Lecture">
           <button type="button" class="citation">
-            <Icon name="play" size={14} filled />
+            <Icon name="play" size={12} filled />
             04:32
           </button>
           <button type="button" class="citation" data-g-state="Survol">
-            <Icon name="play" size={14} filled />
+            <Icon name="play" size={12} filled />
             04:32
           </button>
           <button type="button" class="citation" data-playing="">
-            <Icon name="play" size={14} filled />
+            <Icon name="play" size={12} filled />
             04:32
           </button>
         </Specimen>
@@ -96,12 +93,9 @@ export function Buttons() {
         </Specimen>
         <Specimen label="Cartes">
           <div class="surface g-card">
-            <strong>Carte posée</strong>
-            <span class="g-note">Fond canvas, filet, rayon 16.</span>
-          </div>
-          <div class="surface g-card" data-raised="">
-            <strong>Carte blanche</strong>
-            <span class="g-note">Fond canvas, filet, rayon 16.</span>
+            <strong>Carte</strong>
+            <span class="g-note">Fond taupe, sans filet ni ombre, rayon 20.</span>
+            <span class="badge">Autorisé</span>
           </div>
         </Specimen>
       </Section>

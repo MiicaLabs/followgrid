@@ -9,7 +9,7 @@ import { Section } from "./Section";
 /** Text fields and lists. */
 export function Fields() {
   return (
-    <Section id="champs" title="Champs de saisie" note="Bord visible ; au focus il devient un trait d'encre de 2 px ; invalide : bord et message en danger.">
+    <Section id="champs" title="Champs de saisie" note="Bord visible ; au focus il devient un trait d'encre de 2 px ; invalide : bord épaissi et message, en noir.">
       <div class="g-grid">
         <Field>
           <FieldLabel>Titre de la réunion</FieldLabel>

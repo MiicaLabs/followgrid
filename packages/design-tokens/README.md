@@ -49,7 +49,8 @@ font families and weights and the motion tokens serve both.
   `violet-spark` and `ember-orange`). They only appear in audio visuals, never on
   a button, link, focus ring, card or interface text.
 - **States:** `danger`, `success` and `warning` always come with an icon or a
-  label. Validated or executed actions show in ink, not green.
+  label. In the desktop app, red only confirms the deletion of a meeting: an
+  error is written in ink. Validated or executed actions show in ink, not green.
 - **Components:** take colours, radii, shadows and durations from the tokens,
   with no hard-coded values.
 
@@ -68,7 +69,7 @@ Use a desktop app token instead, or add one to that group of `tokens.css`.
 | Text | `--type-*`, the roles below. `--font-size-*` for the gallery and the two exceptions |
 | Spacing | `--space-*`, named by pixel value |
 | Radius | `--radius-control`, `group`, `panel`, `card-lg`, `player`, `pill`, and the small `sm`, `tile`, `kbd`, `xs`, `swatch` |
-| Shadow | `--elevation-segment`, `player`, `menu`, `modal`: something laid over the page. Cards have none |
+| Shadow | `--elevation-segment`, `player`, `menu`, `modal`: something laid over the page. Cards and messages have none |
 
 ### Text roles
 
@@ -83,8 +84,9 @@ Each value is a whole `font`: write `font: var(--type-meta)`, never a size, weig
 | `--type-lead` | 17/27, 400 | the overview that opens a summary |
 | `--type-text` | 15/24, 400 | decisions, notes, transcript, fields, empty states |
 | `--type-label` | 14/20, 500 | buttons, row titles, settings, cards, navigation |
-| `--type-meta` | 13/20, 400 | date and source line, help, snippets, messages |
-| `--type-control` | 13/20, 500 | tabs, sub-headings, "Details", speaker names |
+| `--type-item` | 14/20, 400 | menu and list items, tabs, the text of a message |
+| `--type-meta` | 13/20, 400 | date and source line, help, snippets |
+| `--type-control` | 13/20, 500 | small buttons, sub-headings, "Details", speaker names |
 | `--type-caption` | 12/16, 500 | days, badges, counts |
 | `--type-time` | 12/16, 400, Geist Mono | timestamps and the player |
 

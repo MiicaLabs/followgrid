@@ -3,22 +3,24 @@ import { Icon } from "../components/Icon";
 import { Section, Specimen } from "./Section";
 
 const BASE_COLORS = [
-  ["surface-canvas", "Fond de page, cartes"],
-  ["surface-sidebar", "Barre latérale, bandeaux"],
-  ["surface-sunken", "Plaques d'icône, désactivé"],
-  ["border-hairline", "Filets, contour des boutons"],
-  ["border-strong", "Pistes"],
+  ["surface-canvas", "Fond de page, champs"],
+  ["surface-sidebar", "Barre latérale"],
+  ["surface-sunken", "Cartes, étiquettes, désactivé"],
+  ["border-hairline", "Filets"],
+  ["border-strong", "Contour des boutons, des menus et des dialogues"],
   ["text-primary", "Texte, boutons pleins, états actifs"],
   ["text-secondary", "Texte secondaire fort, libellés"],
   ["text-muted", "Aide, placeholders"],
   ["text-disabled", "Désactivé, jamais du texte à lire"],
   ["audio-me", "Produit : ma voix (micro)"],
   ["audio-system", "Produit : audio système, REC"],
+  ["sphere-pink", "Empreinte sonore, entre les deux voix"],
+  ["sphere-peach", "Empreinte sonore, au fond"],
 ] as const;
 
 const DERIVED_COLORS = [
-  ["border-control", "Bord des cases et boutons radio (3:1)"],
-  ["danger", "Erreur, suppression"],
+  ["border-control", "Bord des champs (3:1)"],
+  ["danger", "Suppression définitive d'une réunion"],
   ["success", "Succès (toujours avec icône ou libellé)"],
   ["warning", "Avertissement (toujours avec icône ou libellé)"],
 ] as const;
@@ -30,6 +32,7 @@ const TYPE_ROLES = [
   ["lead", "17/27 · 400", "L'équipe confirme la date du 14 décembre."],
   ["text", "15/24 · 400", "La livraison reste le 14 décembre."],
   ["label", "14/20 · 500", "Exporter"],
+  ["item", "14/20 · 400", "Copier le compte rendu"],
   ["meta", "13/20 · 400", "42 min, 2 décisions"],
   ["control", "13/20 · 500", "Participants à l'appel"],
   ["caption", "12/16 · 500", "Noté par vous"],
