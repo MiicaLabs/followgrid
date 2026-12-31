@@ -9,7 +9,8 @@
 }
 
 :is([data-slot="dialog-title"], [data-slot="alert-dialog-title"]) {
-  font: var(--type-heading);
+  font: var(--type-section);
+  letter-spacing: var(--tracking-title);
 }
 
 /* confirm() renders no backdrop element, so its veil is the top layer's ::backdrop. */

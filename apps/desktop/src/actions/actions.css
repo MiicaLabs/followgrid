@@ -63,6 +63,7 @@
 .review-meeting h2 {
   min-width: 0;
   font: var(--type-heading);
+  letter-spacing: var(--tracking-title);
   overflow-wrap: anywhere;
 }
 

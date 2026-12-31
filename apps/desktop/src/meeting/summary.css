@@ -12,6 +12,7 @@
 
 .summary .overview {
   margin: 0;
+  font: var(--type-lead);
 }
 
 .summary-section {

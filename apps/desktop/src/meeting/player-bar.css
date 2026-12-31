@@ -62,8 +62,7 @@
   height: 28px;
   padding-inline: 5px 6px;
   border-radius: var(--radius-pill);
-  font: var(--type-caption);
-  font-variant-numeric: tabular-nums;
+  font: var(--type-time);
 }
 
 .player-speed {
@@ -71,8 +70,7 @@
   height: 28px;
   padding-inline: 8px;
   border-radius: var(--radius-pill);
-  font: var(--type-caption);
-  font-variant-numeric: tabular-nums;
+  font: var(--type-time);
 }
 
 .player-slider {
@@ -100,8 +98,7 @@
 
 .player-time {
   color: var(--color-text-secondary);
-  font: var(--type-meta);
-  font-variant-numeric: tabular-nums;
+  font: var(--type-time);
 }
 
 .player-time-now {

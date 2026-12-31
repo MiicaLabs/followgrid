@@ -35,7 +35,7 @@
   gap: var(--space-8);
   margin: 0 auto 0 0;
   padding-left: var(--space-10);
-  font: var(--type-heading);
+  font: var(--font-weight-semibold) var(--font-size-15)/24px var(--font-inter);
   pointer-events: none;
 }
 
@@ -214,6 +214,7 @@
 
 .live-head time {
   font: var(--type-heading);
+  letter-spacing: var(--tracking-title);
   font-variant-numeric: tabular-nums;
 }
 

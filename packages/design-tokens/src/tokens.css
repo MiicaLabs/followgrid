@@ -181,24 +181,33 @@
   --border-hairline: 1px;
 
   /* Typography */
-  /* Text in the app: one `font` value per role (weight, size, line height). Letter spacing is 0, except
-     -0.3px on titles. Outside the roles: the 11px key hint and code, in the mono face. */
-  --type-title: var(--font-weight-semibold) var(--font-size-24)/30px var(--font-inter);
-  --type-heading: var(--font-weight-semibold) var(--font-size-16)/24px var(--font-inter);
-  --type-text: var(--font-weight-regular) var(--font-size-14)/22px var(--font-inter);
+  /* Text in the app: one `font` value per role (weight, size, line height). The light titles take
+     --tracking-title, the rest has no letter spacing. Outside the roles: the 11px key hint, the brand
+     and code, in the mono face. */
+  --type-title: var(--font-weight-light) var(--font-size-44)/48px var(--font-inter);
+  --type-section: var(--font-weight-light) var(--font-size-30)/33px var(--font-inter);
+  --type-heading: var(--font-weight-light) var(--font-size-24)/28px var(--font-inter);
+  --type-lead: var(--font-weight-regular) var(--font-size-17)/27px var(--font-inter);
+  --type-text: var(--font-weight-regular) var(--font-size-15)/24px var(--font-inter);
   --type-label: var(--font-weight-medium) var(--font-size-14)/20px var(--font-inter);
-  --type-meta: var(--font-weight-regular) var(--font-size-13)/18px var(--font-inter);
-  --type-control: var(--font-weight-medium) var(--font-size-13)/18px var(--font-inter);
+  --type-meta: var(--font-weight-regular) var(--font-size-13)/20px var(--font-inter);
+  --type-control: var(--font-weight-medium) var(--font-size-13)/20px var(--font-inter);
   --type-caption: var(--font-weight-medium) var(--font-size-12)/16px var(--font-inter);
+  --type-time: var(--font-weight-regular) var(--font-size-12)/16px var(--font-geist-mono);
+  --tracking-title: -0.02em; /* with title, section and heading */
   --font-size-11: 11px; /* shortcut chip, recording pill, error details */
   --font-size-12: 12px;
   --font-size-12-5: 12.5px;
   --font-size-13: 13px;
   --font-size-14: 14px;
+  --font-size-15: 15px;
   --font-size-16: 16px;
+  --font-size-17: 17px;
   --font-size-20: 20px;
   --font-size-24: 24px;
+  --font-size-30: 30px;
   --font-size-32: 32px;
+  --font-size-44: 44px;
   --font-weight-semibold: 600;
   --opacity-stopped: 0.4;
 

@@ -97,8 +97,7 @@
   border: 0;
   background: none;
   color: var(--color-text-secondary);
-  font: var(--type-caption);
-  font-variant-numeric: tabular-nums;
+  font: var(--type-time);
   cursor: pointer;
 }
 

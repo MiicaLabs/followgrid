@@ -176,6 +176,7 @@
 
 .export-preview [data-kind="title"] {
   font: var(--type-heading);
+  letter-spacing: var(--tracking-title);
 }
 
 .export-preview [data-kind="meta"] {

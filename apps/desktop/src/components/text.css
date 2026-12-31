@@ -2,6 +2,7 @@
 :is(.set-section, .notes-head, .summary, .moments, .transcript, .prep-card, .untranscribed, .model-banner) :is(h2, h3),
 .actions h2 {
   font: var(--type-heading);
+  letter-spacing: var(--tracking-title);
 }
 
 .summary-section h3 {
@@ -16,5 +17,5 @@
 /* One title per page. */
 :is(.meeting-detail, .settings, .review, .first-run, .welcome) h1 {
   font: var(--type-title);
-  letter-spacing: -0.3px;
+  letter-spacing: var(--tracking-title);
 }

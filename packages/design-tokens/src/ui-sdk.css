@@ -19,8 +19,8 @@
   --ui-shadow: var(--elevation-card);
   --ui-radius: var(--radius-sm);
   --ui-spacing: var(--space-4);
-  --ui-font-size: var(--font-size-14);
-  --ui-line-height: 22px;
+  --ui-font-size: var(--font-size-15);
+  --ui-line-height: 24px;
   --ui-font-sans: var(--font-inter);
   --ui-font-mono: var(--font-geist-mono);
 }

@@ -55,6 +55,7 @@
 
 .tray-time {
   font: var(--type-heading);
+  letter-spacing: var(--tracking-title);
   font-variant-numeric: tabular-nums;
 }
 
