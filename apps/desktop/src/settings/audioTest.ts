@@ -1,9 +1,5 @@
 import type { AudioSourceDto, PermissionStatusDto } from "@followgrid/protocol-ts";
-
-/** Peak above which a stream counts as carrying sound. */
-const SOUND_PEAK = 0.01;
-
-export const carriesSound = (peak: number) => peak > SOUND_PEAK;
+import { carriesSound } from "../rules/soundLevel";
 
 /** True when `source` carries sound while the other stream is quiet: the two are not mixed. */
 export function heardAlone(peaks: Record<AudioSourceDto, number>, source: AudioSourceDto): boolean {

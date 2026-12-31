@@ -15,9 +15,9 @@ import {
   stopAudioTest,
 } from "../ipc";
 import { FieldError, type Failure, SettingRow } from "./SettingRow";
-import { callState, carriesSound, heardAlone, type CallState } from "./audioTest";
+import { carriesSound, toPercent } from "../rules/soundLevel";
+import { callState, heardAlone, type CallState } from "./audioTest";
 
-const toPercent = (peak: number) => Math.round(Math.min(1, Math.max(0, peak)) * 100);
 
 const quiet = (): Record<AudioSourceDto, number> => ({ mic: 0, system: 0 });
 
