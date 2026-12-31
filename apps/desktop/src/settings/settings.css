@@ -122,7 +122,7 @@
 }
 
 .set-control [data-slot="input"][type="number"] {
-  width: 8rem;
+  width: 9rem;
 }
 
 .set-below {
