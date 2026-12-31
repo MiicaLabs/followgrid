@@ -1,6 +1,6 @@
-/* Fields: 32 high with a visible edge; invalid is danger with its message. Focus is the line of focus.css. */
+/* Fields: 38 high, lists 40, with a visible edge; invalid thickens it in ink, with a message. Focus is the line of focus.css. */
 :is([data-slot="input"], [data-slot="textarea"], [data-slot="select-trigger"]) {
-  padding-inline: 12px;
+  padding-inline: 14px;
   border: var(--border-hairline) solid var(--color-border-control);
   border-radius: var(--radius-control);
   background: var(--color-surface-canvas);
@@ -8,12 +8,12 @@
   font: var(--type-text);
 }
 
-:is([data-slot="input"], [data-slot="select-trigger"]) {
-  height: 32px;
+[data-slot="input"] {
+  height: 38px;
 }
 
 [data-slot="textarea"] {
-  padding-block: var(--space-8);
+  padding-block: var(--space-12);
 }
 
 :is([data-slot="input"], [data-slot="textarea"])::placeholder {
@@ -21,7 +21,9 @@
 }
 
 [data-slot="select-trigger"] {
-  padding-inline: 12px 10px;
+  height: 40px;
+  padding-inline: 14px var(--space-12);
+  font: var(--type-label);
 }
 
 [data-slot="select-trigger"]:hover:not([data-disabled]) {
@@ -29,7 +31,7 @@
 }
 
 :is([data-slot="input"], [data-slot="textarea"], [data-slot="select-trigger"]):is([data-invalid], [aria-invalid="true"]) {
-  border-color: var(--color-danger);
+  border: 1.5px solid var(--color-text-primary);
 }
 
 :is([data-slot="input"], [data-slot="textarea"], [data-slot="select-trigger"])[data-disabled],
@@ -54,6 +56,6 @@
   display: flex;
   align-items: flex-start;
   gap: var(--space-6);
-  color: var(--color-danger);
+  color: var(--color-text-primary);
   font: var(--type-control);
 }

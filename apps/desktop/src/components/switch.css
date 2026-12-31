@@ -1,8 +1,8 @@
-/* Switch: 32 x 20, padding 2, a 16 px knob (ui-sdk moves it 12 px). The off track reads 3:1. */
+/* Switch: 42 x 25, padding 3, a 19 px knob. The off track reads 3:1. */
 [data-slot="switch"] {
-  width: 32px;
-  height: 20px;
-  padding: 2px;
+  width: 42px;
+  height: 25px;
+  padding: 3px;
   border: 0;
   background: var(--color-fill-track);
 }
@@ -18,10 +18,9 @@
 
 [data-slot="switch-thumb"],
 [data-slot="switch-thumb"][data-checked] {
-  width: 16px;
-  height: 16px;
+  width: 19px;
+  height: 19px;
   background: var(--color-surface-canvas);
-  box-shadow: var(--elevation-segment);
 }
 
 :is(label, [data-slot="label"]):has(> [data-slot="switch"]) {
