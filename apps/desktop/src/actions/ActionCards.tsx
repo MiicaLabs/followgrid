@@ -1,6 +1,8 @@
-import { Button } from "@ui-sdk/solid/button";
 import { createMemo, createSignal, For, Show } from "solid-js";
 import type { ActionCardDto } from "@followgrid/protocol-ts";
+import { CARD } from "../components/card";
+import { Count } from "../components/Badge";
+import { Button } from "../components/Button";
 import { EmptyPage } from "../components/EmptyPage";
 import { ActionCardView, lineOf } from "./ActionCardView";
 import { stateWords } from "../components/StatePill";
@@ -62,11 +64,11 @@ export function DecisionButtons(props: { card: ActionCardDto; onDecide: (type: D
   };
   return (
     <>
-      <Button data-variant="solid" onClick={once("action_approve")}>
+      <Button variant="solid" onClick={once("action_approve")}>
         {t().actions.approve[kindOf(props.card.kind).id]}
       </Button>
       <Show when={props.card.state === "pending_review"}>
-        <Button data-variant="ghost" onClick={once("action_reject")}>
+        <Button variant="ghost" onClick={once("action_reject")}>
           {t().actions.reject}
         </Button>
       </Show>
@@ -80,14 +82,14 @@ export function ActionBanner(props: { cards: ActionCardDto[]; onOpen: () => void
   const kinds = createMemo(() => summary().pendingKinds.map((kind) => t().actions.bannerKinds[kind]).join(" · "));
   return (
     <Show when={summary().total > 0}>
-      <section class="banner todo-banner" aria-label={t().actions.label}>
+      <section class={`${CARD} todo-banner`} aria-label={t().actions.label}>
         <p>
-          <strong>
+          <strong class="text-label">
             {summary().waiting > 0 ? t().actions.bannerWaiting(summary().waiting) : t().actions.bannerTotal(summary().total)}
           </strong>
           <span>{[t().actions.bannerBy, kinds()].filter(Boolean).join(" · ")}</span>
         </p>
-        <Button data-size="sm" onClick={props.onOpen}>
+        <Button size="sm" onClick={props.onOpen}>
           {t().actions.open}
         </Button>
       </section>
@@ -115,14 +117,14 @@ export function ActionCards(props: ActionCardsProps) {
 
   return (
     <section class="actions" aria-label={t().actions.label} ref={(element) => (section = element)}>
-      <h2 tabindex="-1">
+      <h2 class="text-heading" tabindex="-1">
         {t().actions.title}
         <Show when={waiting() > 0}>
-          <span class="count">{waiting()}</span>
+          <Count>{waiting()}</Count>
         </Show>
       </h2>
       <Show when={cards().length > 0}>
-        <p class="hint">{t().actions.hint}</p>
+        <p class="text-meta text-text-secondary">{t().actions.hint}</p>
       </Show>
       <ul>
         <For each={cards()} keyed={(card) => card.id} fallback={<li><EmptyPage art="actions" text={t().actions.none} /></li>}>

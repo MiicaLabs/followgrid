@@ -1,5 +1,5 @@
+import { Button } from "../components/Button";
 import { language, t } from "../i18n";
-import { Button } from "@ui-sdk/solid/button";
 import { Show } from "solid-js";
 import { Icon } from "../components/Icon";
 import { paddedClock } from "../rules/time";
@@ -26,16 +26,16 @@ export function PlayerBar(props: PlayerBarProps) {
   return (
     <div class="player-dock">
       <section class="player-bar" data-os={props.os} aria-label={t().player.label}>
-        <Show when={props.playable} fallback={<p class="empty">{t().player.none}</p>}>
+        <Show when={props.playable} fallback={<p class="text-text-secondary">{t().player.none}</p>}>
           <Button
             class="player-play"
-            data-variant="solid"
+            variant="solid"
             aria-label={props.playing ? t().player.pause : t().player.play}
             onClick={props.onToggle}
           >
             <Icon name={props.playing ? "pause" : "play"} filled />
           </Button>
-          <Button class="player-back" data-variant="ghost" aria-label={t().player.back} onClick={props.onBack}>
+          <Button class="player-back" variant="ghost" aria-label={t().player.back} onClick={props.onBack}>
             <Icon name="rotate-ccw" />
             <span aria-hidden="true">10</span>
           </Button>

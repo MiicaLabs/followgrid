@@ -67,7 +67,7 @@
   gap: var(--space-8);
 }
 
-.surface.set-list {
+.set-list {
   padding: 0;
 }
 

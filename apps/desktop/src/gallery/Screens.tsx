@@ -1,7 +1,7 @@
-import { Button } from "@ui-sdk/solid/button";
-import { Tabs, TabsList, TabsTab } from "@ui-sdk/solid/tabs";
 import { For, createSignal } from "solid-js";
 import type { MeetingDto } from "@followgrid/protocol-ts";
+import { Button, ICON_BUTTON } from "../components/Button";
+import { Tabs, TabsList, TabsTab } from "../components/Tabs";
 import { ActionBanner } from "../actions/ActionCards";
 import { Icon } from "../components/Icon";
 import { Moments } from "../meeting/Moments";
@@ -44,22 +44,22 @@ export function Screens() {
     <>
       <Section id="reglages" title="Réglages" note="Boards 3.6 et 3.7 : les vraies vues des réglages IA et Autorisations, branchée sur de fausses réponses du daemon (la galerie n'a pas de shell).">
         <Specimen label="Réglages · IA (3.6)">
-          <div class="g-detail">
+          <div class="@container/detail w-160 max-w-full">
             <AiSettings />
           </div>
         </Specimen>
         <Specimen label="Réglages · Autorisations (3.7)">
-          <div class="g-detail">
+          <div class="@container/detail w-160 max-w-full">
             <AudioPermissions meetingLive={false} />
           </div>
         </Specimen>
       </Section>
 
       <Section id="ecrans" title="Écrans" note="Les vraies vues de l'app avec des données d'exemple : le popover de la barre de menus (300 px de large, haut comme son contenu) et la fenêtre principale.">
-        <div class="g-frames">
+        <div class="flex flex-wrap items-start gap-6">
           <For each={POPOVER_STATES}>
             {(state) => (
-              <div class="frame frame-tray">
+              <div class="w-75 overflow-hidden rounded-card-lg bg-surface-canvas shadow-segment">
                 <PopoverView
                   {...state}
                   onStart={() => undefined}
@@ -72,10 +72,10 @@ export function Screens() {
             )}
           </For>
         </div>
-        <div class="g-frames-wide">
+        <div class="flex flex-col items-start gap-6 overflow-x-auto">
         <For each={MAIN_FRAMES}>
           {(size) => (
-        <div class="frame frame-main" style={{ width: `${size.width}px`, height: `${size.height}px` }}>
+        <div class="flex-none overflow-hidden rounded-card-lg bg-surface-canvas shadow-segment [&_.layout]:h-full!" style={{ width: `${size.width}px`, height: `${size.height}px` }}>
           <div class="layout">
             <Sidebar
               query={query()}
@@ -111,7 +111,7 @@ export function Screens() {
                       <Icon name="share" />
                       Export
                     </Button>
-                    <button type="button" class="icon-button" aria-label="More actions">
+                    <button type="button" class={ICON_BUTTON} aria-label="More actions">
                       <Icon name="ellipsis" />
                     </button>
                   </span>
@@ -128,7 +128,7 @@ export function Screens() {
                   </div>
                   <div class="title-row">
                     <h1>Point produit — roadmap T1</h1>
-                    <button type="button" class="icon-button" aria-label="Rename the meeting">
+                    <button type="button" class={ICON_BUTTON} aria-label="Rename the meeting">
                       <Icon name="pencil" />
                     </button>
                   </div>
@@ -147,13 +147,13 @@ export function Screens() {
                   <section class="your-notes" aria-label="Vos notes">
                     <div class="notes-head">
                       <h2>Vos notes</h2>
-                      <span class="hint">Jamais réécrites par l'IA.</span>
+                      <span class="text-meta text-text-secondary">Jamais réécrites par l'IA.</span>
                     </div>
                     <div class="notes-marks">
                       <span>Marquer ce moment</span>
-                      <Button data-size="sm">Décision</Button>
-                      <Button data-size="sm">Action</Button>
-                      <Button data-size="sm">Question</Button>
+                      <Button size="sm">Décision</Button>
+                      <Button size="sm">Action</Button>
+                      <Button size="sm">Question</Button>
                     </div>
                     <Moments notes={SAMPLE_NOTES} onSeek={() => undefined} />
                     <div class="editor" style={{ "--placeholder": '"Écrivez… Tapez / pour marquer une Décision, une Action ou une Question."' }}>

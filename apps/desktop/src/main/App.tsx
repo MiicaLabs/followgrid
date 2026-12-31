@@ -1,4 +1,3 @@
-import { OverlayHost } from "@ui-sdk/solid/overlays";
 import { createEffect, createMemo, createSignal, onSettled, Show } from "solid-js";
 import type { ActionCardDto, Event } from "@followgrid/protocol-ts";
 import { ActionsQueue } from "../actions/ActionsQueue";
@@ -341,7 +340,7 @@ export function App() {
                       }
                     >
                       <Show when={collapsed()}>
-                        <ListFailure class="empty" onRetry={() => void retryMeetings()} />
+                        <ListFailure class="text-text-secondary" onRetry={() => void retryMeetings()} />
                       </Show>
                     </Show>
                   }
@@ -369,7 +368,6 @@ export function App() {
         </Show>
       </Show>
       <AppToasts />
-      <OverlayHost />
     </>
   );
 }

@@ -1,6 +1,7 @@
-import { Button } from "@ui-sdk/solid/button";
 import { Show } from "solid-js";
 import type { AiSettingsDto, MeetingDto } from "@followgrid/protocol-ts";
+import { CARD } from "../components/card";
+import { Button } from "../components/Button";
 import { Icon } from "../components/Icon";
 import { durationLabel, meetingLength } from "../rules/format";
 import { t } from "../i18n";
@@ -18,21 +19,21 @@ export function UntranscribedCard(props: {
     return ms === null ? "" : durationLabel(ms);
   };
   return (
-    <section class="untranscribed" aria-label={t().repair.untranscribedTitle}>
-      <h2>{t().repair.untranscribedTitle}</h2>
+    <section class={`${CARD} untranscribed`} aria-label={t().repair.untranscribedTitle}>
+      <h2 class="text-heading">{t().repair.untranscribedTitle}</h2>
       <p>
         {t().repair.audioKept(length())}
         <Show when={props.meeting.transcript_state === "failed"}> {t().repair.lastFailed}</Show>
       </p>
       <div class="repair-actions">
-        <Button data-variant="solid" onClick={props.onTranscribe}>
+        <Button variant="solid" onClick={props.onTranscribe}>
           {t().repair.transcribeNow}
         </Button>
         <Button onClick={props.onListen}>
           {t().repair.listenFirst}
         </Button>
         <Show when={props.meeting.transcript_state === "unavailable"}>
-          <Button data-variant="ghost" onClick={props.onOpenSettings}>
+          <Button variant="ghost" onClick={props.onOpenSettings}>
             {t().repair.transcriptionSettings}
           </Button>
         </Show>
@@ -69,7 +70,7 @@ export function SummaryFailed(props: {
   };
   return (
     <>
-      <div class="banner failure-banner" role="alert">
+      <div class={`${CARD} failure-banner`} role="alert">
         <Icon name="circle-alert" size={14} />
         <div>
           <p class="failure-title">{t().repair.summaryFailedTitle}</p>
@@ -77,7 +78,7 @@ export function SummaryFailed(props: {
         </div>
       </div>
       <div class="repair-actions">
-        <Button data-variant="solid" onClick={props.onRegenerate}>
+        <Button variant="solid" onClick={props.onRegenerate}>
           {t().repair.regenerate}
         </Button>
         <Button onClick={props.onChangeProvider}>

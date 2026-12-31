@@ -1,6 +1,6 @@
-import { Switch, SwitchThumb } from "@ui-sdk/solid/switch";
 import { createSignal, For, onSettled, Show } from "solid-js";
 import type { AiSettingsDto } from "@followgrid/protocol-ts";
+import { Switch } from "../components/Switch";
 import { t } from "../i18n";
 import {
   clearAiKey,
@@ -16,7 +16,8 @@ import { settingsProblem } from "../rules/problems";
 import { KeyRow } from "./KeyRow";
 import { createModels, ModelRows } from "./Models";
 import { presets, providerLabel } from "../main/providers";
-import { type Failure, FieldError, RowSelect, Section, SettingRow } from "./SettingRow";
+import { Select } from "../components/Select";
+import { type Failure, FieldError, Section, SettingRow } from "./SettingRow";
 import { type Endpoint, StepRows } from "./StepRows";
 
 const languages = () => [
@@ -236,9 +237,7 @@ export function AiSettings() {
               aria-labelledby="ai-strict-title"
               aria-describedby="ai-strict-title-help"
               onCheckedChange={(on) => void run(() => setLocalStrict(on), "strict")}
-            >
-              <SwitchThumb />
-            </Switch>
+             />
           </SettingRow>
         </Section>
 
@@ -253,7 +252,7 @@ export function AiSettings() {
           <Who step="summary" />
           <Show when={uses("summary")}>
             <SettingRow id="ai-language" label={t().ai.summaryLanguage}>
-              <RowSelect
+              <Select
                 value={engines().summary_language}
                 items={languages()}
                 disabled={busy()}

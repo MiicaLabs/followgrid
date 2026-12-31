@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 const app = import.meta.glob(
-  ["../../../apps/desktop/src/**/*.{css,ts,tsx}", "!**/*.test.ts", "../src/ui-sdk.css"],
+  ["../../../apps/desktop/src/**/*.{css,ts,tsx}", "!**/*.test.ts"],
   { query: "?raw", import: "default", eager: true },
 );
 const tokens = import.meta.glob("../src/*.css", { query: "?raw", import: "default", eager: true });
@@ -22,7 +22,10 @@ const RAW_COLOUR = [
   ),
 ];
 const SIZE = /(?<![\w-])(font-size|fontSize|border(?:-[a-z]+){0,2}-radius|border(?:[A-Z][a-z]+){0,2}Radius)["']?\s*:\s*["'`]?([^;{}"'`\n,]*)/g;
-const READ = /(?:var\(\s*|getPropertyValue\(\s*["'`])(--[\w-]+)(?![\w$-])/g;
+/** `text-[13px]`, `rounded-t-[6px]`: a size written in a class instead of a name of the theme. */
+const CLASS_SIZE = /(?<![\w-])(?:text|rounded(?:-[a-z]{1,2})?)-\[([^\]]*)\]/g;
+// `bg-(--name)` is the class form of var().
+const READ = /(?:var\(\s*|-\(|getPropertyValue\(\s*["'`])(--[\w-]+)(?![\w$-])/g;
 const DEFINITION = /(?:(?<![\w-])(?=--[\w-]+["']?\s*:)|setProperty\(\s*["'`])(--[\w-]+)/g;
 
 const names = (sources: string[], pattern: RegExp) =>
@@ -43,6 +46,10 @@ const unmasked = (source: string) => {
   );
 };
 
+/** The theme file is where the colours are written, and only as the value of a variable. */
+const withoutTokenColours = (source: string) =>
+  source.replace(/(?<![\w-])--[\w-]+\s*:[^;{}]*;/g, (declaration) => declaration.replace(/#[\da-f]{6}\b|\brgb\(/gi, " "));
+
 function scan(path: string, source: string, website: Set<string>, defined: (name: string) => boolean): string[] {
   const code = uncommented(path, source);
   const found: string[] = [];
@@ -57,6 +64,9 @@ function scan(path: string, source: string, website: Set<string>, defined: (name
     if (match[1] !== "font-size" && match[1] !== "fontSize") value = value.replace(/(?<![\d.])50%/g, "");
     if (/[1-9]/.test(value)) report(match.index, "raw size", match[0]);
   }
+  for (const match of code.matchAll(CLASS_SIZE)) {
+    if (/[1-9]/.test(match[1]!.replace(/--[\w-]+/g, ""))) report(match.index, "raw size", match[0]);
+  }
   for (const match of code.matchAll(READ)) {
     const name = match[1]!;
     if (website.has(name)) report(match.index, "website token", name);
@@ -65,15 +75,12 @@ function scan(path: string, source: string, website: Set<string>, defined: (name
   return found;
 }
 
-const tokensCss = tokens["../src/tokens.css"]!;
-// The group runs from its "---------- Website" comment to the next group comment.
-const websiteGroup = tokensCss.split("/* ---------- ").find((group) => group.startsWith("Website")) ?? "";
-const website = names([websiteGroup], DEFINITION);
-
 const runtime = Object.values(uiSdk);
 const runtimeNames = names(runtime, /(--[a-z][\w-]*)/g);
 const runtimePrefixes = [...names(runtime, /(--[a-z][\w-]*-)\$\{/g)];
-const own = names([...Object.values(tokens), ...Object.entries(app).map(([path, source]) => uncommented(path, source))], DEFINITION);
+const own = names(Object.entries(app).map(([path, source]) => uncommented(path, source)), DEFINITION);
+// The app does not load the website's tokens: a name it does not define itself is empty there.
+const website = new Set([...names(Object.values(tokens), DEFINITION)].filter((name) => !own.has(name)));
 const defined = (name: string) =>
   own.has(name) || runtimeNames.has(name) || runtimePrefixes.some((prefix) => name.startsWith(prefix));
 
@@ -84,7 +91,7 @@ describe("desktop app styles", () => {
     expect(runtime.length).toBeGreaterThan(0);
     expect(website.size).toBeGreaterThan(0);
     const found = Object.entries(app).flatMap(([path, source]) =>
-      scan(path.replace(/^(\.\.\/)+/, ""), source, website, defined),
+      scan(path.replace(/^(\.\.\/)+/, ""), path.endsWith("/src/styles.css") ? withoutTokenColours(source) : source, website, defined),
     );
     expect(found).toEqual([]);
   });
@@ -100,6 +107,17 @@ describe("desktop app styles", () => {
     expect(found).toEqual([]);
   });
 
+  it("set text through the role classes", () => {
+    const found = Object.entries(app)
+      .filter(([path]) => path.endsWith(".tsx") || path.includes("/components/"))
+      .flatMap(([path, source]) =>
+        [...uncommented(path, source).matchAll(/(?<![\w-])(?:leading-[\w[]+|font-(?:light|regular|medium|semibold|\[)[\w-]*)/g)].map(
+          (match) => `${path} ${match[0]}`,
+        ),
+      );
+    expect(found).toEqual([]);
+  });
+
   const check = (source: string, path = "a.css") => scan(path, source, new Set(["--web"]), (name) => name === "--ok");
 
   it.each([
@@ -108,6 +126,8 @@ describe("desktop app styles", () => {
     ["raw colour", ".a { --s: linear-gradient(#000, transparent); }", ".a { --ok: linear-gradient(#000, transparent); mask: var(--ok); }"],
     ["raw size", ".a { font-size: 13px; }", ".a { font-size: var(--ok); }"],
     ["raw size", ".a { border-radius: calc(var(--ok) - 2px); }", ".a { border-radius: 50%; border-top-left-radius: 0; }"],
+    ["raw size", '<i class="rounded-t-[6px]" />', '<i class="rounded-[inherit] text-label w-[6px]" />'],
+    ["undefined variable", '<i class="bg-(--nope)" />', '<i class="bg-(--ok)" />'],
     ["website token", ".a { gap: var(--web); }", ".a { gap: var(--ok); }"],
     ["undefined variable", ".a { gap: var(--nope, 4px); }", ".a { gap: var(--ok, 4px); }"],
   ])("refuses a %s", (rule, bad, good) => {

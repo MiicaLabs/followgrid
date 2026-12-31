@@ -174,5 +174,5 @@
 
 .tray-keys {
   color: var(--color-text-secondary);
-  font: var(--font-weight-medium) var(--font-size-11)/16px var(--font-inter);
+  font: var(--font-weight-medium) var(--text-key)/16px var(--font-inter);
 }

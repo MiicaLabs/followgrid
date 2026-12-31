@@ -1,5 +1,4 @@
 import { platform, version } from "@tauri-apps/plugin-os";
-import "./platform.css";
 
 // Runs before the first render so OS-specific surfaces never flash the default look.
 const dataset = document.documentElement.dataset;

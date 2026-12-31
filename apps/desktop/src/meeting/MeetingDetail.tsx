@@ -1,11 +1,11 @@
+import { Button, ICON_BUTTON } from "../components/Button";
+import { Menu, MenuContent, MenuItem, MenuTrigger } from "../components/Menu";
+import { Tabs, TabsList, TabsPanel, TabsTab } from "../components/Tabs";
 import { t } from "../i18n";
 import { Icon } from "../components/Icon";
 import { focusIfLost, focusLater } from "../components/focusLater";
 import { Notice } from "../components/Notice";
 import { showMessage, showProblem } from "../components/Toasts";
-import { Button } from "@ui-sdk/solid/button";
-import { Menu, MenuContent, MenuItem, MenuTrigger } from "@ui-sdk/solid/menu";
-import { Tabs, TabsList, TabsPanel, TabsTab } from "@ui-sdk/solid/tabs";
 import { createEffect, createMemo, createSignal, onSettled, Show } from "solid-js";
 import type { ActionCardDto, AiSettingsDto, MeetingDto } from "@followgrid/protocol-ts";
 import { FOLLOW_UP_ACTIONS, deleteMeeting, dispatchExpecting, errorMessage, getAiSettings, revealExport } from "../ipc";
@@ -164,7 +164,7 @@ export function MeetingDetail(props: MeetingDetailProps) {
                 {t().meeting.exporter}
               </Button>
               <Menu onAction={(value) => value === "delete" && setDeleting(true)}>
-                <MenuTrigger class="icon-button" aria-label={t().meeting.actions}>
+                <MenuTrigger class={ICON_BUTTON} aria-label={t().meeting.actions}>
                   <Icon name="ellipsis" />
                 </MenuTrigger>
                 <MenuContent>
@@ -218,7 +218,7 @@ export function MeetingDetail(props: MeetingDetailProps) {
                 onChanged={() => void loadAll()}
                 onNoteSaved={loadNotes}
               />
-              <Show when={recording() && afterCall()}>{(text) => <p class="hint">{text()}</p>}</Show>
+              <Show when={recording() && afterCall()}>{(text) => <p class="text-meta text-text-secondary">{text()}</p>}</Show>
             </div>
           </TabsPanel>
           <TabsPanel value="transcription">

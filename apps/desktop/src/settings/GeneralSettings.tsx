@@ -1,7 +1,8 @@
-import { Button } from "@ui-sdk/solid/button";
-import { Switch, SwitchThumb } from "@ui-sdk/solid/switch";
 import { sendNotification } from "@tauri-apps/plugin-notification";
 import { createSignal, onSettled, Show } from "solid-js";
+import { Kbd } from "../components/Badge";
+import { Button } from "../components/Button";
+import { Switch } from "../components/Switch";
 import { languageChoice, setLanguageChoice, t, type LanguageChoice } from "../i18n";
 import {
   errorMessage,
@@ -13,7 +14,8 @@ import {
   setShortcut,
   type ShortcutInfo,
 } from "../ipc";
-import { type Failure, FieldError, RowSelect, Section, SettingRow } from "./SettingRow";
+import { Select } from "../components/Select";
+import { type Failure, FieldError, Section, SettingRow } from "./SettingRow";
 import { acceleratorOf, shortcutLabel } from "../rules/shortcut";
 import { onMac } from "../rules/system";
 
@@ -121,9 +123,7 @@ export function GeneralSettings() {
       aria-labelledby={toggle.id}
       aria-describedby={`${toggle.id}-help`}
       onCheckedChange={toggle.onChange}
-    >
-      <SwitchThumb />
-    </Switch>
+     />
   );
 
   return (
@@ -131,7 +131,7 @@ export function GeneralSettings() {
       <Problem target="load" />
       <Section id="general">
         <SettingRow id="language-title" label={t().language.title} help={t().language.hint}>
-          <RowSelect
+          <Select
             value={languageChoice()}
             items={languages()}
             labelledBy="language-title"
@@ -170,7 +170,7 @@ export function GeneralSettings() {
               below={<Problem target="shortcut" />}
             >
               <Show when={!recording()}>
-                <kbd class="kbd">{shortcutLabel(current().accelerator, onMac())}</kbd>
+                <Kbd>{shortcutLabel(current().accelerator, onMac())}</Kbd>
               </Show>
               <Button
                 aria-pressed={recording() ? "true" : "false"}

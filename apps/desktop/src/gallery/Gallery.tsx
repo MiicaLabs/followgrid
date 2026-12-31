@@ -1,5 +1,4 @@
-import { OverlayHost } from "@ui-sdk/solid/overlays";
-import { createSignal } from "solid-js";
+import { createSignal, For } from "solid-js";
 import { AppToasts } from "../components/Toasts";
 import { ActionViews } from "./ActionViews";
 import { AudioViews } from "./AudioViews";
@@ -11,41 +10,50 @@ import { Fields } from "./Fields";
 import { Foundations } from "./Foundations";
 import { MeetingViews } from "./MeetingViews";
 import { Screens } from "./Screens";
-import { TokensV1 } from "./TokensV1";
+
+const SECTIONS = [
+  ["couleurs", "Couleurs"],
+  ["typographie", "Typographie"],
+  ["formes", "Formes"],
+  ["icones", "Icônes"],
+  ["boutons", "Boutons"],
+  ["etiquettes", "Étiquettes"],
+  ["champs", "Champs"],
+  ["controles", "Contrôles"],
+  ["retours", "Retours"],
+  ["audio", "Audio"],
+  ["cartes", "Cartes"],
+  ["actions", "Actions"],
+  ["ecrans", "Écrans"],
+  ["export", "Export"],
+] as const;
 
 /** The design system page: one component per family. */
 export function Gallery() {
   const [lastChoice, setLastChoice] = createSignal("—");
 
   return (
-    <div class="g-page">
-      <header class="g-header">
+    <div class="mx-auto flex max-w-288 flex-col gap-16 px-6 pt-8 pb-16">
+      <header class="flex flex-col gap-4">
         <div>
-          <h1>Design system Followgrid</h1>
-          <p class="g-note">
+          <h1 class="text-section">Design system Followgrid</h1>
+          <p class="text-meta text-text-muted">
             Aperçu des tokens et des composants tels que l'application desktop les utilise. L'application est en thème clair uniquement.
           </p>
         </div>
-        <nav class="g-toc" aria-label="Sections">
-          <a href="#v1">Design v1</a>
-          <a href="#couleurs">Couleurs</a>
-          <a href="#typographie">Typographie</a>
-          <a href="#formes">Formes</a>
-          <a href="#icones">Icônes</a>
-          <a href="#boutons">Boutons</a>
-          <a href="#etiquettes">Étiquettes</a>
-          <a href="#champs">Champs</a>
-          <a href="#controles">Contrôles</a>
-          <a href="#retours">Retours</a>
-          <a href="#audio">Audio</a>
-          <a href="#cartes">Cartes</a>
-          <a href="#actions">Actions</a>
-          <a href="#ecrans">Écrans</a>
-          <a href="#export">Export</a>
+        <nav class="flex flex-wrap gap-2" aria-label="Sections">
+          <For each={SECTIONS}>
+            {([id, title]) => (
+              <a
+                class="rounded-pill border border-border-hairline px-3 py-1 text-meta text-text-secondary no-underline hover:bg-fill-hover"
+                href={`#${id}`}
+              >
+                {title}
+              </a>
+            )}
+          </For>
         </nav>
       </header>
-
-      <TokensV1 />
 
       <Foundations />
       <Buttons />
@@ -59,7 +67,6 @@ export function Gallery() {
       <ExportView onChoice={setLastChoice} />
 
       <AppToasts />
-      <OverlayHost />
     </div>
   );
 }

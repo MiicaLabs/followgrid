@@ -51,7 +51,7 @@
 }
 
 .toolbar-actions > :is([data-slot="button"], .icon-button):hover:not([data-disabled]) {
-  background: var(--color-secondary-hover);
+  background: var(--color-surface-sunken);
 }
 
 /* A narrow pane: the tabs move left of the actions instead of running under them. */

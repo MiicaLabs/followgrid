@@ -1,12 +1,12 @@
-import { Button } from "@ui-sdk/solid/button";
 import { createEffect, Show } from "solid-js";
 import type { Warning } from "@followgrid/protocol-ts";
+import { Button } from "../components/Button";
 import { displayTitle, durationLabel } from "../rules/format";
 import { t } from "../i18n";
 import type { PopoverTarget } from "../ipc";
 import { warningProblem } from "../rules/problems";
 import { clock } from "../rules/time";
-import { Icon } from "../components/Icon";
+import { BrandMark, Icon } from "../components/Icon";
 import { modifierKey } from "../rules/system";
 
 export interface PopoverViewProps {
@@ -84,9 +84,7 @@ export function PopoverView(props: PopoverViewProps) {
         <Show
           when={props.capture || failed()}
           fallback={
-            <span class="brand-mark" role="img" aria-label="Followgrid">
-              <Icon name="audio-lines" size={15} />
-            </span>
+            <BrandMark label="Followgrid" />
           }
         >
           <span class="tray-mark" aria-hidden="true">
@@ -128,7 +126,7 @@ export function PopoverView(props: PopoverViewProps) {
       <Show
         when={props.capture}
         fallback={
-          <Button class="tray-main" data-variant="solid" disabled={props.busy} onClick={() => main().run()}>
+          <Button class="tray-main" variant="solid" disabled={props.busy} onClick={() => main().run()}>
             <Show when={!failed() && !saved()}>
               <span class="tray-dot" aria-hidden="true" />
             </Show>
@@ -138,14 +136,14 @@ export function PopoverView(props: PopoverViewProps) {
       >
         <div class="tray-actions">
           <Button
-            data-variant={paused() ? "solid" : undefined}
+            variant={paused() ? "solid" : undefined}
             aria-keyshortcuts="Control+Shift+P Meta+Shift+P"
             disabled={props.busy}
             onClick={props.onTogglePause}
           >
             {paused() ? t().sidebar.resume : t().sidebar.pause}
           </Button>
-          <Button data-variant={paused() ? undefined : "solid"} disabled={props.busy} onClick={props.onStop}>
+          <Button variant={paused() ? undefined : "solid"} disabled={props.busy} onClick={props.onStop}>
             {props.busy ? t().popover.stopping : t().popover.stopShort}
           </Button>
         </div>

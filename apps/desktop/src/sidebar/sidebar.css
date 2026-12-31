@@ -7,6 +7,14 @@
   overflow: hidden;
   border-right: var(--border-hairline) solid var(--material-edge-hairline);
   background: var(--material-sidebar-fill);
+  -webkit-backdrop-filter: var(--backdrop-glass);
+  backdrop-filter: var(--backdrop-glass);
+}
+
+/* List rows are buttons too: they do not shrink when pressed. */
+.meeting,
+.nav-entry {
+  scale: none !important;
 }
 
 .sidebar-top {
@@ -35,7 +43,7 @@
   gap: var(--space-8);
   margin: 0 auto 0 0;
   padding-left: var(--space-10);
-  font: var(--font-weight-semibold) var(--font-size-15)/24px var(--font-inter);
+  font: var(--font-weight-semibold) var(--text-base)/24px var(--font-inter);
   pointer-events: none;
 }
 
@@ -146,7 +154,7 @@
   gap: 2px;
   width: 100%;
   height: auto;
-  min-height: var(--button-height);
+  min-height: 38px;
   padding: var(--space-8) var(--space-10);
   border-radius: var(--radius-control);
   text-align: left;
@@ -192,7 +200,7 @@
   padding: var(--space-10);
   border-radius: var(--radius-panel);
   background: var(--color-surface-canvas);
-  box-shadow: var(--elevation-segment);
+  box-shadow: var(--shadow-segment);
 }
 
 /* The state, the time and, on a click, the meeting being recorded. */
@@ -334,6 +342,12 @@
   border: var(--border-hairline) solid var(--color-border-control);
   border-radius: var(--radius-control);
   background: var(--color-surface-canvas);
+}
+
+/* Its field is bare: the focus line goes on the edge the user sees. */
+.nav-search:focus-within {
+  outline: 2px solid var(--color-text-primary);
+  outline-offset: -2px;
 }
 
 .nav-search-input {

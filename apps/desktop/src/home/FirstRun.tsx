@@ -1,6 +1,6 @@
-import { Button } from "@ui-sdk/solid/button";
 import { createSignal, onSettled, Show } from "solid-js";
-import { EmptyArt } from "../components/EmptyPage";
+import { Button } from "../components/Button";
+import { EMPTY_PAGE, EmptyArt } from "../components/EmptyPage";
 import { t } from "../i18n";
 import { getShortcut } from "../ipc";
 import { shortcutLabel } from "../rules/shortcut";
@@ -18,15 +18,15 @@ export function FirstRun(props: { onRecord: (event: MouseEvent) => void }) {
     );
   });
   return (
-    <div class="empty-page first-run">
+    <div class={`${EMPTY_PAGE} first-run`}>
       <EmptyArt name="first" />
-      <h1>{t().firstRun.title}</h1>
+      <h1 class="text-title text-text-primary">{t().firstRun.title}</h1>
       <p>{t().firstRun.text}</p>
-      <Button data-variant="solid" data-size="lg" onClick={props.onRecord}>
+      <Button variant="solid" size="lg" onClick={props.onRecord}>
         <span class="rec-dot" aria-hidden="true" />
         {t().sidebar.newRecording}
       </Button>
-      <p class="hint">
+      <p class="text-meta text-text-secondary">
         {t().popover.noBot}
         <Show when={keys()}>{(shortcut) => <> {t().firstRun.shortcut(shortcut())}</>}</Show>
       </p>

@@ -1,6 +1,7 @@
-import { Button } from "@ui-sdk/solid/button";
 import { createEffect, createSignal, For, Show } from "solid-js";
 import type { ModelDto } from "@followgrid/protocol-ts";
+import { Button } from "../components/Button";
+import { CARD } from "../components/card";
 import { Icon } from "../components/Icon";
 import { useDaemonEvents } from "../events";
 import { t } from "../i18n";
@@ -145,9 +146,9 @@ export function ModelSuggestion(props: {
 
   return (
     <Show when={!hidden() && (needed() || running() || finished())}>
-      <aside class="surface model-banner" data-failed={view() === "failed" ? "" : undefined} aria-labelledby="model-banner-title">
+      <aside class={`${CARD} model-banner`} data-failed={view() === "failed" ? "" : undefined} aria-labelledby="model-banner-title">
         <div role="status">
-          <h2 id="model-banner-title">
+          <h2 id="model-banner-title" class="text-heading">
             <Show when={view() === "failed"}>
               <Icon name="circle-alert" size={14} />
             </Show>
@@ -155,15 +156,15 @@ export function ModelSuggestion(props: {
           </h2>
         </div>
         <Show when={view() === "suggested"}>
-          <p class="hint">{t().suggestion.lead}</p>
+          <p class="text-meta text-text-secondary">{t().suggestion.lead}</p>
           <Show when={kept() > 0}>
             <DownloadBar percent={percent()} label={t().suggestion.downloading} />
-            <p class="hint">{progress()}</p>
+            <p class="text-meta text-text-secondary">{progress()}</p>
           </Show>
         </Show>
         <Show when={view() === "downloading" || view() === "verifying"}>
           <DownloadBar percent={percent()} label={t().suggestion.downloading} waiting={verifying()} />
-          <p class="hint">
+          <p class="text-meta text-text-secondary">
             {verifying()
               ? t().suggestion.verifyingHelp
               : minutes() === null
@@ -172,10 +173,10 @@ export function ModelSuggestion(props: {
           </p>
         </Show>
         <Show when={view() === "finished"}>
-          <p class="hint">{t().suggestion.doneBody}</p>
+          <p class="text-meta text-text-secondary">{t().suggestion.doneBody}</p>
         </Show>
         <Show when={view() === "failed"}>
-          <p class="hint">
+          <p class="text-meta text-text-secondary">
             {t().suggestion.checkConnection}
             <Show when={kept() > 0}> {t().suggestion.kept(modelSize(kept()))}</Show>
           </p>
@@ -191,10 +192,10 @@ export function ModelSuggestion(props: {
         <Show when={view() !== "verifying"}>
           <div class="model-banner-actions">
             <Show when={view() === "suggested" || view() === "failed"}>
-              <Button data-variant="ghost" onClick={dismiss}>
+              <Button variant="ghost" onClick={dismiss}>
                 {t().suggestion.notNow}
               </Button>
-              <Button data-variant={props.secondary ? undefined : "solid"} onClick={download}>
+              <Button variant={props.secondary ? undefined : "solid"} onClick={download}>
                 {view() === "failed" ? t().suggestion.retry : kept() > 0 ? t().models.resume : t().suggestion.download}
               </Button>
             </Show>
@@ -204,7 +205,7 @@ export function ModelSuggestion(props: {
               </Button>
             </Show>
             <Show when={view() === "finished"}>
-              <Button data-variant="solid" onClick={dismiss}>
+              <Button variant="solid" onClick={dismiss}>
                 {t().suggestion.close}
               </Button>
             </Show>

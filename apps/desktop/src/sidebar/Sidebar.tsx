@@ -1,9 +1,10 @@
-import { Button } from "@ui-sdk/solid/button";
 import type { JSX } from "@solidjs/web";
 import { For, Show } from "solid-js";
+import { Count, Kbd } from "../components/Badge";
+import { Button, ICON_BUTTON } from "../components/Button";
 import { t } from "../i18n";
 import { modifierKey } from "../rules/system";
-import { Icon } from "../components/Icon";
+import { BrandMark, Icon } from "../components/Icon";
 import { RecordControls, type RecordProps } from "../recording/RecordControls";
 import type { MeetingGroup } from "./meetingGroups";
 import type { Piece } from "./snippet";
@@ -42,14 +43,12 @@ export function SidebarToggles(props: {
   return (
     <div class={props.class} data-tauri-drag-region>
       <p class="brand">
-        <span class="brand-mark" aria-hidden="true">
-          <Icon name="audio-lines" size={15} />
-        </span>
+        <BrandMark />
         Followgrid
       </p>
       <button
         type="button"
-        class="icon-button"
+        class={ICON_BUTTON}
         aria-label={t().sidebar.searchEntry}
         title={`${t().sidebar.searchEntry} (${modifierKey()}K)`}
         onClick={props.onSearch}
@@ -58,7 +57,7 @@ export function SidebarToggles(props: {
       </button>
       <button
         type="button"
-        class="icon-button sidebar-toggle"
+        class={`${ICON_BUTTON} sidebar-toggle`}
         aria-label={props.collapsed ? t().sidebar.expand : t().sidebar.collapse}
         // A click leaves the focus, and the caret, where it was.
         onMouseDown={(event) => event.preventDefault()}
@@ -76,7 +75,7 @@ export function ListFailure(props: { class?: string; text?: string; onRetry: () 
   return (
     <div class={`list-failure ${props.class ?? ""}`}>
       <p role="alert">{props.text ?? t().sidebar.unreadable}</p>
-      <Button data-size="sm" onClick={props.onRetry}>
+      <Button size="sm" onClick={props.onRetry}>
         {t().popover.retry}
       </Button>
     </div>
@@ -120,20 +119,20 @@ export function Sidebar(props: SidebarProps) {
               onInput={(event) => props.onQuery(event.currentTarget.value)}
               onKeyDown={(event) => event.key === "Escape" && props.onToggleSearch()}
             />
-            <kbd class="kbd">{modifierKey()}K</kbd>
+            <Kbd>{modifierKey()}K</Kbd>
           </div>
         </Show>
         <Show when={queueEntry()}>
           <Button
             class="nav-entry"
-            data-variant="ghost"
+            variant="ghost"
             data-selected={props.queueOpen ? "" : undefined}
             aria-current={props.queueOpen ? "page" : undefined}
             onClick={props.onOpenWaiting}
           >
             <span class="nav-label">{t().sidebar.actionsToReview}</span>
             <Show when={props.waiting > 0}>
-              <span class="count">{props.waiting}</span>
+              <Count>{props.waiting}</Count>
             </Show>
           </Button>
         </Show>
@@ -148,7 +147,7 @@ export function Sidebar(props: SidebarProps) {
           each={props.groups}
           fallback={
             <Show when={!props.pending && !props.onRetryList && !props.onRetrySearch}>
-              <p class="empty">{props.query.trim() ? t().sidebar.noneFound : t().sidebar.none}</p>
+              <p class="empty text-text-secondary">{props.query.trim() ? t().sidebar.noneFound : t().sidebar.none}</p>
             </Show>
           }
         >
@@ -161,7 +160,7 @@ export function Sidebar(props: SidebarProps) {
                     <li>
                       <Button
                         class="meeting"
-                        data-variant="ghost"
+                        variant="ghost"
                         data-selected={props.selected === meeting.id ? "" : undefined}
                         data-state={meeting.recording ? "recording" : meeting.preparing ? "preparing" : undefined}
                         aria-current={props.selected === meeting.id ? "true" : undefined}
@@ -192,13 +191,13 @@ export function Sidebar(props: SidebarProps) {
         <hr class="sidebar-rule" />
         <Button
           class="nav-entry"
-          data-variant="ghost"
+          variant="ghost"
           data-selected={props.settingsOpen ? "" : undefined}
           aria-current={props.settingsOpen ? "page" : undefined}
           onClick={props.onOpenSettings}
         >
           <span class="nav-label">{t().sidebar.settings}</span>
-          <kbd class="kbd">{modifierKey()},</kbd>
+          <Kbd>{modifierKey()},</Kbd>
         </Button>
       </div>
     </nav>

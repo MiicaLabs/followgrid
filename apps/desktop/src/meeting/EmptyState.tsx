@@ -1,6 +1,6 @@
+import { Button } from "../components/Button";
 import { EmptyPage } from "../components/EmptyPage";
 import { t } from "../i18n";
-import { Button } from "@ui-sdk/solid/button";
 import { Show } from "solid-js";
 import type { MeetingDto } from "@followgrid/protocol-ts";
 import type { SettingsTab } from "../settings/Settings";
@@ -63,7 +63,7 @@ export function EmptyState(props: EmptyStateProps) {
   const needsProvider = () => fixable() && state() === "unavailable";
   const settings = () => (
     <Show when={fixable()}>
-      <Button data-variant={needsProvider() ? undefined : "ghost"} onClick={() => props.onOpenSettings()}>
+      <Button variant={needsProvider() ? undefined : "ghost"} onClick={() => props.onOpenSettings()}>
         {t().empty.openSettings}
       </Button>
     </Show>
@@ -79,7 +79,7 @@ export function EmptyState(props: EmptyStateProps) {
       }
     >
       <div class="empty-state">
-        <p class="empty">
+        <p class="text-text-secondary">
           {barren() && state() === "empty" && props.meeting?.status === "ready"
             ? t().empty.summary.nothingHeard
             : reason(props.what, props.meeting)}
@@ -87,7 +87,7 @@ export function EmptyState(props: EmptyStateProps) {
         <div class="empty-actions">
           <Show when={needsProvider()}>{settings()}</Show>
           <Show when={retryable()}>
-            <Button data-variant={needsProvider() ? "ghost" : undefined} onClick={props.onRetry}>
+            <Button variant={needsProvider() ? "ghost" : undefined} onClick={props.onRetry}>
               {props.what === "transcript" ? t().empty.transcribe : t().empty.summarize}
             </Button>
           </Show>

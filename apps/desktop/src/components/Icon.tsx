@@ -42,8 +42,7 @@ export function Glyph(props: { svg: string; size?: number; filled?: boolean }) {
   const size = () => props.size ?? 16;
   return (
     <span
-      class="icon"
-      data-filled={props.filled ? "" : undefined}
+      class={`icon inline-flex flex-none [&_svg]:size-full [&_svg]:stroke-[1.7] ${props.filled ? "[&_svg]:fill-current" : ""}`}
       style={{ width: `${size()}px`, height: `${size()}px` }}
       aria-hidden="true"
       innerHTML={props.svg}
@@ -54,4 +53,18 @@ export function Glyph(props: { svg: string; size?: number; filled?: boolean }) {
 /** A Lucide icon by name, or a filled glyph for play and pause. 16 px on controls, 14 beside a state. */
 export function Icon(props: { name: IconName; size?: number; filled?: boolean }) {
   return <Glyph svg={ICONS[props.name]} size={props.size} filled={props.filled} />;
+}
+
+/** The Followgrid logo: the waveform on a 28 px dark tile. Name it where no text beside it does. */
+export function BrandMark(props: { label?: string }) {
+  return (
+    <span
+      class="inline-grid size-7 place-items-center rounded-sm bg-text-primary text-text-inverse"
+      role={props.label ? "img" : undefined}
+      aria-label={props.label}
+      aria-hidden={props.label ? undefined : "true"}
+    >
+      <Icon name="audio-lines" size={15} />
+    </span>
+  );
 }

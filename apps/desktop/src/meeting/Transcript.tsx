@@ -1,7 +1,8 @@
+import { Badge } from "../components/Badge";
 import { t } from "../i18n";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@ui-sdk/solid/select";
 import { createEffect, createSignal, For, Show } from "solid-js";
 import type { MeetingDto, NoteDto, SegmentDto } from "@followgrid/protocol-ts";
+import { Select } from "../components/Select";
 import { Icon } from "../components/Icon";
 import { EmptyState } from "./EmptyState";
 import { UntranscribedCard } from "./Repair";
@@ -96,14 +97,12 @@ export function Transcript(props: TranscriptProps) {
             />
           </label>
           <Show when={!mixed()}>
-            <Select value={voice()} onValueChange={(value) => setVoice(value as VoiceFilter)} items={voices()}>
-              <SelectTrigger aria-label={t().transcript.voices}>
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent>
-                <For each={voices()}>{(item) => <SelectItem value={item.value}>{item.label}</SelectItem>}</For>
-              </SelectContent>
-            </Select>
+            <Select
+              label={t().transcript.voices}
+              value={voice()}
+              items={voices()}
+              onChange={(value) => setVoice(value as VoiceFilter)}
+            />
           </Show>
           <Show when={engine()}>
             {(current) => {
@@ -117,9 +116,9 @@ export function Transcript(props: TranscriptProps) {
           </Show>
         </div>
         <Show when={mixed()}>
-          <p class="hint">{t().transcript.mixed}</p>
+          <p class="text-meta text-text-secondary">{t().transcript.mixed}</p>
         </Show>
-        <Show when={shown().length > 0} fallback={<p class="hint">{t().transcript.noResults}</p>}>
+        <Show when={shown().length > 0} fallback={<p class="text-meta text-text-secondary">{t().transcript.noResults}</p>}>
           <ol>
             <For each={shown()}>
               {(index) => {
@@ -148,9 +147,9 @@ export function Transcript(props: TranscriptProps) {
                         </div>
                         <For each={marksOn(index)}>
                           {(note) => (
-                            <span class="badge" data-tone="human">
+                            <Badge tone="human">
                               {t().transcript.notedByYou(kindName(note.tag ?? "marker"))}
-                            </span>
+                            </Badge>
                           )}
                         </For>
                       </li>

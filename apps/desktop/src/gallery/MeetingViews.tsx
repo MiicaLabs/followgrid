@@ -11,7 +11,7 @@ export function MeetingViews() {
   return (
     <Section id="cartes" title="Transcription et compte rendu" note="Penpot : Ligne de transcription (Vous / Participants à l'appel x Repos / Lecture) et Carte de compte rendu (Prêt / Génération / Échec).">
       <Specimen label="Ligne de transcription">
-        <ol class="transcript g-lines">
+        <ol class="transcript w-144">
           <For each={[["mic", false], ["mic", true], ["system", false], ["system", true]] as const}>
             {([source, active]) => (
               <li class="line" data-source={source} data-active={active ? "" : undefined}>
@@ -29,7 +29,7 @@ export function MeetingViews() {
         </ol>
       </Specimen>
       <Specimen label="Onglet Transcription · Réunion prête (3.2)">
-        <div class="g-detail">
+        <div class="@container/detail w-160 max-w-full">
           <Transcript
             segments={SAMPLE_SEGMENTS}
             notes={SAMPLE_MARKS}
@@ -53,7 +53,7 @@ export function MeetingViews() {
         />
       </Specimen>
       <Specimen label="Préparation · Transcription en cours (3.3A)">
-        <div class="g-detail">
+        <div class="@container/detail w-160 max-w-full">
           <div class="column">
               <Summary
                 summary={null}
@@ -68,7 +68,7 @@ export function MeetingViews() {
         </div>
       </Specimen>
       <Specimen label="Préparation · Compte rendu en cours (3.3B)">
-        <div class="g-detail">
+        <div class="@container/detail w-160 max-w-full">
           <div class="column">
               <Summary
                 summary={null}
@@ -83,7 +83,7 @@ export function MeetingViews() {
         </div>
       </Specimen>
       <Specimen label="Réparation · Audio non transcrit (3.4 A)">
-        <div class="g-detail" style={{ width: "452px" }}>
+        <div class="@container/detail w-160 max-w-full" style={{ width: "452px" }}>
           <Transcript
             segments={[]}
             notes={[]}
@@ -105,7 +105,7 @@ export function MeetingViews() {
         </div>
       </Specimen>
       <Specimen label="Réparation · Échec du compte rendu (3.4 B)">
-        <div class="g-detail" style={{ width: "452px" }}>
+        <div class="@container/detail w-160 max-w-full" style={{ width: "452px" }}>
           <Summary
             summary={null}
             meeting={{ status: "ready", summary_state: "failed", summary_failure: "timeout" } as MeetingDto}

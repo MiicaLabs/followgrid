@@ -1,7 +1,7 @@
-import { Tabs, TabsList, TabsPanel, TabsTab } from "@ui-sdk/solid/tabs";
 import type { AiSettingsDto } from "@followgrid/protocol-ts";
 import { getVersion } from "@tauri-apps/api/app";
 import { createSignal, onSettled, Show } from "solid-js";
+import { Tabs, TabsList, TabsPanel, TabsTab } from "../components/Tabs";
 import { Icon } from "../components/Icon";
 import { Notice } from "../components/Notice";
 import { errorMessage, getAiSettings } from "../ipc";
@@ -110,7 +110,7 @@ export function Settings(props: { meetingLive: boolean; initialTab: SettingsTab 
         {/* The header covers the window's drag strip, so it drags the window itself. */}
         <div class="settings-head" data-scrolled={scrolled() ? "" : undefined} data-tauri-drag-region>
           <div class="settings-column" data-tauri-drag-region>
-            <h1 id="settings-title" data-tauri-drag-region>
+            <h1 id="settings-title" class="text-title" data-tauri-drag-region>
               {t().settings.title}
             </h1>
             <TabsList aria-label={t().settings.sections}>

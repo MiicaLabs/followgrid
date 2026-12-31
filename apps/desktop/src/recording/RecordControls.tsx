@@ -1,5 +1,5 @@
-import { Button } from "@ui-sdk/solid/button";
 import { createEffect, Show } from "solid-js";
+import { Button } from "../components/Button";
 import { Icon } from "../components/Icon";
 import { t } from "../i18n";
 import { clock } from "../rules/time";
@@ -47,7 +47,7 @@ export function RecordControls(props: RecordProps) {
         when={props.liveMeeting}
         fallback={
           <Show when={!props.noStart}>
-            <Button class="new-recording" data-variant="solid" onClick={(event: MouseEvent) => pressed(event, props.onNewRecording)}>
+            <Button class="new-recording" variant="solid" onClick={(event: MouseEvent) => pressed(event, props.onNewRecording)}>
               <span class="rec-dot" aria-hidden="true" />
               {t().sidebar.newRecording}
             </Button>
@@ -56,7 +56,7 @@ export function RecordControls(props: RecordProps) {
       >
         {(id) => (
           <div class="live-card" data-paused={props.livePaused ? "" : undefined}>
-            <Button class="live-head" data-variant="ghost" title={t().actions.openMeeting} onClick={() => props.onSelect(id())}>
+            <Button class="live-head" variant="ghost" title={t().actions.openMeeting} onClick={() => props.onSelect(id())}>
               <span class="live-dot" aria-hidden="true" />
               <strong>{props.livePaused ? t().popover.paused : t().popover.recording}</strong>
               <time>{clock(props.liveElapsedMs)}</time>
@@ -74,11 +74,11 @@ export function RecordControls(props: RecordProps) {
             </Show>
             {/* The same two buttons in both states, so the pressed one keeps the focus. */}
             <div class="live-controls">
-              <Button data-variant={props.livePaused ? "solid" : undefined} onClick={props.onTogglePause}>
+              <Button variant={props.livePaused ? "solid" : undefined} onClick={props.onTogglePause}>
                 {props.livePaused ? t().sidebar.resume : t().sidebar.pause}
               </Button>
               <Button
-                data-variant={props.livePaused ? undefined : "solid"}
+                variant={props.livePaused ? undefined : "solid"}
                 onClick={(event: MouseEvent) => pressed(event, props.onStop)}
               >
                 {t().popover.stopShort}

@@ -53,6 +53,12 @@
   color: var(--color-text-secondary);
 }
 
+/* Its field is bare: the focus line goes on the edge the user sees. */
+.transcript-filters .search:focus-within {
+  outline: 2px solid var(--color-text-primary);
+  outline-offset: -2px;
+}
+
 .transcript-filters .search input {
   flex: 1;
   min-width: 0;
@@ -99,6 +105,10 @@
   color: var(--color-text-secondary);
   font: var(--type-time);
   cursor: pointer;
+}
+
+.line-time:focus-visible {
+  outline-offset: 2px;
 }
 
 .line-time:hover {

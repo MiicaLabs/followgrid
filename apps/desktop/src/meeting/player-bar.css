@@ -23,7 +23,7 @@
 .player-bar {
   --player-fill: var(--color-surface-raised);
   --player-border: transparent;
-  --player-shadow: var(--elevation-player);
+  --player-shadow: var(--shadow-player);
   position: relative;
   display: flex;
   align-items: center;
@@ -43,7 +43,7 @@
 :is(:root[data-os="windows"] .player-bar, .player-bar[data-os="windows"]) {
   --player-fill: var(--color-player-fill-windows);
   --player-border: var(--color-fill-pressed);
-  --player-shadow: var(--elevation-player-windows);
+  --player-shadow: var(--shadow-player-windows);
 }
 
 .player-bar .player-play {

@@ -21,3 +21,16 @@
 .layout[data-collapsed] .sidebar {
   display: none;
 }
+
+/* The reading and editing area stays opaque for legibility. */
+.detail,
+.welcome {
+  background: var(--color-surface-canvas);
+}
+
+/* Window dragging through the overlay title bar (macOS only; zero height elsewhere). */
+.titlebar-drag {
+  position: absolute;
+  inset: 0 0 auto 0;
+  height: var(--titlebar-inset);
+}

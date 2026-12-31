@@ -1,11 +1,12 @@
-import { Button } from "@ui-sdk/solid/button";
 import { Dialog, DialogBackdrop, DialogClose, DialogContent, DialogTitle } from "@ui-sdk/solid/dialog";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@ui-sdk/solid/select";
-import { Switch, SwitchThumb } from "@ui-sdk/solid/switch";
-import { Tabs, TabsList, TabsTab } from "@ui-sdk/solid/tabs";
 import { createEffect, createMemo, createSignal, For, Show } from "solid-js";
 import type { JSX } from "@solidjs/web";
 import type { ExportFormatDto, ExportOptionsDto } from "@followgrid/protocol-ts";
+import { Button, ICON_BUTTON } from "../components/Button";
+import { DIALOG, DIALOG_TITLE } from "../components/dialog";
+import { Select } from "../components/Select";
+import { Switch } from "../components/Switch";
+import { Tabs, TabsList, TabsTab } from "../components/Tabs";
 import { Icon } from "../components/Icon";
 import { durationLabel } from "../rules/format";
 import { language, t } from "../i18n";
@@ -222,12 +223,10 @@ export function ExportDialog(props: ExportDialogProps) {
       <span class="export-option-text">
         <span class="export-option-label">{label}</span>
         <Show when={hint}>
-          <span class="hint">{hint}</span>
+          <span class="text-meta text-text-secondary">{hint}</span>
         </Show>
       </span>
-      <Switch checked={parts()[part]} disabled={disabled} onCheckedChange={(on) => toggle(part, on)}>
-        <SwitchThumb />
-      </Switch>
+      <Switch checked={parts()[part]} disabled={disabled} onCheckedChange={(on) => toggle(part, on)} />
     </label>
   );
 
@@ -236,10 +235,10 @@ export function ExportDialog(props: ExportDialogProps) {
   return (
     <Dialog open={props.open} onOpenChange={(open) => !open && props.onClose()}>
       <DialogBackdrop />
-      <DialogContent class="export-dialog" initialFocus='.export-dialog [role="tab"][aria-selected="true"]'>
+      <DialogContent class={`${DIALOG} export-dialog`} initialFocus='.export-dialog [role="tab"][aria-selected="true"]'>
         <header class="export-head">
-          <DialogTitle>{t().exportDialog.title}</DialogTitle>
-          <DialogClose class="icon-button" aria-label={t().exportDialog.close}>
+          <DialogTitle class={DIALOG_TITLE}>{t().exportDialog.title}</DialogTitle>
+          <DialogClose class={ICON_BUTTON} aria-label={t().exportDialog.close}>
             <Icon name="x" />
           </DialogClose>
         </header>
@@ -272,19 +271,13 @@ export function ExportDialog(props: ExportDialogProps) {
               )}
             </div>
             <div class="export-group">
-              <span class="export-label">{t().exportDialog.destination}</span>
+              <span class="export-label" id="export-destination">{t().exportDialog.destination}</span>
               <Select
+                labelledBy="export-destination"
                 value={destination()}
                 items={destinations()}
-                onValueChange={(value) => value !== null && setDestination(value as ExportDestination)}
-              >
-                <SelectTrigger>
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  <For each={destinations()}>{(item) => <SelectItem value={item.value}>{item.label}</SelectItem>}</For>
-                </SelectContent>
-              </Select>
+                onChange={(value) => setDestination(value as ExportDestination)}
+              />
             </div>
           </div>
           <div class="export-preview-pane">
@@ -349,7 +342,7 @@ export function ExportDialog(props: ExportDialogProps) {
                     <div>
                       <p class="export-failure-title">{t().exportDialog.failures[failed().what].title}</p>
                       <p>{t().exportDialog.failures[failed().what].text}</p>
-                      <Button data-size="sm" disabled={busy()} onClick={() => void retry(failed().what)}>
+                      <Button size="sm" disabled={busy()} onClick={() => void retry(failed().what)}>
                         {t().popover.retry}
                       </Button>
                       <details>
@@ -372,7 +365,7 @@ export function ExportDialog(props: ExportDialogProps) {
             </Button>
           </Show>
           <Button
-            data-variant="solid"
+            variant="solid"
             disabled={busy() || (source() === null && page() === null)}
             onClick={() => void save()}
           >

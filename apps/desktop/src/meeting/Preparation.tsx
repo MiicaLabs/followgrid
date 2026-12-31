@@ -1,5 +1,6 @@
 import { For, Show } from "solid-js";
 import type { AiSettingsDto, PreparationDto } from "@followgrid/protocol-ts";
+import { CARD } from "../components/card";
 import { durationLabel, preparationLabel } from "../rules/format";
 import { t } from "../i18n";
 import { sent } from "../rules/privacy";
@@ -26,8 +27,8 @@ export function PreparationCard(props: { preparation: PreparationDto; settings: 
     return time.kind === "almost" ? t().preparation.almost : t().preparation.left(durationLabel(time.ms));
   };
   return (
-    <section class="prep-card" aria-label={t().preparation.title}>
-      <h2>{t().preparation.title}</h2>
+    <section class={`${CARD} prep-card`} aria-label={t().preparation.title}>
+      <h2 class="text-heading">{t().preparation.title}</h2>
       <p class="sr-only" role="status">
         {preparationLabel(props.preparation)}
       </p>
@@ -58,7 +59,7 @@ export function PreparationCard(props: { preparation: PreparationDto; settings: 
       {/* While the summary is written there is nothing to add: the notes below say they are never rewritten. */}
       <Show when={props.preparation.stage === "transcribing" && props.settings}>
         {(settings) => (
-          <p class="hint">
+          <p class="text-meta text-text-secondary">
             {sent(settings()).audio
               ? t().preparation.yourNotesCloud(providerLabel(settings().stt_base_url) ?? t().repair.theProvider)
               : t().preparation.yourNotes}

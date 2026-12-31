@@ -16,8 +16,11 @@ export function Citation(props: CitationProps) {
   return (
     <button
       type="button"
-      class="citation"
-      data-playing={props.playing ? "" : undefined}
+      class={`inline-flex h-6.5 cursor-pointer items-center gap-1 rounded-pill border-0 pr-2.5 pl-2 font-geist-mono text-time ${
+        props.playing
+          ? "bg-text-primary text-text-inverse focus-visible:outline-offset-0 focus-visible:outline-border-control"
+          : "bg-surface-sunken text-text-muted hover:bg-text-primary hover:text-text-inverse"
+      }`}
       aria-label={t().citation.playFrom(clock(props.atMs), t().citation.kinds[props.kind] ?? props.kind)}
       onClick={() => props.onSeek(props.atMs)}
     >

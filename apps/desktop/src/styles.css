@@ -1,42 +1,307 @@
-@layer ui-sdk;
+/* The app's theme: Tailwind, the design tokens, the platform materials and the element defaults.
+   Components and screens are styled with utility classes built from the tokens below. */
+@layer ui-sdk, theme, base, utilities;
 @import "@followgrid/design-tokens/fonts.css";
-@import "@followgrid/design-tokens/tokens.css";
-@import "@followgrid/design-tokens/ui-sdk.css";
-@import "./components.css";
+@import "tailwindcss/utilities.css" layer(utilities) source("./");
 
-* {
-  box-sizing: border-box;
+/* Only our names exist: `bg-red-500` or `text-sm` builds nothing. */
+@theme static {
+  --*: initial;
+
+  /* Colours: surfaces, text, edges, fills */
+  --color-surface-canvas: #fdfcfc;
+  --color-surface-raised: #fdfcfc;
+  --color-surface-sidebar: #f5f3f1;
+  --color-surface-sunken: #f5f3f1;
+  --color-text-primary: #000000;
+  --color-text-secondary: #44403b;
+  --color-text-muted: #6f6962; /* placeholders and time chips */
+  --color-text-disabled: #a59f97;
+  --color-text-inverse: #fdfcfc;
+  --color-border-hairline: #e3dfda;
+  --color-border-strong: #e0dcd7;
+  --color-border-control: #8e877f;
+  --color-border-emphasis: #a59f97; /* slider knob */
+  --color-fill-hover: rgb(68 64 59 / 0.07);
+  --color-fill-selected: rgb(68 64 59 / 0.1);
+  --color-fill-pressed: rgb(68 64 59 / 0.14);
+  --color-fill-track: #8e877f; /* switch, off */
+  --color-fill-lane: #e9e5e0; /* tabs, player, progress and level tracks */
+  --color-primary-hover: #2a2724;
+  --color-step-dot: #a59f97;
+  --color-scrim: rgb(235 232 228 / 0.78); /* veil behind every dialog */
+  --color-canvas-veil: rgb(253 252 252 / 0.92); /* fade under the player bar */
+  --color-player-fill-macos: rgb(253 252 252 / 0.72);
+  --color-player-fill-windows: rgb(243 243 243 / 0.92);
+
+  /* Colours: blue is my voice, orange the participants and the recording dot */
+  --color-audio-me: #0447ff;
+  --color-audio-me-tint: rgb(4 71 255 / 0.08);
+  --color-audio-system: #ff4704;
+  --color-audio-system-tint: rgb(255 71 4 / 0.08);
+  --color-sphere-pink: #ff8fc0; /* audio orb, between the two voices */
+  --color-sphere-peach: #ffd2bd; /* audio orb, behind them */
+
+  /* Colours: red confirms the deletion of a meeting */
+  --color-danger: #b42318;
+  --color-danger-hover: #912018;
+  --color-warning: #9a5b00;
+
+  /* Text: one size per role, with its line height, weight and letter spacing */
+  --font-inter: "Inter Variable", "Inter", ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI",
+    Roboto, sans-serif;
+  --font-geist-mono: "Geist Mono", "JetBrains Mono", "IBM Plex Mono", ui-monospace, SFMono-Regular, Menlo, Monaco,
+    Consolas, monospace;
+  --font-weight-medium: 500;
+  --font-weight-semibold: 600;
+  --tracking-title: -0.02em;
+  --text-title: 44px;
+  --text-title--line-height: 48px;
+  --text-title--font-weight: 300;
+  --text-title--letter-spacing: var(--tracking-title);
+  --text-section: 30px;
+  --text-section--line-height: 33px;
+  --text-section--font-weight: 300;
+  --text-section--letter-spacing: var(--tracking-title);
+  --text-heading: 24px;
+  --text-heading--line-height: 28px;
+  --text-heading--font-weight: 300;
+  --text-heading--letter-spacing: var(--tracking-title);
+  --text-lead: 17px;
+  --text-lead--line-height: 27px;
+  --text-lead--font-weight: 400;
+  --text-base: 15px;
+  --text-base--line-height: 24px;
+  --text-base--font-weight: 400;
+  --text-label: 14px;
+  --text-label--line-height: 20px;
+  --text-label--font-weight: 500;
+  --text-item: 14px;
+  --text-item--line-height: 20px;
+  --text-item--font-weight: 400;
+  --text-meta: 13px;
+  --text-meta--line-height: 20px;
+  --text-meta--font-weight: 400;
+  --text-control: 13px;
+  --text-control--line-height: 20px;
+  --text-control--font-weight: 500;
+  --text-caption: 12px;
+  --text-caption--line-height: 16px;
+  --text-caption--font-weight: 500;
+  --text-time: 12px; /* with font-geist-mono */
+  --text-time--line-height: 16px;
+  --text-time--font-weight: 400;
+  --text-code: 12px; /* with font-geist-mono */
+  --text-code--line-height: 18px;
+  --text-code--font-weight: 400;
+  --text-key: 11px;
+  --text-key--line-height: 16px;
+  --text-key--font-weight: 500;
+
+  /* `p-4` is 16px */
+  --spacing: 4px;
+
+  /* Radii: controls are pills, fields and nested cards 10, menus and messages 16, cards 20, dialogs 24.
+     A shape nested close to another takes its radius minus the gap between them. */
+  --radius-swatch: 2px;
+  --radius-kbd: 5px;
+  --radius-tile: 6px;
+  --radius-sm: 8px;
+  --radius-control: 10px;
+  --radius-group: 16px;
+  --radius-panel: 20px;
+  --radius-player: 22px;
+  --radius-card-lg: 24px;
+  --radius-pill: 999px;
+
+  /* Shadows mark what lies over the page. Cards and messages have none. */
+  --shadow-segment: 0 0 1px rgb(0 0 0 / 0.4), 0 1px 1px rgb(0 0 0 / 0.04), 0 2px 4px rgb(0 0 0 / 0.04);
+  --shadow-player: 0 0 1px rgb(0 0 0 / 0.4), 0 2px 4px rgb(0 0 0 / 0.05);
+  --shadow-player-windows: 0 2px 4px rgb(0 0 0 / 0.14);
+  --shadow-menu: 0 12px 32px rgb(30 24 18 / 0.16), 0 0 0 1px var(--color-border-strong);
+  --shadow-modal: 0 24px 60px rgb(30 24 18 / 0.18), 0 0 0 1px var(--color-border-strong);
+
+  /* Motion */
+  --ease-out-expo: cubic-bezier(0.16, 1, 0.3, 1);
+  --default-transition-duration: 180ms;
+  --default-transition-timing-function: var(--ease-out-expo);
+  --animate-spin: spin 0.8s linear infinite;
+  --animate-shimmer: shimmer 1.2s linear infinite;
+  --animate-drift: drift 5s ease-in-out infinite alternate;
+  --animate-drift-back: drift 7s ease-in-out infinite alternate-reverse;
+
+  @keyframes spin {
+    to {
+      transform: rotate(360deg);
+    }
+  }
+
+  @keyframes shimmer {
+    from {
+      background-position: 200% 0;
+    }
+    to {
+      background-position: -200% 0;
+    }
+  }
+
+  @keyframes drift {
+    to {
+      transform: translate(16%, 12%) scale(1.12);
+    }
+  }
 }
 
-html,
-body {
-  margin: 0;
-  background: var(--color-surface-canvas);
-  color: var(--color-text-primary);
+/* What the platform changes. The root values are Linux: opaque, no blur, which is slow on WebKitGTK. The app
+   sets data-os on <html> before the first render. */
+:root {
+  color-scheme: light;
+  --opacity-disabled: 0.45;
+  --material-popover-fill: #fdfcfc;
+  --material-sidebar-fill: #f5f3f1;
+  --material-edge-hairline: rgb(0 0 0 / 0.12);
+  --material-backdrop: none;
+  --surface-sidebar: var(--color-surface-sidebar);
+  --backdrop-glass: none;
+  --titlebar-inset: 0px;
+  --lights-end: 0px;
 }
 
-body {
-  font: var(--type-text);
-  -webkit-font-smoothing: antialiased;
+:root[data-os="macos"] {
+  --material-popover-fill: rgb(253 252 252 / 0.8);
+  --material-sidebar-fill: rgb(245 243 241 / 0.78);
+  --material-edge-hairline: rgb(0 0 0 / 0.1);
+  --material-backdrop: blur(40px);
+  --surface-sidebar: color-mix(in srgb, var(--color-surface-sidebar) 55%, transparent);
+  --backdrop-glass: var(--material-backdrop) saturate(185%);
+  /* Clears the native traffic lights of the overlay title bar. */
+  --titlebar-inset: 40px;
+  /* The logo starts 4 before this, 14 after the lights: on macOS 26 they span 18 to 78 with
+     `trafficLightPosition` x 18, and y 34 puts their centre (y - 2) on the header line, y 32. */
+  --lights-end: 96px;
 }
 
-h1,
-h2,
-h3,
-p {
-  margin: 0;
+/* macOS hides the lights in full screen. */
+:root[data-os="macos"][data-fullscreen] {
+  --lights-end: 0px;
 }
 
-summary {
-  font: var(--type-control);
+:root[data-os="windows"] {
+  --material-popover-fill: rgb(252 252 252 / 0.85);
+  --material-sidebar-fill: rgb(238 238 238 / 0.85);
+  --material-edge-hairline: rgb(0 0 0 / 0.08);
+  --material-backdrop: blur(30px);
+  --surface-sidebar: color-mix(in srgb, var(--color-surface-sidebar) 70%, transparent);
+  --backdrop-glass: var(--material-backdrop);
 }
 
-code,
-pre,
-.action-nested {
-  font: var(--font-weight-regular) var(--font-size-12)/18px var(--font-geist-mono);
+/* ui-sdk reads its own theme names. */
+:root {
+  --ui-background: var(--color-surface-canvas);
+  --ui-foreground: var(--color-text-primary);
+  --ui-muted: var(--color-surface-sunken);
+  --ui-muted-foreground: var(--color-text-secondary);
+  --ui-border: var(--color-border-hairline);
+  --ui-input: var(--color-border-control);
+  --ui-destructive: var(--color-danger);
+  --ui-ring: var(--ui-input);
+  --ui-ring-border: var(--ui-foreground);
+  --ui-overlay: var(--color-scrim);
+  --ui-shadow: var(--shadow-menu);
+  --ui-radius: var(--radius-sm);
+  --ui-spacing: var(--spacing);
+  --ui-font-size: var(--text-base);
+  --ui-line-height: var(--text-base--line-height);
+  --ui-font-sans: var(--font-inter);
+  --ui-font-mono: var(--font-geist-mono);
 }
 
-.empty {
-  color: var(--color-text-secondary);
+@layer base {
+  * {
+    box-sizing: border-box;
+  }
+
+  html,
+  body {
+    margin: 0;
+    background: var(--color-surface-canvas);
+    color: var(--color-text-primary);
+  }
+
+  body {
+    @apply font-inter text-base;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  :is(h1, h2, h3, p) {
+    margin: 0;
+  }
+
+  summary {
+    @apply text-control;
+  }
+
+  :is(code, pre) {
+    @apply font-geist-mono text-code;
+  }
+
+  /* Focus is one line, never two. It is drawn inside the edge, so on a bordered control the border itself
+     turns into 2 px of ink, with no gap and no layout shift. */
+  :focus-visible {
+    outline: 2px solid var(--color-text-primary);
+    outline-offset: -2px;
+  }
+
+  /* Bare text and thin controls: the same line, clear of the glyphs. */
+  :is(a, summary, input[type="range"]):focus-visible {
+    outline-offset: 2px;
+  }
+
+  /* A title focused when its screen opens, so it is read first: nothing to act on, no line. */
+  h1[tabindex="-1"]:focus-visible {
+    outline: none;
+  }
+}
+
+/* Let the window material show through: macOS, and Windows 11 where Mica exists. */
+:root:is([data-os="macos"], [data-os="windows"][data-mica]),
+:root:is([data-os="macos"], [data-os="windows"][data-mica]) :is(body, #root) {
+  background: transparent !important;
+}
+
+/* The popover has no sidebar of its own, so #root carries the tint. It is clipped to the
+   window's effect radius; a body background would propagate to the canvas and show square corners. */
+:root:is([data-os="macos"], [data-os="windows"][data-mica]).popover-window {
+  border-radius: var(--radius-panel);
+  overflow: hidden;
+}
+
+:root:is([data-os="macos"], [data-os="windows"][data-mica]).popover-window #root {
+  background: var(--surface-sidebar) !important;
+  border-radius: var(--radius-panel);
+  overflow: hidden;
+}
+
+/* Read by the screens that still have a stylesheet of their own; goes away with the last of them. */
+:root {
+  --space-2: 2px;
+  --space-4: 4px;
+  --space-6: 6px;
+  --space-8: 8px;
+  --space-10: 10px;
+  --space-12: 12px;
+  --space-16: 16px;
+  --space-20: 20px;
+  --space-24: 24px;
+  --space-32: 32px;
+  --space-40: 40px;
+  --border-hairline: 1px;
+  --type-heading: var(--text-heading--font-weight) var(--text-heading)/var(--text-heading--line-height) var(--font-inter);
+  --type-lead: var(--text-lead--font-weight) var(--text-lead)/var(--text-lead--line-height) var(--font-inter);
+  --type-text: var(--text-base--font-weight) var(--text-base)/var(--text-base--line-height) var(--font-inter);
+  --type-label: var(--text-label--font-weight) var(--text-label)/var(--text-label--line-height) var(--font-inter);
+  --type-meta: var(--text-meta--font-weight) var(--text-meta)/var(--text-meta--line-height) var(--font-inter);
+  --type-control: var(--text-control--font-weight) var(--text-control)/var(--text-control--line-height) var(--font-inter);
+  --type-caption: var(--text-caption--font-weight) var(--text-caption)/var(--text-caption--line-height) var(--font-inter);
+  --type-time: var(--text-time--font-weight) var(--text-time)/var(--text-time--line-height) var(--font-geist-mono);
 }

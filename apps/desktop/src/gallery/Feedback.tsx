@@ -1,6 +1,6 @@
-import { confirm } from "@ui-sdk/solid/alert-dialog";
-import { Button } from "@ui-sdk/solid/button";
 import { createSignal } from "solid-js";
+import { Button } from "../components/Button";
+import { ConfirmDialog } from "../components/ConfirmDialog";
 import { DownloadBar } from "../components/DownloadBar";
 import { Notice } from "../components/Notice";
 import { StateCard } from "../components/StateCard";
@@ -13,6 +13,7 @@ import { Section, Specimen } from "./Section";
 /** Alerts, dialogs, toasts and progress. */
 export function Feedback(props: { lastChoice: string; onChoice: (choice: string) => void }) {
   const [deleting, setDeleting] = createSignal(false);
+  const [removing, setRemoving] = createSignal(false);
   const showExported = () =>
     showMessage({
       id: "export",
@@ -21,15 +22,6 @@ export function Feedback(props: { lastChoice: string; onChoice: (choice: string)
       text: "Dans Téléchargements.",
       action: { label: "Afficher", onAction: () => props.onChoice("Afficher") },
     });
-
-  const askConfirm = async () => {
-    const yes = await confirm({
-      title: "Supprimer Multilingual E5 small ?",
-      description: "Le modèle est supprimé de cet ordinateur. Vous pourrez le télécharger à nouveau plus tard.",
-      confirmLabel: "Supprimer",
-    });
-    props.onChoice(yes ? "Confirmé" : "Annulé");
-  };
 
   return (
     <Section id="retours" title="Retours à l'utilisateur">
@@ -44,16 +36,24 @@ export function Feedback(props: { lastChoice: string; onChoice: (choice: string)
           title="Le compte rendu n'a pas pu être généré"
           text="Google Gemini n'a pas répondu à temps. La transcription et vos notes sont intactes."
         >
-          <Button data-variant="solid">Régénérer</Button>
+          <Button variant="solid">Régénérer</Button>
           <Button>Changer de fournisseur</Button>
         </StateCard>
         <StateCard title="Enregistrement interrompu" text="Il ne s'est pas terminé : il n'y a ni transcription ni compte rendu." />
       </Specimen>
       <Specimen label="Confirmer une suppression">
-        <Button onClick={askConfirm}>Supprimer un modèle…</Button>
-        <span class="g-note">
+        <Button onClick={() => setRemoving(true)}>Supprimer un modèle…</Button>
+        <span class="text-meta text-text-muted">
           Dernier choix : <code>{props.lastChoice}</code>
         </span>
+        <ConfirmDialog
+          open={removing()}
+          title="Supprimer Multilingual E5 small ?"
+          description="Le modèle est supprimé de cet ordinateur. Vous pourrez le télécharger à nouveau plus tard."
+          confirmLabel="Supprimer"
+          onClose={() => setRemoving(false)}
+          onConfirm={() => props.onChoice("Confirmé")}
+        />
       </Specimen>
       <Specimen label="Supprimer une réunion · messages">
         <Button onClick={() => setDeleting(true)}>Supprimer la réunion…</Button>

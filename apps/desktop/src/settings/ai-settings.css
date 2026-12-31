@@ -9,38 +9,6 @@
   white-space: nowrap;
 }
 
-/* A choice and what tells it apart, on one line of the menu. */
-.select-line {
-  display: flex;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: var(--space-16);
-  min-width: 13.5rem;
-}
-
-.select-line > span + span {
-  color: var(--color-text-secondary);
-  font: var(--type-meta);
-}
-
-/* A line between the groups of a menu. */
-[data-slot="select-item"][data-first] {
-  margin-top: var(--space-6);
-}
-
-[data-slot="select-item"][data-first]::before {
-  content: "";
-  position: absolute;
-  top: -5px;
-  right: var(--space-8);
-  left: var(--space-8);
-  border-top: var(--border-hairline) solid var(--color-border-hairline);
-}
-
-.set-control form.set-control {
-  margin: 0;
-}
-
 .set-control :is([data-slot="input"][type="text"], [data-slot="input"][type="password"]) {
   width: 16rem;
   max-width: 100%;

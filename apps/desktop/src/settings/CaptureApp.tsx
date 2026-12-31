@@ -1,11 +1,12 @@
+import { Button } from "../components/Button";
 import { t } from "../i18n";
-import { Button } from "@ui-sdk/solid/button";
 import { Notice } from "../components/Notice";
 import { createMemo, createSignal, onSettled, Show } from "solid-js";
 import type { AudioAppsDto } from "@followgrid/protocol-ts";
 import { errorMessage, getAudioApps, setAudioApp } from "../ipc";
 import { Details } from "../components/Details";
-import { RowSelect, Section, SettingRow } from "./SettingRow";
+import { Select } from "../components/Select";
+import { Section, SettingRow } from "./SettingRow";
 
 /** Stands for "no app chosen" in the list; never a real bundle id or executable name. */
 const WHOLE_SYSTEM = "__whole_system__";
@@ -78,7 +79,7 @@ export function CaptureApp() {
         <Show when={apps()} fallback={<p role="status">{error() ? "" : t().ai.loading}</p>}>
           {(current) => (
             <>
-              <RowSelect
+              <Select
                 value={current().selected ?? WHOLE_SYSTEM}
                 items={items()}
                 labelledBy="capture-app-title"

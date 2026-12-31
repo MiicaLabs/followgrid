@@ -1,6 +1,7 @@
 import type { ActionCardDto } from "@followgrid/protocol-ts";
 import type { JSX } from "@solidjs/web";
 import { createMemo, For, Show } from "solid-js";
+import { CARD } from "../components/card";
 import { t } from "../i18n";
 import { contentOf, type Field, kindOf, type Line, plain, previewOf } from "./actionView";
 import { Notice } from "../components/Notice";
@@ -94,7 +95,7 @@ export function ActionCardView(props: ActionCardViewProps) {
   const line = createMemo(() => lineOf(props.card, false));
   return (
     <li
-      class="action-card"
+      class={`${CARD} action-card`}
       data-state={props.card.state}
       data-card={props.card.id}
       tabindex="-1"

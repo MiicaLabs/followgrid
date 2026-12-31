@@ -1,7 +1,9 @@
+import { Badge } from "../components/Badge";
+import { ICON_BUTTON } from "../components/Button";
+import { Menu, MenuContent, MenuItem, MenuTrigger } from "../components/Menu";
 import { t } from "../i18n";
 import { Icon } from "../components/Icon";
 import { showMessage } from "../components/Toasts";
-import { Menu, MenuContent, MenuItem, MenuTrigger } from "@ui-sdk/solid/menu";
 import { For, Show } from "solid-js";
 import type { AiSettingsDto, MeetingDto, MeetingSummaryDto, SummaryItemDto } from "@followgrid/protocol-ts";
 import { errorMessage } from "../ipc";
@@ -28,17 +30,17 @@ interface SummaryProps {
 function Section(props: { title: string; items: SummaryItemDto[]; onSeek: (ms: number) => void }) {
   return (
     <section class="summary-section">
-      <h3>{props.title}</h3>
-      <Show when={props.items.length > 0} fallback={<p class="hint">{t().summary.nothing}</p>}>
+      <h3 class="text-control">{props.title}</h3>
+      <Show when={props.items.length > 0} fallback={<p class="text-meta text-text-secondary">{t().summary.nothing}</p>}>
         <ul>
           <For each={props.items}>
             {(item) => (
               <li>
                 <span class="item-text">{item.text}</span>
                 <Show when={item.noted}>
-                  <span class="badge" data-tone="human">
+                  <Badge tone="human">
                     {t().summary.noted}
-                  </span>
+                  </Badge>
                 </Show>
                 <span class="citations">
                   <For each={item.citations}>
@@ -99,11 +101,11 @@ export function Summary(props: SummaryProps) {
     <Show when={!progress()} fallback={<PreparationCard preparation={progress()!} settings={props.settings} />}>
     <section class="summary" aria-label={t().summary.title}>
       <div class="summary-head">
-        <h2>{t().summary.title}</h2>
-        <span class="hint">{t().summary.aiBadge}</span>
+        <h2 class="text-heading">{t().summary.title}</h2>
+        <span class="text-meta text-text-secondary">{t().summary.aiBadge}</span>
         <Show when={props.summary}>
           <Menu onAction={(value) => (value === "copy" ? void copy() : props.onSummarize())}>
-            <MenuTrigger class="icon-button" aria-label={t().summary.menu}>
+            <MenuTrigger class={ICON_BUTTON} aria-label={t().summary.menu}>
               <Icon name="ellipsis" />
             </MenuTrigger>
             <MenuContent>
@@ -148,7 +150,7 @@ export function Summary(props: SummaryProps) {
             <Section title={t().summary.actionItems} items={summary().action_items} onSeek={props.onSeek} />
             <Section title={t().summary.openQuestions} items={summary().open_questions} onSeek={props.onSeek} />
             <Show when={summary().truncated}>
-              <p class="hint">{t().summary.truncated}</p>
+              <p class="text-meta text-text-secondary">{t().summary.truncated}</p>
             </Show>
           </>
         )}

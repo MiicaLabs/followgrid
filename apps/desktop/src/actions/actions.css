@@ -48,7 +48,7 @@
   align-self: stretch;
 }
 
-.surface.review-meeting {
+.review-meeting {
   padding: 0;
 }
 
@@ -128,7 +128,7 @@
 
 /* A row settles into its receipt: opacity only, so it stays under reduced motion. */
 .review-receipt {
-  transition: opacity var(--duration-fast) var(--ease-out-expo);
+  transition: opacity var(--default-transition-duration) var(--ease-out-expo);
 }
 
 @starting-style {

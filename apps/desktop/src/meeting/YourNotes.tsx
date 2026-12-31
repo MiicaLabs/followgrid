@@ -1,5 +1,5 @@
+import { Button } from "../components/Button";
 import { t } from "../i18n";
-import { Button } from "@ui-sdk/solid/button";
 import { createSignal, For, Show } from "solid-js";
 import type { NoteDto } from "@followgrid/protocol-ts";
 import { Notice } from "../components/Notice";
@@ -49,14 +49,14 @@ export function YourNotes(props: YourNotesProps) {
   return (
     <section class="your-notes" aria-labelledby="notes-title">
       <div class="notes-head">
-        <h2 id="notes-title">{t().notes.label}</h2>
-        <span class="hint">{t().notes.never}</span>
+        <h2 id="notes-title" class="text-heading">{t().notes.label}</h2>
+        <span class="text-meta text-text-secondary">{t().notes.never}</span>
       </div>
       <div class="notes-marks" role="group" aria-labelledby="marks-title">
         <span id="marks-title">{t().notes.mark}</span>
         <For each={KINDS}>
           {(kind) => (
-            <Button data-size="sm" onClick={() => void mark(kind)}>
+            <Button size="sm" onClick={() => void mark(kind)}>
               {t().moments.kinds[kind]}
             </Button>
           )}

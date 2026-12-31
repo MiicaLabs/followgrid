@@ -1,7 +1,8 @@
 import { Accordion, AccordionPanel, AccordionHeader, AccordionItem, AccordionTrigger } from "@ui-sdk/solid/accordion";
-import { Button } from "@ui-sdk/solid/button";
 import { createEffect, createSignal, For, Show } from "solid-js";
 import type { ActionCardDto } from "@followgrid/protocol-ts";
+import { Button } from "../components/Button";
+import { CARD } from "../components/card";
 import { EmptyPage } from "../components/EmptyPage";
 import { ActionContent, ActionProblems, lineOf } from "./ActionCardView";
 import { Notice } from "../components/Notice";
@@ -95,11 +96,11 @@ export function ActionsQueue(props: ActionsQueueProps) {
       {/* The header covers the window's drag strip, so it drags the window itself. */}
       <div class="settings-head" data-scrolled={scrolled() ? "" : undefined} data-tauri-drag-region>
         <div class="settings-column" data-tauri-drag-region>
-          <h1 id="review-title" tabindex="-1" data-tauri-drag-region>
+          <h1 id="review-title" class="text-title" tabindex="-1" data-tauri-drag-region>
             {t().actions.queueTitle}
           </h1>
           <Show when={inOrder().length > 0}>
-            <p class="hint">{t().actions.hint}</p>
+            <p class="text-meta text-text-secondary">{t().actions.hint}</p>
           </Show>
         </div>
       </div>
@@ -119,10 +120,10 @@ export function ActionsQueue(props: ActionsQueueProps) {
         </Show>
         <For each={meetings().filter((meeting) => cardsOf(meeting.id).length > 0)} keyed={(meeting) => meeting.id}>
           {(meeting) => (
-            <section class="surface review-meeting" aria-labelledby={`review-${meeting().id}`}>
+            <section class={`${CARD} review-meeting`} aria-labelledby={`review-${meeting().id}`}>
               <div class="review-meeting-head">
                 <h2 id={`review-${meeting().id}`}>{displayTitle(meeting().title, meeting().started_at_ms)}</h2>
-                <Button data-size="sm" onClick={() => props.onOpen(meeting().id)}>
+                <Button size="sm" onClick={() => props.onOpen(meeting().id)}>
                   {t().actions.openMeeting}
                 </Button>
               </div>

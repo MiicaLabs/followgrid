@@ -1,11 +1,12 @@
-import { Input } from "@ui-sdk/solid/input";
 import { createSignal, Show, untrack } from "solid-js";
+import { Input } from "../components/Field";
 import { Icon } from "../components/Icon";
 import { language, t } from "../i18n";
 import { onThisMac } from "../rules/privacy";
 import { isTextModel, presets, providerLabel, retirement, speechPresets, timedByPassage } from "../main/providers";
 import { Details } from "../components/Details";
-import { type Failure, FieldError, RowSelect, SettingRow } from "./SettingRow";
+import { Select } from "../components/Select";
+import { type Failure, FieldError, SettingRow } from "./SettingRow";
 
 const LOCAL = "local";
 const OFF = "off";
@@ -132,7 +133,7 @@ export function StepRows(props: {
         help={<span role="status">{line()}</span>}
         below={<Show when={props.error}>{(error) => <FieldError id={errorId()} failure={error()} />}</Show>}
       >
-        <RowSelect
+        <Select
           value={who()}
           items={people()}
           disabled={props.busy}
@@ -170,7 +171,7 @@ export function StepRows(props: {
             </>
           }
         >
-          <RowSelect
+          <Select
             value={draft() ? OTHER : props.saved.model}
             items={models()}
             disabled={props.busy}

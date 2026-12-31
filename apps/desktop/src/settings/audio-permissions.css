@@ -8,14 +8,6 @@
   vertical-align: 1px;
 }
 
-.perm-steps [data-slot="meter"] {
-  grid-template-columns: minmax(0, 16rem);
-}
-
-.perm-steps [data-slot="meter-track"] {
-  grid-column: 1;
-}
-
 /* The first screen numbers its three steps. */
 .perm-steps[data-numbered] {
   counter-reset: step;

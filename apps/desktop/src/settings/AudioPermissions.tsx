@@ -1,8 +1,10 @@
+import { Button } from "../components/Button";
 import { t } from "../i18n";
-import { Button } from "@ui-sdk/solid/button";
-import { Meter, MeterIndicator, MeterTrack } from "@ui-sdk/solid/meter";
 import { createSignal, Match, onSettled, Show, Switch } from "solid-js";
 import type { AudioSourceDto, PermissionDto, PermissionKindDto, PermissionStatusDto } from "@followgrid/protocol-ts";
+import { Badge } from "../components/Badge";
+import { CARD } from "../components/card";
+import { LevelMeter } from "../components/LevelMeter";
 import { Icon } from "../components/Icon";
 import { useDaemonEvents } from "../events";
 import {
@@ -19,34 +21,34 @@ const toPercent = (peak: number) => Math.round(Math.min(1, Math.max(0, peak)) * 
 
 const quiet = (): Record<AudioSourceDto, number> => ({ mic: 0, system: 0 });
 
-type Tone = "status" | "danger";
+type Tone = "alert";
 
-/** A badge: ink when the state is good, red with a mark when something will not be recorded. */
+/** A badge, with a mark when something will not be recorded. */
 function State(props: { tone?: Tone; children: string }) {
   return (
-    <span class="badge" data-tone={props.tone}>
-      <Show when={props.tone === "danger"}>
+    <Badge>
+      <Show when={props.tone}>
         <Icon name="circle-alert" size={12} />
       </Show>
       {props.children}
-    </span>
+    </Badge>
   );
 }
 
 const micState = (status: PermissionStatusDto): { text: string; tone?: Tone } =>
   ({
-    granted: { text: t().permissions.granted, tone: "status" as const },
-    denied: { text: t().permissions.denied, tone: "danger" as const },
+    granted: { text: t().permissions.granted },
+    denied: { text: t().permissions.denied, tone: "alert" as const },
     unsupported: { text: t().permissions.unsupported },
     not_determined: { text: t().permissions.notAsked },
   })[status];
 
 const systemState = (state: CallState): { text: string; tone?: Tone } =>
   ({
-    verified: { text: t().permissions.verified, tone: "status" as const },
-    silent: { text: t().permissions.noSound, tone: "danger" as const },
-    denied: { text: t().permissions.denied, tone: "danger" as const },
-    granted: { text: t().permissions.granted, tone: "status" as const },
+    verified: { text: t().permissions.verified },
+    silent: { text: t().permissions.noSound, tone: "alert" as const },
+    denied: { text: t().permissions.denied, tone: "alert" as const },
+    granted: { text: t().permissions.granted },
     unchecked: { text: t().permissions.toVerify },
   })[state];
 
@@ -162,11 +164,7 @@ export function AudioPermissions(props: {
   );
 
   const meter = (source: AudioSourceDto, name: string) => (
-    <Meter data-source={source} value={levels()[source]} aria-label={name}>
-      <MeterTrack>
-        <MeterIndicator />
-      </MeterTrack>
-    </Meter>
+    <LevelMeter source={source} value={levels()[source]} label={name} />
   );
 
   const errorLine = () => <Show when={error()}>{(current) => <FieldError failure={current()} />}</Show>;
@@ -191,7 +189,7 @@ export function AudioPermissions(props: {
 
   return (
     <div class="set-page">
-      <div class="surface set-list perm-steps" data-numbered={props.onboarding ? "" : undefined}>
+      <div class={`${CARD} set-list perm-steps`} data-numbered={props.onboarding ? "" : undefined}>
         <SettingRow
           label={
             <>

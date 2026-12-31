@@ -1,6 +1,6 @@
-import { Button } from "@ui-sdk/solid/button";
 import { For, Show } from "solid-js";
 import type { ActionStateDto } from "@followgrid/protocol-ts";
+import { Button } from "../components/Button";
 import { ActionCards } from "../actions/ActionCards";
 import { ActionCardView } from "../actions/ActionCardView";
 import { ActionsQueue } from "../actions/ActionsQueue";
@@ -15,7 +15,7 @@ export function ActionViews() {
   return (
     <Section id="actions" title="Carte d'action" note="Le produit propose, l'humain décide : seule la fenêtre principale peut valider.">
       <Specimen label="Cycle de vie">
-        <ol class="g-lifecycle" aria-label="Cycle de vie d'une action">
+        <ol class="m-0 flex list-none flex-wrap items-center gap-2 p-0" aria-label="Cycle de vie d'une action">
           <For each={LIFECYCLE}>
             {(state, index) => (
               <li>
@@ -28,24 +28,24 @@ export function ActionViews() {
           </For>
         </ol>
       </Specimen>
-      <ul class="g-cards">
+      <ul class="m-0 grid list-none grid-cols-[repeat(auto-fit,minmax(26rem,1fr))] gap-3 p-0">
         <ActionCardView
           card={card("pending_review")}
           actions={
             <>
-              <Button data-variant="solid">Valider l'e-mail</Button>
-              <Button data-variant="ghost">Écarter</Button>
+              <Button variant="solid">Valider l'e-mail</Button>
+              <Button variant="ghost">Écarter</Button>
             </>
           }
         />
         <ActionCardView card={card("executed")} />
         <ActionCardView
           card={card("failed", { last_error: "gmail: HTTP 503 Service Unavailable" })}
-          actions={<Button data-variant="solid">Valider l'e-mail</Button>}
+          actions={<Button variant="solid">Valider l'e-mail</Button>}
         />
       </ul>
       <Specimen label="Rail · Actions de suivi (3.1)">
-        <div class="g-detail" style={{ width: "330px" }}>
+        <div class="@container/detail w-160 max-w-full" style={{ width: "330px" }}>
           <ActionCards
             cards={[
               card("pending_review", { source_quote: null }),
@@ -71,7 +71,7 @@ export function ActionViews() {
         </div>
       </Specimen>
       <Specimen label="Actions à valider · toutes les réunions">
-        <div class="g-detail" style={{ width: "566px" }}>
+        <div class="@container/detail w-160 max-w-full" style={{ width: "566px" }}>
           <ActionsQueue meetings={[]} tick={0} onOpen={() => undefined} />
         </div>
       </Specimen>

@@ -1,8 +1,9 @@
+import { Button } from "../components/Button";
 import { t } from "../i18n";
+import { ConfirmDialog } from "../components/ConfirmDialog";
+import { FIELD_ERROR } from "../components/Field";
 import { DownloadBar } from "../components/DownloadBar";
 import { Notice } from "../components/Notice";
-import { confirm } from "@ui-sdk/solid/alert-dialog";
-import { Button } from "@ui-sdk/solid/button";
 import { createSignal, For, onSettled, Show } from "solid-js";
 import type { ModelDto, ModelStateDto } from "@followgrid/protocol-ts";
 import { useDaemonEvents } from "../events";
@@ -72,15 +73,7 @@ export function createModels() {
     return act(() => installModel(model.id));
   };
 
-  const remove = async (model: ModelDto) => {
-    const yes = await confirm({
-      title: t().models.deleteTitle(model.name),
-      description: t().models.deleteDescription,
-      confirmLabel: t().models.deleteConfirm,
-      cancelLabel: t().models.cancel,
-    });
-    if (yes) await act(() => deleteModel(model.id));
-  };
+  const remove = (model: ModelDto) => act(() => deleteModel(model.id));
 
   return {
     loaded,
@@ -108,6 +101,9 @@ export function ModelRows(props: {
   help?: string;
 }) {
   const { store } = props;
+  // The model stays named while the question fades out.
+  const [removing, setRemoving] = createSignal<ModelDto | null>(null);
+  const [asking, setAsking] = createSignal(false);
   const models = () => store.models().filter((model) => model.family === props.family);
   const verifying = (model: ModelDto) => store.live()[model.id]?.state === "verifying";
   const paused = (model: ModelDto) => !store.busy(model) && !model.installed && model.downloaded_bytes > 0;
@@ -132,7 +128,7 @@ export function ModelRows(props: {
                   <DownloadBar percent={store.percent(model)} label={t().models.progressOf(model.name)} waiting={verifying(model)} />
                 </Show>
                 <Show when={model.load_failed}>
-                  <p class="field-error" role="alert">
+                  <p class={FIELD_ERROR} role="alert">
                     {t().models.loadFailed}
                   </p>
                 </Show>
@@ -150,10 +146,13 @@ export function ModelRows(props: {
               <span class="set-saved">{t().models.installed}</span>
               <Button
                 type="button"
-                data-variant="ghost"
-                data-size="sm"
+                variant="ghost"
+                size="sm"
                 aria-label={`${t().models.remove} ${model.name}`}
-                onClick={() => void store.remove(model)}
+                onClick={() => {
+                  setRemoving(model);
+                  setAsking(true);
+                }}
               >
                 {t().models.deleteConfirm}
               </Button>
@@ -188,6 +187,14 @@ export function ModelRows(props: {
           </SettingRow>
         )}
       </For>
+      <ConfirmDialog
+        open={asking()}
+        title={t().models.deleteTitle(removing()?.name ?? "")}
+        description={t().models.deleteDescription}
+        confirmLabel={t().models.deleteConfirm}
+        onClose={() => setAsking(false)}
+        onConfirm={() => void store.remove(removing()!)}
+      />
       <Show when={store.error()}>
         {(message) => (
           <Notice role="alert" details={message()} onRetry={() => void store.refresh()}>

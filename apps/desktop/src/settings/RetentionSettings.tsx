@@ -1,9 +1,10 @@
+import { Input } from "../components/Field";
 import { t } from "../i18n";
-import { Input } from "@ui-sdk/solid/input";
 import { createSignal, onSettled, Show } from "solid-js";
 import { errorMessage, getAudioSettings, setAudioSettings } from "../ipc";
 import { Details } from "../components/Details";
-import { type Failure, FieldError, RowSelect, Section, SettingRow } from "./SettingRow";
+import { Select } from "../components/Select";
+import { type Failure, FieldError, Section, SettingRow } from "./SettingRow";
 
 type Mode = "keep" | "days" | "zero_audio";
 
@@ -123,7 +124,7 @@ export function RetentionSettings() {
       >
         <SettingRow id="retention-mode" label={t().retention.keepLabel} below={<Problem field={null} />}>
           <Saved field="mode" />
-          <RowSelect
+          <Select
             value={mode()}
             items={modes()}
             labelledBy="retention-mode"

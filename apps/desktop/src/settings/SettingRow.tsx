@@ -1,6 +1,7 @@
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@ui-sdk/solid/select";
 import type { JSX } from "@solidjs/web";
-import { For, Show } from "solid-js";
+import { Show } from "solid-js";
+import { CARD } from "../components/card";
+import { FIELD_ERROR } from "../components/Field";
 import { Icon } from "../components/Icon";
 import { Notice } from "../components/Notice";
 
@@ -9,12 +10,12 @@ export function Section(props: { id: string; title?: string; hint?: string; chil
   return (
     <section class="set-section" aria-labelledby={props.title ? props.id : undefined}>
       <Show when={props.title}>
-        <h2 id={props.id}>{props.title}</h2>
+        <h2 id={props.id} class="text-heading">{props.title}</h2>
       </Show>
       <Show when={props.hint}>
         <p class="set-help">{props.hint}</p>
       </Show>
-      <div class="surface set-list">{props.children}</div>
+      <div class={`${CARD} set-list`}>{props.children}</div>
     </section>
   );
 }
@@ -52,48 +53,6 @@ export function SettingRow(props: {
   );
 }
 
-export function RowSelect(props: {
-  value: string;
-  /** `note` ends the line in the menu; `first` starts a group. */
-  items: { value: string; label: string; note?: string; first?: boolean; disabled?: boolean }[];
-  onChange: (value: string) => void;
-  labelledBy: string;
-  describedBy?: string;
-  invalid?: boolean;
-  disabled?: boolean;
-  placeholder?: string;
-}) {
-  return (
-    <Select
-      // No choice yet is null to the select, which then shows the placeholder.
-      value={props.value || null}
-      items={props.items}
-      disabled={props.disabled}
-      aria-invalid={props.invalid ? "true" : undefined}
-      aria-describedby={props.describedBy}
-      onValueChange={(value) => value !== null && props.onChange(value as string)}
-    >
-      <SelectTrigger aria-labelledby={props.labelledBy} aria-describedby={props.describedBy}>
-        <SelectValue placeholder={props.placeholder} />
-      </SelectTrigger>
-      <SelectContent>
-        <For each={props.items}>
-          {(item) => (
-            <SelectItem value={item.value} disabled={item.disabled} data-first={item.first ? "" : undefined}>
-              <Show when={item.note} fallback={item.label}>
-                <span class="select-line">
-                  <span>{item.label}</span>
-                  <span>{item.note}</span>
-                </span>
-              </Show>
-            </SelectItem>
-          )}
-        </For>
-      </SelectContent>
-    </Select>
-  );
-}
-
 /** A refusal: the sentence that words it, and the raw message when the sentence cannot say the cause. */
 export interface Failure {
   message: string;
@@ -105,7 +64,7 @@ export function FieldError(props: { id?: string; failure: Failure; onRetry?: () 
     <Show
       when={props.failure.details !== null || props.onRetry}
       fallback={
-        <p id={props.id} class="field-error" role="alert">
+        <p id={props.id} class={FIELD_ERROR} role="alert">
           <Icon name="circle-alert" size={14} />
           {props.failure.message}
         </p>

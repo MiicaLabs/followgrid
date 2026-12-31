@@ -1,6 +1,7 @@
-import { Input } from "@ui-sdk/solid/input";
 import { createEffect, createSignal, Show } from "solid-js";
 import type { MeetingDto, SegmentDto } from "@followgrid/protocol-ts";
+import { ICON_BUTTON } from "../components/Button";
+import { Input } from "../components/Field";
 import { Icon } from "../components/Icon";
 import { t } from "../i18n";
 import { renameMeeting } from "../ipc";
@@ -72,10 +73,10 @@ export function MeetingHead(props: MeetingHeadProps) {
           fallback={
             <>
               {/* The line above gives the date; without it the stored title is shown. */}
-              <h1>{props.meeting ? displayTitle(props.title) : props.title}</h1>
+              <h1 class="text-title">{props.meeting ? displayTitle(props.title) : props.title}</h1>
               <button
                 type="button"
-                class="icon-button"
+                class={ICON_BUTTON}
                 aria-label={t().meeting.rename}
                 onClick={() => setRenaming(true)}
               >
@@ -84,7 +85,7 @@ export function MeetingHead(props: MeetingHeadProps) {
             </>
           }
         >
-          <h1>
+          <h1 class="text-title">
             <Input
               class="title-input"
               type="text"

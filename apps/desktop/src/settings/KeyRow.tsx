@@ -1,6 +1,6 @@
-import { Button } from "@ui-sdk/solid/button";
-import { Input } from "@ui-sdk/solid/input";
 import { createSignal, Show } from "solid-js";
+import { Button } from "../components/Button";
+import { Input } from "../components/Field";
 import { Icon } from "../components/Icon";
 import { t } from "../i18n";
 import { type Failure, FieldError, SettingRow } from "./SettingRow";
@@ -62,7 +62,7 @@ export function KeyRow(props: {
             <Button
               ref={(element: HTMLButtonElement) => (replace = element)}
               type="button"
-              data-size="sm"
+              size="sm"
               aria-describedby={props.id}
               disabled={props.busy}
               onClick={() => {
@@ -74,8 +74,8 @@ export function KeyRow(props: {
             </Button>
             <Button
               type="button"
-              data-variant="ghost"
-              data-size="sm"
+              variant="ghost"
+              size="sm"
               aria-describedby={props.id}
               disabled={props.busy}
               onClick={async () => {
@@ -106,11 +106,11 @@ export function KeyRow(props: {
             aria-describedby={props.error ? `${props.id}-help ${props.id}-error` : `${props.id}-help`}
             onValueChange={setKey}
           />
-          <Button type="submit" data-variant="solid" disabled={props.busy}>
+          <Button type="submit" variant="solid" disabled={props.busy}>
             {t().ai.saveKey}
           </Button>
           <Show when={replacing()}>
-            <Button type="button" data-variant="ghost" onClick={close}>
+            <Button type="button" variant="ghost" onClick={close}>
               {t().ai.cancelKey}
             </Button>
           </Show>

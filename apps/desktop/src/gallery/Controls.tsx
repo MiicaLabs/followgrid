@@ -1,7 +1,8 @@
-import { Menu, MenuContent, MenuItem, MenuSeparator, MenuTrigger } from "@ui-sdk/solid/menu";
-import { Switch, SwitchThumb } from "@ui-sdk/solid/switch";
-import { Tabs, TabsList, TabsPanel, TabsTab } from "@ui-sdk/solid/tabs";
 import { For } from "solid-js";
+import { buttonClass } from "../components/Button";
+import { Menu, MenuContent, MenuItem, MenuSeparator, MenuTrigger } from "../components/Menu";
+import { Switch } from "../components/Switch";
+import { Tabs, TabsList, TabsPanel, TabsTab } from "../components/Tabs";
 import { Section, Specimen } from "./Section";
 
 /** Switches, tabs and menus. */
@@ -13,10 +14,8 @@ export function Controls(props: { onChoice: (choice: string) => void }) {
           {(disabled) => (
             <For each={[true, false]}>
               {(on) => (
-                <label data-slot="label">
-                  <Switch defaultChecked={on} disabled={disabled}>
-                    <SwitchThumb />
-                  </Switch>
+                <label data-slot="label" class="items-center">
+                  <Switch defaultChecked={on} disabled={disabled} />
                   {on ? "Activé" : "Coupé"}
                 </label>
               )}
@@ -36,7 +35,7 @@ export function Controls(props: { onChoice: (choice: string) => void }) {
       </Specimen>
       <Specimen label="Menu">
         <Menu onAction={(value) => props.onChoice(String(value))}>
-          <MenuTrigger>Réunion</MenuTrigger>
+          <MenuTrigger class={buttonClass()}>Réunion</MenuTrigger>
           <MenuContent>
             <MenuItem value="rename">Renommer</MenuItem>
             <MenuItem value="export" shortcut="mod+e">

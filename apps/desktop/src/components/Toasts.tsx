@@ -9,6 +9,20 @@ import { Icon, type IconName } from "./Icon";
 const DURATION: Record<Tone, number> = { error: Infinity, warning: Infinity, success: 5000, info: 8000 };
 const MARKS: Record<Tone, IconName> = { error: "octagon-alert", warning: "triangle-alert", success: "check", info: "info" };
 
+/** Above the player and the welcome screen's button; at the bottom while a dialog is open, which makes room. The
+    list reads from top to bottom, the most important first; open, it scrolls when the cards outgrow the window,
+    and 100px keeps the top card in it above the player. */
+const REGION =
+  "m-4 w-[360px] [&_[data-slot=toast-list]]:flex-col [&[data-open]_[data-slot=toast-list]]:max-h-[calc(100vh-100px)] " +
+  "[&[data-open]_[data-slot=toast-list]]:overflow-y-auto [:root:has(.player-dock)_&]:bottom-17 " +
+  "[:root:has(.welcome-foot)_&]:bottom-14 [:root:has([role$=dialog][data-open])_&]:bottom-0!";
+
+/** Black, with a white focus line. It fades in; one that leaves does not push the next one around. */
+const CARD =
+  "grid flex-none grid-cols-[18px_minmax(0,1fr)_28px] items-start gap-x-3 gap-y-0 rounded-group border-0 bg-text-primary " +
+  "py-3 pr-2.5 pl-4 text-item text-text-inverse shadow-none transition-[opacity,translate] motion-reduce:transition-none " +
+  "data-starting-style:translate-y-1 data-starting-style:opacity-0 [&_:focus-visible]:outline-text-inverse";
+
 const messages = createToaster<JSX.Element>();
 const queued = messages.toasts;
 // The region shows the queue's head: the most important, or the one the keyboard is on, which a newcomer
@@ -72,7 +86,7 @@ export function AppToasts() {
   );
   return (
     <ToastRegion
-      class="messages"
+      class={REGION}
       ref={measure}
       toaster={messages}
       align="end"
@@ -82,35 +96,42 @@ export function AppToasts() {
       pendingAnnouncement={t().ai.loading}
     >
       {(message) => (
-        <Toast data-message={message.id}>
-          <span class="message-mark">
+        <Toast class={CARD} data-message={message.id}>
+          <span class="grid h-5 place-items-center">
             <Icon name={MARKS[message.type as Tone]} size={18} />
           </span>
-          <div class="message-body">
-            <ToastTitle>
+          <div class="flex min-w-0 flex-col items-start gap-1 wrap-anywhere">
+            <ToastTitle class="text-label">
               <span class="sr-only">{t().messages.states[message.type as Tone]}</span>
               {message.title}
             </ToastTitle>
-            <ToastDescription />
+            <ToastDescription class="order-none text-item text-inherit" />
             <Show when={message.data as string | null | undefined}>
               {(details) => (
-                <details>
-                  <summary>{t().problems.details}</summary>
-                  <code>{details()}</code>
+                <details class="w-full">
+                  <summary class="w-fit cursor-pointer">{t().problems.details}</summary>
+                  <code class="mt-1 block max-h-24 overflow-auto rounded-tile bg-primary-hover px-2 py-1.5 text-inherit select-text">{details()}</code>
                 </details>
               )}
             </Show>
             <Show when={message.action}>
-              <ToastAction onMouseDown={keepFocus} />
+              <ToastAction
+                class="h-7 border-0 bg-transparent p-0 text-label text-inherit underline underline-offset-3 hover:bg-transparent hover:decoration-2"
+                onMouseDown={keepFocus}
+              />
             </Show>
           </div>
-          <ToastClose class="icon-button message-close" aria-label={t().meeting.closeToast} onMouseDown={keepFocus}>
+          <ToastClose
+            class="-mt-1 inline-grid size-7 cursor-default place-items-center rounded-pill text-inherit hover:bg-primary-hover hover:text-inherit"
+            aria-label={t().meeting.closeToast}
+            onMouseDown={keepFocus}
+          >
             <Icon name="x" />
           </ToastClose>
           <Show when={message.id === ids()[0] && ids().length > 1}>
             <button
               type="button"
-              class="message-more"
+              class="col-span-full mt-2.5 cursor-pointer border-0 border-t border-text-secondary bg-transparent pt-2 font-inter text-control text-inherit"
               aria-expanded={open() ? "true" : "false"}
               onMouseDown={keepFocus}
               onClick={() => setOpen(!open())}

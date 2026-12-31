@@ -1,5 +1,5 @@
+import { Button } from "../components/Button";
 import { t } from "../i18n";
-import { Button } from "@ui-sdk/solid/button";
 import { createSignal } from "solid-js";
 import { getPermissions } from "../ipc";
 import { store, stored } from "../storage";
@@ -33,17 +33,17 @@ export function Onboarding(props: { onDone: () => void }) {
       <div class="welcome-body">
         <div class="welcome-column">
           <div>
-            <h1 tabindex="-1" ref={(title: HTMLHeadingElement) => setTimeout(() => title.focus())}>
+            <h1 class="text-title" tabindex="-1" ref={(title: HTMLHeadingElement) => setTimeout(() => title.focus())}>
               {t().onboarding.welcome}
             </h1>
-            <p class="hint">{t().onboarding.intro}</p>
+            <p class="text-meta text-text-secondary">{t().onboarding.intro}</p>
           </div>
           <AudioPermissions meetingLive={false} onboarding={{ onMicDenied: setMicDenied }} />
         </div>
       </div>
       <footer class="welcome-foot">
-        <p class="hint">{t().onboarding.later}</p>
-        <Button data-variant="solid" data-size="lg" onClick={done}>
+        <p class="text-meta text-text-secondary">{t().onboarding.later}</p>
+        <Button variant="solid" size="lg" onClick={done}>
           {micDenied() ? t().onboarding.continueWithoutMic : t().onboarding.continue}
         </Button>
       </footer>
