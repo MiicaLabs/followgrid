@@ -16,6 +16,7 @@ import { DeleteDialog } from "./DeleteDialog";
 import { commandProblem } from "../rules/problems";
 import { onMac } from "../rules/system";
 import { ExportDialog } from "./ExportDialog";
+import { LiveHead, type LiveCall } from "./LiveHead";
 import { MeetingAudio } from "./MeetingAudio";
 import { MeetingHead } from "./MeetingHead";
 import { MeetingToolbar } from "./MeetingToolbar";
@@ -40,8 +41,8 @@ interface MeetingDetailProps {
   title: string;
   /** `null` when the meeting is not in the recent list (found only by search). */
   meeting: MeetingDto | null;
-  /** The call being recorded is paused. */
-  paused: boolean;
+  /** The call while this meeting is being recorded. */
+  live: LiveCall | null;
   cards: ActionCardDto[];
   start: PlayStart | null;
   onCard: (card: ActionCardDto) => void;
@@ -64,7 +65,7 @@ export function MeetingDetail(props: MeetingDetailProps) {
   const status = () => props.meeting?.status ?? null;
   const waitingCards = () => props.cards.filter((card) => card.state === "pending_review").length;
   // While the call is recorded there is nothing to export, delete or play yet.
-  const recording = () => status() === "recording";
+  const recording = () => props.live !== null || status() === "recording";
   /** What will come after the call, when the settings say anything will. */
   const afterCall = () => {
     const ai = settings();
@@ -98,6 +99,20 @@ export function MeetingDetail(props: MeetingDetailProps) {
     () => `${status()}/${props.meeting?.transcript_state}/${props.meeting?.summary_state}`,
     () => void loadAll(),
   );
+
+  // Stopping takes the pressed button away: a keyboard user goes on from the tabs that come back.
+  let stoppedByKey = false;
+  createEffect(
+    () => props.live !== null,
+    (live) => {
+      if (!live && stoppedByKey) focusLater(SELECTED_TAB);
+      stoppedByKey = false;
+    },
+  );
+  const stop = (event: MouseEvent) => {
+    stoppedByKey = event.detail === 0;
+    return props.live?.stop();
+  };
 
   const [exporting, setExporting] = createSignal(false);
   const [deleting, setDeleting] = createSignal(false);
@@ -158,38 +173,57 @@ export function MeetingDetail(props: MeetingDetailProps) {
     <>
       <Tabs
         class="meeting-detail flex flex-col gap-4"
-        value={props.tab}
+        value={props.live ? "notes" : props.tab}
         onValueChange={(value) => props.onTab(value as MeetingTab)}
       >
-        <MeetingToolbar
-          scrolled={scrolled()}
-          waitingCards={waitingCards()}
-          actions={recording() ? undefined : { onExport: () => setExporting(true), onMenu }}
-        >
-          <MenuItem value="rename">{t().meeting.renameEntry}</MenuItem>
-          <Show when={summary()}>
-            <SummaryMenuItems ready={status() === "ready"} />
-          </Show>
-          <MenuSeparator />
-          <MenuItem value="delete">{t().meeting.delete}</MenuItem>
-        </MeetingToolbar>
+        <Show when={!props.live}>
+          <MeetingToolbar
+            scrolled={scrolled()}
+            waitingCards={waitingCards()}
+            actions={recording() ? undefined : { onExport: () => setExporting(true), onMenu }}
+          >
+            <MenuItem value="rename">{t().meeting.renameEntry}</MenuItem>
+            <Show when={summary()}>
+              <SummaryMenuItems ready={status() === "ready"} />
+            </Show>
+            <MenuSeparator />
+            <MenuItem value="delete">{t().meeting.delete}</MenuItem>
+          </MeetingToolbar>
+        </Show>
         {/* One reading column, centred in the pane; the toolbar keeps the pane's width. */}
         <div class="mx-auto flex w-full max-w-190 flex-col gap-9 [@media(max-height:760px)]:gap-6">
-          <MeetingHead
-            ref={(element) => (head = element)}
-            meetingId={props.meetingId}
-            title={props.title}
-            meeting={props.meeting}
-            paused={props.paused}
-            segments={segments()}
-            durationMs={player.durationMs()}
-            renaming={renaming()}
-            onRenaming={setRenaming}
-            playing={player.playing()}
-            onPlay={player.playable() ? player.toggle : undefined}
-            onSeek={player.seek}
-            onFailure={failCommand}
-          />
+          {/* One element for both heads: the toolbar watches it. */}
+          <div ref={(element) => (head = element)}>
+            <Show
+              when={props.live}
+              fallback={
+                <MeetingHead
+                  meetingId={props.meetingId}
+                  title={props.title}
+                  meeting={props.meeting}
+                  segments={segments()}
+                  durationMs={player.durationMs()}
+                  renaming={renaming()}
+                  onRenaming={setRenaming}
+                  playing={player.playing()}
+                  onPlay={player.playable() ? player.toggle : undefined}
+                  onSeek={player.seek}
+                  onFailure={failCommand}
+                />
+              }
+            >
+              {(live) => (
+                <LiveHead
+                  live={live()}
+                  meeting={props.meeting}
+                  renaming={renaming()}
+                  onRenaming={setRenaming}
+                  onStop={stop}
+                  onFailure={failCommand}
+                />
+              )}
+            </Show>
+          </div>
           <Show when={error()}>
             {(message) => (
               <Notice role="alert" details={message()} onRetry={() => void reload()}>

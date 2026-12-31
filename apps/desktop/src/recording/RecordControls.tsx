@@ -9,11 +9,13 @@ import { clock } from "../rules/time";
 export interface RecordProps {
   liveMeeting: string | null;
   livePaused: boolean;
+  /** The recording is being saved. */
+  liveStopping: boolean;
   liveElapsedMs: number;
-  /** A sound that no longer reaches the recording. */
-  liveWarning: string | null;
+  /** A sound that no longer reaches the recording, unless the page says it. */
+  liveWarning: { title: string; text: string } | null;
   onTogglePause: () => void;
-  onStop: () => void;
+  onStop: () => Promise<void>;
   onSelect: (id: string) => void;
   onNewRecording: () => void;
   /** The page shows its own start button. */
@@ -26,9 +28,13 @@ export function RecordControls(props: RecordProps & { inline?: boolean }) {
   // Starting and stopping replace the pressed button: a keyboard user goes on from what took its place,
   // unless they have moved elsewhere while the command ran.
   let keyboard = false;
-  const pressed = (event: MouseEvent, run: () => void) => {
+  const pressed = <T,>(event: MouseEvent, run: () => T) => {
     keyboard = event.detail === 0;
-    run();
+    return run();
+  };
+  const state = () => {
+    if (props.liveStopping) return t().popover.stopping;
+    return props.livePaused ? t().popover.paused : t().popover.recording;
   };
   createEffect(
     () => props.liveMeeting !== null,
@@ -69,28 +75,28 @@ export function RecordControls(props: RecordProps & { inline?: boolean }) {
               onClick={() => props.onSelect(id())}
             >
               <RecDot state={props.livePaused ? "paused" : "recording"} />
-              <span class="flex-1 text-left">{props.livePaused ? t().popover.paused : t().popover.recording}</span>
+              <span class="flex-1 text-left">{state()}</span>
               <time class="font-geist-mono text-base">{clock(props.liveElapsedMs)}</time>
             </button>
             <Show when={props.livePaused}>
               <p class="text-meta text-text-muted">{t().popover.notRecorded}</p>
             </Show>
             <Show when={props.liveWarning}>
-              {(message) => (
+              {(warning) => (
                 <p class={`flex gap-1.5 text-meta [&>.icon]:mt-0.75 ${props.inline ? "order-1 basis-full" : ""}`} role="alert">
                   <Icon name="triangle-alert" size={14} />
-                  {message()}
+                  {`${warning().title}. ${warning().text}`}
                 </p>
               )}
             </Show>
             {/* The same two buttons in both states, so the pressed one keeps the focus. */}
             <div class={`grid grid-cols-2 gap-2 ${props.inline ? "" : "w-full"}`}>
-              <Button size="sm" variant={props.livePaused ? "solid" : "outline"} onClick={props.onTogglePause}>
+              <Button size="sm" variant={props.livePaused ? "solid" : "outline"} disabled={props.liveStopping} onClick={props.onTogglePause}>
                 {props.livePaused ? t().sidebar.resume : t().sidebar.pause}
               </Button>
               <Button
                 size="sm"
-                variant={props.livePaused ? "outline" : "solid"}
+                variant={props.livePaused || props.liveStopping ? "outline" : "solid"}
                 onClick={(event: MouseEvent) => pressed(event, props.onStop)}
               >
                 {t().popover.stopShort}

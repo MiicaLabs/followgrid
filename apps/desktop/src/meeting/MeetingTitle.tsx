@@ -12,6 +12,8 @@ interface MeetingTitleProps {
   title: string;
   /** `null` when the meeting is not in the recent list. */
   meeting: MeetingDto | null;
+  /** One quiet line, while the call is recorded. */
+  compact?: boolean;
   /** The title is being edited, from its pencil or from the menu. */
   renaming: boolean;
   onRenaming: (renaming: boolean) => void;
@@ -43,12 +45,12 @@ export function MeetingTitle(props: MeetingTitleProps) {
   };
 
   return (
-    <div class="title-row text-title text-balance">
+    <div class={`title-row text-balance ${props.compact ? "text-text-muted" : "text-title"}`}>
       <Show
         when={props.renaming}
         fallback={
           <>
-            <h1 class="inline text-title wrap-anywhere">
+            <h1 class={`inline wrap-anywhere ${props.compact ? "text-base" : "text-title"}`}>
               {props.meeting ? titleOnDay(props.meeting) : props.title}
             </h1>{" "}
             <button
@@ -64,7 +66,9 @@ export function MeetingTitle(props: MeetingTitleProps) {
       >
         <h1>
           <Input
-            class="title-input -ml-2 h-13! w-[calc(100%+16px)] px-1.75! text-title!"
+            class={`title-input px-1.75! ${
+              props.compact ? "h-9! w-80 max-w-full text-center" : "-ml-2 h-13! w-[calc(100%+16px)] text-title!"
+            }`}
             type="text"
             aria-label={t().meeting.titleLabel}
             value={draft()}

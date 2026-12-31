@@ -13,14 +13,14 @@ const lasts = (code: string) => code.startsWith("capture_") && code !== "capture
 export function createRecording(fail: (failure: unknown) => void) {
   const [meeting, setMeeting] = createSignal<string | null>(null);
   const [paused, setPaused] = createSignal(false);
+  const [stopping, setStopping] = createSignal(false);
   const [captureWarning, setCaptureWarning] = createSignal<Warning | null>(null);
   const clock = createRecordingClock();
 
   const warning = () => {
     const current = captureWarning();
     if (!current) return null;
-    const words = t().problems[warningProblem(current.code, current.message).id];
-    return `${words.title}. ${words.text}`;
+    return t().problems[warningProblem(current.code, current.message).id];
   };
 
   /** Takes the state the daemon gives when the meetings are read. */
@@ -41,6 +41,14 @@ export function createRecording(fail: (failure: unknown) => void) {
     } catch (failure) {
       fail(failure);
     }
+  };
+
+  /** The daemon saves the recording before it answers: the controls wait with it. */
+  const stop = async () => {
+    if (stopping()) return;
+    setStopping(true);
+    await control("meeting_stop");
+    setStopping(false);
   };
 
   let startInFlight = false;
@@ -88,13 +96,16 @@ export function createRecording(fail: (failure: unknown) => void) {
   return {
     meeting,
     paused,
+    stopping,
     warning,
     elapsedMs: clock.elapsedMs,
     read,
     start,
     togglePause: () => void control("meeting_pause"),
-    stop: () => void control("meeting_stop"),
+    stop,
     follow,
     inCard,
   };
 }
+
+export type Recording = ReturnType<typeof createRecording>;

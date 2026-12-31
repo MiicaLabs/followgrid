@@ -263,11 +263,14 @@ export function App() {
     get livePaused() {
       return recording.paused();
     },
+    get liveStopping() {
+      return recording.stopping();
+    },
     get liveElapsedMs() {
       return recording.elapsedMs();
     },
     get liveWarning() {
-      return recording.warning();
+      return page() === null && selected() === recording.meeting() ? null : recording.warning();
     },
     get noStart() {
       return firstRun();
@@ -350,7 +353,7 @@ export function App() {
                       onTab={setTab}
                       title={titleOf(id)}
                       meeting={meetings.recent().find((meeting) => meeting.id === id) ?? null}
-                      paused={recording.paused()}
+                      live={recording.meeting() === id ? recording : null}
                       cards={cards().filter((card) => card.meeting_id === id)}
                       start={start()}
                       onCard={upsertCard}

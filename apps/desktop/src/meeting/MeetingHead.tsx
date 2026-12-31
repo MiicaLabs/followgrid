@@ -11,13 +11,10 @@ import { SpeechLanes } from "./SpeechLanes";
 import { parseEngine } from "./transcriptView";
 
 interface MeetingHeadProps {
-  ref: (element: HTMLElement) => void;
   meetingId: string;
   title: string;
   /** `null` when the meeting is not in the recent list. */
   meeting: MeetingDto | null;
-  /** The call being recorded is paused. */
-  paused: boolean;
   segments: SegmentDto[];
   durationMs: number;
   /** The title is being edited, from its pencil or from the menu. */
@@ -61,10 +58,10 @@ export function MeetingHead(props: MeetingHeadProps) {
   const voices = () => !props.meeting?.voices_mixed && props.segments.length > 0;
 
   return (
-    <header class="flex flex-col gap-5.5" ref={props.ref}>
+    <header class="flex flex-col gap-5.5">
       <div class="flex items-center gap-8">
         <div class="flex min-w-0 flex-1 flex-col gap-2.5">
-          <p class="text-text-muted tabular-nums">{props.meeting ? meetingMeta(props.meeting, props.paused) : ""}</p>
+          <p class="text-text-muted tabular-nums">{props.meeting ? meetingMeta(props.meeting) : ""}</p>
           <MeetingTitle
             meetingId={props.meetingId}
             title={props.title}

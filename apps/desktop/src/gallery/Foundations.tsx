@@ -25,11 +25,11 @@ const BASE_COLORS = [
 const DERIVED_COLORS = [
   ["border-control", "Bord des champs (3:1)"],
   ["danger", "Suppression définitive d'une réunion"],
-  ["warning", "Avertissement (toujours avec icône ou libellé)"],
 ] as const;
 
 /** The class is written whole: Tailwind only builds the names it reads in the source. */
 const TYPE_ROLES = [
+  ["text-clock", "76/80 · 300", "12:34"],
   ["text-title", "44/48 · 300", "Point projet, Atelier Nord"],
   ["text-section", "30/33 · 300", "Compte rendu"],
   ["text-heading", "24/28 · 300", "Transcription"],

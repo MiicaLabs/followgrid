@@ -53,6 +53,10 @@
   --text-display--line-height: 53px;
   --text-display--font-weight: 300;
   --text-display--letter-spacing: var(--tracking-title);
+  --text-clock: 76px; /* the time of the call being recorded */
+  --text-clock--line-height: 80px;
+  --text-clock--font-weight: 300;
+  --text-clock--letter-spacing: var(--tracking-title);
   --text-title: 44px;
   --text-title--line-height: 48px;
   --text-title--font-weight: 300;

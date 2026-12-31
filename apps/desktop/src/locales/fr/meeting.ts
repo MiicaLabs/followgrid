@@ -33,6 +33,7 @@ export const meeting: typeof English = {
     capturedLocally: "Capturé localement",
     transcribedBy: (provider) => `Transcrit par ${provider}`,
     transcribedHere: "Transcrit sur ce Mac",
+    heard: "entendu",
     summaryAfterCall: "Le compte rendu, et qui a parlé quand, apparaîtront après l'appel.",
     transcriptAfterCall: "La transcription, avec qui a parlé quand, apparaîtra après l'appel.",
     transcription: "Transcription",

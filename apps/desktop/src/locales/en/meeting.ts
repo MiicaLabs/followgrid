@@ -31,6 +31,7 @@ export const meeting = {
     capturedLocally: "Captured locally",
     transcribedBy: (provider: string) => `Transcribed by ${provider}`,
     transcribedHere: "Transcribed on this Mac",
+    heard: "heard",
     summaryAfterCall: "The summary, and who spoke when, will appear after the call.",
     transcriptAfterCall: "The transcript, with who spoke when, will appear after the call.",
     transcription: "Transcription",

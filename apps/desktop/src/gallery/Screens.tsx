@@ -88,10 +88,11 @@ export function Screens() {
               onSearch={() => undefined}
               liveMeeting={size.live ? "m4" : null}
               livePaused={false}
+              liveStopping={false}
               liveElapsedMs={768_000}
               liveWarning={null}
               onTogglePause={() => undefined}
-              onStop={() => undefined}
+              onStop={async () => undefined}
               groups={SAMPLE_GROUPS}
               selected={selected()}
               page={null}
@@ -113,8 +114,6 @@ export function Screens() {
                 />
                 <div class="mx-auto flex w-full max-w-190 flex-col gap-9">
                   <MeetingHead
-                    ref={() => undefined}
-                    paused={false}
                     meetingId="m3"
                     title="Point produit — roadmap T1"
                     meeting={SAMPLE_MEETING}
