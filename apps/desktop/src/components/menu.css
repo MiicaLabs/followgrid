@@ -1,0 +1,41 @@
+/* Menus and the lists of a select: radius 16, 6 padding, 38 high items. In a list, the chosen item is checked. */
+:is([data-slot="menu-content"], [data-slot="select-content"]) {
+  padding: var(--space-6);
+  border: 0;
+  border-radius: var(--radius-group);
+  background: var(--material-popover-fill);
+  box-shadow: var(--elevation-menu);
+  font: var(--type-item);
+}
+
+:is([data-slot="menu-item"], [data-slot="select-item"]) {
+  min-height: 38px;
+  padding: var(--space-6) var(--space-12);
+  border-radius: calc(var(--radius-group) - var(--space-6));
+}
+
+[data-slot="select-item"] {
+  position: relative;
+  padding-inline-end: var(--space-40);
+}
+
+:is([data-slot="menu-item"], [data-slot="select-item"]):is(:hover, [data-highlighted]) {
+  background: var(--color-surface-sunken);
+}
+
+[data-slot="menu-separator"] {
+  margin: var(--space-6) var(--space-12);
+}
+
+[data-slot="select-item"][data-selected]::after {
+  content: "";
+  position: absolute;
+  top: 50%;
+  right: var(--space-16);
+  width: 4px;
+  height: 9px;
+  border: solid currentcolor;
+  border-width: 0 2px 2px 0;
+  translate: 0 -65%;
+  rotate: 45deg;
+}
