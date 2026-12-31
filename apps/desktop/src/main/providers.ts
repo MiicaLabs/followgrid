@@ -120,10 +120,22 @@ export function providerLabel(baseUrl: string | null): string | null {
   }
 }
 
-// Ids of models that do not write chat text: speech synthesis, transcription, embeddings, images, video, music,
-// moderation and realtime audio. Providers list them under `/models` next to the chat models.
-const NOT_TEXT =
-  /(^|[-_./])(tts|audio|transcribe|whisper|embed|embeddings?|image|imagen|dall-e|veo|lyria|music|moderation|realtime|live|aqa)([-_./]|$)/i;
+// Ids of models that do not write chat text. Providers list them under `/models` next to the chat models:
+// voice and transcription, embeddings and ranking, images and video, music, safety filters, robots and
+// screen control, document reading, and agents or code models without a chat call.
+const NOT_TEXT = new RegExp(
+  `(^|[-_./])(${[
+    "tts|audio|transcribe|whisper|realtime|live|orpheus",
+    "embed|embeddings?|bge|rerank(er)?|aqa",
+    "image|imagen|dall-e|nano-banana|flux|diffusion|veo|sora|gemini-omni",
+    "lyria|music",
+    "moderation|\\w*guard",
+    "robotics|computer-use",
+    "ocr",
+    "deep-research|antigravity|codex|gpt-3\\.5-turbo-instruct|gpt-\\d+(\\.\\d+)?-pro",
+  ].join("|")})([-_./]|$)`,
+  "i",
+);
 
 /** Whether a model id can write the summary, judged from its name. */
 export const isTextModel = (id: string): boolean => !NOT_TEXT.test(id);

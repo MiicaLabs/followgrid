@@ -366,7 +366,7 @@ export const fr: Messages = {
     speechCloud: "Avec un fournisseur cloud",
     speechOff: "Désactivée",
     summaryTitle: "Compte rendu",
-    notTextModel: "Ce modèle ne rédige pas de texte (voix, image ou recherche) : le compte rendu échouera. Choisissez-en un autre dans la liste.",
+    notTextModel: "Ce modèle n'est pas prévu pour rédiger un compte rendu : il risque d'échouer. Choisissez-en un autre dans la liste.",
     summaryOff: "Désactivé",
     summaryCloud: "Avec un fournisseur cloud",
     summaryBy: (provider: string) => `Rédigé par ${provider}`,

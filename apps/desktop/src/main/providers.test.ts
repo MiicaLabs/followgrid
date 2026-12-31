@@ -16,12 +16,12 @@ describe("providerLabel", () => {
 
 describe("isTextModel", () => {
   it("keeps chat models", () => {
-    for (const id of ["gemini-3.8-flash", "gemini-3.5-flash-lite", "gpt-5-mini", "mistral-small-2603", "claude-sonnet-5-5"]) {
+    for (const id of ["gemini-3.8-flash", "gemini-3.5-flash-lite", "gpt-5-mini", "mistral-small-2603", "claude-sonnet-5-5", "gemini-3-pro-preview", "openai/gpt-oss-120b", "mistral-small-3.2-24b-instruct-2506", "codestral-2508"]) {
       expect(isTextModel(id)).toBe(true);
     }
   });
 
-  it("drops speech, transcription, embedding, image and realtime models", () => {
+  it("drops the models that do not write a summary", () => {
     for (const id of [
       "gemini-3.8-flash-lite-tts",
       "gpt-4o-mini-transcribe",
@@ -34,6 +34,22 @@ describe("isTextModel", () => {
       "gpt-4o-audio-preview",
       "gemini-2.0-flash-live-001",
       "omni-moderation-latest",
+      "gemini-nano-banana-3",
+      "gemini-omni-1.2-flash",
+      "gemini-robotics-er-2-preview",
+      "gemini-live-1",
+      "gemini-2.5-computer-use-preview-10-2025",
+      "deep-research-max-preview-04-2026",
+      "antigravity-preview-09-2026",
+      "canopylabs/orpheus-v1-english",
+      "meta-llama/llama-prompt-guard-2-22m",
+      "openai/gpt-oss-safeguard-20b",
+      "bge-multilingual-gemma2",
+      "qwen3-embedding-8b",
+      "mistral-ocr-latest",
+      "gpt-5.1-codex",
+      "gpt-5-pro",
+      "sora-2",
     ]) {
       expect(isTextModel(id)).toBe(false);
     }

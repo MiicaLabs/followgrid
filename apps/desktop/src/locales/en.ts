@@ -364,7 +364,7 @@ export const en = {
     speechCloud: "With a cloud provider",
     speechOff: "Off",
     summaryTitle: "Summary",
-    notTextModel: "This model does not write text (voice, image or search): the summary will fail. Pick another one from the list.",
+    notTextModel: "This model is not made to write a summary: it is likely to fail. Pick another one from the list.",
     summaryOff: "Off",
     summaryCloud: "With a cloud provider",
     summaryBy: (provider: string) => `Written by ${provider}`,
