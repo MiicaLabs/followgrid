@@ -11,6 +11,9 @@ const COMMANDS: &[&str] = &[
     "popover_open",
     "popover_fit",
     "tray_menu",
+    "general_get",
+    "login_set",
+    "notify_ready_set",
     "shortcut_get",
     "shortcut_set",
 ];

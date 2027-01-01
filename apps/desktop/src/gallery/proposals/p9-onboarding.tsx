@@ -67,16 +67,16 @@ export function OldPermissions(props: { setup: Setup; recording?: boolean }) {
           <OldRow icon="volume-2" title={was.permissions.systemAudio} text={words.systemAudioText} state={was.permissions.confirmedByTest}>
             <Button>{words.openSettings}</Button>
           </OldRow>
-          <OldRow icon="info" title={words.notifications} text={words.notificationsText} state={words.notAsked}>
+          <OldRow icon="info" title="Notifications" text="Facultatif. Pour l'instant, Followgrid n'envoie qu'une notification d'essai." state={words.notAsked}>
             <Button>
               <Icon name="plus" />
-              {words.allow}
+              Autoriser…
             </Button>
           </OldRow>
-          <OldRow icon="sliders-horizontal" title={words.shortcut("⌥⌘R")} text={words.shortcutText} state={words.active} ok>
+          <OldRow icon="sliders-horizontal" title={`Raccourci global ${"⌥⌘R"}`} text="Démarrer ou arrêter l'enregistrement depuis n'importe quelle application." state="Actif" ok>
             <Button data-variant="ghost">
               <Icon name="pencil" />
-              {props.recording ? was.permissions.recording : words.edit}
+              {props.recording ? was.permissions.recording : "Modifier"}
             </Button>
           </OldRow>
         </ul>
@@ -250,14 +250,14 @@ function Screen(props: { setup: Setup }) {
         <p class="p9-section">Plus tard</p>
         <ul class="surface p9-list">
           <Row
-            title={words.notifications}
-            text={words.notificationsText}
-            action={<Button>{words.allow}</Button>}
+            title="Notifications"
+            text="Facultatif. Pour l'instant, Followgrid n'envoie qu'une notification d'essai."
+            action={<Button>Autoriser…</Button>}
           />
           <Row
             title="Raccourci ⌥⌘R"
             text="Démarrer ou arrêter depuis n'importe quelle application."
-            action={<Button data-variant="ghost">{words.edit}</Button>}
+            action={<Button data-variant="ghost">Modifier</Button>}
           />
         </ul>
       </div>

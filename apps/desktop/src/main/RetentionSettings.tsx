@@ -41,9 +41,9 @@ export function RetentionSettings() {
       .then((settings) => {
         show(settings.retention, settings.budget_gb);
         setError(null);
+        setLoaded(true);
       })
-      .catch((failure) => setError({ field: null, message: t().failures.retention, details: errorMessage(failure) }))
-      .finally(() => setLoaded(true));
+      .catch((failure) => setError({ field: null, message: t().failures.retention, details: errorMessage(failure) }));
 
   onSettled(() => {
     void load();
@@ -111,7 +111,16 @@ export function RetentionSettings() {
 
   return (
     <Section id="retention-title" title={t().retention.title} hint={t().retention.help}>
-      <Show when={loaded()} fallback={<SettingRow help={<span role="status">{t().ai.loading}</span>} />}>
+      {/* No default in place of a setting that could not be read: it would pass for the user's choice. */}
+      <Show
+        when={loaded()}
+        fallback={
+          <SettingRow
+            help={error() ? undefined : <span role="status">{t().ai.loading}</span>}
+            below={error() ? <Problem field={null} /> : undefined}
+          />
+        }
+      >
         <SettingRow id="retention-mode" label={t().retention.keepLabel} below={<Problem field={null} />}>
           <Saved field="mode" />
           <RowSelect

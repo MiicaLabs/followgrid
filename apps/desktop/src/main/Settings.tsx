@@ -3,12 +3,13 @@ import type { AiSettingsDto } from "@followgrid/protocol-ts";
 import { getVersion } from "@tauri-apps/api/app";
 import { createSignal, onSettled, Show } from "solid-js";
 import { Icon } from "../components/Icon";
-import { getAiSettings } from "../ipc";
+import { Notice } from "../components/Notice";
+import { errorMessage, getAiSettings } from "../ipc";
 import type { PrivacyMode } from "../components/Sidebar";
 import { AiSettings } from "./AiSettings";
 import { t } from "../i18n";
 import { CaptureApp } from "./CaptureApp";
-import { LanguageSettings } from "./LanguageSettings";
+import { GeneralSettings } from "./GeneralSettings";
 import { PermissionOnboarding } from "./PermissionOnboarding";
 import { privacyMode, sent } from "./privacy";
 import { providerLabel } from "./providers";
@@ -35,7 +36,7 @@ const MODE: Record<PrivacyMode, { title: () => string; text: (settings: AiSettin
 };
 
 /** Where the data goes, then the version, licence and project. */
-function About(props: { settings: AiSettingsDto | null }) {
+function About(props: { settings: AiSettingsDto | null; failure: string | null; onRetry: () => void }) {
   const [version, setVersion] = createSignal("");
   getVersion().then(setVersion, () => undefined);
   const Fact = (fact: { name: string; value: string }) => (
@@ -46,6 +47,13 @@ function About(props: { settings: AiSettingsDto | null }) {
   );
   return (
     <div class="set-page">
+      <Show when={props.failure}>
+        {(details) => (
+          <Notice role="alert" details={details()} onRetry={props.onRetry}>
+            {t().failures.privacy}
+          </Notice>
+        )}
+      </Show>
       <Show when={props.settings}>
         {(settings) => (
           <Section id="about-privacy" title={t().about.privacy}>
@@ -71,12 +79,22 @@ function About(props: { settings: AiSettingsDto | null }) {
   );
 }
 
-/** Language, permissions and audio test, audio capture and retention, AI (profile and models), and About, one tab each. */
+/** General preferences, permissions and audio test, audio capture and retention, AI (profile and models), and About, one tab each. */
 export function Settings(props: { meetingLive: boolean; initialTab: SettingsTab }) {
-  // Read again on every tab change, so About shows what was just chosen in the AI tab. Unknown shows nothing.
+  // Read again on every tab change, so About shows what was just chosen in the AI tab.
   const [ai, setAi] = createSignal<AiSettingsDto | null>(null);
+  const [aiFailure, setAiFailure] = createSignal<string | null>(null);
   const loadMode = () => {
-    getAiSettings().then(setAi, () => setAi(null));
+    getAiSettings().then(
+      (settings) => {
+        setAi(settings);
+        setAiFailure(null);
+      },
+      (failure) => {
+        setAi(null);
+        setAiFailure(errorMessage(failure));
+      },
+    );
   };
   let top!: HTMLDivElement;
   const scrolled = createScrolledPast(() => top);
@@ -106,7 +124,7 @@ export function Settings(props: { meetingLive: boolean; initialTab: SettingsTab 
           </div>
         </div>
         <TabsPanel class="settings-column" value="general">
-          <LanguageSettings />
+          <GeneralSettings />
         </TabsPanel>
         <TabsPanel class="settings-column" value="permissions">
           <PermissionOnboarding meetingLive={props.meetingLive} />
@@ -121,7 +139,7 @@ export function Settings(props: { meetingLive: boolean; initialTab: SettingsTab 
           <AiSettings />
         </TabsPanel>
         <TabsPanel class="settings-column" value="about">
-          <About settings={ai()} />
+          <About settings={ai()} failure={aiFailure()} onRetry={loadMode} />
         </TabsPanel>
       </Tabs>
     </section>

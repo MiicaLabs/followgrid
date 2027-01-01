@@ -4,6 +4,7 @@ mod audio_scheme;
 mod commands;
 mod events;
 mod export_folder;
+mod general;
 mod pending;
 mod play_link;
 mod shortcut;
@@ -64,6 +65,9 @@ pub fn run() {
             commands::popover_open,
             commands::popover_fit,
             commands::tray_menu,
+            general::general_get,
+            general::login_set,
+            general::notify_ready_set,
             shortcut::shortcut_get,
             shortcut::shortcut_set
         ])
@@ -121,6 +125,7 @@ fn setup(app: &mut tauri::App, paths: AppPaths, lock: InstanceLock) -> Result<()
     let mut config = DaemonConfig::new(paths);
     // `run` already holds the instance lock for the whole process; taking it twice would fail.
     config.instance_lock = false;
+    app.manage(general::ReadyText::default());
     let daemon = Daemon::start(config)?;
     events::forward(app.handle().clone(), daemon.handle().subscribe())?;
     app.manage(AppState::new(daemon, lock));

@@ -368,7 +368,7 @@ function SystemNotification() {
             <strong>Followgrid</strong>
             <span>maintenant</span>
           </p>
-          <p>{fr.permissions.notificationTest}</p>
+          <p>Les notifications de Followgrid sont prêtes.</p>
         </div>
       </div>
       <Note>C'est la seule que l'application envoie : quand vous autorisez les notifications au premier lancement.</Note>

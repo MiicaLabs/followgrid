@@ -304,13 +304,38 @@ export function fitPopover(height: number): Promise<void> {
   return invoke<void>("popover_fit", { height });
 }
 
-/** Popover only: writes the menu bar icon's menu. */
-export function setTrayMenu(labels: { open: string; panel: string; quit: string }): Promise<void> {
+/** Popover only: writes the menu bar icon's menu and what the notification of a ready meeting says. */
+export function setTrayMenu(labels: {
+  open: string;
+  panel: string;
+  quit: string;
+  ready: string;
+}): Promise<void> {
   return invoke<void>("tray_menu", labels);
 }
 
 export function subscribePlay(handler: () => void): Promise<() => void> {
   return listen(PLAY_EVENT, () => handler(), { target: getCurrentWindow().label });
+}
+
+/** The preferences the shell keeps. `login` is null where opening at login is not supported. */
+export interface General {
+  login: "on" | "off" | "blocked" | null;
+  notify_ready: boolean;
+}
+
+export function getGeneral(): Promise<General> {
+  return invoke<General>("general_get");
+}
+
+/** Opens the app at login, or not. */
+export function setLogin(on: boolean): Promise<General> {
+  return invoke<General>("login_set", { on });
+}
+
+/** Notifies when a recorded meeting is transcribed, or not. */
+export function setNotifyReady(on: boolean): Promise<General> {
+  return invoke<General>("notify_ready_set", { on });
 }
 
 /** The global shortcut that starts or stops the capture; `active` is false when the system refused it. */

@@ -378,9 +378,9 @@ function Permissions() {
       <Steps setup="denied" plain />
       <ul class="surface p9-list">
         <Row
-          title={fr.permissions.notifications}
-          text={fr.permissions.notificationsText}
-          action={<Button>{fr.permissions.allow}</Button>}
+          title="Notifications"
+          text="Facultatif. Pour l'instant, Followgrid n'envoie qu'une notification d'essai."
+          action={<Button>Autoriser…</Button>}
         />
         <Row
           title="Raccourci ⌥⌘R"

@@ -99,6 +99,7 @@ function aiReply(command: Record<string, unknown>): AiSettingsDto {
   return ai;
 }
 
+let general = { login: "off", notify_ready: false };
 let shortcut = { accelerator: "CmdOrCtrl+Alt+R", active: true };
 
 const AI_COMMANDS = ["ai_settings_get", "ai_settings_set", "local_strict_set", "ai_key_set", "ai_key_clear"];
@@ -130,6 +131,15 @@ export function installTauriMock() {
         };
       }
       if (command === "dispatch" && args?.command?.type.startsWith("audio_test_")) return { kind: "ack" };
+      if (command === "general_get") return general;
+      if (command === "login_set") {
+        general = { ...general, login: (args as unknown as { on: boolean }).on ? "on" : "off" };
+        return general;
+      }
+      if (command === "notify_ready_set") {
+        general = { ...general, notify_ready: (args as unknown as { on: boolean }).on };
+        return general;
+      }
       if (command === "shortcut_get") return shortcut;
       if (command === "shortcut_set") {
         shortcut = { accelerator: (args as { accelerator: string }).accelerator, active: true };
