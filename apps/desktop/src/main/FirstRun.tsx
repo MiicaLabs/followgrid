@@ -1,5 +1,6 @@
 import { Button } from "@ui-sdk/solid/button";
 import { createSignal, onSettled, Show } from "solid-js";
+import { EmptyArt } from "../components/EmptyPage";
 import { t } from "../i18n";
 import { getShortcut } from "../ipc";
 import { shortcutLabel } from "./shortcutView";
@@ -16,7 +17,8 @@ export function FirstRun(props: { onRecord: (event: MouseEvent) => void }) {
     );
   });
   return (
-    <div class="first-run">
+    <div class="empty-page first-run">
+      <EmptyArt name="first" />
       <h1>{t().firstRun.title}</h1>
       <p>{t().firstRun.text}</p>
       <Button data-variant="solid" data-size="lg" onClick={props.onRecord}>

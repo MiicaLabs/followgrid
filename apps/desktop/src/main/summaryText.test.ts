@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { MeetingSummaryDto } from "@followgrid/protocol-ts";
-import { summaryText } from "./summaryText";
+import { canSummarize, summaryText } from "./summaryText";
 
 const labels = { decisions: "Decisions", actionItems: "Actions", openQuestions: "Questions", nothing: "Nothing noted." };
 const item = (text: string) => ({ text, noted: false, citations: [] });
@@ -16,5 +16,14 @@ describe("summaryText", () => {
 
   it("leaves out an empty overview", () => {
     expect(summaryText(summary(""), labels).startsWith("Decisions\n- Ship Friday")).toBe(true);
+  });
+});
+
+describe("canSummarize", () => {
+  it("needs a transcript or a written note", () => {
+    expect(canSummarize([], [])).toBe(false);
+    expect(canSummarize([], [{ content_md: " \n" }])).toBe(false);
+    expect(canSummarize([], [{ content_md: "Call back Friday" }])).toBe(true);
+    expect(canSummarize([{}], [])).toBe(true);
   });
 });

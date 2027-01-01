@@ -16,10 +16,7 @@ body {
 }
 
 body {
-  font-family: var(--font-inter);
-  font-size: var(--font-size-14);
-  line-height: 1.5;
-  letter-spacing: 0.14px;
+  font: var(--type-text);
   -webkit-font-smoothing: antialiased;
 }
 
@@ -30,6 +27,16 @@ p {
   margin: 0;
 }
 
+summary {
+  font: var(--type-control);
+}
+
+code,
+pre,
+.action-nested {
+  font: var(--font-weight-regular) var(--font-size-12)/18px var(--font-geist-mono);
+}
+
 .empty {
-  color: var(--color-text-muted);
+  color: var(--color-text-secondary);
 }

@@ -4,6 +4,8 @@
   flex-direction: column;
   gap: var(--space-12);
   list-style: none;
+  /* A card reached after a decision clears the toolbar and the player. */
+  scroll-margin-block: 56px 88px;
 }
 
 .action-card-head {
@@ -20,22 +22,22 @@
 }
 
 .action-card-title strong {
-  font-size: var(--font-size-14);
-  font-weight: var(--font-weight-medium);
+  font: var(--type-label);
 }
 
 .action-card-kind {
-  color: var(--color-text-muted);
-  font-size: var(--font-size-13);
+  color: var(--color-text-secondary);
+  font: var(--type-meta);
   overflow-wrap: anywhere;
 }
 
 .action-card-quote {
   margin: 0;
+  overflow-wrap: anywhere;
   padding-left: var(--space-12);
   border-left: 2px solid var(--color-border-control);
   color: var(--color-text-secondary);
-  font-size: var(--font-size-13);
+  font: var(--type-meta);
 }
 
 /* The preview block of the card */
@@ -46,26 +48,49 @@
   padding: 10px 12px;
   border-radius: var(--radius-control);
   background: var(--color-surface-sidebar);
-  font-size: var(--font-size-13);
+  font: var(--type-meta);
 }
 
 .action-card-preview strong {
-  font-weight: var(--font-weight-medium);
+  font: var(--type-label);
 }
 
 .action-card-preview p {
   margin: 0;
-  color: var(--color-text-secondary);
 }
 
 .action-card-payload {
   margin: 0;
-  max-height: 160px;
-  overflow: auto;
   color: var(--color-text-secondary);
-  font-family: var(--font-geist-mono);
   white-space: pre-wrap;
   overflow-wrap: anywhere;
+}
+
+/* What a card holds, in the meeting's card and in the queue's open row: nothing in it is cut. */
+.action-content {
+  overflow-wrap: anywhere;
+}
+
+/* The paragraphs of the text, as written. */
+.action-content p {
+  margin: 0;
+  white-space: pre-line;
+}
+
+.action-content dl {
+  display: grid;
+  grid-template-columns: 9em minmax(0, 1fr);
+  gap: var(--space-4) var(--space-12);
+  margin: 0;
+}
+
+.action-content :is(dt, .action-empty) {
+  color: var(--color-text-secondary);
+}
+
+.action-content dd {
+  margin: 0;
+  white-space: pre-wrap;
 }
 
 .action-card-buttons {

@@ -24,11 +24,6 @@
   padding: var(--space-32) var(--space-24) var(--space-16);
 }
 
-.welcome h1 {
-  font-size: var(--font-size-24);
-  font-weight: var(--font-weight-semibold);
-}
-
 /* Lined up with the column above. */
 .welcome-foot {
   display: flex;
@@ -45,8 +40,9 @@
   min-width: 12rem;
 }
 
-/* The Settings header spans the pane, so the pane gives up its padding and each column takes it back. */
-.detail:has(> .settings) {
+/* The header of the Settings and of the action queue spans the pane, so the pane gives up its padding and each
+   column takes it back. */
+.detail:has(> :is(.settings, .review)) {
   --settings-pad: var(--space-40);
   padding: 0 0 var(--space-32);
   /* A control reached with the keyboard stops below the header, not under it. */
@@ -54,7 +50,7 @@
 }
 
 @media (max-width: 1024px) {
-  .detail:has(> .settings) {
+  .detail:has(> :is(.settings, .review)) {
     --settings-pad: var(--space-24);
   }
 }
@@ -93,11 +89,6 @@
   flex-direction: column;
   align-items: flex-start;
   gap: var(--space-8);
-}
-
-.settings h1 {
-  font-size: var(--font-size-24);
-  font-weight: var(--font-weight-semibold);
 }
 
 /* More air between sections, and under their headings, than inside a surface. */
@@ -148,13 +139,13 @@
 
 .set-label {
   display: block;
-  font-weight: var(--font-weight-medium);
+  font: var(--type-label);
 }
 
 .set-help {
   margin: 0;
   color: var(--color-text-secondary);
-  font-size: var(--font-size-13);
+  font: var(--type-meta);
 }
 
 .set-control {
@@ -191,8 +182,6 @@
 .set-more summary {
   width: fit-content;
   color: var(--color-text-secondary);
-  font-size: var(--font-size-13);
-  font-weight: var(--font-weight-medium);
   cursor: pointer;
 }
 
@@ -207,19 +196,17 @@
   gap: var(--space-6);
   padding-top: var(--space-4);
   color: var(--color-text-secondary);
-  font-size: var(--font-size-13);
+  font: var(--type-meta);
 }
 
 .set-more code {
-  font-family: var(--font-geist-mono);
-  font-size: var(--font-size-11);
   overflow-wrap: anywhere;
   user-select: text;
 }
 
 .set-saved {
   color: var(--color-text-secondary);
-  font-size: var(--font-size-13);
+  font: var(--type-meta);
 }
 
 /* Stays announced, but takes no gap before the key field while it says nothing. */
@@ -229,7 +216,7 @@
 
 /* Informations */
 dt.set-text {
-  font-weight: var(--font-weight-medium);
+  font: var(--type-label);
 }
 
 dd.set-control {
@@ -286,13 +273,14 @@ dd.set-control {
   top: var(--space-10);
   left: var(--space-16);
   color: var(--color-text-secondary);
-  font-weight: var(--font-weight-semibold);
+  font: var(--type-label);
 }
 
 /* The instruction and every outcome share two lines, so the page does not move. */
 .test-status {
   display: block;
   min-height: 3em;
+  font: var(--type-meta);
 }
 
 .test-status .icon {

@@ -16,6 +16,7 @@ import type {
   SegmentDto,
 } from "@followgrid/protocol-ts";
 import {
+  FOLLOW_UP_ACTIONS,
   audioUrl,
   deleteMeeting,
   dispatchExpecting,
@@ -27,7 +28,7 @@ import {
   renameMeeting,
   revealExport,
 } from "../ipc";
-import { meetingMeta } from "../format";
+import { displayTitle, meetingMeta } from "../format";
 import { ActionBanner, ActionCards } from "./ActionCards";
 import { DeleteDialog } from "./DeleteDialog";
 import { commandProblem } from "./errorView";
@@ -36,9 +37,11 @@ import { PlayerBar } from "./PlayerBar";
 import { nextSpeed, rate, rewound, setRate, spaceTogglesPlay } from "./playerView";
 import { SpeechLanes } from "./SpeechLanes";
 import { Summary } from "./Summary";
+import { canSummarize } from "./summaryText";
 import { Transcript } from "./Transcript";
 import { activeLine, parseEngine } from "./transcriptView";
 import { YourNotes } from "./YourNotes";
+import type { SettingsTab } from "./Settings";
 
 /** Where a play link asks the player to begin, for one meeting. */
 export interface PlayStart {
@@ -61,7 +64,7 @@ interface MeetingDetailProps {
   start: PlayStart | null;
   onCard: (card: ActionCardDto) => void;
   onDeleted: (meetingId: string) => void;
-  onOpenSettings: () => void;
+  onOpenSettings: (tab?: SettingsTab) => void;
 }
 
 export function MeetingDetail(props: MeetingDetailProps) {
@@ -278,7 +281,9 @@ export function MeetingDetail(props: MeetingDetailProps) {
           <TabsList aria-label={t().meeting.sections}>
             <TabsTab value="notes">{t().meeting.notes}</TabsTab>
             <TabsTab value="transcription">{t().meeting.transcription}</TabsTab>
-            <TabsTab value="actions">{t().meeting.actionsTab(waitingCards())}</TabsTab>
+            <Show when={FOLLOW_UP_ACTIONS}>
+              <TabsTab value="actions">{t().meeting.actionsTab(waitingCards())}</TabsTab>
+            </Show>
           </TabsList>
           <Show when={!recording()}>
             <span class="toolbar-actions">
@@ -313,7 +318,8 @@ export function MeetingDetail(props: MeetingDetailProps) {
               when={renaming()}
               fallback={
                 <>
-                  <h1>{props.title}</h1>
+                  {/* The line above gives the date; without it the stored title is shown. */}
+                  <h1>{props.meeting ? displayTitle(props.title) : props.title}</h1>
                   <button
                     type="button"
                     class="icon-button"
@@ -370,6 +376,8 @@ export function MeetingDetail(props: MeetingDetailProps) {
                   onSeek={seek}
                   onOpenSettings={props.onOpenSettings}
                   onSummarize={() => void again("meeting_summarize")}
+                  // Unknown until both are read: the button stays.
+                  material={!read().segments || !read().notes || canSummarize(segments(), notes())}
                 />
               </Show>
               <YourNotes
@@ -380,6 +388,8 @@ export function MeetingDetail(props: MeetingDetailProps) {
                 playedMs={playedMs()}
                 onSeek={seek}
                 onChanged={() => void load()}
+                // The notes only: a summary can be offered as soon as something is written.
+                onNoteSaved={() => void listNotes(props.meetingId).then(setNotes, () => undefined)}
               />
               <Show when={recording() && afterCall()}>{(text) => <p class="hint">{text()}</p>}</Show>
             </div>
@@ -398,9 +408,11 @@ export function MeetingDetail(props: MeetingDetailProps) {
               />
             </Show>
           </TabsPanel>
-          <TabsPanel value="actions">
-            <ActionCards cards={props.cards} preparing={status() === "preparing"} onCard={props.onCard} />
-          </TabsPanel>
+          <Show when={FOLLOW_UP_ACTIONS}>
+            <TabsPanel value="actions">
+              <ActionCards cards={props.cards} onCard={props.onCard} />
+            </TabsPanel>
+          </Show>
       </Tabs>
       {/* Outside the article, so it pins to the bottom of the whole pane. */}
       <Show when={!recording() && playable()}>
@@ -436,7 +448,7 @@ export function MeetingDetail(props: MeetingDetailProps) {
         open={deleting()}
         onClose={() => setDeleting(false)}
         onDelete={remove}
-        title={props.title}
+        title={props.meeting ? displayTitle(props.title, props.meeting.started_at_ms) : props.title}
         durationMs={props.meeting?.ended_at_ms ? props.meeting.ended_at_ms - props.meeting.started_at_ms : 0}
         notes={notes().length}
         cards={props.cards}

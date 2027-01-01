@@ -31,8 +31,7 @@
   background: var(--color-surface-canvas);
   box-shadow: var(--elevation-toast);
   color: var(--color-text-primary);
-  font-size: var(--font-size-13);
-  line-height: 1.45;
+  font: var(--type-meta);
   transition:
     opacity var(--duration-fast) var(--ease-out-expo),
     transform var(--duration-fast) var(--ease-out-expo);
@@ -79,15 +78,14 @@
 }
 
 .messages [data-slot="toast-title"] {
-  font-size: var(--font-size-14);
-  font-weight: var(--font-weight-semibold);
+  font: var(--type-label);
 }
 
 .messages [data-slot="toast-description"] {
   /* The sentence comes before the action and the raw message, where ui-sdk would put it last. */
   order: 0;
   color: var(--color-text-secondary);
-  font-size: var(--font-size-13);
+  font: var(--type-meta);
 }
 
 .message-body details {
@@ -108,15 +106,13 @@
   overflow: auto;
   border-radius: var(--radius-tile);
   background: var(--color-surface-sunken);
-  font-family: var(--font-geist-mono);
-  font-size: var(--font-size-11);
   user-select: text;
 }
 
 .messages [data-slot="toast-action"] {
   --button-height: 28px;
   margin-top: var(--space-6);
-  font-size: var(--font-size-13);
+  font: var(--type-control);
 }
 
 .message-close {
@@ -134,8 +130,7 @@
   border-top: var(--border-hairline) solid var(--color-border-hairline);
   background: transparent;
   color: var(--color-text-secondary);
-  font: inherit;
-  font-weight: var(--font-weight-medium);
+  font: var(--type-control);
   cursor: pointer;
 }
 

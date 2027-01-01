@@ -26,8 +26,6 @@
 }
 
 .model-banner code {
-  font-family: var(--font-geist-mono);
-  font-size: var(--font-size-11);
   overflow-wrap: anywhere;
   user-select: text;
 }

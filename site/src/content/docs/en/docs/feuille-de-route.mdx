@@ -20,9 +20,7 @@ Nothing under "Upcoming" is available in the current preview.
 | After the call | cited structured summary, two-column view, synced player, `followgrid://play` links | [Review a meeting](/en/docs/reunion/) |
 | Export | copy, local folder, `followgrid export` | [Export to Markdown](/en/docs/export/) |
 | Search | titles, notes, transcripts and semantic search | [Search](/en/docs/recherche/) |
-| Agents | read-only `followgrid mcp`, action cards proposed then approved in the app, `followgrid doctor` | [Command line and MCP](/en/docs/cli-et-mcp/) |
-
-Action cards follow a strict lifecycle: draft, under review, approved or rejected. An approval writes the card and its queue entry in a single transaction. Nothing is executed yet: execution arrives with the connectors.
+| Agents | read-only `followgrid mcp`, `followgrid doctor` | [Command line and MCP](/en/docs/cli-et-mcp/) |
 
 ## Upcoming
 
@@ -32,9 +30,9 @@ The following items are planned, in order.
 
 Signed binaries for macOS and Windows, distribution through `brew` and `winget`, and a trust key for local models. This is what will turn on local transcription and semantic search in an installed build. The macOS keychain choice and the distribution channel are still to be settled.
 
-### Running actions
+### Follow-up actions
 
-A reliable execution queue: an action approved offline runs exactly once when the network returns, then moves to `Executed` or `Failed` with a readable reason and a retry option. No external action leaves without explicit approval.
+Actions proposed after the call (email, note, ticket), to review and approve in the app. None will leave without explicit approval, and an action approved offline will run exactly once when the network returns.
 
 ### Connectors
 
@@ -56,7 +54,7 @@ A team space (shared memory, SSO, roles, shared templates, DPO-driven retention,
 A guide is planned for each of these additions:
 
 1. Install a signed release on macOS and Windows.
-2. Approve an action card and follow its execution.
+2. Approve a follow-up action and track its execution.
 3. Connect Gmail, HubSpot and Linear.
 4. Wire a webhook to n8n, Make or Zapier.
 5. Install the Chrome extension and the `followgrid-nmh` bridge.

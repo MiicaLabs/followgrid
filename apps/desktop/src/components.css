@@ -20,5 +20,6 @@
 @import "./components/toast.css";
 @import "./components/citation.css";
 @import "./components/text.css";
+@import "./components/empty-page.css";
 /* Last: the focus line wins over every component. */
 @import "./components/focus.css";

@@ -9,6 +9,21 @@ const startOfDay = (ms: number) => new Date(ms).setHours(0, 0, 0, 0);
 /** Title given to a meeting started from the app, shared by the popover and the main window. */
 export const defaultMeetingTitle = () => t().format.meetingTitle(new Date().toLocaleString(language()));
 
+// The whole of what `defaultMeetingTitle` writes, in either language, with or without the "à" of older ICU.
+const DEFAULT_TITLE =
+  /^(?:Réunion du \d\d\/\d\d\/\d{4}(?: à)? \d\d:\d\d:\d\d|Meeting \d{1,2}\/\d{1,2}\/\d{4}, \d{1,2}:\d\d:\d\d\s[AP]M)$/;
+
+/**
+ * A title as shown: a default one reads "Meeting", any other as stored. Pass the start time where no date
+ * stands next to it.
+ */
+export function displayTitle(title: string, startedAtMs?: number): string {
+  if (!DEFAULT_TITLE.test(title)) return title;
+  const name = t().format.defaultTitle;
+  if (startedAtMs === undefined) return name;
+  return `${name} · ${dayLabel(startedAtMs)} ${startTime({ started_at_ms: startedAtMs })}`;
+}
+
 /** "Today", "Yesterday", else a short local date (with the year when it is not this one). */
 export function dayLabel(ms: number, now = Date.now()): string {
   const day = startOfDay(ms);
@@ -76,7 +91,7 @@ export function meetingMeta(meeting: MeetingDto, paused = false, now = Date.now(
 }
 
 /** "08:02", the start time in the user's locale. */
-export const startTime = (meeting: MeetingDto) =>
+export const startTime = (meeting: Pick<MeetingDto, "started_at_ms">) =>
   new Date(meeting.started_at_ms).toLocaleTimeString(language(), { hour: "2-digit", minute: "2-digit" });
 
 /** A sidebar row's second line: "12 min · 3 decisions · 2 actions", or what the meeting is doing now. */

@@ -21,6 +21,8 @@ interface YourNotesProps {
   onSeek: (ms: number) => void;
   /** A marker was added: the notes are loaded again. */
   onChanged: () => void;
+  /** The written note was saved. */
+  onNoteSaved?: () => void;
 }
 
 /** The user's own notes: markers for a moment of the call, the lines taken at one, and the note editor. */
@@ -62,7 +64,7 @@ export function YourNotes(props: YourNotesProps) {
       </div>
       <Moments notes={props.notes} onSeek={props.onSeek} />
       <Show when={props.read}>
-        <NoteEditor meetingId={props.meetingId} />
+        <NoteEditor meetingId={props.meetingId} onSaved={props.onNoteSaved} />
       </Show>
       <Show when={error()}>
         {(message) => (

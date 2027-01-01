@@ -1,13 +1,17 @@
+import { EmptyPage } from "../components/EmptyPage";
 import { t } from "../i18n";
 import { Button } from "@ui-sdk/solid/button";
 import { Show } from "solid-js";
 import type { MeetingDto } from "@followgrid/protocol-ts";
+import type { SettingsTab } from "./Settings";
 
 interface EmptyStateProps {
   what: "summary" | "transcript";
+  /** Summary only: `false` when there is no transcript and no note to write it from. */
+  material?: boolean;
   /** `null` when the meeting is not in the recent list. */
   meeting: MeetingDto | null;
-  onOpenSettings: () => void;
+  onOpenSettings: (tab?: SettingsTab) => void;
   /** Transcribes or summarizes the meeting again. */
   onRetry: () => void;
 }
@@ -51,29 +55,45 @@ export function EmptyState(props: EmptyStateProps) {
   const state = () => (props.what === "transcript" ? props.meeting?.transcript_state : props.meeting?.summary_state);
   const fixable = () =>
     props.meeting?.status === "ready" && (state() === "failed" || state() === "unavailable");
+  const barren = () => props.what === "summary" && props.material === false;
   // Notes written since may give an empty summary something to say.
-  const retryable = () => fixable() || (props.what === "summary" && props.meeting?.status === "ready" && state() === "empty");
+  const retryable = () =>
+    !barren() && (fixable() || (props.what === "summary" && props.meeting?.status === "ready" && state() === "empty"));
   // With no provider, trying again cannot work: the settings come first.
   const needsProvider = () => fixable() && state() === "unavailable";
   const settings = () => (
     <Show when={fixable()}>
-      <Button data-variant={needsProvider() ? undefined : "ghost"} onClick={props.onOpenSettings}>
+      <Button data-variant={needsProvider() ? undefined : "ghost"} onClick={() => props.onOpenSettings()}>
         {t().empty.openSettings}
       </Button>
     </Show>
   );
+  const silent = () => props.what === "transcript" && props.meeting?.status === "ready" && state() === "done";
   return (
-    <div class="empty-state">
-      <p class="empty">{reason(props.what, props.meeting)}</p>
-      <div class="empty-actions">
-        <Show when={needsProvider()}>{settings()}</Show>
-        <Show when={retryable()}>
-          <Button data-variant={needsProvider() ? "ghost" : undefined} onClick={props.onRetry}>
-            {props.what === "transcript" ? t().empty.transcribe : t().empty.summarize}
-          </Button>
-        </Show>
-        <Show when={!needsProvider()}>{settings()}</Show>
+    <Show
+      when={!silent()}
+      fallback={
+        <EmptyPage art="speech" title={t().empty.transcript.noSpeechTitle} text={t().empty.transcript.noSpeech}>
+          <Button onClick={() => props.onOpenSettings("permissions")}>{t().empty.openSettings}</Button>
+        </EmptyPage>
+      }
+    >
+      <div class="empty-state">
+        <p class="empty">
+          {barren() && state() === "empty" && props.meeting?.status === "ready"
+            ? t().empty.summary.nothingHeard
+            : reason(props.what, props.meeting)}
+        </p>
+        <div class="empty-actions">
+          <Show when={needsProvider()}>{settings()}</Show>
+          <Show when={retryable()}>
+            <Button data-variant={needsProvider() ? "ghost" : undefined} onClick={props.onRetry}>
+              {props.what === "transcript" ? t().empty.transcribe : t().empty.summarize}
+            </Button>
+          </Show>
+          <Show when={!needsProvider()}>{settings()}</Show>
+        </div>
       </div>
-    </div>
+    </Show>
   );
 }

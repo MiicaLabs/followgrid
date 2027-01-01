@@ -9,9 +9,7 @@
   border-radius: var(--radius-tile);
   background: var(--color-surface-sunken);
   color: var(--color-text-secondary);
-  font-size: var(--font-size-12);
-  font-weight: var(--font-weight-medium);
-  letter-spacing: 0.1px;
+  font: var(--type-caption);
 }
 
 .badge:is([data-tone="status"], [data-tone="human"]) {
@@ -34,6 +32,6 @@
   border-radius: var(--radius-pill);
   background: var(--color-text-primary);
   color: var(--color-text-inverse);
-  font-size: var(--font-size-11);
-  font-weight: var(--font-weight-semibold);
+  font: var(--type-caption);
+  font-variant-numeric: tabular-nums;
 }

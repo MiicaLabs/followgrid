@@ -28,6 +28,32 @@
   height: 10px;
 }
 
+/* The queue page as the app drew it when the proposals were made. */
+.prop-queue .queue {
+  width: 100%;
+  max-width: 566px;
+  margin-inline: auto;
+  gap: var(--space-24);
+}
+
+.prop-queue .queue h1 {
+  font-size: var(--font-size-24);
+  font-weight: var(--font-weight-semibold);
+}
+
+.prop-queue .queue-group {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-12);
+}
+
+.prop-queue .queue-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-12);
+}
+
 .prop-after .prop-queue .queue {
   max-width: 640px;
   min-height: 100%;
@@ -36,11 +62,6 @@
 /* Every card here waits for a decision: the page title says so once. */
 .prop-after .prop-queue .action-card-head > .badge {
   display: none;
-}
-
-/* The whole text, with its paragraphs. */
-.prop-after .prop-queue .action-card-preview p {
-  white-space: pre-line;
 }
 
 .prop-queue .prop-receipt {

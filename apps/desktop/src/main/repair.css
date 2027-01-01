@@ -11,7 +11,7 @@
 .untranscribed p {
   margin: 0;
   color: var(--color-text-secondary);
-  font-size: var(--font-size-14);
+  font: var(--type-text);
 }
 
 .repair-actions {
@@ -37,7 +37,7 @@
   gap: 6px;
   padding: 6px 10px;
   background: var(--color-surface-sidebar);
-  font-size: var(--font-size-13);
+  font: var(--type-meta);
 }
 
 .failure-banner {
@@ -51,11 +51,11 @@
 }
 
 .failure-title {
-  font-weight: var(--font-weight-medium);
+  font: var(--type-label);
 }
 
 .failure-detail {
   margin-top: 2px;
   color: var(--color-text-secondary);
-  font-size: var(--font-size-13);
+  font: var(--type-meta);
 }

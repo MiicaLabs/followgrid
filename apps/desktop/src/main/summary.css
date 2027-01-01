@@ -12,8 +12,6 @@
 
 .summary .overview {
   margin: 0;
-  font-size: var(--font-size-16);
-  line-height: 1.55;
 }
 
 .summary-section {
@@ -24,10 +22,14 @@
 
 .summary-head {
   display: flex;
-  align-items: center;
+  align-items: baseline;
   gap: var(--space-8);
   /* The head stays close to the overview it names. */
   margin-bottom: calc(-1 * var(--space-12));
+}
+
+.summary-head .icon-button {
+  align-self: center;
 }
 
 .summary-section h3 {
@@ -41,8 +43,6 @@
 
 .summary li {
   flex-wrap: wrap;
-  font-size: var(--font-size-14);
-  line-height: 1.5;
 }
 
 .summary ul,

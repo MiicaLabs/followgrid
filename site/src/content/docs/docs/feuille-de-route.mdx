@@ -20,9 +20,7 @@ Rien de ce qui figure dans « À venir » n'est disponible dans la préversion a
 | Après l'appel | résumé structuré cité, vue à deux colonnes, lecteur synchronisé, liens `followgrid://play` | [Revoir une réunion](/docs/reunion/) |
 | Export | copie, dossier local, `followgrid export` | [Exporter en Markdown](/docs/export/) |
 | Recherche | titres, notes, transcriptions et recherche sémantique | [Rechercher](/docs/recherche/) |
-| Agents | `followgrid mcp` en lecture, cartes d'actions proposées puis validées dans l'application, `followgrid doctor` | [Ligne de commande et MCP](/docs/cli-et-mcp/) |
-
-Les cartes d'actions suivent un cycle strict : brouillon, en revue, approuvée ou rejetée. Une approbation écrit la carte et son entrée de file d'attente dans une seule transaction. Rien n'est encore exécuté : l'exécution arrive avec les connecteurs.
+| Agents | `followgrid mcp` en lecture seule, `followgrid doctor` | [Ligne de commande et MCP](/docs/cli-et-mcp/) |
 
 ## À venir
 
@@ -32,9 +30,9 @@ Les éléments suivants sont planifiés, dans l'ordre.
 
 Binaires signés pour macOS et Windows, distribution par `brew` et `winget`, et clé de confiance pour les modèles locaux. C'est ce qui activera la transcription locale et la recherche sémantique dans une version installée. Le choix du trousseau macOS et du canal de distribution reste à trancher.
 
-### Exécution des actions
+### Actions de suivi
 
-Une file d'exécution fiable : une action approuvée hors connexion est exécutée une seule fois au retour du réseau, puis passe à `Executed` ou `Failed` avec un motif lisible et la possibilité de réessayer. Aucune action externe ne part sans validation explicite.
+Des actions proposées après l'appel (e-mail, note, ticket), à relire et à valider dans l'application. Aucune ne partira sans validation explicite, et une action validée hors connexion sera exécutée une seule fois au retour du réseau.
 
 ### Connecteurs
 
@@ -56,7 +54,7 @@ Un espace d'équipe (mémoire partagée, SSO, rôles, modèles partagés, réten
 Un guide est prévu pour chacune de ces nouveautés :
 
 1. Installer une version signée sur macOS et Windows.
-2. Valider une carte d'action et suivre son exécution.
+2. Valider une action de suivi et suivre son exécution.
 3. Connecter Gmail, HubSpot et Linear.
 4. Brancher un webhook sur n8n, Make ou Zapier.
 5. Installer l'extension Chrome et le pont `followgrid-nmh`.

@@ -3,7 +3,7 @@
 > **Gardez vos appels humains. Automatisez la suite, sous votre contrôle.**  
 > *Keep calls human. Automate what's next, on your terms.*
 
-**Followgrid** est un assistant de réunion **open source**, **local-first** et **sans bot**. Il capture l'audio directement sur votre poste sans jamais inviter de robot dans vos visioconférences, combine vos notes humaines avec une synthèse structurée, indexe vos échanges en local et prépare des actions vérifiées en un clic vers vos outils (e-mail, gestion de tâches, CRM, webhooks et MCP).
+**Followgrid** est un assistant de réunion **open source**, **local-first** et **sans bot**. Il capture l'audio directement sur votre poste sans jamais inviter de robot dans vos visioconférences, combine vos notes humaines avec une synthèse structurée et indexe vos échanges en local.
 
 [![License: Apache-2.0](https://img.shields.io/badge/License-Apache--2.0-blue.svg)](LICENSE)
 [![Local-First](https://img.shields.io/badge/Architecture-Local--First-orange.svg)](#principes-fondamentaux)
@@ -15,8 +15,7 @@
 
 * **Zéro bot intrusif :** pas de participant virtuel dans Google Meet, Zoom ou Teams qui perturbe vos clients, candidats ou partenaires.
 * **Vos données restent chez vous :** base locale **SQLite WAL**, stockage audio **Opus** sur disque (ou mode **Zéro Audio** supprimant l'enregistrement dès la transcription terminée) et exécution locale possible de la transcription et des embeddings.
-* **Notes hybrides, pas un mur de texte :** vous notez l'essentiel sur le vif ; Followgrid relie vos repères aux horodatages audio (`followgrid://`) et structure les décisions et suivis.
-* **Actions validées en 1 clic :** aucune action externe (brouillon d'e-mail, tâche, note CRM, webhook) n'est déclenchée sans votre revue explicite.
+* **Notes hybrides, pas un mur de texte :** vous notez l'essentiel sur le vif ; Followgrid relie vos repères aux horodatages audio (`followgrid://`) et structure les décisions et prochaines étapes.
 
 ---
 
@@ -35,7 +34,6 @@
 * **Éditeur hybride horodaté :** notes riches structurées (**ProseMirror / TipTap Core**) avec citations audio cliquables (`followgrid://play/<id>?t=<sec>`) et export Markdown propre (compatible Obsidian).
 * **Recherche locale hybride :** recherche plein texte (**FTS5**) et sémantique locale (**`sqlite-vec`**) sur l'ensemble de vos réunions.
 * **Gestion audio & mode Zéro Audio :** stockage adressé par contenu (**CAS**) en Opus (~10–15 Mo/h), purge automatique LRU configurable ou suppression immédiate post-transcription.
-* **Cartes d'actions 1-clic :** préparation et validation humaine d'e-mails de suivi, tâches, notes CRM et webhooks.
 * **Serveur MCP local & CLI :** exposez votre mémoire locale à vos outils compatibles Model Context Protocol (`followgrid mcp`) et vérifiez l'état du poste (`followgrid doctor`).
 * **Compagnon navigateur :** extension Chrome communicant en local via Native Messaging (`followgrid-nmh`).
 

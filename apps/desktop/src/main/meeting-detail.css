@@ -13,6 +13,11 @@
   margin: auto;
 }
 
+/* The model offer's empty wrapper would put a gap above the queue's title only. */
+.detail > div:not([class], :has(*)):has(+ .review) {
+  display: none;
+}
+
 .meeting-detail {
   display: flex;
   flex-direction: column;
@@ -30,7 +35,7 @@
 .meeting-head {
   display: flex;
   flex-direction: column;
-  gap: var(--space-8);
+  gap: var(--space-4);
 }
 
 /* When, and where the call was captured. */
@@ -48,7 +53,7 @@
 
 .meeting-source {
   color: var(--color-text-secondary);
-  font-size: var(--font-size-13);
+  font: var(--type-meta);
 }
 
 .meeting-source > span {
@@ -58,8 +63,9 @@
 }
 
 .meeting-meta {
-  color: var(--color-text-muted);
-  font-size: var(--font-size-13);
+  color: var(--color-text-secondary);
+  font: var(--type-meta);
+  font-variant-numeric: tabular-nums;
 }
 
 .title-row {
@@ -99,16 +105,13 @@
 
 .meeting-detail h1 {
   color: var(--color-text-primary);
-  font-size: var(--font-size-24);
-  font-weight: var(--font-weight-semibold);
-  letter-spacing: -0.3px;
-  line-height: 1.25;
 }
 
 /* Reads as the heading until hovered or focused. */
 .meeting-detail .title-input {
   width: 100%;
   font: inherit;
+  letter-spacing: inherit;
   border-color: transparent;
   background: transparent;
 }
@@ -122,7 +125,7 @@
   display: flex;
   flex-direction: column;
   margin-top: var(--space-4);
-  font-size: var(--font-size-13);
+  font: var(--type-meta);
   cursor: pointer;
 }
 

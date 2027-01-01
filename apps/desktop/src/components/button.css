@@ -24,8 +24,7 @@
   background: var(--color-surface-canvas);
   color: var(--color-text-primary);
   box-shadow: none;
-  font-size: var(--font-size-14);
-  font-weight: var(--font-weight-medium);
+  font: var(--type-label);
   transition:
     background-color var(--duration-fast) var(--ease-out-expo),
     transform 120ms var(--ease-out-expo);

@@ -1,13 +1,15 @@
 import { t } from "../i18n";
 import { getCurrentWindow } from "@tauri-apps/api/window";
 import { OverlayHost } from "@ui-sdk/solid/overlays";
+import { Button } from "@ui-sdk/solid/button";
+import { EmptyPage } from "../components/EmptyPage";
 import { AppToasts, showProblem } from "../components/Toasts";
 import { createRecordingClock } from "../recordingClock";
 import { commandProblem, warningProblem } from "./errorView";
 import { createEffect, createMemo, createSignal, onSettled, Show } from "solid-js";
 import type { ActionCardDto, Event, MeetingDto, SearchHitDto, Warning } from "@followgrid/protocol-ts";
 import { useDaemonEvents } from "../events";
-import { defaultMeetingTitle, groupLabel, meetingSubtitle, startTime } from "../format";
+import { defaultMeetingTitle, displayTitle, groupLabel, meetingSubtitle, startTime } from "../format";
 import { preparationSteps } from "./preparationView";
 import {
   dispatch,
@@ -119,7 +121,7 @@ export function App() {
     const note = rowNote(digest, meeting.summary_state === "done" && needsReview(appStore, meeting));
     return {
       id: meeting.id,
-      label: meeting.title,
+      label: displayTitle(meeting.title),
       time: startTime(meeting),
       detail: meetingSubtitle(meeting, note, digest, livePaused()),
       recording: meeting.status === "recording",
@@ -147,10 +149,14 @@ export function App() {
       seen.add(hit.meeting_id);
       // A passage found by meaning holds no matching word: its brackets are all its own.
       const words = hit.source_type === "semantic" ? "" : found!.query;
-      rows.push({ id: hit.meeting_id, label: hit.title, detail: snippetPieces(hit.snippet, words) });
+      // A result shows no date: a default title takes it along, when the meeting is in the recent list.
+      const started = recent().find((meeting) => meeting.id === hit.meeting_id)?.started_at_ms;
+      const label = started === undefined ? hit.title : displayTitle(hit.title, started);
+      rows.push({ id: hit.meeting_id, label, detail: snippetPieces(hit.snippet, words) });
     }
     return rows.length > 0 ? [{ label: null, rows }] : [];
   });
+  const noneFound = () => query().trim() !== "" && results() !== null && !searchFailed() && groups().length === 0;
 
   const refreshMeetings = async () => {
     let list: MeetingDto[];
@@ -324,6 +330,11 @@ export function App() {
       if (document.activeElement !== document.body) return;
       document.querySelector<HTMLInputElement>(".sidebar input[type=search]")?.focus();
     }, 0);
+  };
+
+  const clearSearch = () => {
+    onQuery("");
+    openSearch();
   };
 
   let timer: ReturnType<typeof setTimeout> | undefined;
@@ -533,7 +544,26 @@ export function App() {
                       when={listFailed()}
                       fallback={
                         <Show when={loaded() && !firstRun()}>
-                          <p class="empty">{t().meeting.select}</p>
+                          <Show
+                            when={!noneFound()}
+                            fallback={
+                              <EmptyPage art="search" title={t().sidebar.noneFound} text={t().meeting.noneFound}>
+                                <Button onClick={clearSearch}>{t().meeting.clearSearch}</Button>
+                              </EmptyPage>
+                            }
+                          >
+                            <Show when={recent()[0]} fallback={<p class="empty">{t().meeting.select}</p>}>
+                              {(latest) => (
+                                <EmptyPage art="home" text={collapsed() ? t().meeting.resumeHidden : t().meeting.resume}>
+                                  <Button onClick={() => select(latest().id)}>
+                                    <span class="empty-label">
+                                      {t().meeting.openLatest(displayTitle(latest().title, latest().started_at_ms))}
+                                    </span>
+                                  </Button>
+                                </EmptyPage>
+                              )}
+                            </Show>
+                          </Show>
                         </Show>
                       }
                     >
@@ -555,7 +585,7 @@ export function App() {
                       start={start()}
                       onCard={upsertCard}
                       onDeleted={onDeleted}
-                      onOpenSettings={() => openSettings("ai")}
+                      onOpenSettings={(tab = "ai") => openSettings(tab)}
                     />
                   )}
                 </Show>

@@ -1,21 +1,10 @@
 /* In the middle of the pane, with the model offer right under it when there is one. */
-.first-run {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: var(--space-12);
-  max-width: 420px;
-  margin: auto auto 0;
-  text-align: center;
+.empty-page.first-run {
+  margin-bottom: 0;
 }
 
 .first-run + div {
   margin-bottom: auto;
-}
-
-.first-run h1 {
-  font-size: var(--font-size-24);
-  font-weight: var(--font-weight-semibold);
 }
 
 .first-run .rec-dot {
