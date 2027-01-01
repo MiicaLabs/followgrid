@@ -15,7 +15,7 @@ use followgrid_os::{
     PlatformPermissionChecker, PlatformPowerWatcher, PowerWatcher, SecretStore, SystemTlsTransport,
     open_settings_url,
 };
-use followgrid_store::StoreHandle;
+use followgrid_store::{ReadOnlyStore, StoreHandle};
 use std::sync::{Arc, OnceLock};
 use std::time::Duration;
 
@@ -44,19 +44,21 @@ impl DaemonConfig {
     }
 }
 
-/// Fixed policy for processes that have no daemon (for example the MCP-only CLI).
-#[derive(Debug, Clone, Copy, Default)]
-pub struct StaticPolicy {
-    pub local_strict: bool,
+/// Policy of a read-only process: the desktop app's stored setting, which `forced` can only
+/// tighten. Read on every call so a change applies to a process that is already running.
+pub(crate) struct ReadOnlyPolicy {
+    pub(crate) store: ReadOnlyStore,
+    pub(crate) forced: bool,
 }
 
-impl PolicyProvider for StaticPolicy {
+impl PolicyProvider for ReadOnlyPolicy {
     fn retention_policy(&self) -> RetentionPolicy {
         RetentionPolicy::Keep
     }
 
     fn local_strict(&self) -> bool {
-        self.local_strict
+        // A setting that cannot be read keeps everything on this machine.
+        self.forced || self.store.local_strict().unwrap_or(true)
     }
 }
 

@@ -407,6 +407,32 @@ mod tests {
         assert_eq!(resp.body, "slow down");
     }
 
+    /// Local Strict checks only the first URL, so following a redirect would let a server on
+    /// this machine send the request on to another host.
+    #[test]
+    fn a_redirect_is_returned_not_followed() {
+        let elsewhere = TcpListener::bind("127.0.0.1:0").unwrap();
+        elsewhere.set_nonblocking(true).unwrap();
+        let status = format!(
+            "307 Temporary Redirect\r\nLocation: http://{}/",
+            elsewhere.local_addr().unwrap()
+        );
+        type Call = fn(&SystemTlsTransport, &str) -> Result<HttpResponse>;
+        let calls: [Call; 3] = [
+            |transport, url| transport.post_json(url, &[], "{}"),
+            |transport, url| transport.post_bytes(url, &[], b"{}"),
+            |transport, url| transport.get(url, &[]),
+        ];
+        let transport = direct();
+        for call in calls {
+            let (url, _rx) = serve_once(&status, "");
+            assert_eq!(call(&transport, &url).unwrap().status, 307);
+            // A followed redirect would have connected before the call returned.
+            let err = elsewhere.accept().unwrap_err();
+            assert_eq!(err.kind(), std::io::ErrorKind::WouldBlock);
+        }
+    }
+
     #[test]
     fn unreachable_address_is_a_network_error() {
         let listener = TcpListener::bind("127.0.0.1:0").unwrap();

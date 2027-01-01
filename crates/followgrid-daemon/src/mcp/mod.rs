@@ -10,7 +10,7 @@ mod tools;
 
 pub use proposals::{DesktopRequired, Proposal, ProposalError, ProposalSink, StoreProposalSink};
 
-use crate::config::StaticPolicy;
+use crate::config::ReadOnlyPolicy;
 use followgrid_domain::PolicyProvider;
 use followgrid_store::ReadOnlyStore;
 use rpc::{INVALID_PARAMS, INVALID_REQUEST, METHOD_NOT_FOUND, PARSE_ERROR, RpcError};
@@ -45,13 +45,18 @@ impl McpServer {
     }
 
     /// For a process that does not own the data directory: reads only, and every proposal
-    /// is refused, since only the desktop app can approve one.
+    /// is refused, since only the desktop app can approve one. Local Strict applies when
+    /// `local_strict` is set or the desktop app has it on.
     #[must_use]
     pub fn read_only(store: ReadOnlyStore, local_strict: bool, allow_transcripts: bool) -> Self {
+        let policy = ReadOnlyPolicy {
+            store: store.clone(),
+            forced: local_strict,
+        };
         Self::new(
             store,
             Arc::new(DesktopRequired),
-            Arc::new(StaticPolicy { local_strict }),
+            Arc::new(policy),
             allow_transcripts,
         )
     }

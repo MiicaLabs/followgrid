@@ -1036,7 +1036,7 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "d045de693cb712d0b22c6a64be5b953f67b3ce00ab5ad3dd5d8b441886ab8e1a"
 dependencies = [
  "quote",
- "syn 3.0.10",
+ "syn 2.0.119",
 ]
 
 [[package]]
@@ -1691,6 +1691,8 @@ name = "followgrid-cli"
 version = "0.1.0"
 dependencies = [
  "clap",
+ "ed25519-dalek",
+ "followgrid-ai",
  "followgrid-daemon",
  "followgrid-domain",
  "followgrid-os",
@@ -1698,6 +1700,7 @@ dependencies = [
  "rusqlite",
  "serde",
  "serde_json",
+ "sha2 0.11.3",
  "tempfile",
  "thiserror 2.0.21",
 ]
@@ -1713,6 +1716,7 @@ dependencies = [
  "followgrid-os",
  "followgrid-protocol",
  "followgrid-store",
+ "rusqlite",
  "serde",
  "serde_json",
  "sha2 0.11.3",

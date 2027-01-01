@@ -1,0 +1,57 @@
+---
+title: Getting started
+description: Run Followgrid from source, record a first meeting and find your data.
+sidebar:
+  order: 2
+---
+
+There is no signed installer yet: the first signed release is planned (see the [roadmap](/en/docs/feuille-de-route/)). Until then, run the app from source.
+
+## Requirements
+
+- Rust (through `rustup`) and Cargo, version 1.91 or newer.
+- Node.js 22.12 or newer and pnpm.
+- The Tauri v2 system dependencies for macOS or Windows.
+- macOS 14.2 or newer, or Windows 10 or 11, for real capture. Elsewhere the app records silence and shows the `capture_fallback` warning.
+
+## Run the app
+
+```bash
+git clone https://github.com/followgrid/followgrid.git
+cd followgrid
+pnpm install
+pnpm --filter desktop tauri dev
+```
+
+The app stays resident: closing the main window does not quit Followgrid. It lives in the menu bar or notification area, where you open the popover or the main window, or quit.
+
+## First meeting
+
+1. Open the main window and check the microphone in "Permissions and audio test" (see [Permissions](/en/docs/permissions/)).
+2. Open the popover from the tray icon, then start the meeting.
+3. Talk and play a sound: both popover meters (your microphone, system audio) should move.
+4. Take a note or add a marker (see [Capture a call](/en/docs/capture/)).
+5. Stop the meeting. It appears in the main window's list.
+
+The app interface is in English in this preview.
+
+## Where your data is
+
+Everything is local, in the user's data folder:
+
+| System | Folder |
+| :--- | :--- |
+| macOS | `~/Library/Application Support/Followgrid` |
+| Windows | `%LOCALAPPDATA%\Followgrid` |
+
+It holds `followgrid.db` (SQLite in WAL mode) and `blobs/sha256/` (the audio). API keys and tokens are never written here: they go to the system keychain, under the `sh.followgrid.desktop` service.
+
+Deleting a meeting erases its row, notes, transcript, summary, search indexes and audio.
+
+## Check the installation
+
+```bash
+cargo run -p followgrid-cli -- doctor
+```
+
+See [Command line and MCP](/en/docs/cli-et-mcp/).

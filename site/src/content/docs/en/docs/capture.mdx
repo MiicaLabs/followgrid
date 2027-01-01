@@ -1,0 +1,72 @@
+---
+title: Capture a call
+description: Record without a bot, take timestamped notes and markers, handle device changes and audio retention.
+sidebar:
+  order: 3
+---
+
+Followgrid records audio directly on your computer. No virtual participant joins your video call, whatever the platform (Meet, Zoom, Teams, Slack, Discord).
+
+## Two separate streams
+
+| Channel | Source | macOS | Windows |
+| :--- | :--- | :--- | :--- |
+| `me` | your microphone | default input | default input |
+| `others` | system audio | CoreAudio Tap (macOS 14.2 or newer) | WASAPI loopback |
+
+The two channels stay separate for transcription, so you always know who is speaking, you or the others.
+
+On an older macOS or a platform without capture, the app records silence and shows the `capture_fallback` warning in the popover and the main window.
+
+## The popover
+
+The popover opens from the tray in under 100 ms. Use it to:
+
+- start and stop the meeting (one start at a time, a double click does not create two meetings);
+- read the two level meters, microphone and system audio;
+- take notes and add markers.
+
+The popover never receives a transcript.
+
+## Timestamped notes and markers
+
+Each note is anchored to its position in the recording: an offset in milliseconds from the start, paused time not counted. Later, clicking a note moves the audio player to that moment.
+
+A marker is a quick note with no text to type:
+
+- click "Add marker";
+- or press `Cmd+Shift+M` (`Ctrl+Shift+M` on Windows) while the popover has focus.
+
+The status line reads "Marker added". The button is disabled when no meeting is recording.
+
+Your notes are never overwritten: the automatic summary builds on them and cites them without changing them.
+
+## When a device changes
+
+Plugging or unplugging a headset during a call does not stop the meeting:
+
+- switching the default output or input: capture follows, with no notice;
+- losing a device with nothing to fall back to: a "microphone was lost" notice (or the equivalent for system audio) appears, the other stream keeps going;
+- the device returns: within a second or two, a "recording again" notice replaces it.
+
+The Windows path has been written and compiled but not yet run on a Windows machine.
+
+## Recovery after a crash
+
+Audio is written in chunks of about 30 seconds, addressed by content. If the app crashes, the chunks already written stay. On restart, a meeting left open or still processing is marked as failed, and temporary and orphaned files are cleaned up.
+
+## Audio storage and retention
+
+In this preview, audio is stored as 16-bit mono PCM, about 5.8 MB per minute. Open "Audio retention" in the main window (with no meeting selected) to choose:
+
+| Policy | Setting | Effect |
+| :--- | :--- | :--- |
+| Keep | `keep` | audio stays until you delete the meeting |
+| For a number of days | `days:<n>` | audio is deleted `n` days after the meeting ends, by an hourly pass or at the next start |
+| Delete once the transcript is ready | `zero_audio` | audio is deleted as soon as the transcript is complete |
+
+Details:
+
+- `zero_audio` deletes nothing until a complete transcript exists: with no transcription model, or after a failure, the audio is kept.
+- The meeting being recorded is never purged, even when storage is over budget.
+- Notes, summary and transcript stay when the audio is deleted.

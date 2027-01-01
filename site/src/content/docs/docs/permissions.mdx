@@ -1,0 +1,41 @@
+---
+title: Permissions et test audio
+description: Autoriser le micro et l'audio système, tester la capture avant la première réunion et rouvrir les réglages du système.
+sidebar:
+  order: 4
+---
+
+Avant la première réunion, vérifiez que Followgrid peut entendre votre micro et l'audio du système. Ouvrez « Permissions and audio test » dans la fenêtre principale, sans réunion sélectionnée.
+
+## macOS
+
+Le premier enregistrement déclenche deux demandes : l'accès au microphone et « System Audio Recording ». Autorisez les deux.
+
+macOS ne signale pas un refus comme une erreur : le flux livre simplement du silence. Un refus ressemble donc à un enregistrement vide.
+
+Dans le panneau :
+
+- la ligne microphone affiche Granted, Denied ou Not asked yet, selon Réglages Système > Confidentialité et sécurité > Microphone ;
+- la ligne audio système affiche « Confirmed by the test below », car macOS n'offre pas de moyen public de la lire ;
+- si vous coupez le micro dans les Réglages, la ligne passe à Denied au retour dans l'application, sans redémarrage, et « Open settings » ouvre le bon panneau.
+
+Une version de développement non empaquetée est attribuée à l'application qui l'a lancée (Terminal, iTerm, un IDE). C'est elle que macOS interroge, et elle doit déclarer `NSAudioCaptureUsageDescription` dans son `Info.plist`, sinon macOS refuse l'audio système sans rien afficher. Si aucune demande n'apparaît, lancez l'application depuis un terminal qui déclare cette entrée.
+
+## Windows
+
+L'audio système (loopback) ne demande aucune permission. Pour le micro :
+
+- la ligne microphone suit Paramètres > Confidentialité > Microphone, uniquement l'interrupteur global ;
+- la ligne audio système affiche Granted ;
+- si l'accès est coupé, le démarrage échoue avec l'erreur de permission, et « Open settings » ouvre ce panneau ;
+- un périphérique d'entrée ou de sortie par défaut manquant fait échouer le démarrage avec « no audio device ».
+
+Pendant une partie sans son, le loopback ne livre rien : c'est normal.
+
+## Le test audio
+
+Cliquez sur « Start test » pendant qu'un son joue et que vous parlez. Les deux jauges doivent bouger, et chacune affiche « Working ». Le bouton est désactivé pendant qu'une réunion enregistre.
+
+## Diagnostic en ligne de commande
+
+`followgrid doctor` vérifie aussi les permissions audio, voir [Ligne de commande et MCP](/docs/cli-et-mcp/).

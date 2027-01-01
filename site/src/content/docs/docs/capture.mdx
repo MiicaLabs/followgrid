@@ -1,0 +1,72 @@
+---
+title: Capturer un appel
+description: Enregistrer sans bot, prendre des notes et des marqueurs horodatés, gérer les changements de périphérique et la rétention de l'audio.
+sidebar:
+  order: 3
+---
+
+Followgrid enregistre l'audio directement sur votre poste. Aucun participant virtuel ne rejoint votre visioconférence, quelle que soit la plateforme (Meet, Zoom, Teams, Slack, Discord).
+
+## Deux flux séparés
+
+| Canal | Source | macOS | Windows |
+| :--- | :--- | :--- | :--- |
+| `me` | votre microphone | entrée par défaut | entrée par défaut |
+| `others` | l'audio système | CoreAudio Tap (macOS 14.2 ou plus) | WASAPI loopback |
+
+Les deux canaux restent séparés pour la transcription : on sait toujours qui parle, vous ou vos interlocuteurs.
+
+Sur une version de macOS plus ancienne ou une plateforme sans capture, l'application enregistre du silence et affiche l'avertissement `capture_fallback` dans le popover et la fenêtre principale.
+
+## Le popover
+
+Le popover s'ouvre depuis le tray en moins de 100 ms. Il sert à :
+
+- démarrer et arrêter la réunion (un seul démarrage à la fois, un double clic ne crée pas deux réunions) ;
+- lire les deux jauges de niveau, micro et audio système ;
+- prendre des notes et ajouter des marqueurs.
+
+Le popover ne reçoit jamais de transcription.
+
+## Notes et marqueurs horodatés
+
+Chaque note est ancrée sur la position dans l'enregistrement : un décalage en millisecondes depuis le début, pause non comptée. Plus tard, cliquer sur une note place le lecteur audio à cet instant.
+
+Un marqueur est une note rapide, sans texte à saisir :
+
+- cliquez sur « Add marker » ;
+- ou appuyez sur `Cmd+Shift+M` (`Ctrl+Shift+M` sous Windows) quand le popover a le focus.
+
+La ligne d'état affiche « Marker added ». Le bouton est désactivé quand aucune réunion n'enregistre.
+
+Vos notes ne sont jamais écrasées : le résumé automatique s'appuie sur elles et les cite, sans les modifier.
+
+## Quand un périphérique change
+
+Brancher ou débrancher un casque en cours d'appel ne coupe pas la réunion :
+
+- changer de sortie ou d'entrée par défaut : la capture suit, sans avis ;
+- perdre un périphérique sans remplaçant : un avis « microphone was lost » (ou l'équivalent pour l'audio système) apparaît, l'autre flux continue ;
+- retrouver le périphérique : au bout d'une à deux secondes, un avis « recording again » remplace le précédent.
+
+Le chemin Windows a été écrit et compilé mais pas encore éprouvé sur une machine Windows.
+
+## Reprise après un plantage
+
+L'audio est écrit par morceaux d'environ 30 secondes, adressés par leur contenu. Si l'application plante, les morceaux déjà écrits restent. Au redémarrage, une réunion restée ouverte ou en cours de traitement est marquée comme échouée, et les fichiers temporaires et orphelins sont nettoyés.
+
+## Stockage et rétention de l'audio
+
+Dans cette préversion, l'audio est stocké en PCM 16 bits mono, soit environ 5,8 Mo par minute. Ouvrez « Audio retention » dans la fenêtre principale (sans réunion sélectionnée) pour choisir :
+
+| Politique | Réglage | Effet |
+| :--- | :--- | :--- |
+| Garder | `keep` | l'audio reste jusqu'à suppression de la réunion |
+| Pour un nombre de jours | `days:<n>` | l'audio est supprimé `n` jours après la fin de la réunion, par un passage horaire ou au démarrage suivant |
+| Supprimer une fois la transcription prête | `zero_audio` | l'audio est supprimé dès que la transcription est complète |
+
+Précisions :
+
+- `zero_audio` n'efface rien tant qu'une transcription complète n'existe pas : sans modèle de transcription, ou après un échec, l'audio est conservé.
+- La réunion en cours d'enregistrement n'est jamais purgée, même si l'espace dépasse le budget.
+- Les notes, le résumé et la transcription restent quand l'audio est supprimé.

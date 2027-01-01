@@ -1,0 +1,63 @@
+---
+title: Roadmap
+description: What Followgrid does today, what comes next and the guides planned for each new feature.
+sidebar:
+  order: 10
+---
+
+Nothing under "Upcoming" is available in the current preview.
+
+## Available
+
+| Area | Feature | Guide |
+| :--- | :--- | :--- |
+| Capture | separate microphone and system audio on macOS and Windows, device change handling, crash recovery | [Capture a call](/en/docs/capture/) |
+| Notes | timestamped notes and markers in the popover | [Capture a call](/en/docs/capture/) |
+| Audio | content-addressed storage, `keep`, `days:<n>` and `zero_audio` retention | [Capture a call](/en/docs/capture/) |
+| Permissions | permissions panel and two-meter audio test | [Permissions and audio test](/en/docs/permissions/) |
+| AI | local or BYOK profile, keys in the keychain, local or BYOK transcription after the call | [AI, keys and privacy](/en/docs/ia-et-confidentialite/) |
+| Privacy | Local Strict mode, signed local models | [AI, keys and privacy](/en/docs/ia-et-confidentialite/) |
+| After the call | cited structured summary, two-column view, synced player, `followgrid://play` links | [Review a meeting](/en/docs/reunion/) |
+| Export | copy, local folder, `followgrid export` | [Export to Markdown](/en/docs/export/) |
+| Search | titles, notes, transcripts and semantic search | [Search](/en/docs/recherche/) |
+| Agents | read-only `followgrid mcp`, action cards proposed then approved in the app, `followgrid doctor` | [Command line and MCP](/en/docs/cli-et-mcp/) |
+
+Action cards follow a strict lifecycle: draft, under review, approved or rejected. An approval writes the card and its queue entry in a single transaction. Nothing is executed yet: execution arrives with the connectors.
+
+## Upcoming
+
+The following items are planned, in order.
+
+### First signed release
+
+Signed binaries for macOS and Windows, distribution through `brew` and `winget`, and a trust key for local models. This is what will turn on local transcription and semantic search in an installed build. The macOS keychain choice and the distribution channel are still to be settled.
+
+### Running actions
+
+A reliable execution queue: an action approved offline runs exactly once when the network returns, then moves to `Executed` or `Failed` with a readable reason and a retry option. No external action leaves without explicit approval.
+
+### Connectors
+
+- **Gmail**: follow-up email draft.
+- **HubSpot**: CRM note.
+- **Linear**: ticket creation with a link back.
+- **Webhooks**: JSON payload for n8n, Make, Zapier or an internal API.
+
+### Chrome companion
+
+An extension that provides the meeting context (title, link, participants) through the local `followgrid-nmh` bridge, with no bot and nothing sent off the machine.
+
+### Later: the team space
+
+A team space (shared memory, SSO, roles, shared templates, DPO-driven retention, EU-hosted inference) is planned for a second phase, outside the preview.
+
+## Planned guides
+
+A guide is planned for each of these additions:
+
+1. Install a signed release on macOS and Windows.
+2. Approve an action card and follow its execution.
+3. Connect Gmail, HubSpot and Linear.
+4. Wire a webhook to n8n, Make or Zapier.
+5. Install the Chrome extension and the `followgrid-nmh` bridge.
+6. Install and verify a local model (transcription, embeddings).

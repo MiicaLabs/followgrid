@@ -1,0 +1,41 @@
+---
+title: Permissions and audio test
+description: Allow the microphone and system audio, test capture before your first meeting and reopen system settings.
+sidebar:
+  order: 4
+---
+
+Before your first meeting, check that Followgrid can hear your microphone and the system audio. Open "Permissions and audio test" in the main window, with no meeting selected.
+
+## macOS
+
+The first recording triggers two prompts: microphone access and "System Audio Recording". Allow both.
+
+macOS does not report a refusal as an error: the stream just delivers silence. A refusal therefore looks like an empty recording.
+
+In the panel:
+
+- the microphone row reads Granted, Denied or Not asked yet, matching System Settings > Privacy & Security > Microphone;
+- the system audio row reads "Confirmed by the test below", because macOS has no public way to query it;
+- if you turn the microphone off in System Settings, the row reads Denied when you return to the app, with no restart, and "Open settings" opens the right pane.
+
+An unbundled development build is attributed to the app that launched it (Terminal, iTerm, an IDE). That app is the one macOS asks, and it must declare `NSAudioCaptureUsageDescription` in its own `Info.plist`, otherwise macOS refuses system audio without showing anything. If no prompt appears, launch the app from a terminal that declares the entry.
+
+## Windows
+
+System audio (loopback) needs no permission. For the microphone:
+
+- the microphone row follows Settings > Privacy > Microphone, the global switch only;
+- the system audio row reads Granted;
+- if access is off, starting fails with the permission error, and "Open settings" opens that pane;
+- a missing default input or output device makes the start fail with "no audio device".
+
+While nothing plays on the output, loopback delivers nothing: this is normal.
+
+## The audio test
+
+Click "Start test" while a sound plays and you talk. Both meters should move, and each shows "Working". The button is disabled while a meeting records.
+
+## Command-line diagnosis
+
+`followgrid doctor` also checks audio permissions, see [Command line and MCP](/en/docs/cli-et-mcp/).

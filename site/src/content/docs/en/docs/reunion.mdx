@@ -1,0 +1,43 @@
+---
+title: Review a meeting
+description: The two-column view, the cited summary, the transcript, the synced audio player and followgrid://play links.
+sidebar:
+  order: 6
+---
+
+Open a meeting in the main window: it shows two columns.
+
+| Column | Content |
+| :--- | :--- |
+| Summary | the structured summary in four sections (overview, decisions, actions, open questions) and your notes |
+| Listen | the audio player and the transcript, line by line |
+
+## Click to listen
+
+A transcript line, a note or a summary citation moves the player to its time. During playback, the current line is highlighted. Summary and transcript text is shown as text, never interpreted as HTML.
+
+The player plays the recorded audio as one mono stream. Gaps between chunks are filled with silence. In this preview, only PCM audio is playable: a meeting whose audio exists only as Opus reports that no audio can be played.
+
+If retention deleted the audio (see [Capture a call](/en/docs/capture/)), there is nothing left to play, but the summary, notes and transcript stay.
+
+## `followgrid://play` links
+
+A link of the form
+
+```text
+followgrid://play/<meeting id>?t=<seconds>
+```
+
+opens the main window on that meeting and starts the audio at the given second. Markdown exports contain these links at every moment, so you can replay a passage from Obsidian, a browser or another app.
+
+The format is strict, and anything else is dropped without opening a window:
+
+- the id: 1 to 64 characters among letters, digits, `_` and `-`;
+- `t`: a non-negative integer without leading zeros;
+- no other parameter, fragment, port or path segment.
+
+Current limits:
+
+- the `followgrid://` scheme is handled on macOS only; on Windows and Linux, a link starts a second process that the running instance refuses;
+- the app does not check that the meeting exists before opening: an unknown id shows the usual empty view;
+- the app does not build links from the interface yet: they come from the export.

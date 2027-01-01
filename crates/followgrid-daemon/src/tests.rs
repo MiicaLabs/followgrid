@@ -1022,6 +1022,20 @@ fn list_commands_page_newest_first() {
     ));
 }
 
+/// Deletes a stopped meeting; the daemon refuses while it is still being prepared.
+fn delete_when_ready(h: &Harness, id: &str) -> CommandReply {
+    let deadline = Instant::now() + std::time::Duration::from_secs(10);
+    loop {
+        match h.handle.dispatch(Command::DeleteMeeting {
+            meeting_id: id.to_owned(),
+        }) {
+            Ok(reply) => return reply,
+            Err(err) => assert!(Instant::now() < deadline, "{err}"),
+        }
+        std::thread::sleep(std::time::Duration::from_millis(20));
+    }
+}
+
 #[test]
 fn delete_meeting_erases_what_it_owns() {
     let h = harness(false, |_| {});
@@ -1072,7 +1086,7 @@ fn delete_meeting_erases_what_it_owns() {
     assert_eq!(search("erase")[0].source_type, "title");
     assert_eq!(search("confidential")[0].source_type, "note");
 
-    let CommandReply::MeetingDeleted(summary) = delete(&id).unwrap() else {
+    let CommandReply::MeetingDeleted(summary) = delete_when_ready(&h, &id) else {
         panic!("expected a deletion summary");
     };
     assert_eq!(
@@ -1544,14 +1558,7 @@ fn deleting_a_meeting_removes_its_audio_files() {
         .collect();
     assert!(!files.is_empty() && files.iter().all(|f| f.is_file()));
 
-    // Refused while the meeting is still being prepared.
-    let deadline = std::time::Instant::now() + std::time::Duration::from_secs(10);
-    while let Err(err) = h.handle.dispatch(Command::DeleteMeeting {
-        meeting_id: id.clone(),
-    }) {
-        assert!(std::time::Instant::now() < deadline, "{err}");
-        std::thread::sleep(std::time::Duration::from_millis(20));
-    }
+    delete_when_ready(&h, &id);
     assert!(audio_rows(&h, &id).is_empty());
     assert!(files.iter().all(|f| !f.exists()));
 }

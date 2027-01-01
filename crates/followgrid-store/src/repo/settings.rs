@@ -2,6 +2,7 @@
 
 use crate::actor::StoreHandle;
 use crate::error::Result;
+use crate::read_only::ReadOnlyStore;
 use followgrid_domain::{RetentionPolicy, SpeechEngine, SummaryEngine, SummaryLanguage};
 use rusqlite::{Connection, OptionalExtension, params};
 
@@ -44,6 +45,10 @@ fn get(conn: &Connection, key: &str) -> Result<Option<String>> {
             r.get(0)
         })
         .optional()?)
+}
+
+fn read_local_strict(conn: &Connection) -> Result<bool> {
+    Ok(get(conn, LOCAL_STRICT_KEY)?.as_deref() == Some("1"))
 }
 
 fn read(conn: &Connection) -> Result<AudioSettings> {
@@ -195,7 +200,7 @@ impl StoreHandle {
 
     /// Whether Local Strict is on: nothing leaves the machine but a download the user starts.
     pub fn local_strict(&self) -> Result<bool> {
-        Ok(self.read(|c| get(c, LOCAL_STRICT_KEY))?.as_deref() == Some("1"))
+        self.read(read_local_strict)
     }
 
     pub fn set_local_strict(&self, on: bool) -> Result<()> {
@@ -214,6 +219,13 @@ impl StoreHandle {
             }
             Ok(())
         })
+    }
+}
+
+impl ReadOnlyStore {
+    /// Whether Local Strict is on, as the desktop app last stored it.
+    pub fn local_strict(&self) -> Result<bool> {
+        self.read(read_local_strict)
     }
 }
 

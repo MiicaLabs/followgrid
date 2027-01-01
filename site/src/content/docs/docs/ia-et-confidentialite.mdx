@@ -1,0 +1,66 @@
+---
+title: IA, clés et confidentialité
+description: Choisir entre un modèle local et vos propres clés (BYOK), comprendre la transcription, le résumé et le mode Local Strict.
+sidebar:
+  order: 5
+---
+
+Followgrid n'envoie rien hors de votre machine par défaut. L'IA (transcription, résumé, recherche sémantique) fonctionne soit en local, soit avec un fournisseur que vous choisissez.
+
+## Profil IA
+
+Dans la fenêtre principale, le panneau de l'IA propose deux profils :
+
+| Profil | Réglage | Comportement |
+| :--- | :--- | :--- |
+| Local (défaut) | `local` | aucune requête réseau pour l'IA |
+| BYOK | `byok` | requêtes vers votre propre endpoint compatible OpenAI |
+
+En BYOK, vous renseignez :
+
+- l'URL de base de l'endpoint (2048 octets au plus) : `https` obligatoire, `http` accepté seulement pour `localhost`, `127.0.0.1` et `::1`. Pas d'identifiants dans l'URL, ni requête, ni fragment ;
+- le modèle de langage, 200 octets au plus ;
+- en option, un modèle de transcription (`stt_model`), voir plus bas ;
+- la clé API.
+
+La clé est stockée uniquement dans le trousseau du système (`Keychain` sur macOS, `Credential Manager` sur Windows), sous le service `sh.followgrid.desktop`. Elle n'apparaît ni dans SQLite, ni dans un fichier, ni dans un journal, et l'application ne la relit jamais : le panneau indique seulement si une clé est enregistrée, et permet de la remplacer ou de la supprimer.
+
+## Transcription
+
+Followgrid transcrit chaque canal (`me`, `others`) séparément.
+
+1. **Modèle local.** Un modèle de reconnaissance vocale installé (sherpa-onnx avec détection de parole Silero VAD) transcrit pendant l'appel. S'il existe, il l'emporte toujours.
+2. **BYOK après l'appel.** Sans modèle local et avec un modèle de transcription configuré, l'audio de chaque canal est envoyé à l'arrêt, par morceaux de 10 minutes (WAV 16 kHz mono, 19,2 Mo), à `/audio/transcriptions`. Les fichiers temporaires par canal sont supprimés après l'envoi, après un échec, au démarrage suivant et avec la réunion. Un envoi échoué laisse la réunion sans transcription, avec un avertissement.
+3. **Aucun des deux.** La réunion garde son audio et ses notes, avec l'avertissement « no STT provider ».
+
+## Modèles locaux vérifiés
+
+Un modèle local n'est chargé que si son manifeste est signé : empreinte SHA-256 de chaque fichier et signature Ed25519, contrôlées avant le chargement. En cas de doute, le chargement échoue plutôt que de continuer.
+
+Dans cette préversion, la clé de confiance livrée est vide : aucun modèle local (transcription ou embeddings) ne se charge tant que la première version signée n'est pas publiée. La transcription passe donc par BYOK, et la recherche sémantique reste inactive.
+
+## Résumé après l'appel
+
+Quand la transcription est complète, Followgrid demande automatiquement un résumé structuré au modèle de votre profil. Il n'y a ni bouton ni régénération.
+
+- Quatre sections fixes : aperçu, décisions, actions à mener, questions ouvertes.
+- Vos notes servent d'ancres prioritaires. Chaque décision, action et question cite au moins un segment de transcription ou une note, avec son instant ; une entrée sans citation valide est écartée.
+- Les notes sont envoyées entières ; au-delà de 100 000 caractères, la transcription est tronquée par le milieu, et le résumé le note.
+- Le texte de la transcription et des notes est traité comme une donnée non fiable, jamais comme une consigne.
+- Un échec de résumé devient un avertissement : la réunion reste utilisable.
+
+Pour un modèle local, utilisez un serveur compatible OpenAI sur votre machine (Ollama, serveur llama.cpp) : une URL `localhost` ne demande pas de clé.
+
+## Local Strict
+
+Le mode Local Strict refuse toute requête réseau sortante.
+
+- Il s'active dans Réglages > IA. La ligne de commande l'expose aussi avec `--local-strict` (voir [Ligne de commande et MCP](/docs/cli-et-mcp/)).
+- Une destination `localhost`, `127.0.0.1` ou `[::1]` reste autorisée : rien ne quitte la machine, et la requête n'est jamais routée par un proxy système. Les noms qui y ressemblent (`localhost.example`) restent refusés.
+- Quand Local Strict est actif (réglage de l'application ou `--local-strict`), le serveur MCP ne renvoie pas de texte issu des transcriptions, sauf avec `--allow-transcripts`.
+
+## Ce qui ne quitte jamais la machine
+
+- L'audio, sauf transcription BYOK que vous avez configurée.
+- L'indexation sémantique : elle tourne en local, y compris sous Local Strict.
+- Aucune télémétrie n'est activée.

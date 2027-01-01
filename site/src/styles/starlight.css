@@ -1,0 +1,28 @@
+/* Starlight on the Followgrid tokens. Unlayered, so it wins over Starlight's layered defaults. */
+@import '@followgrid/design-tokens/fonts.css';
+@import '@followgrid/design-tokens/tokens.css';
+
+:root {
+  color-scheme: light;
+  --sl-font: var(--font-inter);
+  --sl-font-mono: var(--font-geist-mono);
+
+  /* Starlight's light scale runs from the text colour (white) to the page (black). */
+  --sl-color-white: var(--color-ink);
+  --sl-color-gray-1: var(--color-ink);
+  --sl-color-gray-2: var(--color-graphite);
+  --sl-color-gray-3: var(--color-smoke-strong);
+  --sl-color-gray-4: var(--color-control-edge);
+  --sl-color-gray-5: var(--color-stone);
+  --sl-color-gray-6: var(--color-stone);
+  --sl-color-gray-7: var(--color-warm-taupe);
+  --sl-color-black: var(--color-eggshell);
+
+  /* Links and active states stay in ink: violet and orange are for audio visuals only. */
+  --sl-color-accent-low: var(--color-warm-taupe);
+  --sl-color-accent: var(--color-ink);
+  --sl-color-accent-high: var(--color-ink);
+  --sl-color-text-accent: var(--color-ink);
+  --sl-color-bg-nav: var(--color-eggshell);
+  --sl-color-bg-sidebar: var(--color-eggshell);
+}

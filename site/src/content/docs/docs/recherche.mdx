@@ -1,0 +1,37 @@
+---
+title: Rechercher
+description: Retrouver une réunion par son titre, ses notes, sa transcription ou le sens d'une phrase, hors connexion.
+sidebar:
+  order: 8
+---
+
+La recherche est locale et fonctionne hors connexion. Elle combine plusieurs sources dans un seul classement.
+
+## Sources
+
+| Source | Moteur | Ce qu'elle retrouve |
+| :--- | :--- | :--- |
+| Titres | SQLite FTS5 | les mots du titre de la réunion |
+| Notes | SQLite FTS5 | vos notes |
+| Transcriptions | SQLite FTS5 | les mots prononcés |
+| Passages (sémantique) | vecteurs et similarité cosinus | une idée formulée autrement |
+
+Les trois premières sources ignorent les accents, et chaque mot de la requête doit être présent. La correspondance de mots partiels et la tolérance aux fautes ne sont pas prises en charge.
+
+Les résultats de chaque source sont fusionnés par Reciprocal Rank Fusion : les titres sont classés avec les notes et les passages de transcription.
+
+## Recherche sémantique
+
+Une fois la transcription finale, Followgrid découpe la réunion en passages et calcule un vecteur pour chacun, en local, avec le modèle `multilingual-e5-small` (384 dimensions, exécuté en Rust pur). Au moment de la recherche, la requête est transformée de la même façon et les passages les plus proches s'ajoutent aux résultats.
+
+- L'indexation se lance seule après l'appel et tourne en local, y compris sous Local Strict.
+- Un échec d'indexation est un avertissement `indexing_failed` : il ne bloque ni la transcription, ni le résumé.
+- Si le calcul du vecteur de la requête échoue, la recherche retombe sur le plein texte seul.
+- Les vecteurs sont rattachés au nom et à la version du modèle : des vecteurs de modèles différents ne sont jamais comparés.
+- La suppression d'une réunion efface ses passages et ses vecteurs.
+
+Dans cette préversion, le modèle d'embeddings ne se charge que depuis un dossier signé, et la clé de confiance livrée est vide (voir [IA, clés et confidentialité](/docs/ia-et-confidentialite/)) : sans modèle installé, aucune indexation ne se lance et la recherche reste en plein texte. Les réunions enregistrées avant l'activation ne sont pas indexées rétroactivement.
+
+## Depuis un agent
+
+Le serveur MCP expose `search_meetings` en plein texte (titres, notes, transcriptions). Il ne fait pas de recherche sémantique, et ne renvoie que des notes quand les transcriptions sont retenues par Local Strict. Voir [Ligne de commande et MCP](/docs/cli-et-mcp/).

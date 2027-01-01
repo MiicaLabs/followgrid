@@ -1,0 +1,63 @@
+---
+title: Feuille de route
+description: Ce que Followgrid fait aujourd'hui, ce qui arrive ensuite et les guides prévus pour chaque nouveauté.
+sidebar:
+  order: 10
+---
+
+Rien de ce qui figure dans « À venir » n'est disponible dans la préversion actuelle.
+
+## Disponible
+
+| Domaine | Fonctionnalité | Guide |
+| :--- | :--- | :--- |
+| Capture | audio séparé micro et système sur macOS et Windows, suivi des changements de périphérique, reprise après plantage | [Capturer un appel](/docs/capture/) |
+| Notes | notes et marqueurs horodatés dans le popover | [Capturer un appel](/docs/capture/) |
+| Audio | stockage adressé par contenu, rétention `keep`, `days:<n>` et `zero_audio` | [Capturer un appel](/docs/capture/) |
+| Permissions | panneau de permissions et test audio à deux jauges | [Permissions et test audio](/docs/permissions/) |
+| IA | profil local ou BYOK, clés dans le trousseau, transcription locale ou BYOK après l'appel | [IA, clés et confidentialité](/docs/ia-et-confidentialite/) |
+| Confidentialité | mode Local Strict, modèles locaux signés | [IA, clés et confidentialité](/docs/ia-et-confidentialite/) |
+| Après l'appel | résumé structuré cité, vue à deux colonnes, lecteur synchronisé, liens `followgrid://play` | [Revoir une réunion](/docs/reunion/) |
+| Export | copie, dossier local, `followgrid export` | [Exporter en Markdown](/docs/export/) |
+| Recherche | titres, notes, transcriptions et recherche sémantique | [Rechercher](/docs/recherche/) |
+| Agents | `followgrid mcp` en lecture, cartes d'actions proposées puis validées dans l'application, `followgrid doctor` | [Ligne de commande et MCP](/docs/cli-et-mcp/) |
+
+Les cartes d'actions suivent un cycle strict : brouillon, en revue, approuvée ou rejetée. Une approbation écrit la carte et son entrée de file d'attente dans une seule transaction. Rien n'est encore exécuté : l'exécution arrive avec les connecteurs.
+
+## À venir
+
+Les éléments suivants sont planifiés, dans l'ordre.
+
+### Première version signée
+
+Binaires signés pour macOS et Windows, distribution par `brew` et `winget`, et clé de confiance pour les modèles locaux. C'est ce qui activera la transcription locale et la recherche sémantique dans une version installée. Le choix du trousseau macOS et du canal de distribution reste à trancher.
+
+### Exécution des actions
+
+Une file d'exécution fiable : une action approuvée hors connexion est exécutée une seule fois au retour du réseau, puis passe à `Executed` ou `Failed` avec un motif lisible et la possibilité de réessayer. Aucune action externe ne part sans validation explicite.
+
+### Connecteurs
+
+- **Gmail** : brouillon d'e-mail de suivi.
+- **HubSpot** : note de CRM.
+- **Linear** : création d'un ticket avec lien de retour.
+- **Webhooks** : charge JSON pour n8n, Make, Zapier ou une API interne.
+
+### Compagnon Chrome
+
+Une extension qui fournit le contexte de la réunion (titre, lien, participants) par le pont local `followgrid-nmh`, sans bot ni envoi hors de la machine.
+
+### Plus tard : l'espace d'équipe
+
+Un espace d'équipe (mémoire partagée, SSO, rôles, modèles partagés, rétention pilotée par un DPO, inférence hébergée dans l'UE) est prévu pour une seconde phase, hors de la préversion.
+
+## Guides prévus
+
+Un guide est prévu pour chacune de ces nouveautés :
+
+1. Installer une version signée sur macOS et Windows.
+2. Valider une carte d'action et suivre son exécution.
+3. Connecter Gmail, HubSpot et Linear.
+4. Brancher un webhook sur n8n, Make ou Zapier.
+5. Installer l'extension Chrome et le pont `followgrid-nmh`.
+6. Installer et vérifier un modèle local (transcription, embeddings).

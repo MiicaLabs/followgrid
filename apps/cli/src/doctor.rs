@@ -1,10 +1,11 @@
 //! `followgrid doctor`: local diagnostics that never send anything off the machine.
 
+use followgrid_daemon::models::ModelSetup;
 use followgrid_os::{
     AppPaths, KeyringSecretStore, PermissionChecker, PermissionKind, PermissionStatus, Platform,
     PlatformPermissionChecker, SecretStore, settings_url,
 };
-use followgrid_store::PlainDbOpener;
+use followgrid_store::{PlainDbOpener, ReadOnlyStore};
 use serde::Serialize;
 use serde_json::{Value, json};
 use std::fmt::Write as _;
@@ -125,6 +126,7 @@ pub struct Env<'a> {
     pub free_space_kib: &'a dyn Fn(&Path) -> Option<u64>,
     pub home: Option<PathBuf>,
     pub os: &'a str,
+    pub models: &'a ModelSetup,
 }
 
 /// Runs against the real machine.
@@ -138,6 +140,7 @@ pub fn run_system(paths: &AppPaths, options: Options) -> Report {
             .filter(|h| !h.is_empty())
             .map(PathBuf::from),
         os: std::env::consts::OS,
+        models: &ModelSetup::production(paths.models_dir()),
     };
     run(paths, options, &env)
 }
@@ -161,8 +164,8 @@ pub fn run(paths: &AppPaths, options: Options, env: &Env<'_>) -> Report {
         env,
     ));
     checks.push(check_keychain(options.check_keychain, env));
-    checks.push(check_network_mode(options.local_strict));
-    checks.push(check_models(paths));
+    checks.push(check_network_mode(paths, options.local_strict));
+    checks.push(check_models(env.models));
     checks.push(check_native_host(env));
     Report { checks }
 }
@@ -332,24 +335,35 @@ fn check_keychain(enabled: bool, env: &Env<'_>) -> Check {
     }
 }
 
-fn check_network_mode(local_strict: bool) -> Check {
-    if local_strict {
-        Check::ok("network_mode", "Local Strict on: no outbound network")
-    } else {
-        Check::ok(
+/// Local Strict is on when the flag is passed or the app stored it.
+fn check_network_mode(paths: &AppPaths, flag: bool) -> Check {
+    let path = paths.db_path();
+    let strict = match path.try_exists() {
+        _ if flag => Ok(true),
+        // No database yet: the default applies.
+        Ok(false) => Ok(false),
+        _ => ReadOnlyStore::open_default(&path).and_then(|store| store.local_strict()),
+    };
+    match strict {
+        Ok(true) => Check::ok("network_mode", "Local Strict on: no outbound network"),
+        Ok(false) => Check::ok(
             "network_mode",
             "Local Strict off: outbound only through the guarded transport",
-        )
+        ),
+        Err(err) => Check::warn(
+            "network_mode",
+            format!("Local Strict unknown: cannot read the stored setting: {err}"),
+        ),
     }
 }
 
-fn check_models(paths: &AppPaths) -> Check {
-    let dir = paths.models_dir();
-    // Ask the daemon's own loader: a folder it cannot verify is no model at all.
-    if followgrid_daemon::Adapters::production(paths).stt.is_some() {
+fn check_models(models: &ModelSetup) -> Check {
+    let dir = &models.dir;
+    // The daemon's own verification: a folder it cannot verify is no model at all.
+    if models.has_verified_stt() {
         Check::ok(
             "local_models",
-            format!("speech model ready in {}", dir.display()),
+            format!("verified speech model in {}", dir.display()),
         )
     } else {
         Check::warn(
