@@ -72,6 +72,8 @@ Le site est statique et va sur Cloudflare Pages. Réglages du projet, relié au 
 | Variable `PNPM_VERSION` | la version de `packageManager` dans `package.json` |
 | Chemins surveillés | `site/*`, `packages/design-tokens/*`, `docs/images/*`, `pnpm-lock.yaml` |
 
+Dans GitHub, l'application « Cloudflare Workers and Pages » doit avoir accès au dépôt. Sans cet accès, le premier déploiement réussit, mais les fusions suivantes ne republient pas le site.
+
 Le répertoire racine reste vide, car le site utilise `packages/design-tokens` et `docs/images/`. Le site est publié sur `https://followgrid.pages.dev`. Pour un domaine personnalisé, ajoutez-le dans « Custom domains », puis mettez la même adresse dans `site` (`site/astro.config.ts`).
 
 Chaque fusion dans `main` qui touche ces chemins remet le site en ligne. Ne fusionnez donc les textes d'une nouvelle version qu'après sa publication.
