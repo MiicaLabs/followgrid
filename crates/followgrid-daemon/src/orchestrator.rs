@@ -195,8 +195,10 @@ struct Sink<'a> {
 impl Sink<'_> {
     /// Tells every subscriber and keeps the warning for windows that open later.
     fn warn(&self, warning: DaemonWarning) {
-        self.hub.publish(&Event::Warning(Warning::from(&warning)));
+        // Stored first: a client that reads the list on this event must find the warning in it.
+        let event = Event::Warning(Warning::from(&warning));
         self.warnings.push(warning);
+        self.hub.publish(&event);
     }
 }
 
