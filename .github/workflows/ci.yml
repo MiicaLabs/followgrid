@@ -40,6 +40,9 @@ jobs:
       - name: Install Rust toolchain from rust-toolchain.toml
         run: rustup show
       - uses: Swatinem/rust-cache@v2
+      # The cache keeps the build record of this crate but drops the library it downloads, so cargo
+      # would not fetch it again and linking would fail.
+      - run: cargo clean -p sherpa-onnx-sys
       - uses: pnpm/action-setup@v4
       - uses: actions/setup-node@v4
         with:
