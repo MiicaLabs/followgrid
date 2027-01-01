@@ -1,10 +1,9 @@
 import { For, Show } from "solid-js";
 import type { AiSettingsDto, PreparationDto } from "@followgrid/protocol-ts";
-import { Icon } from "../components/Icon";
 import { durationLabel, preparationLabel } from "../format";
 import { t } from "../i18n";
 import { sent } from "./privacy";
-import { steps, timeLeft, transcribedPercent, type StepState } from "./preparationView";
+import { steps, timeLeft, transcribedPercent } from "./preparationView";
 import { providerLabel } from "./providers";
 
 const languageLabel = (code: string) => {
@@ -19,17 +18,7 @@ export function summaryDetail(settings: AiSettingsDto | null): string {
   return [providerLabel(settings.base_url), languageLabel(settings.summary_language)].filter(Boolean).join(" · ");
 }
 
-function StepIcon(props: { state: StepState }) {
-  return (
-    <Show when={props.state !== "waiting"} fallback={<span class="step-dot" aria-hidden="true" />}>
-      <span class="step-icon" data-state={props.state}>
-        <Icon name={props.state === "done" ? "check" : "loader-circle"} size={14} />
-      </span>
-    </Show>
-  );
-}
-
-/** While the call is transcribed: the three steps, each with its bar, and what stays possible meanwhile. */
+/** While the call is prepared: the three steps, each with its bar, and what stays possible meanwhile. */
 export function PreparationCard(props: { preparation: PreparationDto; settings: AiSettingsDto | null }) {
   const left = () => {
     const time = timeLeft(props.preparation);
@@ -66,7 +55,8 @@ export function PreparationCard(props: { preparation: PreparationDto; settings: 
           )}
         </For>
       </ol>
-      <Show when={props.settings}>
+      {/* While the summary is written there is nothing to add: the notes below say they are never rewritten. */}
+      <Show when={props.preparation.stage === "transcribing" && props.settings}>
         {(settings) => (
           <p class="hint">
             {sent(settings()).audio
@@ -79,61 +69,12 @@ export function PreparationCard(props: { preparation: PreparationDto; settings: 
   );
 }
 
-/** While the summary is written: the steps as lines, then placeholders for the text to come. */
-export function WritingSummary(props: { preparation: PreparationDto; settings: AiSettingsDto | null }) {
-  const line = (id: "transcription" | "summary" | "indexing", state: StepState) => {
-    const name = t().preparation.steps[id];
-    if (state === "done") return `${name} · ${t().preparation.done}`;
-    if (state === "waiting") return `${name} · ${t().preparation.waiting}`;
-    if (id !== "summary") return `${name} · ${t().preparation.semantic}…`;
-    const language = languageLabel(props.settings?.summary_language ?? "auto");
-    return `${name} · ${t().preparation.writing(language, providerLabel(props.settings?.base_url ?? null))}`;
-  };
+/** The follow-up actions before there is anything to show: what will come. */
+export function ActionsToCome() {
   return (
-    <>
-      <ol class="writing-steps" aria-label={t().preparation.title}>
-        <For each={steps(props.preparation)}>
-          {(step) => (
-            <li data-state={step.state}>
-              <StepIcon state={step.state} />
-              <span>{line(step.id, step.state)}</span>
-            </li>
-          )}
-        </For>
-      </ol>
-      <div class="writing-skeleton" aria-hidden="true">
-        <span style={{ width: "100%" }} />
-        <span style={{ width: "85%" }} />
-        <span style={{ width: "92%" }} />
-        <span style={{ width: "39%" }} />
-      </div>
-      <p class="hint">{t().preparation.notesStay}</p>
-    </>
-  );
-}
-
-/** The follow-up rail before there is anything to show: what will come, as two placeholder cards. */
-export function RailSkeleton() {
-  return (
-    <section class="actions rail-skeleton" aria-label={t().preparation.railTitle}>
-      <h2>
-        {t().preparation.railTitle}
-      </h2>
+    <section class="actions" aria-label={t().preparation.railTitle}>
+      <h2>{t().preparation.railTitle}</h2>
       <p class="hint">{t().preparation.railText}</p>
-      <For each={[0, 1]}>
-        {() => (
-          <div class="skeleton-card" aria-hidden="true">
-            <span class="skeleton-head">
-              <span class="skeleton-square" />
-              <span class="skeleton-lines">
-                <span style={{ width: "120px" }} />
-                <span style={{ width: "180px" }} />
-              </span>
-            </span>
-            <span class="skeleton-block" />
-          </div>
-        )}
-      </For>
     </section>
   );
 }

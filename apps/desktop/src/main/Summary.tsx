@@ -5,7 +5,7 @@ import { createSignal, For, onCleanup, Show } from "solid-js";
 import type { AiSettingsDto, MeetingDto, MeetingSummaryDto, SummaryItemDto } from "@followgrid/protocol-ts";
 import { Citation } from "./Citation";
 import { EmptyState } from "./EmptyState";
-import { PreparationCard, WritingSummary } from "./Preparation";
+import { PreparationCard } from "./Preparation";
 import { SummaryFailed } from "./Repair";
 import { summaryText } from "./summaryText";
 
@@ -29,8 +29,13 @@ function Section(props: { title: string; items: SummaryItemDto[]; onSeek: (ms: n
         <ul>
           <For each={props.items}>
             {(item) => (
-              <li data-human={item.noted ? "" : undefined}>
+              <li>
                 <span class="item-text">{item.text}</span>
+                <Show when={item.noted}>
+                  <span class="badge" data-tone="human">
+                    {t().summary.noted}
+                  </span>
+                </Show>
                 <span class="citations">
                   <For each={item.citations}>
                     {(citation) => (
@@ -38,11 +43,6 @@ function Section(props: { title: string; items: SummaryItemDto[]; onSeek: (ms: n
                     )}
                   </For>
                 </span>
-                <Show when={item.noted}>
-                  <span class="badge" data-tone="human">
-                    {t().summary.noted}
-                  </span>
-                </Show>
               </li>
             )}
           </For>
@@ -79,17 +79,21 @@ export function Summary(props: SummaryProps) {
   };
 
   const preparation = () => props.meeting?.preparation ?? null;
-  // The summary is still to come: the steps and placeholders stand in for it.
+  // One progress design until there is something to read.
+  const progress = () => {
+    const current = preparation();
+    const waiting = current?.stage === "transcribing" || (props.meeting?.summary_state === "pending" && !props.summary);
+    return waiting ? current : null;
+  };
+  // While the call is recorded there is no summary to announce: the notes come first.
+  const absent = () => props.meeting?.status === "recording" && !props.summary;
   const failed = () =>
     props.meeting?.status === "ready" && props.meeting.summary_state === "failed" ? props.meeting : null;
-  const writing = () => props.meeting?.summary_state === "pending" && preparation() !== null;
 
   return (
-    <Show
-      when={preparation()?.stage !== "transcribing" || !preparation()}
-      fallback={<PreparationCard preparation={preparation()!} settings={props.settings} />}
-    >
-    <section class="summary surface" aria-label={t().summary.title}>
+    <Show when={!absent()}>
+    <Show when={!progress()} fallback={<PreparationCard preparation={progress()!} settings={props.settings} />}>
+    <section class="summary" aria-label={t().summary.title}>
       <div class="summary-head">
         <h2>{t().summary.title}</h2>
         <span class="hint">{t().summary.aiBadge}</span>
@@ -114,31 +118,24 @@ export function Summary(props: SummaryProps) {
         when={props.summary}
         fallback={
           <Show
-            when={writing() && preparation()}
+            when={failed()}
             fallback={
-              <Show
-                when={failed()}
-                fallback={
-                  <EmptyState
-                    what="summary"
-                    meeting={props.meeting}
-                    onOpenSettings={props.onOpenSettings}
-                    onRetry={props.onSummarize}
-                  />
-                }
-              >
-                {(meeting) => (
-                  <SummaryFailed
-                    meeting={meeting()}
-                    settings={props.settings}
-                    onRegenerate={props.onSummarize}
-                    onChangeProvider={props.onOpenSettings}
-                  />
-                )}
-              </Show>
+              <EmptyState
+                what="summary"
+                meeting={props.meeting}
+                onOpenSettings={props.onOpenSettings}
+                onRetry={props.onSummarize}
+              />
             }
           >
-            {(current) => <WritingSummary preparation={current()} settings={props.settings} />}
+            {(meeting) => (
+              <SummaryFailed
+                meeting={meeting()}
+                settings={props.settings}
+                onRegenerate={props.onSummarize}
+                onChangeProvider={props.onOpenSettings}
+              />
+            )}
           </Show>
         }
       >
@@ -155,6 +152,7 @@ export function Summary(props: SummaryProps) {
         )}
       </Show>
     </section>
+    </Show>
     </Show>
   );
 }

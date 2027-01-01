@@ -34,85 +34,6 @@
   transform: translateY(-50%);
 }
 
-/* Overview: who spoke when, one lane per voice, the playhead across both. */
-.speech-overview {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-8);
-}
-
-.overview-legend {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: var(--space-8) var(--space-16);
-  color: var(--color-text-secondary);
-  font-size: var(--font-size-13);
-}
-
-.overview-legend [data-source] {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--space-6);
-}
-
-.overview-legend [data-source]::before {
-  content: "";
-  width: 8px;
-  height: 8px;
-  border-radius: 50%;
-  background: var(--color-audio-me);
-}
-
-.overview-legend [data-source="system"]::before {
-  background: var(--color-audio-system);
-}
-
-.overview-legend .hint {
-  color: var(--color-text-muted);
-}
-
-.strip {
-  position: relative;
-  height: 44px;
-  cursor: pointer;
-}
-
-.strip .lane {
-  position: absolute;
-  inset-inline: 0;
-  top: 0;
-  height: 14px;
-  border-radius: var(--radius-xs);
-  background: var(--color-fill-lane);
-  --lane: var(--color-audio-me);
-}
-
-.strip .lane[data-source="system"] {
-  top: 30px;
-  --lane: var(--color-audio-system);
-}
-
-.strip .bar {
-  position: absolute;
-  top: 0;
-  height: 14px;
-  border-radius: var(--radius-bar);
-  background: var(--lane);
-  opacity: 0.85;
-}
-
-.strip .playhead {
-  position: absolute;
-  top: -4px;
-  width: 2px;
-  height: 52px;
-  margin-left: -1px;
-  border-radius: var(--radius-pill);
-  background: var(--color-text-primary);
-  pointer-events: none;
-}
-
 .transcript-filters {
   display: flex;
   flex-wrap: wrap;
@@ -148,27 +69,11 @@
 }
 
 .transcript-filters .engine {
-  margin-left: auto;
   color: var(--color-text-muted);
   font-size: var(--font-size-13);
 }
 
-/* The lines and the markers rail sit side by side when the board's 928 px fit. */
-.transcript-columns {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-32);
-}
-
-@container detail (min-width: 928px) {
-  .transcript-columns {
-    display: grid;
-    grid-template-columns: minmax(0, 636px) 260px;
-    align-items: start;
-  }
-}
-
-.transcript-columns ol {
+.transcript ol {
   gap: var(--space-4);
 }
 
@@ -180,8 +85,14 @@
   gap: 2px;
 }
 
+/* Following the player must not leave the line under the header or behind the player bar. */
 .line-item .line {
   align-self: stretch;
+  scroll-margin-block: 64px 96px;
+}
+
+.line-item .badge {
+  margin-left: var(--space-16);
 }
 
 .line-time {
@@ -196,32 +107,6 @@
 
 .line-time:hover {
   color: var(--color-text-primary);
-}
-
-.rail {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-8);
-}
-
-.rail-card {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-4);
-  font-size: var(--font-size-14);
-}
-
-.rail-kind {
-  display: flex;
-  align-items: center;
-  gap: var(--space-6);
-}
-
-.rail-kind > span:first-child {
-  flex: 1;
-  color: var(--color-text-muted);
-  font-size: var(--font-size-12);
-  font-weight: var(--font-weight-medium);
 }
 
 .line-head {
@@ -252,6 +137,9 @@
   font-weight: var(--font-weight-medium);
 }
 
+/* A passage can run to some 40 s of speech. */
 .line-text {
   font-size: var(--font-size-16);
+  line-height: 1.6;
+  overflow-wrap: anywhere;
 }

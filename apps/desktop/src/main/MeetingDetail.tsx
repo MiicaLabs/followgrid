@@ -33,9 +33,10 @@ import { DeleteDialog } from "./DeleteDialog";
 import { ExportDialog } from "./ExportDialog";
 import { PlayerBar } from "./PlayerBar";
 import { nextSpeed, rate, rewound, setRate, spaceTogglesPlay } from "./playerView";
+import { SpeechLanes } from "./SpeechLanes";
 import { Summary } from "./Summary";
 import { Transcript } from "./Transcript";
-import { parseEngine } from "./transcriptView";
+import { activeLine, parseEngine } from "./transcriptView";
 import { YourNotes } from "./YourNotes";
 
 /** Where a play link asks the player to begin, for one meeting. */
@@ -60,18 +61,6 @@ interface MeetingDetailProps {
   onOpenSettings: () => void;
 }
 
-/** The line being played: the last one that started, while it has not ended. */
-function activeLine(segments: SegmentDto[], ms: number): number {
-  let found = -1;
-  for (let i = 0; i < segments.length; i++) {
-    const segment = segments[i];
-    if (segment && segment.start_ms <= ms) found = i;
-    else break;
-  }
-  const segment = segments[found];
-  return segment && ms <= segment.end_ms ? found : -1;
-}
-
 export function MeetingDetail(props: MeetingDetailProps) {
   const [error, setError] = createSignal<string | null>(null);
   const [summary, setSummary] = createSignal<MeetingSummaryDto | null>(null);
@@ -90,6 +79,14 @@ export function MeetingDetail(props: MeetingDetailProps) {
     return engine?.kind === "cloud" ? engine.host : null;
   };
   const waitingCards = () => props.cards.filter((card) => card.state === "pending_review").length;
+  // While the call is recorded there is nothing to export, delete or play yet.
+  const recording = () => status() === "recording";
+  /** What will come after the call, when the settings say anything will. */
+  const afterCall = () => {
+    const ai = settings();
+    if (!ai || ai.speech_engine === "off") return null;
+    return ai.summary_engine === "cloud" ? t().meeting.summaryAfterCall : t().meeting.transcriptAfterCall;
+  };
   let player: HTMLAudioElement | undefined;
 
   /** Each part loads on its own, so a failure in one leaves the others on screen. */
@@ -107,9 +104,21 @@ export function MeetingDetail(props: MeetingDetailProps) {
     setError(failed?.status === "rejected" ? errorMessage(failed.reason) : null);
   };
 
-  // The provider and language named while the summary is written or after it failed.
+  // The toolbar takes a hairline once the heading has passed under it, 56 px from the top of the pane.
+  const [scrolled, setScrolled] = createSignal(false);
+  let head!: HTMLElement;
+  onSettled(() => {
+    const observer = new IntersectionObserver(
+      ([entry]) => setScrolled(entry!.boundingClientRect.top < entry!.rootBounds!.top),
+      { rootMargin: "-56px 0px 0px", threshold: 1 },
+    );
+    observer.observe(head);
+    return () => observer.disconnect();
+  });
+
+  // The provider and language named while the call is recorded, the summary written or after it failed.
   createEffect(
-    () => status() === "preparing" || props.meeting?.summary_state === "failed",
+    () => recording() || status() === "preparing" || props.meeting?.summary_state === "failed",
     (needed) => {
       if (needed) void getAiSettings().then(setSettings, () => undefined);
     },
@@ -234,6 +243,12 @@ export function MeetingDetail(props: MeetingDetailProps) {
     }
   };
 
+  /** The banner leaves with the Notes panel: focus goes on to the tab it opened. */
+  const openActions = () => {
+    props.onTab("actions");
+    setTimeout(() => document.querySelector<HTMLElement>(".toolbar [role=tab][aria-selected=true]")?.focus());
+  };
+
   /** Puts the meeting back in the post-call work; the list refreshes on the daemon's event. */
   const again = async (type: "meeting_transcribe" | "meeting_summarize") => {
     setError(null);
@@ -247,89 +262,85 @@ export function MeetingDetail(props: MeetingDetailProps) {
   return (
     <>
       <Tabs class="meeting-detail" value={props.tab} onValueChange={(value) => props.onTab(value as MeetingTab)}>
-        <div class="toolbar">
+        <div class="toolbar" data-scrolled={scrolled() ? "" : undefined}>
           <TabsList aria-label={t().meeting.sections}>
             <TabsTab value="notes">{t().meeting.notes}</TabsTab>
             <TabsTab value="transcription">{t().meeting.transcription}</TabsTab>
             <TabsTab value="actions">{t().meeting.actionsTab(waitingCards())}</TabsTab>
           </TabsList>
-          <span class="toolbar-actions">
-            <span class="hint" role="status">
-              {done() === "copied" ? t().meeting.copied : ""}
+          <Show when={!recording()}>
+            <span class="toolbar-actions">
+              <span class="hint" role="status">
+                {done() === "copied" ? t().meeting.copied : ""}
+              </span>
+              <Button onClick={() => setExporting(true)}>
+                <Icon name="share" />
+                {t().meeting.exporter}
+              </Button>
+              <Menu onAction={(value) => value === "delete" && setDeleting(true)}>
+                <MenuTrigger class="icon-button" aria-label={t().meeting.actions}>
+                  <Icon name="ellipsis" />
+                </MenuTrigger>
+                <MenuContent>
+                  <MenuItem value="delete">{t().meeting.delete}</MenuItem>
+                </MenuContent>
+              </Menu>
             </span>
-            <Button onClick={() => setExporting(true)}>
-              <Icon name="share" />
-              {t().meeting.exporter}
-            </Button>
-            <Menu onAction={(value) => value === "delete" && setDeleting(true)}>
-              <MenuTrigger class="icon-button" aria-label={t().meeting.actions}>
-                <Icon name="ellipsis" />
-              </MenuTrigger>
-              <MenuContent>
-                <MenuItem value="delete">{t().meeting.delete}</MenuItem>
-              </MenuContent>
-            </Menu>
-          </span>
+          </Show>
         </div>
-        <header class="meeting-head">
-          <div class="meeting-title">
-            <Show when={props.meeting}>{(meeting) => <p class="meeting-meta">{meetingMeta(meeting())}</p>}</Show>
-            <div class="title-row">
-              <Show
-                when={renaming()}
-                fallback={
-                  <>
-                    <h1>{props.title}</h1>
-                    <button
-                      type="button"
-                      class="icon-button"
-                      aria-label={t().meeting.rename}
-                      onClick={() => setRenaming(true)}
-                    >
-                      <Icon name="pencil" />
-                    </button>
-                  </>
-                }
-              >
-                <h1>
-                  <Input
-                    class="title-input"
-                    type="text"
-                    aria-label={t().meeting.titleLabel}
-                    value={draft()}
-                    maxlength={200}
-                    ref={(field) => setTimeout(() => (field.focus(), field.select()))}
-                    onValueChange={setDraft}
-                    onBlur={() => void rename()}
-                    onKeyDown={(event) => {
-                      if (event.key === "Enter") event.currentTarget.blur();
-                      if (event.key === "Escape") {
-                        setDraft(props.title);
-                        event.currentTarget.blur();
-                      }
-                    }}
-                  />
-                </h1>
-              </Show>
-            </div>
-            <p class="meeting-legend">
-              <Show when={props.meeting && !props.meeting.voices_mixed}>
-                <span data-source="mic">{t().transcript.you}</span>
-                <span data-source="system">{t().transcript.others}</span>
-              </Show>
-              <span class="badge">
+        <header class="meeting-head" ref={(element) => (head = element)}>
+          <div class="meeting-kicker">
+            <p class="meeting-meta">{props.meeting ? meetingMeta(props.meeting) : ""}</p>
+            <span class="meeting-source">
+              <span>
                 <Icon name="lock" size={14} />
                 {t().meeting.capturedLocally}
               </span>
-              <Show when={cloud()}>
-                {(host) => (
-                  <span class="badge">
-                    {t().meeting.transcribedBy(host())}
-                  </span>
-                )}
-              </Show>
-            </p>
+              <Show when={cloud()}>{(host) => <span>{t().meeting.transcribedBy(host())}</span>}</Show>
+            </span>
           </div>
+          <div class="title-row">
+            <Show
+              when={renaming()}
+              fallback={
+                <>
+                  <h1>{props.title}</h1>
+                  <button
+                    type="button"
+                    class="icon-button"
+                    aria-label={t().meeting.rename}
+                    onClick={() => setRenaming(true)}
+                  >
+                    <Icon name="pencil" />
+                  </button>
+                </>
+              }
+            >
+              <h1>
+                <Input
+                  class="title-input"
+                  type="text"
+                  aria-label={t().meeting.titleLabel}
+                  value={draft()}
+                  maxlength={200}
+                  ref={(field) => setTimeout(() => (field.focus(), field.select()))}
+                  onValueChange={setDraft}
+                  onBlur={() => void rename()}
+                  onKeyDown={(event) => {
+                    if (event.key !== "Enter" && event.key !== "Escape") return;
+                    if (event.key === "Escape") setDraft(props.title);
+                    const row = event.currentTarget.closest(".title-row");
+                    event.currentTarget.blur();
+                    // Back to the button that opened the field.
+                    setTimeout(() => row?.querySelector<HTMLElement>(".icon-button")?.focus());
+                  }}
+                />
+              </h1>
+            </Show>
+          </div>
+          <Show when={!props.meeting?.voices_mixed && segments().length > 0}>
+            <SpeechLanes segments={segments()} durationMs={durationMs()} onSeek={seek} />
+          </Show>
         </header>
         <Show when={error()}>
           {(message) => (
@@ -339,27 +350,26 @@ export function MeetingDetail(props: MeetingDetailProps) {
           )}
         </Show>
           <TabsPanel value="notes">
-            <ActionBanner cards={props.cards} onOpen={() => props.onTab("actions")} />
-            <div class="notes-layout">
-              <div class="column">
-                <Summary
-                  summary={summary()}
-                  meeting={props.meeting}
-                  settings={settings()}
-                  onSeek={seek}
-                  onOpenSettings={props.onOpenSettings}
-                  onSummarize={() => void again("meeting_summarize")}
-                />
-                <YourNotes
-                  meetingId={props.meetingId}
-                  live={status() === "recording"}
-                  notes={notes()}
-                  playedMs={playedMs()}
-                  onSeek={seek}
-                  onChanged={() => void load()}
-                />
-              </div>
-              <ActionCards cards={props.cards} preparing={status() === "preparing"} onCard={props.onCard} />
+            {/* The parts above the notes come and go; the notes themselves never remount or move. */}
+            <div class="column">
+              <ActionBanner cards={props.cards} onOpen={openActions} />
+              <Summary
+                summary={summary()}
+                meeting={props.meeting}
+                settings={settings()}
+                onSeek={seek}
+                onOpenSettings={props.onOpenSettings}
+                onSummarize={() => void again("meeting_summarize")}
+              />
+              <YourNotes
+                meetingId={props.meetingId}
+                live={recording()}
+                notes={notes()}
+                playedMs={playedMs()}
+                onSeek={seek}
+                onChanged={() => void load()}
+              />
+              <Show when={recording() && afterCall()}>{(text) => <p class="hint">{text()}</p>}</Show>
             </div>
           </TabsPanel>
           <TabsPanel value="transcription">
@@ -368,8 +378,6 @@ export function MeetingDetail(props: MeetingDetailProps) {
               notes={notes()}
               active={active()}
               playing={playing()}
-              playedMs={playedMs()}
-              durationMs={durationMs()}
               meeting={props.meeting}
               onSeek={seek}
               onOpenSettings={props.onOpenSettings}
@@ -381,7 +389,7 @@ export function MeetingDetail(props: MeetingDetailProps) {
           </TabsPanel>
       </Tabs>
       {/* Outside the article, so it pins to the bottom of the whole pane. */}
-      <Show when={playable()}>
+      <Show when={!recording() && playable()}>
         <audio
           hidden
           ref={(element) => (player = element)}
@@ -419,17 +427,19 @@ export function MeetingDetail(props: MeetingDetailProps) {
         notes={notes().length}
         cards={props.cards}
       />
-      <PlayerBar
-        playable={playable()}
-        playing={playing()}
-        playedMs={playedMs()}
-        durationMs={durationMs()}
-        onToggle={toggle}
-        onBack={back}
-        rate={rate()}
-        onRate={() => setRate(nextSpeed(rate()))}
-        onSeek={seekQuietly}
-      />
+      <Show when={!recording()}>
+        <PlayerBar
+          playable={playable()}
+          playing={playing()}
+          playedMs={playedMs()}
+          durationMs={durationMs()}
+          onToggle={toggle}
+          onBack={back}
+          rate={rate()}
+          onRate={() => setRate(nextSpeed(rate()))}
+          onSeek={seekQuietly}
+        />
+      </Show>
     </>
   );
 }

@@ -5,8 +5,7 @@
   gap: var(--space-16);
 }
 
-.prep-steps,
-.writing-steps {
+.prep-steps {
   display: flex;
   margin: 0;
   padding: 0;
@@ -65,114 +64,6 @@
   font-size: var(--font-size-13);
 }
 
-.step-icon,
-.step-dot {
-  flex: none;
-}
-
-.step-icon[data-state="running"] .icon {
-  animation: button-spin 0.8s linear infinite;
-}
-
-.step-dot {
-  border: 1px solid var(--color-text-disabled);
-  border-radius: 50%;
-  background: var(--color-step-dot);
-}
-
-.prep-line .step-dot {
-  width: 10px;
-  height: 10px;
-  margin-inline: 2px;
-}
-
-/* The summary card while it is written (board 3.3B). */
-.writing-steps {
-  flex-direction: column;
-  gap: var(--space-8);
-}
-
-.writing-steps li {
-  display: flex;
-  align-items: center;
-  gap: var(--space-8);
-  padding-block: 0;
-  min-height: 21px;
-  font-size: var(--font-size-14);
-}
-
-.writing-steps li[data-state="running"] {
-  font-weight: var(--font-weight-medium);
-}
-
-.writing-steps li[data-state="waiting"] {
-  color: var(--color-text-muted);
-}
-
-.writing-steps .step-dot {
-  width: 6px;
-  height: 6px;
-  margin-inline: 4px;
-}
-
-.writing-skeleton,
-.skeleton-lines {
-  display: flex;
-  flex-direction: column;
-}
-
-.writing-skeleton {
-  gap: 10px;
-  margin-top: 4px;
-}
-
-.summary.surface:has(.writing-steps) {
-  gap: var(--space-16);
-}
-
-.writing-skeleton > span,
-.skeleton-lines > span {
-  display: block;
-  height: 10px;
-  border-radius: var(--radius-pill);
-  background: var(--color-surface-sunken);
-}
-
-/* The follow-up rail before it has a card (boards 3.3A and 3.3B). */
-.skeleton-card {
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-}
-
-.skeleton-head {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-}
-
-.skeleton-square,
-.skeleton-block {
-  display: block;
-  border-radius: var(--radius-sm);
-  background: var(--color-surface-sunken);
-}
-
-.skeleton-square {
-  flex: none;
-  width: 32px;
-  height: 32px;
-}
-
-.skeleton-lines {
-  gap: 6px;
-}
-
-.skeleton-block {
-  width: min(280px, 100%);
-  height: 40px;
-}
-
 .sr-only {
   position: absolute;
   width: 1px;
@@ -183,10 +74,4 @@
   overflow: hidden;
   clip-path: inset(50%);
   white-space: nowrap;
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .step-icon[data-state="running"] .icon {
-    animation: none;
-  }
 }

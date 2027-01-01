@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { NoteDto, SegmentDto } from "@followgrid/protocol-ts";
-import { laneBars, lineAt, moments, parseEngine, stripLength, talkShare, visibleLines } from "./transcriptView";
+import { activeLine, laneBars, lineAt, moments, parseEngine, stripLength, talkShare, visibleLines } from "./transcriptView";
 
 const seg = (source: "mic" | "system", start_ms: number, end_ms: number, text = "x"): SegmentDto => ({
   source,
@@ -80,5 +80,19 @@ describe("parseEngine", () => {
     expect(parseEngine("cloud:")).toBeNull();
     expect(parseEngine(null)).toBeNull();
     expect(parseEngine("other")).toBeNull();
+  });
+});
+
+describe("activeLine", () => {
+  // A 40 s passage of one voice with a short answer of the other inside it, then silence.
+  const spoken = [{ start_ms: 0, end_ms: 40_000 }, { start_ms: 10_000, end_ms: 12_000 }, { start_ms: 50_000, end_ms: 60_000 }] as SegmentDto[];
+
+  it("goes back to the long passage once the answer inside it has ended", () => {
+    expect([0, 11_000, 20_000, 55_000].map((ms) => activeLine(spoken, ms))).toEqual([0, 1, 0, 2]);
+  });
+
+  it("is -1 in a silence or without lines", () => {
+    expect(activeLine(spoken, 45_000)).toBe(-1);
+    expect(activeLine([], 0)).toBe(-1);
   });
 });

@@ -21,6 +21,12 @@
   animation: rec-pulse 2.4s var(--ease-in-out) infinite;
 }
 
+@keyframes rec-pulse {
+  50% {
+    opacity: 0.3;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .dev-pill::before {
     animation: none;

@@ -21,7 +21,7 @@ interface YourNotesProps {
   onChanged: () => void;
 }
 
-/** The user's own notes: markers dropped at the playhead, the lines taken at a moment, and the note editor. */
+/** The user's own notes: markers for a moment of the call, the lines taken at one, and the note editor. */
 export function YourNotes(props: YourNotesProps) {
   const [error, setError] = createSignal<string | null>(null);
 
@@ -47,20 +47,19 @@ export function YourNotes(props: YourNotesProps) {
       <div class="notes-head">
         <h2 id="notes-title">{t().notes.label}</h2>
         <span class="hint">{t().notes.never}</span>
-        <span class="notes-marks">
-          <For each={KINDS}>
-            {(kind) => (
-              <Button data-variant="ghost" data-size="sm" onClick={() => void mark(kind)}>
-                + {t().moments.kinds[kind]}
-              </Button>
-            )}
-          </For>
-        </span>
       </div>
-      <div class="notes-body">
-        <Moments notes={props.notes} onSeek={props.onSeek} />
-        <NoteEditor meetingId={props.meetingId} />
+      <div class="notes-marks" role="group" aria-labelledby="marks-title">
+        <span id="marks-title">{t().notes.mark}</span>
+        <For each={KINDS}>
+          {(kind) => (
+            <Button data-size="sm" onClick={() => void mark(kind)}>
+              {t().moments.kinds[kind]}
+            </Button>
+          )}
+        </For>
       </div>
+      <Moments notes={props.notes} onSeek={props.onSeek} />
+      <NoteEditor meetingId={props.meetingId} />
       <Show when={error()}>
         {(message) => <Notice role="alert">{message()}</Notice>}
       </Show>

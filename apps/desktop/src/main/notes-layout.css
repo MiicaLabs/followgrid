@@ -1,63 +1,30 @@
+/* The Notes tab: one column, its parts set apart by space. */
 .column {
   display: flex;
   flex-direction: column;
-  gap: 28px;
+  gap: var(--space-40);
   min-width: 0;
 }
 
-/* The follow-up rail sits beside the reading column when the 928 px of the board fit, else below it. */
-.notes-layout {
+.todo-banner {
   display: flex;
+  align-items: center;
+  gap: var(--space-12);
+}
+
+.todo-banner p {
+  display: flex;
+  flex: 1;
   flex-direction: column;
-  gap: var(--space-32);
+  min-width: 0;
+  margin: 0;
 }
 
-/* The query sees the content box: 1008 wide minus the 40 padding on each side. */
-.actions-banner {
-  display: none;
+.todo-banner span {
+  color: var(--color-text-secondary);
+  font-size: var(--font-size-13);
 }
 
-@container detail (min-width: 928px) {
-  .notes-layout {
-    display: grid;
-    grid-template-columns: minmax(0, 566px) 330px;
-    align-items: start;
-  }
-}
-
-@container detail (max-width: 927px) {
-  .notes-layout > .actions {
-    display: none;
-  }
-
-  .actions-banner {
-    display: flex;
-    box-sizing: border-box;
-    align-items: center;
-    gap: var(--space-10);
-    min-height: 48px;
-    margin-bottom: var(--space-16);
-  }
-
-  .actions-banner-title {
-    flex: none;
-    color: var(--color-text-primary);
-    font-size: var(--font-size-14);
-    font-weight: var(--font-weight-medium);
-  }
-
-  .actions-banner-kinds {
-    flex: 1;
-    min-width: 0;
-    overflow: hidden;
-    color: var(--color-text-muted);
-    font-size: var(--font-size-13);
-    text-overflow: ellipsis;
-    white-space: nowrap;
-  }
-
-  .actions-banner > [data-slot="button"] {
-    flex: none;
-    margin-left: auto;
-  }
+.todo-banner [data-slot="button"] {
+  flex: none;
 }

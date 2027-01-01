@@ -1,5 +1,5 @@
 import { Button } from "@ui-sdk/solid/button";
-import type { AiSettingsDto, MeetingDto, PreparationDto } from "@followgrid/protocol-ts";
+import type { AiSettingsDto, PreparationDto } from "@followgrid/protocol-ts";
 import type { JSX } from "@solidjs/web";
 import { For, Show } from "solid-js";
 import { Icon } from "../Icon";
@@ -7,7 +7,7 @@ import type { MeetingGroup } from "../../components/Sidebar";
 import { ActionCards } from "../../main/ActionCards";
 import { PlayerBar } from "../../main/PlayerBar";
 import { PreparationCard } from "../../main/Preparation";
-import { Summary } from "../../main/Summary";
+import { BeforeSummary } from "./MeetingBefore";
 import type { ProposalSpec } from ".";
 import { GROUPS, NOT_HEARD, NOTES, PEOPLE } from "./data";
 import { LiveCard, MeetingPage, Notes, OldNotes, Pair, Win } from "./parts";
@@ -26,14 +26,6 @@ const preparation = (stage: Stage): PreparationDto | null =>
     : stage === "summarizing"
       ? { stage, done_ms: 1_080_000, total_ms: 1_080_000, eta_ms: null }
       : null;
-
-const meetingAt = (stage: Stage) =>
-  ({
-    status: live(stage) ? "recording" : "preparing",
-    transcript_state: stage === "summarizing" ? "done" : "pending",
-    summary_state: "pending",
-    preparation: preparation(stage),
-  }) as MeetingDto;
 
 const SETTINGS = {
   summary_engine: "cloud",
@@ -89,8 +81,7 @@ function Before(props: { width: number; stage: Stage }) {
       label="Réunion en cours, version actuelle"
       groups={groups(props.stage)}
       selected="live"
-      liveMeeting={live(props.stage) ? "live" : null}
-      livePaused={props.stage === "paused"}
+      card={live(props.stage) ? <OldCard paused={props.stage === "paused"} /> : undefined}
     >
       <MeetingPage waiting={0}>
         <header class="meeting-head">
@@ -114,14 +105,9 @@ function Before(props: { width: number; stage: Stage }) {
         </header>
         <div class="notes-layout">
           <div class="column">
-            <Summary
-              summary={null}
-              meeting={meetingAt(props.stage)}
-              settings={SETTINGS}
-              onSeek={nothing}
-              onOpenSettings={nothing}
-              onSummarize={nothing}
-            />
+            <Show when={props.stage === "transcribing"} fallback={<BeforeSummary writing={props.stage === "summarizing"} />}>
+              <PreparationCard preparation={preparation(props.stage)!} settings={SETTINGS} />
+            </Show>
             <OldNotes notes={NOTES} />
           </div>
           <ActionCards cards={[]} onCard={nothing} />
@@ -166,7 +152,7 @@ function After(props: { width: number; stage: Stage }) {
   );
 }
 
-/** Today's sidebar card, with the markup of components/Sidebar.tsx. */
+/** The sidebar card as it was; its styles are in before-meeting.css. */
 const OldCard = (props: { paused?: boolean }) => (
   <div class="live-card">
     <Button class="meeting live" data-variant="ghost">

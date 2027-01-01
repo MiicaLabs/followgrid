@@ -271,10 +271,10 @@ code {
   font-size: var(--font-size-13);
 }
 
-/* A 928 px reading column, so the lines and the rail sit side by side as on the board. */
+/* The meeting page's 640 px reading column. */
 .g-detail {
   container: detail / inline-size;
-  width: 928px;
+  width: 640px;
   max-width: 100%;
 }
 

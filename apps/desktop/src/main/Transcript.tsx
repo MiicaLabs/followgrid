@@ -1,22 +1,12 @@
 import { t } from "../i18n";
-import { SegmentedControl, SegmentedControlIndicator, SegmentedControlItem } from "@ui-sdk/solid/segmented-control";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@ui-sdk/solid/select";
 import { createEffect, createSignal, For, Show } from "solid-js";
 import type { MeetingDto, NoteDto, SegmentDto } from "@followgrid/protocol-ts";
 import { Icon } from "../components/Icon";
-import { Citation } from "./Citation";
 import { EmptyState } from "./EmptyState";
 import { UntranscribedCard } from "./Repair";
 import { clock } from "./time";
-import {
-  laneBars,
-  lineAt,
-  moments,
-  parseEngine,
-  stripLength,
-  talkShare,
-  visibleLines,
-  type VoiceFilter,
-} from "./transcriptView";
+import { lineAt, moments, parseEngine, visibleLines, type VoiceFilter } from "./transcriptView";
 
 interface TranscriptProps {
   segments: SegmentDto[];
@@ -24,9 +14,6 @@ interface TranscriptProps {
   /** Index of the line being played, or -1. */
   active: number;
   playing: boolean;
-  playedMs: number;
-  /** Length of the audio once the player knows it, else 0. */
-  durationMs: number;
   /** `null` when the meeting is not in the recent list. */
   meeting: MeetingDto | null;
   onSeek: (ms: number) => void;
@@ -36,15 +23,18 @@ interface TranscriptProps {
 
 const kindName = (tag: string | null) => (tag === null ? "" : (t().moments.kinds[tag] ?? tag));
 
-/** The Transcription tab: who spoke when, the lines of the call, and the markers taken during it. */
+/** The Transcription tab: the lines of the call, and under each the markers taken on it. */
 export function Transcript(props: TranscriptProps) {
   const [query, setQuery] = createSignal("");
   const [voice, setVoice] = createSignal<VoiceFilter>("all");
   const mixed = () => props.meeting?.voices_mixed ?? false;
-  const total = () => stripLength(props.segments, props.durationMs);
-  const share = () => talkShare(props.segments);
   const shown = () => visibleLines(props.segments, query(), mixed() ? "all" : voice());
   const marks = () => moments(props.notes);
+  const voices = () => [
+    { value: "all", label: t().transcript.everyone },
+    { value: "mic", label: t().transcript.you },
+    { value: "system", label: t().transcript.others },
+  ];
   const engine = () => parseEngine(props.meeting?.transcript_engine ?? null);
   /** The notes whose moment falls on each line. */
   const marksOn = (line: number) => marks().filter((n) => lineAt(props.segments, n.timestamp_ms) === line);
@@ -63,11 +53,6 @@ export function Transcript(props: TranscriptProps) {
     return meeting?.status === "ready" && (meeting.transcript_state === "failed" || meeting.transcript_state === "unavailable")
       ? meeting
       : null;
-  };
-
-  const seekStrip = (event: MouseEvent) => {
-    const box = event.currentTarget instanceof HTMLElement ? event.currentTarget.getBoundingClientRect() : null;
-    if (box && box.width > 0) props.onSeek(Math.round(((event.clientX - box.left) / box.width) * total()));
   };
 
   return (
@@ -97,30 +82,6 @@ export function Transcript(props: TranscriptProps) {
           </Show>
         )}
       >
-        <Show when={!mixed()}>
-          <div class="speech-overview">
-            <p class="overview-legend">
-              <span data-source="mic">{t().transcript.you} · {share().mic} %</span>
-              <span data-source="system">{t().transcript.others} · {share().system} %</span>
-              <span class="hint">{t().transcript.seekHint}</span>
-            </p>
-            <div class="strip" role="img" aria-label={t().transcript.strip} onClick={seekStrip}>
-              <For each={["mic", "system"] as const}>
-                {(source) => (
-                  <span class="lane" data-source={source}>
-                    <For each={laneBars(props.segments, source, total())}>
-                      {(bar) => <span class="bar" style={{ left: `${bar.left * 100}%`, width: `${bar.width * 100}%` }} />}
-                    </For>
-                  </span>
-                )}
-              </For>
-              <span
-                class="playhead"
-                style={{ left: `${total() > 0 ? Math.min(100, (props.playedMs / total()) * 100) : 0}%` }}
-              />
-            </div>
-          </div>
-        </Show>
         <div class="transcript-filters">
           <label class="search">
             <Icon name="search" />
@@ -133,16 +94,14 @@ export function Transcript(props: TranscriptProps) {
             />
           </label>
           <Show when={!mixed()}>
-            <SegmentedControl
-              aria-label={t().transcript.voices}
-              value={voice()}
-              onValueChange={(value) => setVoice(value as VoiceFilter)}
-            >
-              <SegmentedControlIndicator />
-              <SegmentedControlItem value="all">{t().transcript.all}</SegmentedControlItem>
-              <SegmentedControlItem value="mic">{t().transcript.you}</SegmentedControlItem>
-              <SegmentedControlItem value="system">{t().transcript.others}</SegmentedControlItem>
-            </SegmentedControl>
+            <Select value={voice()} onValueChange={(value) => setVoice(value as VoiceFilter)} items={voices()}>
+              <SelectTrigger aria-label={t().transcript.voices}>
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                <For each={voices()}>{(item) => <SelectItem value={item.value}>{item.label}</SelectItem>}</For>
+              </SelectContent>
+            </Select>
           </Show>
           <Show when={engine()}>
             {(current) => {
@@ -158,68 +117,48 @@ export function Transcript(props: TranscriptProps) {
         <Show when={mixed()}>
           <p class="hint">{t().transcript.mixed}</p>
         </Show>
-        <div class="transcript-columns">
-          <Show when={shown().length > 0} fallback={<p class="hint">{t().transcript.noResults}</p>}>
-            <ol>
-              <For each={shown()}>
-                {(index) => {
-                  const segment = () => props.segments[index];
-                  return (
-                    <Show when={segment()}>
-                      {(line) => (
-                        <li class="line-item">
-                          <div
-                            class="line"
-                            data-source={mixed() ? undefined : line().source}
-                            data-active={index === props.active ? "" : undefined}
-                          >
-                            <div class="line-head">
-                              <Show when={!mixed()}>
-                                <span class="speaker">{line().source === "mic" ? t().transcript.you : t().transcript.others}</span>
-                              </Show>
-                              <button type="button" class="line-time" onClick={() => props.onSeek(line().start_ms)}>
-                                {clock(line().start_ms).padStart(5, "0")}
-                              </button>
-                              <Show when={index === props.active}>
-                                <span class="line-playing">{t().transcript.playing}</span>
-                              </Show>
-                            </div>
-                            <span class="line-text">{line().text}</span>
+        <Show when={shown().length > 0} fallback={<p class="hint">{t().transcript.noResults}</p>}>
+          <ol>
+            <For each={shown()}>
+              {(index) => {
+                const segment = () => props.segments[index];
+                return (
+                  <Show when={segment()}>
+                    {(line) => (
+                      <li class="line-item">
+                        <div
+                          class="line"
+                          data-source={mixed() ? undefined : line().source}
+                          data-active={index === props.active ? "" : undefined}
+                        >
+                          <div class="line-head">
+                            <Show when={!mixed()}>
+                              <span class="speaker">{line().source === "mic" ? t().transcript.you : t().transcript.others}</span>
+                            </Show>
+                            <button type="button" class="line-time" onClick={() => props.onSeek(line().start_ms)}>
+                              {clock(line().start_ms).padStart(5, "0")}
+                            </button>
+                            <Show when={index === props.active}>
+                              <span class="line-playing">{t().transcript.playing}</span>
+                            </Show>
                           </div>
-                          <For each={marksOn(index)}>
-                            {(note) => (
-                              <span class="badge" data-tone="human">
-                                {t().transcript.notedByYou(kindName(note.tag ?? "marker"))}
-                              </span>
-                            )}
-                          </For>
-                        </li>
-                      )}
-                    </Show>
-                  );
-                }}
-              </For>
-            </ol>
-          </Show>
-          <Show when={marks().length > 0}>
-            <aside class="rail" aria-label={t().transcript.markers}>
-              <h2>{t().transcript.markers}</h2>
-              <For each={marks()}>
-                {(note) => (
-                  <div class="rail-card">
-                    <div class="rail-kind">
-                      <span>{kindName(note.tag ?? "marker")}</span>
-                      <Citation atMs={note.timestamp_ms} kind={note.tag ?? "note"} onSeek={props.onSeek} />
-                    </div>
-                    <Show when={note.content_md.trim() !== ""}>
-                      <span>{note.content_md}</span>
-                    </Show>
-                  </div>
-                )}
-              </For>
-            </aside>
-          </Show>
-        </div>
+                          <span class="line-text">{line().text}</span>
+                        </div>
+                        <For each={marksOn(index)}>
+                          {(note) => (
+                            <span class="badge" data-tone="human">
+                              {t().transcript.notedByYou(kindName(note.tag ?? "marker"))}
+                            </span>
+                          )}
+                        </For>
+                      </li>
+                    )}
+                  </Show>
+                );
+              }}
+            </For>
+          </ol>
+        </Show>
       </Show>
     </section>
   );

@@ -31,14 +31,9 @@
 
 /* A field built around a bare input: the line goes on the edge the user sees. */
 :is(.nav-search, .transcript-filters .search):focus-within,
-.editor:focus-within,
-.notes-body:has(.editor:focus-within) {
+.editor:focus-within {
   outline: 2px solid var(--color-text-primary);
   outline-offset: -2px;
-}
-
-.notes-body .editor:focus-within {
-  outline: 0;
 }
 
 /* On dark surfaces the line is white. */

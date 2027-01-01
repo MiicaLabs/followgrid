@@ -60,11 +60,8 @@ interface WinProps {
   class?: string;
   groups?: MeetingGroup[];
   selected?: string | null;
-  /** Today's live card, drawn by the app's sidebar. */
-  liveMeeting?: string | null;
-  livePaused?: boolean;
   waiting?: number;
-  /** The proposed live card, which takes the start button's place. */
+  /** A live card: the proposed one takes the start button's place, the old one stood under the entries. */
   card?: JSX.Element;
   /** The content of `main.detail`. */
   children: JSX.Element;
@@ -82,7 +79,12 @@ export function Win(props: WinProps) {
     const label = props.proposed ? frame.querySelector(".new-recording")?.lastChild : null;
     if (label) label.textContent = "Enregistrer";
     const card = spare?.firstElementChild;
-    if (card) frame.querySelector(".sidebar .sidebar-top")!.after(card);
+    if (!card) return;
+    if (props.proposed) return frame.querySelector(".sidebar .sidebar-top")!.after(card);
+    // The old card stood under the entries, with the start button greyed.
+    frame.querySelector(".new-recording")?.setAttribute("disabled", "");
+    frame.querySelector(".new-recording")?.setAttribute("data-disabled", "");
+    frame.querySelector(".sidebar .nav-entries")!.after(card);
   });
   return (
     <Fit width={props.width}>
@@ -101,8 +103,10 @@ export function Win(props: WinProps) {
             onQuery={nothing}
             searchOpen={false}
             onToggleSearch={nothing}
-            liveMeeting={props.liveMeeting ?? null}
-            livePaused={props.livePaused ?? false}
+            liveMeeting={null}
+            livePaused={false}
+            liveElapsedMs={0}
+            liveWarning={null}
             onTogglePause={nothing}
             onStop={nothing}
             groups={props.groups ?? GROUPS}

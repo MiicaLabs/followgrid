@@ -1,11 +1,12 @@
-/* "Vos notes": a head with the marker buttons above one card holding the lines and the editor. */
+/* "Vos notes": the head, the markers for a moment, the lines taken and the writing area. No card: the page is the notebook. */
 .your-notes {
   display: flex;
   flex-direction: column;
   gap: var(--space-12);
 }
 
-.notes-head {
+.notes-head,
+.notes-marks {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
@@ -13,46 +14,27 @@
 }
 
 .notes-marks {
-  display: inline-flex;
-  margin-left: auto;
+  color: var(--color-text-secondary);
+  font-size: var(--font-size-13);
 }
 
-/* 10 px rather than the board's 14: the system font is wider than the board's, and the three buttons must share the row. */
-.notes-marks > * {
-  padding-inline: var(--space-10);
+.notes-marks > span {
+  margin-right: var(--space-4);
 }
 
-.notes-body {
+.your-notes .moments {
   display: flex;
   flex-direction: column;
-  gap: var(--space-12);
-  font-size: var(--font-size-16);
-}
-
-.notes-body .moments li {
-  padding-block: 0;
-  min-height: 24px;
-}
-
-.notes-body .moments {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-12);
+  gap: var(--space-8);
   margin: 0;
   padding: 0;
   list-style: none;
   font-size: var(--font-size-16);
 }
 
-.notes-body .editor {
-  min-height: 3rem;
-  padding: 0;
-  border: 0;
-  background: transparent;
-}
-
-.notes-body .editor .ProseMirror {
-  min-height: 3rem;
+.your-notes .moments li {
+  padding-block: 0;
+  min-height: 24px;
 }
 
 /* The board's placeholder, set as a CSS string on the host: shown while the document holds one empty paragraph. */
@@ -62,15 +44,16 @@
   pointer-events: none;
 }
 
+/* The inner space is for the focus line, taken back outside so the text stays on the column's edge. */
 .editor {
-  min-height: 12rem;
-  padding: var(--space-12) var(--space-16);
-  border: 1px solid var(--color-border-control);
-  border-radius: var(--radius-sm);
-  background: var(--color-surface-canvas);
+  min-height: 5rem;
+  margin-inline: calc(-1 * var(--space-8));
+  padding: var(--space-4) var(--space-8);
+  border-radius: var(--radius-tile);
+  font-size: var(--font-size-16);
 }
 
 .editor .ProseMirror {
-  min-height: 11rem;
+  min-height: 5rem;
   outline: none;
 }

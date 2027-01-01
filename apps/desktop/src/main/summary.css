@@ -6,13 +6,14 @@
   gap: var(--space-12);
 }
 
+.summary {
+  gap: var(--space-24);
+}
+
 .summary .overview {
   margin: 0;
   font-size: var(--font-size-16);
-}
-
-.summary.surface {
-  gap: 20px;
+  line-height: 1.55;
 }
 
 .summary-section {
@@ -25,6 +26,12 @@
   display: flex;
   align-items: center;
   gap: var(--space-8);
+  /* The head stays close to the overview it names. */
+  margin-bottom: calc(-1 * var(--space-12));
+}
+
+.summary-section h3 {
+  color: var(--color-text-secondary);
 }
 
 /* The status and the menu sit at the right of the head. */
@@ -33,23 +40,9 @@
 }
 
 .summary li {
+  flex-wrap: wrap;
   font-size: var(--font-size-14);
-}
-
-.summary li[data-human] {
-  position: relative;
-  padding-left: var(--space-10);
-}
-
-.summary li[data-human]::before {
-  content: "";
-  position: absolute;
-  top: 2px;
-  left: 0;
-  width: 2px;
-  height: 20px;
-  border-radius: var(--radius-pill);
-  background: var(--color-text-primary);
+  line-height: 1.5;
 }
 
 .summary ul,
@@ -71,8 +64,9 @@
   padding-block: 2px;
 }
 
+/* The marker and the time chips drop under a long item in a narrow column. */
 .summary .item-text {
-  flex: 1;
+  flex: 1 1 16rem;
   min-width: 0;
 }
 

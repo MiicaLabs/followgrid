@@ -57,6 +57,11 @@ export function NoteEditor(props: NoteEditorProps) {
             timer = setTimeout(() => void save(), SAVE_DEBOUNCE_MS);
           },
         });
+        // The editor's element says what it is to assistive technology.
+        const field = element.querySelector(".ProseMirror");
+        field?.setAttribute("role", "textbox");
+        field?.setAttribute("aria-multiline", "true");
+        field?.setAttribute("aria-label", t().notes.label);
       })
       .catch((failure) => setError(errorMessage(failure)));
 

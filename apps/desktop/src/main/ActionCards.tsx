@@ -6,7 +6,7 @@ import { dispatchExpecting, errorMessage } from "../ipc";
 import { t } from "../i18n";
 import { Notice } from "../components/Notice";
 import { actionBannerSummary } from "./actionView";
-import { RailSkeleton } from "./Preparation";
+import { ActionsToCome } from "./Preparation";
 
 interface ActionCardsProps {
   cards: ActionCardDto[];
@@ -57,19 +57,19 @@ export function ActionList(props: { cards: ActionCardDto[]; onCard: (card: Actio
   );
 }
 
-/** Compact follow-up banner shown above the summary when the side rail collapses. */
+/** The way from the notes to the follow-up actions. */
 export function ActionBanner(props: { cards: ActionCardDto[]; onOpen: () => void }) {
   const summary = createMemo(() => actionBannerSummary(props.cards));
   const kinds = createMemo(() => summary().pendingKinds.map((kind) => t().actions.bannerKinds[kind]).join(" · "));
   return (
     <Show when={summary().total > 0}>
-      <section class="actions-banner" aria-label={t().actions.label}>
-        <strong class="actions-banner-title">
-          {summary().waiting > 0 ? t().actions.bannerWaiting(summary().waiting) : t().actions.bannerTotal(summary().total)}
-        </strong>
-        <Show when={kinds()}>
-          {(label) => <span class="actions-banner-kinds">{label()}</span>}
-        </Show>
+      <section class="banner todo-banner" aria-label={t().actions.label}>
+        <p>
+          <strong>
+            {summary().waiting > 0 ? t().actions.bannerWaiting(summary().waiting) : t().actions.bannerTotal(summary().total)}
+          </strong>
+          <span>{[t().actions.bannerBy, kinds()].filter(Boolean).join(" · ")}</span>
+        </p>
         <Button data-size="sm" onClick={props.onOpen}>
           {t().actions.open}
         </Button>
@@ -78,10 +78,10 @@ export function ActionBanner(props: { cards: ActionCardDto[]; onOpen: () => void
   );
 }
 
-/** The follow-up rail of a meeting. */
+/** The follow-up actions of a meeting. */
 export function ActionCards(props: ActionCardsProps) {
   return (
-    <Show when={!props.preparing || props.cards.length > 0} fallback={<RailSkeleton />}>
+    <Show when={!props.preparing || props.cards.length > 0} fallback={<ActionsToCome />}>
       <section class="actions" aria-label={t().actions.label}>
         <h2>
           {t().actions.title}

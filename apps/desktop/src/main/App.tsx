@@ -2,9 +2,10 @@ import { t } from "../i18n";
 import { getCurrentWindow } from "@tauri-apps/api/window";
 import { OverlayHost } from "@ui-sdk/solid/overlays";
 import { AppToasts, showProblem } from "../components/Toasts";
+import { createRecordingClock } from "../recordingClock";
 import { commandProblem, warningProblem } from "./errorView";
 import { createEffect, createMemo, createSignal, onSettled, Show } from "solid-js";
-import type { ActionCardDto, Event, MeetingDto, SearchHitDto } from "@followgrid/protocol-ts";
+import type { ActionCardDto, Event, MeetingDto, SearchHitDto, Warning } from "@followgrid/protocol-ts";
 import { useDaemonEvents } from "../events";
 import { defaultMeetingTitle, groupLabel, meetingSubtitle, startTime } from "../format";
 import { preparationSteps } from "./preparationView";
@@ -60,6 +61,15 @@ export function App() {
   const [onboarding, setOnboarding] = createSignal<boolean | null>(null);
   const [liveMeeting, setLiveMeeting] = createSignal<string | null>(null);
   const [livePaused, setLivePaused] = createSignal(false);
+  const clock = createRecordingClock();
+  // A sound that stopped reaching the recording, said in the live card for as long as it lasts.
+  const [captureWarning, setCaptureWarning] = createSignal<Warning | null>(null);
+  const liveWarning = () => {
+    const warning = captureWarning();
+    if (!warning) return null;
+    const words = t().problems[warningProblem(warning.code, warning.message).id];
+    return `${words.title}. ${words.text}`;
+  };
   const [recent, setRecent] = createSignal<MeetingDto[]>([]);
   const [cards, setCards] = createSignal<ActionCardDto[]>([]);
   const [tab, setTab] = createSignal<MeetingTab>("notes");
@@ -120,7 +130,9 @@ export function App() {
       setRecent(list);
       sync(list);
       setLiveMeeting(list.find((meeting) => meeting.status === "recording")?.id ?? null);
-      setLivePaused((await getCapture())?.paused ?? false);
+      const capture = await getCapture();
+      setLivePaused(capture?.paused ?? false);
+      clock.set(capture?.elapsed_ms ?? 0, capture !== null && !capture.paused);
     } catch (failure) {
       fail(failure);
     }
@@ -188,6 +200,7 @@ export function App() {
   const newRecording = async () => {
     if (startInFlight) return;
     startInFlight = true;
+    setCaptureWarning(null);
     try {
       const reply = await dispatchExpecting({ type: "meeting_start", title: defaultMeetingTitle() }, "meeting");
       setLiveMeeting(reply.data.id);
@@ -301,13 +314,19 @@ export function App() {
   useDaemonEvents((event: Event) => {
     if (event.type === "meeting_started") {
       setLiveMeeting(event.meeting_id);
+      clock.set(0, true);
       void refreshMeetings();
       focus(event.meeting_id);
     }
-    if (event.type === "meeting_paused") setLivePaused(event.paused);
+    if (event.type === "meeting_paused") {
+      setLivePaused(event.paused);
+      clock.set(clock.recorded(), !event.paused);
+      if (!event.paused) setCaptureWarning((warning) => (warning?.code === "capture_resume_failed" ? null : warning));
+    }
     if (event.type === "meeting_stopped") {
       setLiveMeeting(null);
       setLivePaused(false);
+      setCaptureWarning(null);
       void runSearch(query());
       focus(event.meeting_id);
     }
@@ -320,7 +339,16 @@ export function App() {
       const waiting = recent().filter((meeting) => (digests().get(meeting.id)?.waiting ?? 0) > 0).map((meeting) => meeting.id);
       sync(recent(), open === null ? waiting : [open, ...waiting]);
     }
-    if (event.type === "warning") showProblem(warningProblem(event.code, event.message), () => openSettings("ai"));
+    if (event.type === "warning") {
+      const problem = warningProblem(event.code, event.message);
+      const lasting = event.code.startsWith("capture_") && event.code !== "capture_source_restored";
+      if (event.code.startsWith("capture_")) {
+        setCaptureWarning(lasting ? { code: event.code, message: event.message } : null);
+      }
+      // No toast for what the live card on screen already says; a failure keeps its own, with the details.
+      const inCard = lasting && problem.tone === "warning" && liveMeeting() !== null && !collapsed();
+      if (!inCard) showProblem(problem, () => openSettings("ai"));
+    }
   });
 
   const openWaiting = () => {
@@ -358,6 +386,8 @@ export function App() {
               onToggleSearch={toggleSearch}
               liveMeeting={liveMeeting()}
               livePaused={livePaused()}
+              liveElapsedMs={clock.elapsedMs()}
+              liveWarning={liveWarning()}
               onTogglePause={() => void controlCapture("meeting_pause")}
               onStop={() => void controlCapture("meeting_stop")}
               groups={groups()}

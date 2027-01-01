@@ -1,20 +1,19 @@
 import { Button } from "@ui-sdk/solid/button";
-import type { MeetingDto, MeetingSummaryDto, SummaryItemDto } from "@followgrid/protocol-ts";
+import type { MeetingSummaryDto, SummaryItemDto } from "@followgrid/protocol-ts";
 import { createSignal, For, Show, untrack } from "solid-js";
 import { Icon } from "../Icon";
-import { ActionBanner, ActionCards } from "../../main/ActionCards";
+import { ActionCards } from "../../main/ActionCards";
 import { Citation } from "../../main/Citation";
 import { PlayerBar } from "../../main/PlayerBar";
 import { Summary } from "../../main/Summary";
-import { Transcript } from "../../main/Transcript";
 import type { ProposalSpec } from ".";
-import { CARDS, DURATION, MEETING, NOTES, PEOPLE, READY, SEGMENTS, SUMMARY } from "./data";
+import { CARDS, DURATION, MEETING, NOTES, PEOPLE, READY, SUMMARY } from "./data";
+import { BeforeBanner, BeforeTranscript } from "./MeetingBefore";
 import { MeetingPage, Notes, OldNotes, Pair, Win } from "./parts";
 import { MeetingHead, renamed, Turns, UnknownPeople } from "./speakers";
 import "./p6-meeting.css";
 
 const nothing = () => undefined;
-const DONE = { status: "ready", voices_mixed: false, transcript_engine: "local" } as MeetingDto;
 
 const item = (text: string, at: number, noted = false): SummaryItemDto => ({
   text,
@@ -43,21 +42,6 @@ const Player = () => (
   />
 );
 
-const transcript = () => (
-  <Transcript
-    segments={SEGMENTS}
-    notes={NOTES}
-    active={1}
-    playing={false}
-    playedMs={252_000}
-    durationMs={DURATION}
-    meeting={DONE}
-    onSeek={nothing}
-    onOpenSettings={nothing}
-    onTranscribe={nothing}
-  />
-);
-
 /** The page as it is today. */
 function Before(props: { width: number; tab: "notes" | "transcription" }) {
   return (
@@ -82,8 +66,8 @@ function Before(props: { width: number; tab: "notes" | "transcription" }) {
             </p>
           </div>
         </header>
-        <Show when={props.tab === "notes"} fallback={transcript()}>
-          <ActionBanner cards={CARDS} onOpen={nothing} />
+        <Show when={props.tab === "notes"} fallback={<BeforeTranscript />}>
+          <BeforeBanner />
           <div class="notes-layout">
             <div class="column">
               <Summary summary={PAGE} meeting={READY} settings={null} onSeek={nothing} onOpenSettings={nothing} onSummarize={nothing} />

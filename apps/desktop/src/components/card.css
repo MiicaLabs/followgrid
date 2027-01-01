@@ -4,12 +4,7 @@
   .banner,
   .action-card,
   .prep-card,
-  .untranscribed,
-  .notes-body,
-  .speech-overview,
-  .rail-card,
-  .skeleton-card,
-  .actions-banner
+  .untranscribed
 ) {
   padding: var(--space-16);
   border: var(--border-hairline) solid var(--color-border-hairline);
