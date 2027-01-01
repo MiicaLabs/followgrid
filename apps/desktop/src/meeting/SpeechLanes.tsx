@@ -36,7 +36,7 @@ export function SpeechLanes(props: SpeechLanesProps) {
     >
       <For each={VOICES}>
         {(source) => (
-          <span class="grid h-6.5 grid-cols-[150px_minmax(0,1fr)_44px] items-center gap-3.5 @max-[600px]/detail:grid-cols-[110px_minmax(0,1fr)_40px]">
+          <span class="grid h-6.5 grid-cols-[150px_minmax(0,1fr)_44px] items-center gap-3.5 @max-[600px]/detail:grid-cols-[132px_minmax(0,1fr)_40px]">
             <span class="truncate">{speakerLabel(source)}</span>
             {/* Lighter than the other tracks: orange reads 3:1 on it. */}
             <span class="relative h-2 rounded-pill bg-surface-sunken" data-track>
