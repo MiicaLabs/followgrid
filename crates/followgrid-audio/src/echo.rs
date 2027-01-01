@@ -7,6 +7,7 @@
 
 /// Samples per frame: 20 ms at 16 kHz.
 const FRAME: usize = 320;
+const FRAME_MS: i64 = 20;
 const RATE_HZ: f32 = 16_000.0;
 /// Centres of the bands loudness is measured in; together they cover speech.
 const BANDS_HZ: [f32; 5] = [300.0, 600.0, 1_200.0, 2_400.0, 4_800.0];
@@ -37,6 +38,11 @@ const VOICE_MARGIN_DB: f32 = 5.0;
 const VOTE_REACH: usize = 5;
 const VOTES: usize = 5;
 const KEEP_REACH: usize = 25;
+
+/// Parts of what was kept (2 s) that are this much like the speakers' sound are still an echo.
+const SAME_PART: usize = 100;
+const SAME_STEP: usize = 25;
+const SAME_SOUND: f32 = 0.88;
 
 type Bands = [f32; BANDS];
 
@@ -142,6 +148,15 @@ impl EchoMask {
             }
         }
         Self(mask)
+    }
+
+    /// Whether the speakers were heard in the microphone around `start_ms..end_ms`.
+    #[must_use]
+    pub fn heard_around(&self, start_ms: i64, end_ms: i64) -> bool {
+        let frame = |ms: i64| usize::try_from(ms / FRAME_MS).unwrap_or(0);
+        let end = (frame(end_ms) + WINDOW).min(self.0.len());
+        let start = frame(start_ms).saturating_sub(WINDOW).min(end);
+        self.0[start..end].contains(&true)
     }
 
     /// Silences the echo in `samples`, whose first one is sample `start` of the microphone.
@@ -285,6 +300,29 @@ fn mark(heard: &[Bands], played: &[Bands], start: usize, path: Path, mask: &mut 
     for (i, slot) in mask.iter_mut().take(voice.len()).enumerate() {
         *slot = around(&voice, i, KEEP_REACH) == 0;
     }
+    // The volume may change within the window: sound louder than expected that still follows the
+    // speakers closely is their echo at its new level, since a voice over it would not.
+    let mut from = 0;
+    for run in mask[..heard.len()].chunk_by_mut(|a, b| a == b) {
+        let first = from;
+        from += run.len();
+        if run[0] {
+            continue;
+        }
+        // Overlapping parts, so that one of them starts right after the change.
+        for begin in (0..run.len()).step_by(SAME_STEP) {
+            let end = (begin + SAME_PART).min(run.len());
+            let pairs: Vec<(&Bands, &Bands)> = (first + begin..first + end)
+                .filter_map(|i| Some((&heard[i], at(played, start + i, path.shift)?)))
+                .collect();
+            if likeness(&pairs) > SAME_SOUND {
+                run[begin..end].fill(true);
+            }
+            if end == run.len() {
+                break;
+            }
+        }
+    }
 }
 
 #[cfg(test)]
@@ -343,6 +381,17 @@ mod tests {
     fn a_microphone_that_only_hears_the_speakers_is_silenced() {
         let video = voice(1, 40);
         let left = kept(&heard(&video), &video, 0..40);
+        assert!(left < 0.05, "{left}");
+    }
+
+    #[test]
+    fn the_echo_is_still_removed_after_the_volume_is_raised() {
+        let video = voice(1, 40);
+        let mut mic = heard(&video);
+        for sample in &mut mic[28 * SECOND..] {
+            *sample *= 3.0;
+        }
+        let left = kept(&mic, &video, 28..40);
         assert!(left < 0.05, "{left}");
     }
 

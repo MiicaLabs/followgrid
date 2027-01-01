@@ -6,6 +6,7 @@
 
 pub mod config;
 mod docx;
+mod echo_lines;
 pub mod error;
 pub mod event_loop;
 mod export;
