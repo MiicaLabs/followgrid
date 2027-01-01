@@ -36,7 +36,7 @@
   /* ---------- Website: warm cream editorial ---------- */
 
   /* "Base" values are the palette and scales; "derived" values are the smallest additions needed
-     for states, contrast and fluid type. */
+     for states and contrast. */
 
   /* Colours — base */
   --color-eggshell: #fdfcfc; /* canvas, text on ink */
@@ -44,17 +44,10 @@
   --color-stone: #ebe8e4; /* hairlines, icon plates, control tracks */
   --color-ink: #000000; /* body text, solid buttons, active states */
   --color-graphite: #44403b; /* strong secondary text, labels, icons */
-  --color-smoke: #777169; /* helper text, on eggshell only */
-  --color-ash: #a59f97; /* decoration and disabled, never readable text */
-  --color-button-border: #e5e5e5; /* outline buttons with a visible label */
-  --color-violet-spark: var(--color-audio-me); /* product visuals only: my voice */
-  --color-ember-orange: var(--color-audio-system); /* product visuals only: system audio, REC */
 
   /* Colours — derived */
   --color-smoke-strong: #6f6962; /* helper text on taupe, placeholders */
   --color-control-edge: #8e877f; /* field, checkbox and off-switch edges (3:1) */
-  --color-eggshell-glass: rgb(253 252 252 / 0.8);
-  --color-ink-hairline: rgb(253 252 252 / 0.12);
 
   /* Audio sphere blends — derived, product visuals only */
   --sphere-pink: #ff8fc0;
@@ -62,48 +55,21 @@
 
   /* Typography — scale */
   --text-body-sm: 14px;
-  --leading-body-sm: 1.5;
-  --tracking-body-sm: 0.14px;
   --text-body: 16px;
-  --leading-body: 1.5;
-  --tracking-body: 0.16px;
-  --text-subheading: 18px;
-  --leading-subheading: 1.6;
   --text-body-lg: 20px;
   --leading-body-lg: 1.35;
-  --text-heading-sm: 32px;
-  --leading-heading-sm: 1.13;
-  --text-heading: 36px;
-  --leading-heading: 1.17;
   --leading-display: 1.08;
   --text-mono: 13px;
-  --leading-mono: 1.69;
-
-  /* Fluid display tiers — derived: 300 weight, -0.02em tracking, 1.08 leading (--leading-display) */
-  --text-display-lg: clamp(36px, 4.2vw, 60px);
-  --text-display-xl: clamp(44px, 5.2vw, 80px);
   --tracking-display-em: -0.02em;
 
-  /* Layout */
-  --page-max-width: 1280px;
-  --page-gutter: clamp(16px, 5vw, 64px);
-  --section-gap: clamp(96px, 10vw, 125px);
-  --card-padding: 32px;
-  --nav-height: 56px;
-
   /* Radii */
-  --radius-lg: 10px;
   --radius-tags: 9999px;
   --radius-cards: 20px;
   --radius-buttons: 9999px;
   --radius-large-cards: 24px;
-  --radius-small-elements: 8px;
 
   /* Shadows */
   --shadow-subtle: rgba(0, 0, 0, 0.4) 0px 0px 1px 0px, rgba(0, 0, 0, 0.04) 0px 1px 1px 0px,
     rgba(0, 0, 0, 0.04) 0px 2px 4px 0px;
-  --shadow-subtle-4: rgba(0, 0, 0, 0.1) 0px 0px 0px 1px inset;
   --shadow-subtle-5: rgba(0, 0, 0, 0.4) 0px 0px 1px 0px, rgba(0, 0, 0, 0.04) 0px 2px 4px 0px;
-  --shadow-subtle-6: rgba(255, 255, 255, 0.6) 0px 0px 0px 1px inset;
-  --shadow-subtle-7: rgb(235, 232, 228) 0px 0px 0px 0.5px inset;
 }

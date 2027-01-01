@@ -19,7 +19,7 @@ Ajouter au dépôt le secret `HOMEBREW_TAP_TOKEN` : un jeton GitHub limité à `
    ```
 
 5. Vérifier la release, puis installer avec `brew install --cask miicalabs/tap/followgrid` et lancer un enregistrement.
-6. Mettre le site en ligne après la release : ses boutons et son guide pointent vers elle.
+6. Fusionner les changements du site après la release : ils partent en ligne dès leur arrivée sur `main` (voir `site/README.md`), et ses boutons et son guide pointent vers elle.
 
 Si une tâche échoue avant la release, rien n'est publié : corriger sur `main`, supprimer le tag et le reposer. Si seul le cask échoue, relancer la tâche `homebrew`.
 

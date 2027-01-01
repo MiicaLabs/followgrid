@@ -5,7 +5,7 @@ No build step and no framework: import the stylesheets you need.
 
 | File | Contents |
 | :--- | :--- |
-| `tokens.css` | Light theme: colours, typography, layout, radii, shadows, motion. |
+| `tokens.css` | Light theme: colours, typography, radii, shadows, motion. |
 | `fonts.css` | Bundled Inter Variable and Geist Mono files. No remote request. |
 
 The **desktop app** has its own theme, in `apps/desktop/src/styles.css`, and does not load `tokens.css`.
@@ -16,17 +16,14 @@ in both files, which a test checks.
 
 - **Surfaces:** eggshell is the canvas, warm taupe a card, stone a plate or track.
   Separators are 1px stone hairlines.
-- **Text:** ink and graphite everywhere. `smoke` on eggshell only. On taupe, use
-  `smoke-strong`, and on stone, `graphite`. `ash` is decoration and disabled
-  state, never text to read.
+- **Text:** ink and graphite everywhere. Helper text is `smoke-strong` on
+  eggshell and taupe, and `graphite` on stone.
 - **Edges:** fields, checkboxes and off switches use `control-edge` (3:1).
-  `button-border` only outlines buttons that carry a visible label.
 
 ## Rules for both
 
 - **Product colours:** blue is my voice (microphone), orange is system audio and
-  the recording light (`--color-audio-*`; the website reads them as
-  `violet-spark` and `ember-orange`). They only appear in audio visuals, never on
+  the recording light (`--color-audio-*`). They only appear in audio visuals, never on
   a button, link, focus ring, card or interface text.
 - **States:** `danger`, `success` and `warning` always come with an icon or a
   label. In the desktop app, red only confirms the deletion of a meeting: an

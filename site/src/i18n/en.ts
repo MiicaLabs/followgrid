@@ -1,311 +1,173 @@
 // English copy for /en/. Keys are the French strings of src/layouts/Landing.astro, whitespace-normalised.
 // The build fails on any French string missing here, unless it is listed in `keep`.
 
-/** Strings identical in both languages: brands, names, code and URLs in the mockups. */
+/** Strings identical in both languages: brands, names and commands. */
 export const keep = new Set([
   'Followgrid',
-  'Followgrid Cloud',
   'GitHub',
-  'Docs',
-  'Cloud',
   'Documentation',
+  'Questions',
+  'Menu',
   'FR',
   'EN',
   'Français',
   'English',
-  'Local-first',
-  'Open source',
-  'macOS',
-  'REC',
-  '● REC',
-  '/action',
-  '/question',
-  'participants',
-  'CM',
-  'TL',
-  'IB',
-  'VS',
-  'Camille Martin',
-  'Thomas',
-  'Inès',
-  'Audio',
-  'Notes',
   'Transcription',
-  'sk-••••••••••••••3f9a',
-  'Markdown & Obsidian',
-  'CLI',
-  'MCP & CLI',
-  'K',
-  'esc',
-  'date:',
-  'zsh',
-  'followgrid',
-  'followgrid://',
-  'followgrid://play/acme?t=252',
-  'followgrid://play/m_8f2c?t=0',
-  '[12:31](followgrid://play/m_8f2c?t=751)',
-  '[23:14](followgrid://play/m_8f2c?t=1394)',
-  'search_meetings(',
-  'get_meeting(',
-  '"m_8f2c"',
-  'followgrid doctor',
-  'followgrid search',
-  '--json',
-  '[{ "meeting": "m_8f2c", "t": 252, … }]',
-  'followgrid export m_8f2c --format md',
-  'meet.google.com/abc-defg-hij',
-  'Google Meet',
-  'Zoom',
-  'Microsoft Teams',
-  'Slack Huddle',
-  'Discord',
-  'Obsidian',
-  'Logseq',
+  'Export',
+  'Windows',
+  'brew trust --cask miicalabs/tap/followgrid brew install --cask miicalabs/tap/followgrid',
 ]);
 
 export const strings = {
   // Head
-  'Followgrid — Gardez vos appels humains': 'Followgrid — Keep your calls human',
-  "Followgrid est un assistant de réunion open source, local-first et sans bot. Capture locale, notes horodatées reliées à l'audio et compte rendu structuré, sous votre contrôle.":
-    'Followgrid is an open-source, local-first meeting assistant with no bot. Local capture, timestamped notes linked to the audio and a structured summary, on your terms.',
-  'Assistant de réunion open source, local-first et sans bot. Automatisez la suite, sous votre contrôle.':
-    'An open-source, local-first meeting assistant with no bot. Automate the follow-up, on your terms.',
+  'Followgrid, gardez vos appels humains': 'Followgrid, keep your calls human',
+  "Followgrid enregistre vos réunions sur votre Mac et rédige un compte rendu relié à l'audio. Gratuit et open source.":
+    'Followgrid records your meetings on your Mac and writes a summary linked to the audio. Free and open source.',
 
   // Navigation
   'Aller au contenu': 'Skip to content',
-  'Followgrid — retour en haut de page': 'Followgrid — back to top',
+  'Followgrid, retour en haut de page': 'Followgrid, back to top',
   'Navigation principale': 'Main navigation',
-  'Navigation mobile': 'Mobile navigation',
-  Produit: 'Product',
-  Confidentialité: 'Privacy',
+  'Compte rendu': 'Summary',
+  'Vos données': 'Your data',
+  "L'application": 'The app',
   Langue: 'Language',
-  Télécharger: 'Download',
-  'Ouvrir le menu': 'Open the menu',
 
-  // Hero
-  Repères: 'Highlights',
-  'Sans bot': 'No bot',
+  // Opening
   'Gardez vos appels humains.': 'Keep your calls human.',
-  'Automatisez la suite, sous votre contrôle.': 'Automate the follow-up, on your terms.',
-  "Followgrid enregistre vos réunions directement sur votre ordinateur, sans inviter de robot. Vos notes restent reliées à chaque instant de l'échange, et un compte rendu les complète après l'appel.":
-    'Followgrid records your meetings right on your computer, without inviting a bot. Your notes stay linked to every moment of the conversation, and a summary completes them after the call.',
-  'Télécharger pour macOS': 'Download for macOS',
-  'Voir sur GitHub': 'View on GitHub',
-  'En développement': 'In development',
-  'macOS 14.2 ou plus récent · Puce Apple · Sans compte obligatoire': 'macOS 14.2 or newer · Apple silicon · No account required',
-  "Aperçu du popover Followgrid pendant un appel : enregistrement local en cours, double forme d'onde micro et audio système, notes horodatées.":
-    'Preview of the Followgrid popover during a call: local recording in progress, dual microphone and system audio waveform, timestamped notes.',
-  'Point découverte — Acme': 'Discovery call — Acme',
-  'Ma voix': 'My voice',
-  'Audio système': 'System audio',
-  'Sur ce Mac': 'On this Mac',
-  'Budget validé pour le pilote': 'Budget approved for the pilot',
-  'Envoyer le récapitulatif à Camille': 'Send the recap to Camille',
-  '/décision': '/decision',
-  "Aucun bot dans l'appel": 'No bot in the call',
-  'Stocké sur votre machine': 'Stored on your machine',
-  'Fonctionne hors ligne': 'Works offline',
-  'Aucune télémétrie par défaut': 'No telemetry by default',
-  Défiler: 'Scroll',
+  "Followgrid enregistre vos réunions sur votre Mac, avec n'importe quel outil d'appel. Il rédige ensuite un compte rendu relié à l'audio.":
+    'Followgrid records your meetings on your Mac, with any calling tool. It then writes a summary linked to the audio.',
+  'Télécharger pour Mac': 'Download for Mac',
+  'Gratuit et open source. Puce Apple, macOS 14.2 ou plus récent.': 'Free and open source. Apple silicon, macOS 14.2 or later.',
+  'Une réunion dans Followgrid, avec le temps de parole, le compte rendu et les décisions horodatées':
+    'A meeting in Followgrid, with talk time, the summary and timestamped decisions',
 
-  // No bot
-  'Avec les autres assistants': 'With other assistants',
-  "Un robot s'invite à votre appel.": 'A bot joins your call.',
-  "Pour enregistrer, la plupart des outils envoient un participant virtuel dans la visio. Il s'affiche dans la liste, met vos clients mal à l'aise, reste bloqué en salle d'attente et transfère l'audio sur leurs serveurs.":
-    'To record, most tools send a virtual attendee into the meeting. It shows up in the participant list, makes your clients uneasy, gets stuck in waiting rooms and ships the audio off to their servers.',
-  'Avec Followgrid': 'With Followgrid',
-  'Personne de plus.': 'No one extra.',
-  'Juste la conversation.': 'Just the conversation.',
-  "Followgrid capte votre micro et l'audio de votre ordinateur, en local. Google Meet, Zoom, Teams ou un appel téléphonique : rien ne change pour vos interlocuteurs.":
-    "Followgrid captures your microphone and your computer's audio, locally. Google Meet, Zoom, Teams or a phone call: nothing changes for the people you talk to.",
-  'participant ajouté à la réunion': 'participants added to the meeting',
-  'flux séparés : vous et vos interlocuteurs': 'separate streams: you and the other side',
-  Toutes: 'Every',
-  "les plateformes de visio et d'appel": 'video and calling platform',
-  'Fenêtre de visioconférence : un bot de prise de notes quitte la réunion, tandis que Followgrid enregistre en local depuis la barre de menus.':
-    'Video call window: a note-taking bot leaves the meeting while Followgrid records locally from the menu bar.',
-  Visio: 'Meeting',
-  Fichier: 'File',
-  Présentation: 'View',
-  'mer. 14:32': 'Wed 14:32',
-  'Revue trimestrielle · Acme': 'Quarterly review · Acme',
-  Vous: 'You',
-  '0 participant ajouté': '0 participants added',
-  'Bot de notes': 'Notes bot',
-  'Un bot de prise de notes a rejoint la réunion': 'A note-taking bot joined the meeting',
-  'Followgrid enregistre en local · aucun participant ajouté': 'Followgrid records locally · no participant added',
-
-  // Flow
-  'Le flux': 'The flow',
-  'Deux temps,': 'Two steps,',
-  'zéro friction.': 'zero friction.',
-  'Capturer sans gêner': 'Capture without intruding',
-  'Lancez la capture en un clic ou par raccourci. Votre voix et celle de vos interlocuteurs sont enregistrées séparément, sur votre machine.':
-    "Start capturing in one click or with a shortcut. Your voice and the other side's are recorded separately, on your machine.",
-  'Capture locale': 'Local capture',
-  'Revue produit hebdo': 'Weekly product review',
-  'Micro intégré': 'Built-in microphone',
-  'Sortie par défaut': 'Default output',
-  'Aucun participant ajouté': 'No participant added',
-  'Enregistré sur ce Mac': 'Recorded on this Mac',
-  'Récupérable après coupure': 'Recoverable after a crash',
-  "Relier vos notes à l'audio": 'Link your notes to the audio',
-  "Chaque note prise pendant l'appel est horodatée. Un clic sur une citation vous replace à la seconde exacte de l'échange.":
-    'Every note taken during the call is timestamped. Click a citation to jump back to the exact second it was said.',
-  'Notes hybrides': 'Hybrid notes',
-  '24 nov. · 38 min': 'Nov 24 · 38 min',
-  'Vos notes': 'Your notes',
-  Synthèse: 'Summary',
-  'Décisions actées': 'Decisions made',
-  'Pilote lancé avec trois équipes en janvier': 'Pilot starts with three teams in January',
+  // Sources
+  'Chaque décision renvoie au moment où elle a été dite.': 'Every decision links back to when it was said.',
+  "Choisissez une ligne du compte rendu pour retrouver le passage d'où elle vient.":
+    'Pick a line of the summary to see the passage it comes from.',
+  Décisions: 'Decisions',
+  'La sortie reste fixée au 14 janvier.': 'The release stays on 14 January.',
+  'La liste des fonctions est figée.': 'The feature list is frozen.',
   'Prochaines étapes': 'Next steps',
-  "Thomas partage l'accès de test vendredi": 'Thomas shares the test access on Friday',
-  "Lire l'extrait": 'Play the clip',
-  Rejouer: 'Replay',
+  "Relire la page d'accueil avant jeudi.": 'Review the home page before Thursday.',
+  'Prévenir le support de la date de sortie.': 'Tell support about the release date.',
+  Vous: 'You',
+  "Participants à l'appel": 'Call participants',
+  "L'appel": 'The call',
+  "Bonjour à tous. On a trois sujets : la date de sortie, l'export PDF et la page d'accueil.":
+    'Hi everyone. We have three topics: the release date, the PDF export and the home page.',
+  'Pour la sortie, on avait dit le 14 janvier. De mon côté, rien ne bloque.':
+    'For the release, we said 14 January. Nothing is blocking on my side.',
+  "D'accord. Est-ce qu'on fige la liste des fonctions aujourd'hui ?": 'Okay. Do we freeze the feature list today?',
+  'Oui, on la fige. Le reste attendra la version suivante.': 'Yes, we freeze it. The rest can wait for the next version.',
+  "Il reste la page d'accueil. Qui peut la relire ?": 'That leaves the home page. Who can review it?',
+  'Je la relis avant jeudi.': "I'll review it before Thursday.",
+  'Je préviens le support de la date de sortie.': "I'll tell support about the release date.",
+  "Réunion fictive, sans son. Dans l'application, le clic lance l'audio.":
+    'Made-up meeting, no sound. In the app, a click plays the audio.',
 
-  // Privacy
-  'Confidentialité & contrôle': 'Privacy & control',
-  'Vos réunions restent chez vous.': 'Your meetings stay with you.',
-  'Sauf si vous en décidez autrement.': 'Unless you decide otherwise.',
-  "Followgrid stocke tout sur votre machine. C'est vous qui choisissez si, quand et vers qui une donnée sort.":
-    'Followgrid stores everything on your machine. You choose whether, when and where any data leaves it.',
-  'Local-first, par défaut': 'Local-first, by default',
-  'Audio, notes, transcriptions et index de recherche vivent sur votre ordinateur. Aucun compte requis pour commencer.':
-    'Audio, notes, transcripts and the search index live on your computer. No account needed to get started.',
-  'Schéma : audio, notes, transcription et recherche restent sur votre ordinateur ; aucun envoi vers des serveurs tiers par défaut.':
-    'Diagram: audio, notes, transcript and search stay on your computer; nothing is sent to third-party servers by default.',
-  'Votre ordinateur': 'Your computer',
-  Recherche: 'Search',
-  'Serveurs tiers': 'Third parties',
-  'aucun envoi': 'nothing sent',
-  'par défaut': 'by default',
-  'Mode Local Strict': 'Local Strict mode',
-  'Zéro appel réseau sortant. Transcription, synthèse et recherche continuent, entièrement hors ligne.':
-    'Zero outbound network calls. Transcription, summaries and search keep working, fully offline.',
-  'requêtes sortantes / min': 'outbound requests / min',
-  'Mode Zéro Audio': 'Zero Audio mode',
-  "L'enregistrement est supprimé dès la transcription terminée. Il ne reste que le texte.":
-    'The recording is deleted as soon as the transcript is done. Only the text remains.',
-  'Transcription…': 'Transcribing…',
-  'IA locale ou vos propres clés': 'Local AI or your own keys',
-  'Faites tourner les modèles sur votre machine, ou branchez le fournisseur de votre choix avec votre propre clé (BYOK).':
-    'Run the models on your machine, or plug in the provider of your choice with your own key (BYOK).',
-  "Moteur d'IA": 'AI engine',
-  'IA locale': 'Local AI',
-  'Ma clé (BYOK)': 'My key (BYOK)',
-  'Inférence sur cet appareil': 'Inference on this device',
-  'Transcription, synthèse et recherche sans connexion.': 'Transcription, summaries and search with no connection.',
-  'Votre fournisseur, votre contrat': 'Your provider, your contract',
-  'Mistral, OpenAI, Anthropic ou tout service compatible.': 'Mistral, OpenAI, Anthropic or any compatible service.',
-  'Secrets dans le trousseau du système': "Secrets in the system's keychain",
-  "Vos clés et jetons sont confiés au Trousseau macOS. Jamais en clair dans un fichier.":
-    'Your keys and tokens are held by the macOS Keychain. Never in plain text in a file.',
-  "Clé du fournisseur d'IA": 'AI provider key',
-  Trousseau: 'Keychain',
-  'Code client auditable': 'Auditable client code',
-  "Suppression complète d'une réunion en un geste": 'Delete a whole meeting in one move',
+  // Data
+  'Vous choisissez où passent vos réunions.': 'You choose where your meetings go.',
+  "Par défaut, rien n'est envoyé. Un fournisseur n'intervient que si vous le choisissez, avec votre propre clé.":
+    'By default, nothing is sent. A provider only steps in if you choose one, with your own key.',
+  'Où passent vos réunions': 'Where your meetings go',
+  'Tout sur mon Mac': 'Everything on my Mac',
+  'Compte rendu chez un fournisseur': 'Summary by a provider',
+  'Transcription et compte rendu chez un fournisseur': 'Transcription and summary by a provider',
+  Enregistrement: 'Recording',
+  'Sur votre Mac': 'On your Mac',
+  'Sur votre Mac, avec Ollama par exemple': 'On your Mac, with Ollama for example',
+  'Chez votre fournisseur': 'At your provider',
+  "Rien n'est envoyé.": 'Nothing is sent.',
+  "La transcription et vos notes sont envoyées. L'audio reste sur votre Mac.":
+    'The transcript and your notes are sent. The audio stays on your Mac.',
+  "L'audio, la transcription et vos notes sont envoyés.": 'The audio, the transcript and your notes are sent.',
 
-  // Ecosystem
-  'Écosystème ouvert': 'Open ecosystem',
-  'Votre mémoire de réunions,': 'Your meeting memory,',
-  'partout où vous travaillez.': 'wherever you work.',
-  'Retrouvez une phrase dite il y a trois semaines, exportez vos notes en Markdown, ou donnez à vos agents un accès local et encadré.':
-    'Find a sentence said three weeks ago, export your notes to Markdown, or give your agents local, controlled access.',
-  'Écosystème Followgrid': 'Followgrid ecosystem',
-  'Serveur MCP': 'MCP server',
-  Navigateur: 'Browser',
-  'Recherche instantanée': 'Instant search',
-  'Mots-clés exacts et recherche par le sens, combinés. Noms, montants, objections ou décisions formulées autrement : tout remonte en un instant, même hors ligne.':
-    'Exact keywords and search by meaning, combined. Names, amounts, objections or decisions phrased differently: everything surfaces instantly, even offline.',
-  "depuis n'importe où": 'from anywhere',
-  'objection sur le prix': 'pricing objection',
-  '« … le': '“… the',
-  prix: 'price',
-  'nous semble élevé pour trois équipes… »': 'feels high for three teams…”',
-  'Négociation — Nordwave': 'Negotiation — Nordwave',
-  'Réticence sur le': 'Pushback on the annual',
-  coût: 'cost',
-  'annuel, à revoir': ', to revisit',
-  '3 résultats · mots-clés + sens': '3 results · keywords + meaning',
-  'Hors ligne': 'Offline',
-  'Export Markdown & Obsidian': 'Markdown & Obsidian export',
-  'Chaque réunion devient un fichier propre, compatible Obsidian, Logseq ou Notion. Les liens':
-    'Every meeting becomes a clean file that works with Obsidian, Logseq or Notion.',
-  "rouvrent l'extrait audio exact.": 'links reopen the exact audio clip.',
-  'Réunions/2026-11-24-acme.md': 'Meetings/2026-11-24-acme.md',
-  'réunion:': 'meeting:',
-  '## Décisions': '## Decisions',
-  '- Pilote avec trois équipes en janvier': '- Pilot with three teams in January',
-  '## Prochaines étapes': '## Next steps',
-  '- [ ] Thomas · accès de test · vendredi': '- [ ] Thomas · test access · Friday',
-  'Serveur MCP local': 'Local MCP server',
-  'Vos agents IA interrogent votre mémoire de réunions en local, en lecture seule.':
-    'Your AI agents query your meeting memory locally, read-only.',
-  'agent · followgrid mcp': 'agent · followgrid mcp',
-  '› Quelles décisions avons-nous prises avec Acme ?': '› What did we decide with Acme?',
-  '"décisions Acme"': '"Acme decisions"',
-  '↳ 3 extraits · Point découverte, 24 nov.': '↳ 3 excerpts · Discovery call, Nov 24',
-  '↳ Pilote avec trois équipes en janvier · 12:31': '↳ Pilot with three teams in January · 12:31',
-  'Diagnostic, recherche et export depuis le terminal, en texte ou en JSON, pour vos scripts et vos workflows.':
-    'Diagnostics, search and export from the terminal, as text or JSON, for your scripts and workflows.',
-  '✓ Micro et audio système': '✓ Microphone and system audio',
-  '✓ Base locale': '✓ Local database',
-  "✓ Modèles d'IA disponibles": '✓ AI models available',
-  '✓ Trousseau et pont navigateur': '✓ Keychain and browser bridge',
-  '"budget pilote"': '"pilot budget"',
-  '→ Réunions/2026-11-24-acme.md': '→ Meetings/2026-11-24-acme.md',
-  'Compagnon navigateur': 'Browser companion',
-  Prévu: 'Planned',
-  "L'extension Chrome récupérera le titre et les participants de la réunion pour pré-remplir votre fiche. Toujours en local, toujours sans bot.":
-    'The Chrome extension will pick up the meeting title and attendees to prefill your notes. Always local, never a bot.',
-  'Réunion détectée': 'Meeting detected',
-  '4 participants · 2 e-mails reconnus': '4 attendees · 2 emails recognised',
-  'Démarrer la capture': 'Start capture',
-  'Compatible avec vos outils': 'Works with your tools',
-  'Fonctionne avec vos outils': 'Works with your tools',
+  // Screens
+  "Ce que vous verrez dans l'application.": 'What you will see in the app.',
+  "Écrans de l'application": 'App screens',
+  'Qui a dit quoi': 'Who said what',
+  "Votre voix et celles de l'appel restent distinctes. Cherchez un mot ou filtrez par voix.":
+    'Your voice and the voices on the call stay separate. Search for a word or filter by voice.',
+  "La transcription d'une réunion, avec la recherche et le filtre par voix":
+    'The transcript of a meeting, with search and the voice filter',
+  'Un document à partager': 'A document to share',
+  "Choisissez le format et ce que vous gardez. L'export se fait sur votre Mac.":
+    'Choose the format and what to keep. The export happens on your Mac.',
+  "La fenêtre d'export, avec le choix du format et un aperçu": 'The export window, with the format choice and a preview',
+  'Réglages IA': 'AI settings',
+  'Le trajet de vos données': 'Where your data goes',
+  "L'application montre où passe chaque étape. Local Strict bloque les fournisseurs cloud.":
+    'The app shows where each step runs. Local Strict blocks cloud providers.',
+  'Les réglages IA, avec le trajet de la transcription et du compte rendu':
+    'The AI settings, showing where transcription and summaries run',
+  'Premier lancement': 'First launch',
+  'Deux autorisations, un essai': 'Two permissions, one test',
+  "Vous vérifiez le micro et le son de l'appel avant votre première réunion.":
+    'You check the microphone and the call audio before your first meeting.',
+  'Le premier lancement, avec les autorisations à donner': 'The first launch, with the permissions to grant',
+  'Captures de la version 0.1.0. Les réunions sont fictives.':
+    'Screenshots of version 0.1.0 in French; the app is also in English. The meetings are made up.',
 
-  // Solo & team
-  'Solo & équipe': 'Solo & team',
-  'Libre en solo.': 'Free on your own.',
-  'Bientôt en équipe.': 'Soon with your team.',
-  "L'application locale est open source et gratuite. Followgrid Cloud, en préparation, ajoutera un espace partagé pour votre équipe, sans rien retirer au mode hors ligne.":
-    'The local app is open source and free. Followgrid Cloud, now in the works, will add a shared space for your team without taking anything away from offline use.',
-  'Application locale': 'Local app',
-  'Tout Followgrid, sur votre machine.': 'All of Followgrid, on your machine.',
-  'Capture sans bot sur macOS': 'Bot-free capture on macOS',
-  "Notes hybrides reliées à l'audio": 'Hybrid notes linked to the audio',
-  "Compte rendu structuré après l'appel": 'Structured summary after the call',
-  'Recherche locale, export Markdown': 'Local search, Markdown export',
-  'Serveur MCP, CLI et compagnon navigateur': 'MCP server, CLI and browser companion',
-  '100 % fonctionnel hors ligne': '100% functional offline',
-  'Voir le code': 'View the code',
-  'sync sécurisée': 'secure sync',
-  'à votre initiative': 'when you choose',
-  'Bientôt disponible': 'Coming soon',
-  "Un espace commun pour toute l'équipe.": 'A shared space for the whole team.',
-  'Synchronisation sécurisée entre membres': 'Secure sync between members',
-  'Espace web collaboratif sur app.followgrid.sh': 'Collaborative web workspace on app.followgrid.sh',
-  'Mémoire et modèles de synthèse partagés': 'Shared memory and summary templates',
-  "Règles de rétention et gouvernance d'équipe": 'Retention rules and team governance',
-  'Votre application locale continue de fonctionner hors ligne, avec ou sans Cloud.':
-    'Your local app keeps working offline, with or without Cloud.',
-  "Soyez prévenu à l'ouverture": 'Get notified when it opens',
-  'vous@entreprise.com': 'you@company.com',
-  "Rejoindre la liste d'attente": 'Join the waitlist',
-  "Un seul e-mail, le jour de l'ouverture. Aucun spam.": 'One email, on launch day. No spam.',
+  // Exports
+  "Exemple d'export Markdown": 'Markdown export example',
+  "# Point produit hebdomadaire ## Décisions - La sortie reste fixée au 14 janvier. [0:24](followgrid://play/…?t=24) - La liste des fonctions est figée. [1:48](followgrid://play/…?t=108) ## Actions à suivre - Relire la page d'accueil avant jeudi.":
+    `# Weekly product meeting
 
-  // Final CTA & footer
-  'Prêt pour votre prochain appel': 'Ready for your next call',
-  'Gardez la conversation.': 'Keep the conversation.',
-  "Followgrid s'occupe de la suite.": 'Followgrid handles the rest.',
-  'Les préversions évoluent vite : vos retours façonnent la première version stable.':
-    'Previews move fast: your feedback shapes the first stable release.',
-  'Gratuit et open source · Apache-2.0 · Sans compte obligatoire': 'Free and open source · Apache-2.0 · No account required',
-  'Assistant de réunion open source, local-first et sans bot.': 'Open-source, local-first meeting assistant with no bot.',
-  'Pied de page': 'Footer',
-  Développeurs: 'Developers',
-  Confiance: 'Trust',
+## Decisions
+- The release stays on 14 January.
+  [0:24](followgrid://play/…?t=24)
+- The feature list is frozen.
+  [1:48](followgrid://play/…?t=108)
+
+## Action items
+- Review the home page before Thursday.`,
+  'Vos notes vont où vous travaillez.': 'Your notes go where you work.',
+  'PDF, Word ou Markdown': 'PDF, Word or Markdown',
+  'Dans Obsidian, un lien rouvre Followgrid au bon passage.': 'In Obsidian, a link reopens Followgrid at the right passage.',
+  'Vos agents, en lecture seule': 'Your agents, read-only',
+  "Le serveur MCP leur donne accès à vos réunions. Il s'installe à part, depuis les sources.":
+    'The MCP server gives them access to your meetings. It is installed separately, from source.',
+
+  // Status
+  'Où en est Followgrid.': 'Where Followgrid stands.',
+  'Dans la version 0.1.0': 'In version 0.1.0',
+  "Enregistrement avec n'importe quel outil d'appel": 'Recording with any calling tool',
+  'Transcription sur le Mac': 'Transcription on the Mac',
+  'Compte rendu avec ses sources': 'Summary with its sources',
+  'Recherche par mots et par sens': 'Search by words and by meaning',
+  'Export PDF, Word et Markdown': 'PDF, Word and Markdown export',
+  'Prévu ensuite': 'Planned next',
+  'Application reconnue par Apple': 'App notarized by Apple',
+  'Actions de suivi à valider': 'Follow-up actions to approve',
+  'Extension Chrome': 'Chrome extension',
+  "Espace d'équipe": 'Team space',
+
+  // Questions
+  "Avant d'installer": 'Before you install',
+  'Faut-il une connexion Internet ?': 'Do I need an internet connection?',
+  "L'enregistrement et la recherche par mots marchent hors ligne. La transcription aussi, une fois son modèle téléchargé (environ 670 Mo).":
+    'Recording and word search work offline. So does transcription, once its model is downloaded (about 670 MB).',
+  'Qui rédige le compte rendu ?': 'Who writes the summary?',
+  "Le fournisseur que vous choisissez, ou un modèle sur votre Mac avec un outil comme Ollama. Followgrid ne fournit pas de modèle de rédaction. Sans ce choix, vous gardez l'audio, la transcription et vos notes.":
+    'The provider you choose, or a model on your Mac with a tool like Ollama. Followgrid does not ship a writing model. Without either, you keep the audio, the transcript and your notes.',
+  'Pourquoi macOS bloque-t-il le premier lancement ?': 'Why does macOS block the first launch?',
+  "L'application n'est pas encore notarisée par Apple. Avec Homebrew, il n'y a rien à faire. Avec le fichier .dmg, choisissez « Ouvrir quand même » dans Réglages Système, Confidentialité et sécurité.":
+    'The app is not notarized by Apple yet. With Homebrew, there is nothing to do. With the .dmg file, choose “Open Anyway” in System Settings, Privacy & Security.',
+  'Combien de place prend une réunion ?': 'How much space does a meeting take?',
+  "Environ 345 Mo par heure. Vous pouvez supprimer l'audio après quelques jours, ou dès que le texte est prêt.":
+    'About 345 MB per hour. You can delete the audio after a few days, or as soon as the text is ready.',
+  'Followgrid collecte-t-il des statistiques ?': 'Does Followgrid collect usage statistics?',
+  'Non, aucune.': 'No, none.',
+
+  // Install and footer
+  'Essayez-le sur votre prochain appel.': 'Try it on your next call.',
+  'Aucun compte à créer.': 'No account to create.',
+  'Lire le guide': 'Read the guide',
+  Copier: 'Copy',
+  Copié: 'Copied',
+  'Puce Apple, macOS 14.2 ou plus récent.': 'Apple silicon, macOS 14.2 or later.',
   Sécurité: 'Security',
-  'Licence Apache-2.0': 'Apache-2.0 license',
-  '© 2026 Followgrid · Licence Apache-2.0': '© 2026 Followgrid · Apache-2.0 license',
+  'Licence Apache 2.0': 'Apache 2.0 license',
 };
