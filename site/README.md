@@ -24,15 +24,15 @@ pnpm typecheck   # types (astro check)
 ## Structure
 
 ```text
-astro.config.ts            Starlight, locales, thème clair forcé, contrôle de la liste d'attente
-src/layouts/Landing.astro  Page d'accueil en français, sprite d'icônes SVG
+astro.config.ts            Starlight, locales, thème clair forcé
+src/layouts/Landing.astro  Page d'accueil en français
 src/middleware.ts          Sert /en/ en traduisant la page française
 src/i18n/
   en.ts                    Traductions anglaises, indexées par la phrase française
   localize.ts              Traduction du HTML nœud de texte par nœud de texte
-src/scripts/               Animations et interactions de la page d'accueil (TypeScript, GSAP, Lenis)
+src/scripts/landing.ts     Menu, sources du compte rendu, copie de la commande
 src/styles/
-  base.css, sections.css, mockups.css   Styles de la page d'accueil
+  landing.css              Styles de la page d'accueil
   starlight.css            Variables Starlight branchées sur les tokens
 src/components/starlight/  Remplacements Starlight (thème clair forcé, sans sélecteur)
 src/content/docs/          Pages de documentation (MDX)
@@ -43,28 +43,35 @@ public/favicon.svg
 
 - Couleurs, typographie, espacements, rayons, ombres et polices viennent de `@followgrid/design-tokens`. Pour changer un token, modifiez `packages/design-tokens`, jamais ici.
 - Le site est en thème clair uniquement, documentation comprise.
-- Le violet (`--color-violet-spark`) et l'orange (`--color-ember-orange`) restent réservés aux visuels audio. Dans Starlight, liens et états actifs sont en encre.
+- Le bleu (`--color-audio-me`) et l'orange (`--color-audio-system`) restent réservés aux voix et à la sphère. Liens, boutons et états actifs sont en encre.
 
 ## Page d'accueil
 
-- Les animations passent par `gsap.matchMedia()` : `MQ.desktop` (épinglage, scrub), `MQ.compact` (révélations simples), `MQ.reduce` (états finaux, sans mouvement).
-- Sans JavaScript ou avec `prefers-reduced-motion`, tout le contenu reste lisible : seuls les éléments `[data-intro]` sont masqués avant l'intro, avec un filet de sécurité de 4 s dans `Landing.astro`.
+- Les écrans viennent de `docs/images/`, comme ceux du README du dépôt. Le build en tire des versions légères pour chaque taille d'écran.
+- Les choix « où passent vos réunions » et « écrans de l'application » sont des boutons radio, en CSS. Le reste de la page se lit aussi sans JavaScript.
+- Avec `prefers-reduced-motion`, rien ne bouge.
 - `compressHTML` est désactivé : la compression supprime les espaces autour des liens en ligne.
-- Les liens de téléchargement pointent vers la dernière release GitHub en attendant les URLs définitives.
 
 ## Bilingue FR / EN
 
 - `Landing.astro` reste en français. Pour `/en/`, chaque texte et chaque `aria-label`, `alt`, `title`, `placeholder` ou meta de description est cherché dans `src/i18n/en.ts`, avec la phrase française (espaces normalisés) comme clé. Les liens `/docs` deviennent `/en/docs`.
 - Le build échoue en listant les phrases françaises sans traduction ; en dev, elles s'affichent en avertissement. Les textes identiques dans les deux langues vont dans `keep`.
-- Les textes écrits par le JS sont dans chaque module, sous la forme `pick({ fr, en })`.
 - La documentation est traduite par Starlight : une page par langue sous `src/content/docs/`.
 
-## Liste d'attente Followgrid Cloud
+## Mise en ligne
 
-Le formulaire envoie `{ email, lang, source: 'landing' }` en JSON (POST) à l'adresse définie par `PUBLIC_WAITLIST_ENDPOINT` (voir `.env.example`) :
+Le site est statique et va sur Cloudflare Pages. Réglages du projet, relié au dépôt GitHub :
 
-```bash
-PUBLIC_WAITLIST_ENDPOINT=https://exemple.com/api/waitlist pnpm build
-```
+| Réglage | Valeur |
+| :--- | :--- |
+| Branche de production | `main` |
+| Préréglage de framework | aucun |
+| Répertoire racine | vide (la racine du dépôt) |
+| Commande de build | `pnpm --filter followgrid-site build` |
+| Répertoire de sortie | `site/dist` |
+| Variable `PNPM_VERSION` | la version de `packageManager` dans `package.json` |
+| Chemins surveillés | `site/*`, `packages/design-tokens/*`, `docs/images/*`, `pnpm-lock.yaml` |
 
-Sans cette variable, le formulaire affiche la confirmation mais l'adresse n'est envoyée nulle part ; le build l'annonce par un avertissement. À brancher avant toute mise en ligne.
+Le répertoire racine reste vide, car le site utilise `packages/design-tokens` et `docs/images/`. Une fois le projet créé, ajoutez le domaine `followgrid.sh` dans « Custom domains ».
+
+Chaque fusion dans `main` qui touche ces chemins remet le site en ligne. Ne fusionnez donc les textes d'une nouvelle version qu'après sa publication.
