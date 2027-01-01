@@ -15,8 +15,7 @@ export const keep = new Set([
   'English',
   'Local-first',
   'Open source',
-  'Windows',
-  'macOS & Windows',
+  'macOS',
   'REC',
   '● REC',
   '/action',
@@ -91,11 +90,9 @@ export const strings = {
   "Followgrid enregistre vos réunions directement sur votre ordinateur, sans inviter de robot. Vos notes restent reliées à chaque instant de l'échange, et un compte rendu les complète après l'appel.":
     'Followgrid records your meetings right on your computer, without inviting a bot. Your notes stay linked to every moment of the conversation, and a summary completes them after the call.',
   'Télécharger pour macOS': 'Download for macOS',
-  'Télécharger pour Windows': 'Download for Windows',
   'Voir sur GitHub': 'View on GitHub',
   'En développement': 'In development',
-  'Préversion publique · aussi pour': 'Public preview · also for',
-  '· Sans compte obligatoire': '· No account required',
+  'macOS 14.2 ou plus récent · Puce Apple · Sans compte obligatoire': 'macOS 14.2 or newer · Apple silicon · No account required',
   "Aperçu du popover Followgrid pendant un appel : enregistrement local en cours, double forme d'onde micro et audio système, notes horodatées.":
     'Preview of the Followgrid popover during a call: local recording in progress, dual microphone and system audio waveform, timestamped notes.',
   'Point découverte — Acme': 'Discovery call — Acme',
@@ -201,8 +198,8 @@ export const strings = {
   'Votre fournisseur, votre contrat': 'Your provider, your contract',
   'Mistral, OpenAI, Anthropic ou tout service compatible.': 'Mistral, OpenAI, Anthropic or any compatible service.',
   'Secrets dans le trousseau du système': "Secrets in the system's keychain",
-  "Vos clés et jetons sont confiés au Trousseau macOS ou au Gestionnaire d'identification Windows. Jamais en clair dans un fichier.":
-    'Your keys and tokens are held by the macOS Keychain or the Windows Credential Manager. Never in plain text in a file.',
+  "Vos clés et jetons sont confiés au Trousseau macOS. Jamais en clair dans un fichier.":
+    'Your keys and tokens are held by the macOS Keychain. Never in plain text in a file.',
   "Clé du fournisseur d'IA": 'AI provider key',
   Trousseau: 'Keychain',
   'Code client auditable': 'Auditable client code',
@@ -275,7 +272,7 @@ export const strings = {
     'The local app is open source and free. Followgrid Cloud, now in the works, will add a shared space for your team without taking anything away from offline use.',
   'Application locale': 'Local app',
   'Tout Followgrid, sur votre machine.': 'All of Followgrid, on your machine.',
-  'Capture sans bot sur macOS et Windows': 'Bot-free capture on macOS and Windows',
+  'Capture sans bot sur macOS': 'Bot-free capture on macOS',
   "Notes hybrides reliées à l'audio": 'Hybrid notes linked to the audio',
   "Compte rendu structuré après l'appel": 'Structured summary after the call',
   'Recherche locale, export Markdown': 'Local search, Markdown export',
