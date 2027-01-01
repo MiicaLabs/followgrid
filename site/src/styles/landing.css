@@ -125,19 +125,22 @@ section { padding-block: clamp(80px, 11vw, 152px); }
 
 .nav { position: sticky; z-index: 10; top: 0; background: var(--color-eggshell); }
 .nav__inner { display: flex; align-items: center; gap: 20px; height: 68px; font-size: 15px; }
-.nav a:not(.btn), .footer a { display: inline-flex; align-items: center; min-height: 44px; text-decoration: none; }
-.nav a:not(.btn, .logo):hover, .footer a:hover { text-decoration: underline; text-underline-offset: 5px; }
+.nav a, .footer a { display: inline-flex; align-items: center; min-height: 44px; text-decoration: none; }
+.nav a:not(.logo):hover, .footer a:hover { text-decoration: underline; text-underline-offset: 5px; }
 .nav__links { display: flex; gap: 28px; margin-inline: auto; }
 .nav__menu { position: fixed; inset: 68px 0 auto; width: 100%; max-width: none; margin: 0; padding: 12px 24px 28px; border: 0; border-bottom: 1px solid var(--color-stone); background: var(--color-eggshell); color: inherit; }
 .nav__menu::backdrop { top: 68px; background: rgb(0 0 0 / 0.16); }
-.nav__menu a:not(.btn) { display: flex; min-height: 52px; font-size: var(--text-body-lg); }
+.nav__menu a { display: flex; min-height: 52px; font-size: var(--text-body-lg); }
 .nav__toggle { display: none; }
 .logo { gap: 10px; font-size: 17px; font-weight: 600; }
 .logo svg { width: 30px; fill: none; stroke: var(--color-eggshell); stroke-width: 41; stroke-linecap: round; }
 .logo rect { fill: var(--color-ink); stroke: none; }
 .lang { display: flex; }
-.lang a:not(.btn) { min-width: 36px; justify-content: center; color: var(--color-smoke-strong); font-size: var(--text-body-sm); }
+.lang a { min-width: 36px; justify-content: center; color: var(--color-smoke-strong); font-size: var(--text-body-sm); }
 .lang a[aria-current] { color: var(--color-ink); font-weight: var(--font-weight-medium); }
+
+.nav a.nav__github { justify-content: center; width: 44px; }
+.nav__github svg { width: 24px; }
 
 /* ---------- Opening ---------- */
 
@@ -257,8 +260,7 @@ section { padding-block: clamp(80px, 11vw, 152px); }
 @media (max-width: 480px) {
   .container { width: calc(100% - 36px); }
   .nav__inner { gap: 6px; }
-  .nav .btn--filled { display: none; }
-  .nav__menu .btn--filled { display: flex; margin-top: 12px; }
+  .nav a.nav__github { display: none; }
   .hero .btn { width: 100%; }
   .lanes__inner { --label: 76px; }
 }

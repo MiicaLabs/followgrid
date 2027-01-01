@@ -32,14 +32,12 @@ export const strings = {
   'Vos données': 'Your data',
   "L'application": 'The app',
   Langue: 'Language',
-  Télécharger: 'Download',
 
   // Opening
   'Gardez vos appels humains.': 'Keep your calls human.',
   "Followgrid enregistre vos réunions sur votre Mac, avec n'importe quel outil d'appel. Il rédige ensuite un compte rendu relié à l'audio.":
     'Followgrid records your meetings on your Mac, with any calling tool. It then writes a summary linked to the audio.',
   'Télécharger pour Mac': 'Download for Mac',
-  'Voir le code': 'View the code',
   'Gratuit et open source. Puce Apple, macOS 14.2 ou plus récent.': 'Free and open source. Apple silicon, macOS 14.2 or later.',
   'Une réunion dans Followgrid, avec le temps de parole, le compte rendu et les décisions horodatées':
     'A meeting in Followgrid, with talk time, the summary and timestamped decisions',
