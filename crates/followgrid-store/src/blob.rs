@@ -9,7 +9,7 @@ use crate::private;
 use followgrid_domain::{BlobCipher, BlobStore, DomainError, NoopBlobCipher};
 use sha2::{Digest, Sha256};
 use std::collections::hash_map::RandomState;
-use std::fs::{self, File};
+use std::fs;
 use std::hash::BuildHasher;
 use std::io::{self, ErrorKind, Write};
 use std::path::{Path, PathBuf};
@@ -88,7 +88,7 @@ fn retry_io<T>(mut op: impl FnMut() -> io::Result<T>, delay: Duration) -> io::Re
 /// Best-effort: makes the rename itself durable. Not supported on every platform.
 #[cfg(unix)]
 fn sync_dir(dir: &Path) {
-    if let Ok(handle) = File::open(dir) {
+    if let Ok(handle) = fs::File::open(dir) {
         let _ = handle.sync_all();
     }
 }

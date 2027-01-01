@@ -19,6 +19,7 @@ pub fn create_private_dir_all(path: &Path) -> io::Result<()> {
 }
 
 fn private_options() -> OpenOptions {
+    #[cfg_attr(not(unix), allow(unused_mut))]
     let mut options = OpenOptions::new();
     #[cfg(unix)]
     {
