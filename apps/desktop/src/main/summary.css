@@ -1,10 +1,3 @@
-.summary h2,
-.moments h2,
-.transcript h2 {
-  font-size: var(--font-size-16);
-  font-weight: var(--font-weight-semibold);
-}
-
 .summary,
 .moments,
 .transcript {
@@ -35,16 +28,8 @@
 }
 
 /* The status and the menu sit at the right of the head. */
-.summary-head .hint {
+.summary-head [role="status"] {
   margin-left: auto;
-}
-
-.summary-section h3 {
-  color: var(--color-text-muted);
-  font-size: var(--font-size-12);
-  font-weight: var(--font-weight-medium);
-  letter-spacing: 0.1px;
-  text-transform: uppercase;
 }
 
 .summary li {
@@ -97,7 +82,3 @@
   gap: var(--space-4);
 }
 
-.summary .hint {
-  color: var(--color-text-muted);
-  font-size: var(--font-size-14);
-}

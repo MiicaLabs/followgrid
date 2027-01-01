@@ -1,12 +1,8 @@
-/* Action card: white card, kind plate, target, state badge, preview, buttons. */
+/* Action card: kind, target, state badge, preview, buttons. */
 .action-card {
   display: flex;
   flex-direction: column;
   gap: var(--space-12);
-  padding: 14px;
-  border: var(--border-hairline) solid var(--color-border-hairline);
-  border-radius: var(--radius-control);
-  background: var(--color-surface-canvas);
   list-style: none;
 }
 
@@ -14,13 +10,6 @@
   display: flex;
   align-items: flex-start;
   gap: 10px;
-}
-
-.action-card .icon-plate {
-  width: 32px;
-  height: 32px;
-  border-radius: var(--radius-sm);
-  background: var(--color-surface-sunken);
 }
 
 .action-card-title {
@@ -55,7 +44,7 @@
   flex-direction: column;
   gap: 4px;
   padding: 10px 12px;
-  border-radius: var(--radius-sm);
+  border-radius: var(--radius-control);
   background: var(--color-surface-sidebar);
   font-size: var(--font-size-13);
 }
@@ -66,11 +55,7 @@
 
 .action-card-preview p {
   margin: 0;
-  display: -webkit-box;
-  overflow: hidden;
   color: var(--color-text-secondary);
-  -webkit-box-orient: vertical;
-  -webkit-line-clamp: 3;
 }
 
 .action-card-payload {

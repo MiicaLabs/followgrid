@@ -3,7 +3,6 @@ import { confirm } from "@ui-sdk/solid/alert-dialog";
 import { Button } from "@ui-sdk/solid/button";
 import { createSignal, For, onSettled, Show } from "solid-js";
 import type { ModelDto, ModelStateDto } from "@followgrid/protocol-ts";
-import { Icon } from "../components/Icon";
 import { useDaemonEvents } from "../events";
 import { cancelModel, deleteModel, errorMessage, installModel, listModels } from "../ipc";
 
@@ -134,7 +133,7 @@ export function ModelCards(props: { store: ModelsStore; family: ModelDto["family
                 <div class="model-head">
                   <strong>{model.name}</strong>
                   <Show when={props.optional && !model.installed}>
-                    <span class="model-badge">{t().models.optional}</span>
+                    <span class="badge">{t().models.optional}</span>
                   </Show>
                   <Show when={model.installed}>
                     <span class="model-size">{modelSize(model.size_bytes)}</span>
@@ -143,13 +142,12 @@ export function ModelCards(props: { store: ModelsStore; family: ModelDto["family
                 <Show when={model.installed || model.recommended}>
                   <div class="model-badges">
                     <Show when={model.installed}>
-                      <span class="model-badge" data-installed="true">
-                        <Icon name="check" size={12} />
+                      <span class="badge" data-tone="status">
                         {t().models.installed}
                       </span>
                     </Show>
                     <Show when={model.recommended}>
-                      <span class="model-badge">{t().models.recommended}</span>
+                      <span class="badge">{t().models.recommended}</span>
                     </Show>
                     <Show when={model.installed}>
                       <Button
@@ -196,7 +194,6 @@ export function ModelCards(props: { store: ModelsStore; family: ModelDto["family
                     disabled={store.anyBusy()}
                     onClick={() => void store.install(model)}
                   >
-                    <Icon name="download" />
                     {model.downloaded_bytes > 0 ? t().models.resume : t().models.download}
                   </Button>
                 </Show>

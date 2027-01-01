@@ -21,7 +21,7 @@ export function Citation(props: CitationProps) {
       aria-label={t().citation.playFrom(clock(props.atMs), t().citation.kinds[props.kind] ?? props.kind)}
       onClick={() => props.onSeek(props.atMs)}
     >
-      <Icon name="play" size={12} filled />
+      <Icon name="play" size={14} filled />
       {clock(props.atMs).padStart(5, "0")}
     </button>
   );

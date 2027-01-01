@@ -37,6 +37,7 @@ import { Icon } from "../components/Icon";
 import { ExportDialog } from "../main/ExportDialog";
 import { Notice } from "../components/Notice";
 import { TokensV1 } from "./TokensV1";
+import { Proposals } from "./proposals";
 
 /** Turn-taking levels for the sample popover: the other side speaks, then me. */
 const sampleHistory = {
@@ -80,9 +81,12 @@ const RADII = [
   ["kbd", "5 · raccourcis"],
   ["tile", "6 · tuiles, code"],
   ["sm", "8 · petits éléments"],
+  ["control", "10 · champs, cartes imbriquées"],
   ["group", "12 · menus, toasts"],
+  ["panel", "16 · cartes"],
   ["card-lg", "20 · dialogues"],
   ["player", "22 · lecteur"],
+  ["pill", "pilule · boutons"],
 ] as const;
 const SHADOWS = ["card", "toolbar", "toast", "player", "player-macos", "player-windows", "segment", "knob", "focus"] as const;
 const BUTTON_TYPES = [
@@ -281,6 +285,7 @@ export function Gallery() {
           </p>
         </div>
         <nav class="g-toc" aria-label="Sections">
+          <a href="#propositions">Propositions</a>
           <a href="#v1">Design v1</a>
           <a href="#couleurs">Couleurs</a>
           <a href="#typographie">Typographie</a>
@@ -298,6 +303,8 @@ export function Gallery() {
           <a href="#export">Export</a>
         </nav>
       </header>
+
+      <Proposals />
 
       <TokensV1 />
 
@@ -347,7 +354,7 @@ export function Gallery() {
         </ul>
       </Section>
 
-      <Section id="formes" title="Espacement, formes et ombres" note="Base de 4px. Rayons : 10 sur les contrôles et les cartes, 20 sur les dialogues, pilule sur les boutons.">
+      <Section id="formes" title="Espacement, formes et ombres" note="Base de 4px. Rayons : pilule sur les boutons, 10 sur les champs, 16 sur les cartes, 20 sur les dialogues. Une forme emboîtée prend le rayon extérieur moins l'écart.">
         <Specimen label="Espacement">
           <For each={SPACES}>
             {(space) => (
@@ -380,9 +387,9 @@ export function Gallery() {
         </Specimen>
       </Section>
 
-      <Section id="icones" title="Icônes" note="Lucide, trait 1,5 (1,25 à 12 px) ; lecture, pause et arrêt sont pleins.">
+      <Section id="icones" title="Icônes" note="Une icône reste sur un bouton sans texte ou pour un état à remarquer. Lucide, un seul trait ; 16 px sur les boutons, 14 pour les états.">
         <Specimen label="Icônes de l'application">
-          <For each={["mic", "send", "triangle-alert"] as const}>
+          <For each={["search", "panel-left", "ellipsis", "pencil", "x", "rotate-ccw", "lock", "check", "circle-alert", "triangle-alert"] as const}>
             {(name) => (
               <span class="g-box">
                 <Icon name={name} size={20} />
@@ -390,7 +397,7 @@ export function Gallery() {
               </span>
             )}
           </For>
-          <For each={["play", "pause", "square"] as const}>
+          <For each={["play", "pause"] as const}>
             {(name) => (
               <span class="g-box">
                 <Icon name={name} size={20} filled />
@@ -420,7 +427,7 @@ export function Gallery() {
             </Specimen>
           )}
         </For>
-        <Specimen label="Tailles : compact 28 · défaut 36 · grand 48">
+        <Specimen label="Tailles : compact 28 · défaut 32 · grand 40">
           <Button data-variant="solid" data-size="sm">
             Compact
           </Button>
@@ -429,13 +436,9 @@ export function Gallery() {
             Grand
           </Button>
         </Specimen>
-        <Specimen label="Avec icône · Bouton icône (32 × 32) · Puce de raccourci">
-          <Button data-variant="solid">
-            <Icon name="circle" filled />
-            Démarrer la capture
-          </Button>
-          <Button class="icon-button" aria-label="Ajouter une note">
-            <Icon name="plus" />
+        <Specimen label="Bouton icône (32 × 32) · Puce de raccourci">
+          <Button class="icon-button" aria-label="Fermer">
+            <Icon name="x" />
           </Button>
           <Button class="icon-button" data-g-state="Focus" aria-label="Modifier le titre">
             <Icon name="pencil" />
@@ -456,19 +459,20 @@ export function Gallery() {
           </span>
           <span class="badge">IA</span>
           <span class="badge">Neutre</span>
+          <span class="count">2</span>
           <span class="dev-pill">En développement</span>
         </Specimen>
         <Specimen label="Puce de temps · Repos, Survol, Lecture">
           <button type="button" class="citation">
-            <Icon name="play" size={12} filled />
+            <Icon name="play" size={14} filled />
             04:32
           </button>
           <button type="button" class="citation" data-g-state="Survol">
-            <Icon name="play" size={12} filled />
+            <Icon name="play" size={14} filled />
             04:32
           </button>
           <button type="button" class="citation" data-playing="">
-            <Icon name="play" size={12} filled />
+            <Icon name="play" size={14} filled />
             04:32
           </button>
         </Specimen>
@@ -496,7 +500,7 @@ export function Gallery() {
         </Specimen>
       </Section>
 
-      <Section id="champs" title="Champs de saisie" note="Bord hairline ; au focus le bord passe à l'encre, avec un anneau ; invalide : bord et message en danger.">
+      <Section id="champs" title="Champs de saisie" note="Bord visible ; au focus il devient un trait d'encre de 2 px ; invalide : bord et message en danger.">
         <div class="g-grid">
           <Field>
             <FieldLabel>Titre de la réunion</FieldLabel>
@@ -507,7 +511,7 @@ export function Gallery() {
             <FieldLabel>Clé d'API</FieldLabel>
             <Input defaultValue="sk-" />
             <FieldError>
-              <Icon name="triangle-alert" size={14} />
+              <Icon name="circle-alert" size={14} />
               Cette clé est trop courte.
             </FieldError>
           </Field>
@@ -724,7 +728,6 @@ export function Gallery() {
           <div class="g-meters">
             <Meter data-source="mic" value={62}>
               <MeterLabel>
-                <Icon name="mic" size={12} />
                 Ma voix
               </MeterLabel>
               <MeterTrack>
@@ -733,7 +736,6 @@ export function Gallery() {
             </Meter>
             <Meter data-source="system" value={35}>
               <MeterLabel>
-                <Icon name="monitor-speaker" size={12} />
                 Audio système
               </MeterLabel>
               <MeterTrack>
@@ -1030,7 +1032,6 @@ export function Gallery() {
                   <span class="toolbar-actions">
                     <span class="toolbar-group">
                       <Button data-size="sm">
-                        <Icon name="share" />
                         Export
                       </Button>
                       <button type="button" class="icon-button" aria-label="More actions">

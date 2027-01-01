@@ -1,16 +1,32 @@
-/* Card */
-.surface {
-  padding: 20px;
+/* One card: same padding, edge and radius everywhere. A state card (failed, generating) is one too. */
+:is(
+  .surface,
+  .banner,
+  .action-card,
+  .prep-card,
+  .strict-card,
+  .option-card,
+  .model-card,
+  .model-suggestion,
+  .untranscribed,
+  .levels,
+  .notes-body,
+  .speech-overview,
+  .rail-card,
+  .skeleton-card,
+  .actions-banner
+) {
+  padding: var(--space-16);
   border: var(--border-hairline) solid var(--color-border-hairline);
   border-radius: var(--radius-panel);
   background: var(--color-surface-canvas);
 }
 
-/* Failed or generating states of a card */
-.banner {
-  padding: 12px 14px;
-  border: var(--border-hairline) solid var(--color-border-strong);
+/* A card inside a card takes the smaller radius. */
+:is(.surface, .action-card, .option-card, .model-suggestion) :is(.banner, .model-card, .suggestion-model) {
   border-radius: var(--radius-control);
-  background: var(--color-surface-sidebar);
+}
+
+.banner {
   font-size: var(--font-size-14);
 }

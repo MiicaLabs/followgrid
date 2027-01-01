@@ -1,0 +1,15 @@
+/* One section title, one subtitle and one help style. */
+:is(.settings-step, .ai-step, .notes-head, .summary, .moments, .transcript, .prep-card, .untranscribed, .model-suggestion) :is(h2, h3),
+.actions h2 {
+  font-size: var(--font-size-16);
+  font-weight: var(--font-weight-semibold);
+}
+
+.summary-section h3 {
+  font-size: var(--font-size-13);
+}
+
+.hint {
+  color: var(--color-text-muted);
+  font-size: var(--font-size-13);
+}

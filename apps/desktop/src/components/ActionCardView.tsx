@@ -3,7 +3,6 @@ import type { JSX } from "@solidjs/web";
 import { Show } from "solid-js";
 import { t } from "../i18n";
 import { kindOf, previewOf } from "../main/actionView";
-import { Icon } from "./Icon";
 import { Notice } from "./Notice";
 import { StatePill } from "./StatePill";
 
@@ -26,9 +25,6 @@ export function ActionCardView(props: ActionCardViewProps) {
   return (
     <li class="action-card" data-state={props.card.state}>
       <div class="action-card-head">
-        <span class="icon-plate" aria-hidden="true">
-          <Icon name={kind().icon} />
-        </span>
         <div class="action-card-title">
           <strong>{t().actions.kinds[kind().id]}</strong>
           <span class="action-card-kind">{target()}</span>

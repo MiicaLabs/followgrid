@@ -244,7 +244,6 @@ code {
   flex-direction: column;
   gap: var(--space-4);
   min-width: 14rem;
-  padding: var(--space-20);
 }
 
 .g-meters {
@@ -411,8 +410,8 @@ code {
 
 /* Forced states for the button matrix: hover and focus cannot be pressed on a static page. */
 [data-g-state='Focus'] {
-  border-color: var(--color-text-primary);
-  box-shadow: var(--elevation-focus);
+  outline: 2px solid var(--color-text-primary);
+  outline-offset: -2px;
 }
 
 [data-slot='button'][data-g-state='Survol'] {
@@ -432,9 +431,17 @@ code {
   background: var(--color-danger-hover);
 }
 
-[data-slot='button'][data-variant='solid'][data-g-state='Focus'],
-[data-slot='button'][data-variant='destructive'][data-g-state='Focus'] {
-  border-color: transparent;
+[data-g-state='Focus']:is([data-slot='switch'], [data-variant='solid'], [data-checked]) {
+  outline-offset: 0;
+}
+
+[data-g-state='Focus']:is([data-variant='solid'], [data-checked]) {
+  outline-color: var(--color-border-control);
+}
+
+[data-g-state='Focus'][data-variant='destructive'] {
+  outline-color: var(--color-text-inverse);
+  outline-offset: -4px;
 }
 
 .citation[data-g-state='Survol'] {

@@ -1,0 +1,152 @@
+.prop-demo {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-10);
+}
+
+.prop-demo-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-16);
+}
+
+.prop-demo-head h4 {
+  margin: 0;
+  font-size: var(--font-size-14);
+  font-weight: var(--font-weight-semibold);
+}
+
+.prop-motion-stage {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: var(--space-10);
+  box-sizing: border-box;
+  min-height: 176px;
+  padding: var(--space-16);
+  border-radius: var(--radius-panel);
+  background: var(--color-surface-sidebar);
+}
+
+.prop-motion-stage p {
+  margin: 0;
+}
+
+/* The sidebar's width, so the live card is seen at its real size. */
+.prop-rail {
+  display: flex;
+  flex-direction: column;
+  align-self: center;
+  gap: var(--space-12);
+  width: 248px;
+  min-height: 112px;
+}
+
+.prop-cross {
+  display: grid;
+}
+
+.prop-cross > * {
+  grid-area: 1 / 1;
+}
+
+.prop-cross:not([data-ready]) .prop-cross-text,
+.prop-cross[data-ready] .prop-skeleton {
+  opacity: 0;
+}
+
+.prop-motion-stage .prop-cross-text {
+  font-size: var(--font-size-16);
+  line-height: 1.55;
+}
+
+.prop-skeleton {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-12);
+  padding-top: var(--space-6);
+}
+
+.prop-skeleton span {
+  height: 12px;
+  border-radius: var(--radius-tile);
+  background: var(--color-border-strong);
+}
+
+.prop-skeleton span:last-child {
+  width: 60%;
+}
+
+.prop-receipt {
+  display: flex;
+  align-items: center;
+  gap: var(--space-10);
+  padding: var(--space-12) var(--space-16);
+  border: var(--border-hairline) solid var(--color-border-hairline);
+  border-radius: var(--radius-panel);
+  background: var(--color-surface-canvas);
+}
+
+.prop-receipt span {
+  flex: 1;
+  min-width: 0;
+}
+
+.prop-receipt time {
+  color: var(--color-text-secondary);
+  font-size: var(--font-size-13);
+}
+
+.prop-floating {
+  align-self: center;
+  padding: var(--space-16);
+  border: var(--border-hairline) solid var(--color-border-hairline);
+  border-radius: var(--radius-card-lg);
+  background: var(--color-surface-canvas);
+  box-shadow: var(--elevation-popover);
+}
+
+.prop-floating[hidden] {
+  display: block;
+  visibility: hidden;
+}
+
+.prop-overlay[data-kind="menu"] {
+  align-items: flex-end;
+  justify-content: flex-start;
+}
+
+.prop-overlay[data-kind="menu"] .prop-floating {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-8);
+  align-self: flex-end;
+  min-width: 10rem;
+  padding: var(--space-10) var(--space-12);
+  border-radius: var(--radius-control);
+  transform-origin: top right;
+}
+
+.prop-overlay[data-kind="menu"] .prop-floating[hidden] {
+  visibility: hidden;
+}
+
+.prop-overlay[data-kind="toast"] {
+  justify-content: flex-end;
+}
+
+.prop-overlay[data-kind="toast"] .prop-floating {
+  padding: var(--space-12) var(--space-16);
+  border: 0;
+  border-radius: var(--radius-group);
+  background: var(--color-text-primary);
+  color: var(--color-text-inverse);
+}
+
+.prop-still {
+  margin: var(--space-8) 0 0;
+  padding-left: var(--space-20);
+  font-size: var(--font-size-13);
+  line-height: 1.8;
+}

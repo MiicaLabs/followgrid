@@ -24,14 +24,3 @@
   --ui-font-sans: var(--font-inter);
   --ui-font-mono: var(--font-geist-mono);
 }
-
-/* Buttons stay pills, as on the site. */
-[data-slot='button'] {
-  border-radius: var(--radius-pill);
-  font-weight: var(--font-weight-medium);
-}
-
-:focus-visible {
-  outline: 2px solid var(--ui-foreground);
-  outline-offset: 3px;
-}

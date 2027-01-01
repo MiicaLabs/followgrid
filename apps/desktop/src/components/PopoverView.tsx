@@ -56,15 +56,12 @@ export function PopoverView(props: PopoverViewProps) {
             </header>
 
             <section class="idle-hero">
-              <span class="idle-orb" aria-hidden="true">
-                <Icon name="mic" size={26} />
-              </span>
               <strong class="idle-title">{t().popover.idleTitle}</strong>
               <p class="idle-lead">{t().popover.idleLead}</p>
               <Legend />
             </section>
 
-            <Button class="capture" data-variant="solid" disabled={props.busy} onClick={props.onToggleCapture}>
+            <Button class="capture" data-variant="solid" data-size="lg" disabled={props.busy} onClick={props.onToggleCapture}>
               <span class="capture-dot" aria-hidden="true" />
               {t().popover.start}
             </Button>
@@ -104,7 +101,6 @@ export function PopoverView(props: PopoverViewProps) {
             disabled={props.busy}
             onClick={props.onToggleCapture}
           >
-            <Icon name="square" filled />
             {props.busy ? t().popover.stopping : t().popover.stopShort}
           </button>
         </div>

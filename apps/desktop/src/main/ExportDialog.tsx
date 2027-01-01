@@ -151,7 +151,7 @@ export function ExportDialog(props: ExportDialogProps) {
       <span class="export-option-text">
         <span class="export-option-label">{label}</span>
         <Show when={hint}>
-          <span class="export-option-hint">{hint}</span>
+          <span class="hint">{hint}</span>
         </Show>
       </span>
       <Switch checked={parts()[part]} disabled={disabled} onCheckedChange={(on) => toggle(part, on)}>
@@ -208,7 +208,6 @@ export function ExportDialog(props: ExportDialogProps) {
                 onValueChange={(value) => value !== null && setDestination(value as ExportDestination)}
               >
                 <SelectTrigger>
-                  <Icon name="download" size={14} />
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
@@ -242,15 +241,12 @@ export function ExportDialog(props: ExportDialogProps) {
         <hr class="export-rule" />
         <footer class="export-foot">
           <p class="export-local">
-            <Icon name="shield-check" size={14} />
             {t().exportDialog.local}
           </p>
           <Button disabled={preview() === null || format() !== "md"} onClick={() => void copy()}>
-            <Icon name="copy" />
             {t().exportDialog.copy}
           </Button>
           <Button data-variant="solid" disabled={busy() || preview() === null} onClick={() => void save()}>
-            <Icon name="share" />
             {t().exportDialog.export}
           </Button>
         </footer>

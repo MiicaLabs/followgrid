@@ -1,0 +1,121 @@
+.prop-stage {
+  position: relative;
+  height: 420px;
+  overflow: hidden;
+  border: var(--border-hairline) solid var(--color-border-hairline);
+  border-radius: var(--radius-card-lg);
+  background: var(--color-surface-canvas);
+}
+
+.prop-stage[data-tall] {
+  height: 720px;
+}
+
+.prop-page {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-12);
+  padding: var(--space-24);
+}
+
+.prop-page-title {
+  font-size: var(--font-size-24);
+  font-weight: var(--font-weight-semibold);
+}
+
+.prop-veil {
+  position: absolute;
+  inset: 0;
+  background: var(--color-scrim);
+}
+
+/* The dialogs stay inside their stage instead of covering the window. */
+.prop-stage :is([data-slot="dialog-content"], [data-slot="alert-dialog-content"]) {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  max-height: calc(100% - var(--space-32));
+  margin: auto;
+}
+
+.prop-stage .delete-dialog {
+  width: min(440px, calc(100% - var(--space-32)));
+}
+
+.prop-stage .export-dialog {
+  width: min(860px, calc(100% - var(--space-32)));
+}
+
+.export-head [data-slot="dialog-close"] {
+  flex: none;
+}
+
+/* ---------- "Avant", as at 47fd206: black veil, translucent macOS material, a chevron beside the value ---------- */
+
+.prop-old .prop-side > [inert] .prop-veil {
+  background: color-mix(in srgb, var(--color-text-primary) 50%, transparent);
+}
+
+.prop-old .prop-side > [inert] .prop-stage :is([data-slot="dialog-content"], [data-slot="alert-dialog-content"]) {
+  background: color-mix(in srgb, var(--color-surface-canvas) 80%, transparent);
+  -webkit-backdrop-filter: blur(var(--space-40));
+  backdrop-filter: blur(var(--space-40));
+}
+
+.prop-old [inert] .export-body {
+  min-height: 497px;
+}
+
+.prop-old [inert] .export-group [data-slot="select-trigger"] {
+  justify-content: flex-start;
+}
+
+.prop-old [inert] .export-group [data-slot="select-value"] {
+  flex: none;
+}
+
+/* ---------- Proposal ---------- */
+
+.prop-after .export-group [data-slot="select-trigger"] {
+  border-color: var(--color-border-control);
+}
+
+/* A rendered page in place of the Markdown source. */
+.prop-paper {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: var(--space-6);
+  min-height: 0;
+  overflow: hidden;
+  padding: var(--space-24);
+  border: var(--border-hairline) solid var(--color-border-hairline);
+  border-radius: var(--radius-control);
+  background: var(--color-surface-canvas);
+  box-shadow: var(--elevation-card);
+  font-size: var(--font-size-12-5);
+  line-height: 1.5;
+}
+
+.prop-paper p,
+.prop-paper ul {
+  margin: 0;
+}
+
+.prop-paper ul {
+  padding-left: var(--space-16);
+}
+
+.prop-paper-title {
+  font-size: var(--font-size-20);
+  font-weight: var(--font-weight-semibold);
+}
+
+.prop-paper-meta {
+  color: var(--color-text-muted);
+}
+
+.prop-paper-head {
+  padding-top: var(--space-8);
+  font-weight: var(--font-weight-semibold);
+}

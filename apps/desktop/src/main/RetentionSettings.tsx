@@ -1,3 +1,4 @@
+import { Icon } from "../components/Icon";
 import { t } from "../i18n";
 import { Field, FieldLabel } from "@ui-sdk/solid/field";
 import { Input } from "@ui-sdk/solid/input";
@@ -123,7 +124,8 @@ export function RetentionSettings() {
         </label>
         <Show when={error()}>
           {(message) => (
-            <p id="retention-error" role="alert">
+            <p id="retention-error" class="field-error" role="alert">
+              <Icon name="circle-alert" size={14} />
               {message()}
             </p>
           )}

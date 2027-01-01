@@ -98,7 +98,7 @@ export function Transcript(props: TranscriptProps) {
         )}
       >
         <Show when={!mixed()}>
-          <div class="overview">
+          <div class="speech-overview">
             <p class="overview-legend">
               <span data-source="mic">{t().transcript.you} · {share().mic} %</span>
               <span data-source="system">{t().transcript.others} · {share().system} %</span>
@@ -123,7 +123,7 @@ export function Transcript(props: TranscriptProps) {
         </Show>
         <div class="transcript-filters">
           <label class="search">
-            <Icon name="search" size={14} />
+            <Icon name="search" />
             <input
               type="search"
               aria-label={t().transcript.searchPlaceholder}
@@ -189,7 +189,6 @@ export function Transcript(props: TranscriptProps) {
                           <For each={marksOn(index)}>
                             {(note) => (
                               <span class="badge" data-tone="human">
-                                <Icon name="flag" size={14} />
                                 {t().transcript.notedByYou(kindName(note.tag ?? "marker"))}
                               </span>
                             )}

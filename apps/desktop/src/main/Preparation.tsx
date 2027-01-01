@@ -3,6 +3,7 @@ import type { AiSettingsDto, PreparationDto } from "@followgrid/protocol-ts";
 import { Icon } from "../components/Icon";
 import { durationLabel, preparationLabel } from "../format";
 import { t } from "../i18n";
+import { sent } from "./privacy";
 import { steps, timeLeft, transcribedPercent, type StepState } from "./preparationView";
 import { providerLabel } from "./providers";
 
@@ -49,7 +50,6 @@ export function PreparationCard(props: { preparation: PreparationDto; settings: 
                 <span style={{ width: `${Math.max(0.6, step.fill * 100)}%` }} />
               </span>
               <span class="prep-line">
-                <StepIcon state={step.state} />
                 <span class="prep-name">{t().preparation.steps[step.id]}</span>
                 <Show when={step.id === "transcription" && step.state === "running"}>
                   <span class="prep-percent">{transcribedPercent(props.preparation)} %</span>
@@ -66,7 +66,15 @@ export function PreparationCard(props: { preparation: PreparationDto; settings: 
           )}
         </For>
       </ol>
-      <p class="hint">{t().preparation.yourNotes}</p>
+      <Show when={props.settings}>
+        {(settings) => (
+          <p class="hint">
+            {sent(settings()).audio
+              ? t().preparation.yourNotesCloud(providerLabel(settings().base_url) ?? t().repair.theProvider)
+              : t().preparation.yourNotes}
+          </p>
+        )}
+      </Show>
     </section>
   );
 }
@@ -109,7 +117,6 @@ export function RailSkeleton() {
   return (
     <section class="actions rail-skeleton" aria-label={t().preparation.railTitle}>
       <h2>
-        <Icon name="square-check" />
         {t().preparation.railTitle}
       </h2>
       <p class="hint">{t().preparation.railText}</p>

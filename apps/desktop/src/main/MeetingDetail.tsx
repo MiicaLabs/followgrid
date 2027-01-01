@@ -259,7 +259,6 @@ export function MeetingDetail(props: MeetingDetailProps) {
             </span>
             <span class="toolbar-group">
               <Button data-size="sm" onClick={() => setExporting(true)}>
-                <Icon name="share" />
                 {t().meeting.exporter}
               </Button>
               <Menu onAction={(value) => value === "delete" && setDeleting(true)}>
@@ -320,13 +319,12 @@ export function MeetingDetail(props: MeetingDetailProps) {
                 <span data-source="system">{t().transcript.others}</span>
               </Show>
               <span class="badge">
-                <Icon name="lock" size={12} />
+                <Icon name="lock" size={14} />
                 {t().meeting.capturedLocally}
               </span>
               <Show when={cloud()}>
                 {(host) => (
                   <span class="badge">
-                    <Icon name="share" size={12} />
                     {t().meeting.transcribedBy(host())}
                   </span>
                 )}

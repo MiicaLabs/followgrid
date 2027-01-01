@@ -8,7 +8,6 @@ import {
 } from "@ui-sdk/solid/alert-dialog";
 import { Show } from "solid-js";
 import type { ActionCardDto } from "@followgrid/protocol-ts";
-import { Icon } from "../components/Icon";
 import { durationLabel } from "../format";
 import { t } from "../i18n";
 import { kindOf } from "./actionView";
@@ -39,17 +38,14 @@ export function DeleteDialog(props: DeleteDialogProps) {
         <AlertDialogDescription>{t().meeting.deleteDescription(props.title)}</AlertDialogDescription>
         <ul class="delete-list">
           <li>
-            <Icon name="audio-lines" size={14} />
             {props.durationMs > 0
               ? t().meeting.deleteAudioFor(durationLabel(props.durationMs))
               : t().meeting.deleteAudio}
           </li>
           <li>
-            <Icon name="list" size={14} />
             {t().meeting.deleteTranscript}
           </li>
           <li>
-            <Icon name="pencil" size={14} />
             {t().meeting.deleteNotes(props.notes)}
           </li>
         </ul>
@@ -59,7 +55,6 @@ export function DeleteDialog(props: DeleteDialogProps) {
         <div class="dialog-buttons">
           <AlertDialogClose data-autofocus="">{t().meeting.cancel}</AlertDialogClose>
           <AlertDialogClose data-variant="destructive" action={() => props.onDelete()}>
-            <Icon name="trash-2" />
             {t().meeting.deleteConfirm}
           </AlertDialogClose>
         </div>

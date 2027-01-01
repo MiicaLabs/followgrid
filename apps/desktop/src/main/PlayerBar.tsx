@@ -35,7 +35,7 @@ export function PlayerBar(props: PlayerBarProps) {
             <Icon name={props.playing ? "pause" : "play"} filled />
           </Button>
           <Button class="player-back" data-variant="ghost" aria-label={t().player.back} onClick={props.onBack}>
-            <Icon name="rotate-ccw" size={14} />
+            <Icon name="rotate-ccw" />
             <span aria-hidden="true">10</span>
           </Button>
           <span class="player-time player-time-now">{playerClock(props.playedMs)}</span>

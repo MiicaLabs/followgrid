@@ -1,0 +1,32 @@
+import type { AiSettingsDto } from "@followgrid/protocol-ts";
+import { describe, expect, it } from "vitest";
+import { privacyMode, sent } from "./privacy";
+
+const cloud: AiSettingsDto = {
+  speech_engine: "cloud",
+  summary_engine: "cloud",
+  summary_language: "auto",
+  local_strict: false,
+  base_url: "https://api.example.com/v1",
+  model: "m",
+  stt_model: "s",
+  key_stored: true,
+};
+
+describe("what leaves this Mac", () => {
+  it("follows the chosen engines", () => {
+    expect(sent(cloud)).toEqual({ audio: true, text: true });
+    expect(privacyMode(cloud)).toBe("cloud-speech");
+    expect(sent({ ...cloud, speech_engine: "local" })).toEqual({ audio: false, text: true });
+    expect(privacyMode({ ...cloud, speech_engine: "local" })).toBe("cloud-summary");
+    expect(sent({ ...cloud, summary_engine: "off" })).toEqual({ audio: true, text: false });
+    expect(privacyMode({ ...cloud, speech_engine: "off", summary_engine: "off" })).toBe("local");
+  });
+
+  it("is nothing under Local Strict or with a server at this Mac's address", () => {
+    expect(privacyMode({ ...cloud, local_strict: true })).toBe("local");
+    for (const base_url of ["http://localhost:11434/v1", "http://127.0.0.1/v1", "http://[::1]:8080/v1"])
+      expect(privacyMode({ ...cloud, base_url })).toBe("local");
+    expect(privacyMode({ ...cloud, base_url: "http://localhost.example.com/v1" })).toBe("cloud-speech");
+  });
+});

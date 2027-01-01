@@ -3,11 +3,11 @@ import { actionBannerSummary, kindOf, previewOf } from "./actionView";
 
 describe("kindOf", () => {
   it("names the kinds the daemon knows and falls back for others", () => {
-    expect(kindOf("gmail_draft")).toEqual({ id: "email", icon: "mail" });
+    expect(kindOf("gmail_draft").id).toBe("email");
     expect(kindOf("hubspot_note").id).toBe("crm");
-    expect(kindOf("linear_issue").icon).toBe("square-check");
+    expect(kindOf("linear_issue").id).toBe("task");
     expect(kindOf("webhook").id).toBe("webhook");
-    expect(kindOf("something_new")).toEqual({ id: "other", icon: "send" });
+    expect(kindOf("something_new").id).toBe("other");
   });
 });
 

@@ -17,9 +17,6 @@ export function UntranscribedCard(props: {
     props.meeting.ended_at_ms !== null ? durationLabel(props.meeting.ended_at_ms - props.meeting.started_at_ms) : "";
   return (
     <section class="untranscribed" aria-label={t().repair.untranscribedTitle}>
-      <span class="untranscribed-icon">
-        <Icon name="audio-lines" size={20} />
-      </span>
       <h2>{t().repair.untranscribedTitle}</h2>
       <p>
         {t().repair.audioKept(length())}
@@ -27,11 +24,9 @@ export function UntranscribedCard(props: {
       </p>
       <div class="repair-actions">
         <Button data-variant="solid" onClick={props.onTranscribe}>
-          <Icon name="audio-lines" />
           {t().repair.transcribeNow}
         </Button>
         <Button onClick={props.onListen}>
-          <Icon name="play" />
           {t().repair.listenFirst}
         </Button>
         <Show when={props.meeting.transcript_state === "unavailable"}>
@@ -42,7 +37,6 @@ export function UntranscribedCard(props: {
       </div>
       <Show when={props.meeting.voices_mixed}>
         <p class="mono-note">
-          <Icon name="info" size={14} />
           {t().repair.mono}
         </p>
       </Show>
@@ -74,7 +68,7 @@ export function SummaryFailed(props: {
   return (
     <>
       <div class="banner failure-banner" role="alert">
-        <Icon name="circle-alert" />
+        <Icon name="circle-alert" size={14} />
         <div>
           <p class="failure-title">{t().repair.summaryFailedTitle}</p>
           <p class="failure-detail">{reason()}</p>
@@ -82,11 +76,9 @@ export function SummaryFailed(props: {
       </div>
       <div class="repair-actions">
         <Button data-variant="solid" onClick={props.onRegenerate}>
-          <Icon name="refresh-cw" />
           {t().repair.regenerate}
         </Button>
         <Button onClick={props.onChangeProvider}>
-          <Icon name="plus" />
           {t().repair.changeProvider}
         </Button>
       </div>

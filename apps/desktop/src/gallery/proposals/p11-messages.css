@@ -1,0 +1,367 @@
+/* Toasts held in the page. */
+.p11-toasts {
+  max-width: 100%;
+}
+
+.p11-toasts + .prop-hint,
+.p11-dialog + .p11-dialog {
+  margin-top: var(--space-8);
+}
+
+.p11-toasts [data-slot="toast"] {
+  position: static;
+  margin: 0;
+  opacity: 1;
+  transform: none;
+  visibility: visible;
+}
+
+/* The proposed message: one width, one white surface, colour on the state mark alone. */
+.p11-card {
+  display: grid;
+  grid-template-columns: 18px minmax(0, 1fr) 28px;
+  align-items: start;
+  column-gap: var(--space-12);
+  box-sizing: border-box;
+  width: 360px;
+  max-width: 100%;
+  padding: var(--space-12) var(--space-10) var(--space-12) var(--space-16);
+  border: var(--border-hairline) solid var(--color-border-hairline);
+  border-radius: var(--radius-group);
+  background: var(--color-surface-canvas);
+  box-shadow: var(--elevation-toast);
+  color: var(--color-text-primary);
+  font-size: var(--font-size-13);
+  line-height: 1.45;
+  text-align: start;
+}
+
+.p11-card + .p11-card {
+  margin-top: var(--space-8);
+}
+
+/* Inside a dialog the message is part of it: full width, no shadow. */
+.p11-dialog > .p11-card {
+  width: 100%;
+  box-shadow: none;
+}
+
+.p11-mark {
+  display: grid;
+  height: 20px;
+  place-items: center;
+  color: var(--color-text-secondary);
+}
+
+.p11-octagon {
+  width: 18px;
+  height: 18px;
+}
+
+[data-state="success"] > .p11-mark {
+  color: var(--color-success);
+}
+
+[data-state="progress"] > .p11-mark {
+  color: var(--color-text-primary);
+}
+
+[data-state="warning"] > .p11-mark {
+  color: var(--color-warning);
+}
+
+[data-state="error"] > .p11-mark {
+  color: var(--color-danger);
+}
+
+[data-state="progress"] > .p11-mark .icon {
+  animation: p11-spin 1s linear infinite;
+}
+
+.p11-body {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--space-4);
+  min-width: 0;
+}
+
+.p11-body p {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.p11-title {
+  font-size: var(--font-size-14);
+  font-weight: var(--font-weight-semibold);
+}
+
+.p11-text {
+  color: var(--color-text-secondary);
+}
+
+.p11-body .download-bar {
+  height: 4px;
+  margin-top: var(--space-4);
+}
+
+.p11-body details {
+  width: 100%;
+  color: var(--color-text-secondary);
+}
+
+.p11-body summary {
+  width: fit-content;
+  cursor: pointer;
+}
+
+.p11-body code {
+  display: block;
+  max-height: 6rem;
+  margin-top: var(--space-4);
+  padding: var(--space-6) var(--space-8);
+  overflow: auto;
+  border-radius: var(--radius-tile);
+  background: var(--color-surface-sunken);
+  font-family: var(--font-geist-mono);
+  font-size: var(--font-size-11);
+  overflow-wrap: anywhere;
+  user-select: text;
+}
+
+.p11-body [data-slot="button"] {
+  margin-top: var(--space-6);
+}
+
+.p11-close {
+  display: grid;
+  width: 28px;
+  height: 28px;
+  margin-top: calc(-1 * var(--space-4));
+  padding: 0;
+  place-items: center;
+  color: var(--color-text-secondary);
+}
+
+.p11-more {
+  grid-column: 1 / -1;
+  margin: var(--space-10) 0 calc(-1 * var(--space-6));
+  padding: var(--space-8) 0;
+  border: 0;
+  border-top: var(--border-hairline) solid var(--color-border-hairline);
+  background: transparent;
+  color: var(--color-text-secondary);
+  font: inherit;
+  font-weight: var(--font-weight-medium);
+  cursor: pointer;
+}
+
+.p11-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 320px), 1fr));
+  align-items: start;
+  gap: var(--space-24);
+}
+
+.p11-cell {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-6);
+}
+
+.p11-cell > p {
+  margin: 0;
+}
+
+.p11-state {
+  font-size: var(--font-size-13);
+  font-weight: var(--font-weight-semibold);
+}
+
+.p11-rules {
+  margin: 0;
+  padding-left: var(--space-20);
+  color: var(--color-text-secondary);
+  font-size: var(--font-size-13);
+  line-height: 1.6;
+}
+
+.p11-replay,
+.p11-stack,
+.p11-placed {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-8);
+}
+
+.p11-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-8);
+}
+
+/* Room for the tallest step, so the page below does not move during the replay. */
+.p11-replay {
+  min-height: 11rem;
+}
+
+/* Only the content moves: the message itself stays put from one step to the next. */
+.p11-replay[data-played] :is(.p11-mark, .p11-body) {
+  animation: p11-in 200ms cubic-bezier(0.23, 1, 0.32, 1);
+}
+
+.p11-stack > .p11-card + .p11-card,
+.p11-stack > .p11-stack > .p11-card + .p11-card {
+  margin-top: 0;
+}
+
+.p11-stack > .p11-stack:empty {
+  display: none;
+}
+
+.p11-sr {
+  position: absolute;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.p11-corner {
+  position: absolute;
+  right: var(--space-16);
+  bottom: var(--space-16);
+  z-index: 2;
+}
+
+/* Above the player: its 52 px and the space under and over it. */
+.p11-corner[data-player] {
+  bottom: 84px;
+}
+
+/* A sketch of the banner macOS draws itself. */
+.p11-system {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-10);
+  box-sizing: border-box;
+  width: 360px;
+  max-width: 100%;
+  padding: var(--space-12) var(--space-16) var(--space-12) var(--space-12);
+  border-radius: var(--radius-panel);
+  background: var(--color-surface-sunken);
+  font-size: var(--font-size-13);
+}
+
+.p11-system > div {
+  flex: 1;
+}
+
+.p11-system p {
+  display: flex;
+  justify-content: space-between;
+  margin: 0;
+}
+
+.p11-system p span {
+  color: var(--color-text-secondary);
+  font-size: var(--font-size-12);
+}
+
+@keyframes p11-spin {
+  to {
+    transform: rotate(1turn);
+  }
+}
+
+@keyframes p11-in {
+  from {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+}
+
+@keyframes p11-fade {
+  from {
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  [data-state="progress"] > .p11-mark .icon {
+    animation: none;
+  }
+
+  .p11-replay[data-played] :is(.p11-mark, .p11-body) {
+    animation-name: p11-fade;
+  }
+
+  .p11-card .download-bar span {
+    transition: none;
+  }
+}
+
+.p11-old-copied {
+  display: flex;
+  justify-content: flex-end;
+  align-items: center;
+  gap: var(--space-12);
+  color: var(--color-text-muted);
+  font-size: var(--font-size-13);
+}
+
+.p11-live {
+  max-width: 17rem;
+}
+
+.p11-dialog {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-12);
+}
+
+.p11-dialog p {
+  margin: 0;
+}
+
+.p11-buttons {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: var(--space-8);
+}
+
+.p11-dialog-title {
+  font-size: var(--font-size-16);
+  font-weight: var(--font-weight-semibold);
+}
+
+.p11-preview {
+  position: relative;
+  height: 168px;
+  overflow-y: auto;
+  padding: var(--space-12) var(--space-16) var(--space-24);
+  border: var(--border-hairline) solid var(--color-border-hairline);
+  border-radius: var(--radius-control);
+  font-size: var(--font-size-13);
+}
+
+.p11-preview p + p {
+  margin-top: var(--space-6);
+}
+
+.p11-preview .p11-preview-head {
+  margin-top: var(--space-16);
+  font-weight: var(--font-weight-semibold);
+}
+
+/* The fade would cut the focus line's bottom edge. */
+.prop-section .p11-preview:focus-visible {
+  -webkit-mask-image: none;
+  mask-image: none;
+}
+
+/* The cut bottom edge fades: there is more below. */
+.p11-preview[data-fade] {
+  -webkit-mask-image: linear-gradient(to bottom, black calc(100% - var(--space-24)), transparent);
+  mask-image: linear-gradient(to bottom, black calc(100% - var(--space-24)), transparent);
+}

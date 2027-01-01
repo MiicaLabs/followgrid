@@ -2,7 +2,6 @@ import { t } from "../i18n";
 import { Button } from "@ui-sdk/solid/button";
 import { createSignal, For, Show } from "solid-js";
 import type { NoteDto } from "@followgrid/protocol-ts";
-import { Icon } from "../components/Icon";
 import { Notice } from "../components/Notice";
 import { dispatch, errorMessage } from "../ipc";
 import { Moments } from "./Moments";
@@ -46,7 +45,6 @@ export function YourNotes(props: YourNotesProps) {
   return (
     <section class="your-notes" aria-labelledby="notes-title">
       <div class="notes-head">
-        <Icon name="pencil" />
         <h2 id="notes-title">{t().notes.label}</h2>
         <span class="hint">{t().notes.never}</span>
         <span class="notes-marks">

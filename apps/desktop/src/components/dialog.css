@@ -1,0 +1,36 @@
+/* Every dialog: one opaque surface, told apart from the white veil by its edge and shadow. */
+:is([data-slot="dialog-content"], [data-slot="alert-dialog-content"]) {
+  border: var(--border-hairline) solid var(--color-border-hairline);
+  border-radius: var(--radius-card-lg);
+  background: var(--color-surface-canvas);
+  box-shadow: var(--elevation-modal);
+}
+
+:is([data-slot="dialog-title"], [data-slot="alert-dialog-title"]) {
+  font-size: var(--font-size-16);
+  font-weight: var(--font-weight-semibold);
+}
+
+/* confirm() renders no backdrop element, so its veil is the top layer's ::backdrop. */
+[data-slot="alert-dialog-content"]:not([data-slot="alert-dialog-backdrop"] + *)::backdrop {
+  background: var(--color-scrim);
+}
+
+/* Confirm dialog: cancel comes first, the agreeing answer last and solid */
+[data-slot="alert-dialog-content"] > div:has(> [data-slot="alert-dialog-close"]) {
+  display: flex;
+  justify-content: flex-end;
+  gap: var(--space-8);
+}
+
+/* Every question the app asks is a deletion, so the agreeing answer is the destructive one. */
+[data-slot="alert-dialog-close"]:last-child {
+  border-color: var(--color-danger);
+  background: var(--color-danger);
+  color: var(--color-text-inverse);
+}
+
+[data-slot="alert-dialog-close"]:last-child:hover:not([data-disabled]) {
+  border-color: var(--color-danger-hover);
+  background: var(--color-danger-hover);
+}

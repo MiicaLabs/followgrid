@@ -69,10 +69,10 @@
 }
 
 .toasts [data-slot="toast-action"] {
-  height: 29px;
+  height: 28px;
   padding-inline: 10px;
   border: 0;
-  border-radius: var(--radius-sm);
+  border-radius: var(--radius-pill);
   background: var(--color-fill-inverse);
   font-size: var(--font-size-13);
   font-weight: var(--font-weight-medium);

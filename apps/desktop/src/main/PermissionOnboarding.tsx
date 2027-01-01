@@ -5,7 +5,7 @@ import { sendNotification } from "@tauri-apps/plugin-notification";
 import { createSignal, onSettled, Show } from "solid-js";
 import type { JSX } from "@solidjs/web";
 import type { AudioSourceDto, PermissionDto, PermissionKindDto } from "@followgrid/protocol-ts";
-import { Icon, type IconName } from "../components/Icon";
+import { Icon } from "../components/Icon";
 import { useDaemonEvents } from "../events";
 import {
   errorMessage,
@@ -41,24 +41,18 @@ function statusText(permission: PermissionDto): string {
   }
 }
 
-/** A badge, with a check when the state is good. */
+/** A badge, in ink when the state is good. */
 function State(props: { ok: boolean; children: string }) {
   return (
     <span class="badge" data-tone={props.ok ? "status" : undefined}>
-      <Show when={props.ok}>
-        <Icon name="check" size={12} />
-      </Show>
       {props.children}
     </span>
   );
 }
 
-function Row(props: { icon: IconName; title: string; text: string; children: JSX.Element }) {
+function Row(props: { title: string; text: string; children: JSX.Element }) {
   return (
     <li class="permission">
-      <span class="permission-plate">
-        <Icon name={props.icon} size={18} />
-      </span>
       <span class="permission-text">
         <strong>{props.title}</strong>
         <span>{props.text}</span>
@@ -210,10 +204,9 @@ export function PermissionOnboarding(props: { meetingLive: boolean }) {
     );
   };
 
-  const meter = (source: AudioSourceDto, icon: IconName, name: string) => (
+  const meter = (source: AudioSourceDto, name: string) => (
     <Meter data-source={source} value={levels()[source]}>
       <MeterLabel>
-        <Icon name={icon} size={14} />
         {name}
       </MeterLabel>
       <MeterTrack>
@@ -228,21 +221,19 @@ export function PermissionOnboarding(props: { meetingLive: boolean }) {
         <h2 id="permissions-title">{t().permissions.title}</h2>
         <p class="hint">{t().permissions.intro}</p>
         <ul class="permission-list">
-          <Row icon="mic" title={t().permissions.microphone} text={t().permissions.microphoneText}>
+          <Row title={t().permissions.microphone} text={t().permissions.microphoneText}>
             {permissionState("microphone")}
           </Row>
-          <Row icon="volume-2" title={t().permissions.systemAudio} text={t().permissions.systemAudioText}>
+          <Row title={t().permissions.systemAudio} text={t().permissions.systemAudioText}>
             {permissionState("system_audio")}
           </Row>
           <Row
-            icon="info"
             title={t().permissions.notifications}
             text={asked() ? t().permissions.notificationsAsked : t().permissions.notificationsText}
           >
             <State ok={false}>{asked() ? t().permissions.asked : t().permissions.notAsked}</State>
             <Show when={!asked()}>
               <Button onClick={askNotifications}>
-                <Icon name="plus" />
                 {t().permissions.allow}
               </Button>
             </Show>
@@ -250,7 +241,6 @@ export function PermissionOnboarding(props: { meetingLive: boolean }) {
           <Show when={shortcut()}>
             {(current) => (
               <Row
-                icon="sliders-horizontal"
                 title={t().permissions.shortcut(shortcutLabel(current().accelerator, mac()))}
                 text={t().permissions.shortcutText}
               >
@@ -262,7 +252,6 @@ export function PermissionOnboarding(props: { meetingLive: boolean }) {
                   aria-pressed={recordingShortcut() ? "true" : "false"}
                   onClick={() => (recordingShortcut() ? stopRecording() : recordShortcut())}
                 >
-                  <Icon name="pencil" />
                   {recordingShortcut() ? t().permissions.recording : t().permissions.edit}
                 </Button>
               </Row>
@@ -275,8 +264,8 @@ export function PermissionOnboarding(props: { meetingLive: boolean }) {
           <h2 id="levels-title">{t().permissions.levelsTitle}</h2>
           <p class="hint">{t().permissions.levelsText}</p>
           <div class="levels" role="group" aria-label={t().permissions.testLevels}>
-            {meter("mic", "mic", t().permissions.mic)}
-            {meter("system", "volume-2", t().permissions.system)}
+            {meter("mic", t().permissions.mic)}
+            {meter("system", t().permissions.system)}
             <div class="levels-foot">
               <p role="status">
                 <Show when={alone().mic && alone().system}>

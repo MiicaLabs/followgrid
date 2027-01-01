@@ -111,10 +111,9 @@ export function Sidebar(props: SidebarProps) {
           </div>
         </Show>
         <Button class="nav-entry" data-variant="ghost" disabled={props.waiting === 0} onClick={props.onOpenWaiting}>
-          <Icon name="square-check" />
           <span class="nav-label">{t().sidebar.actionsToReview}</span>
           <Show when={props.waiting > 0}>
-            <kbd class="kbd">{props.waiting}</kbd>
+            <span class="count">{props.waiting}</span>
           </Show>
         </Button>
       </div>
@@ -185,7 +184,6 @@ export function Sidebar(props: SidebarProps) {
           aria-current={props.settingsOpen ? "page" : undefined}
           onClick={props.onOpenSettings}
         >
-          <Icon name="sliders-horizontal" />
           <span class="nav-label">{t().sidebar.settings}</span>
           <kbd class="kbd">{modifierKey()},</kbd>
         </Button>
