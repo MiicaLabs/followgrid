@@ -8,7 +8,7 @@ import type { ProposalSpec } from ".";
 import { was } from "./before-strings";
 import { Pair } from "./parts";
 import "./before-settings.css";
-import "./p9-onboarding.css";
+import "./onboarding-proposal.css";
 
 const words = fr.permissions;
 
@@ -113,7 +113,7 @@ export function OldPermissions(props: { setup: Setup; recording?: boolean }) {
 
 function State(props: { tone?: "danger"; children: string }) {
   return (
-    <span class={props.tone === "danger" ? "badge p9-danger" : "badge"}>
+    <span class={props.tone === "danger" ? "badge prop-onboarding-danger" : "badge"}>
       <Show when={props.tone === "danger"}>
         <Icon name="circle-alert" size={14} />
       </Show>
@@ -124,22 +124,22 @@ function State(props: { tone?: "danger"; children: string }) {
 
 export function Row(props: { mark?: number; title: string; badge?: JSX.Element; text: string; action?: JSX.Element; children?: JSX.Element }) {
   return (
-    <li class="p9-row" data-numbered={props.mark ? "" : undefined}>
+    <li class="prop-onboarding-row" data-numbered={props.mark ? "" : undefined}>
       <Show when={props.mark}>
-        <span class="p9-mark" aria-hidden="true">
+        <span class="prop-onboarding-mark" aria-hidden="true">
           {props.mark}
         </span>
       </Show>
-      <div class="p9-text">
-        <p class="p9-name">
+      <div class="prop-onboarding-text">
+        <p class="prop-onboarding-name">
           <strong>{props.title}</strong>
           {props.badge}
         </p>
-        <p class="p9-help">{props.text}</p>
+        <p class="prop-onboarding-help">{props.text}</p>
       </div>
-      <div class="p9-action">{props.action}</div>
+      <div class="prop-onboarding-action">{props.action}</div>
       <Show when={props.children}>
-        <div class="p9-extra">{props.children}</div>
+        <div class="prop-onboarding-extra">{props.children}</div>
       </Show>
     </li>
   );
@@ -150,7 +150,7 @@ export function Steps(props: { setup: Setup; plain?: boolean }) {
   const refused = () => props.setup === "denied" || props.setup === "failed";
   const mark = (step: number) => (props.plain ? undefined : step);
   return (
-    <ul class="surface p9-list">
+    <ul class="surface prop-onboarding-list">
       <Row
         mark={mark(1)}
         title="Votre micro"
@@ -199,17 +199,17 @@ export function Steps(props: { setup: Setup; plain?: boolean }) {
         text="Parlez, puis lancez une vidéo : chaque ligne doit bouger à son tour. macOS peut alors demander votre accord."
         action={<Button>{props.setup === "ready" || props.setup === "silent" ? "Relancer le test" : words.startTest}</Button>}
       >
-        <div class="p9-meters" role="group" aria-label={was.permissions.testLevels}>
+        <div class="prop-onboarding-meters" role="group" aria-label={was.permissions.testLevels}>
           {meter("mic", "Votre micro")}
           {meter("system", "Son de l'appel")}
         </div>
         <Show when={props.setup === "ready"}>
-          <p class="p9-done" role="status">
+          <p class="prop-onboarding-done" role="status">
             Votre micro et le son de l'appel sont bien séparés.
           </p>
         </Show>
         <Show when={props.setup === "failed"}>
-          <p class="p9-error" role="status">
+          <p class="prop-onboarding-error" role="status">
             <Icon name="circle-alert" size={14} />
             Le test n'a pas pu démarrer. Autorisez le micro, puis réessayez.
           </p>
@@ -223,8 +223,8 @@ export function Steps(props: { setup: Setup; plain?: boolean }) {
 
 function OldScreen(props: { setup: Setup }) {
   return (
-    <div class="p9-window">
-      <div class="p9-old-scroll">
+    <div class="prop-onboarding-window">
+      <div class="prop-onboarding-old-scroll">
         <div class="onboarding">
           <h1>{fr.onboarding.welcome}</h1>
           <p class="hint">{was.onboarding.intro}</p>
@@ -238,17 +238,17 @@ function OldScreen(props: { setup: Setup }) {
 
 function Screen(props: { setup: Setup }) {
   return (
-    <div class="p9-window" role="group" aria-label="Premier écran">
-      <div class="p9-scroll" tabindex="0" role="group" aria-label="Contenu de la préparation">
+    <div class="prop-onboarding-window" role="group" aria-label="Premier écran">
+      <div class="prop-onboarding-scroll" tabindex="0" role="group" aria-label="Contenu de la préparation">
         <div>
-          <p class="p9-heading" tabindex="-1">
+          <p class="prop-onboarding-heading" tabindex="-1">
             {fr.onboarding.welcome}
           </p>
-          <p class="p9-lead">Deux autorisations et un essai. L'enregistrement se fait sur ce Mac, sans bot dans l'appel.</p>
+          <p class="prop-onboarding-lead">Deux autorisations et un essai. L'enregistrement se fait sur ce Mac, sans bot dans l'appel.</p>
         </div>
         <Steps setup={props.setup} />
-        <p class="p9-section">Plus tard</p>
-        <ul class="surface p9-list">
+        <p class="prop-onboarding-section">Plus tard</p>
+        <ul class="surface prop-onboarding-list">
           <Row
             title="Notifications"
             text="Facultatif. Pour l'instant, Followgrid n'envoie qu'une notification d'essai."
@@ -261,8 +261,8 @@ function Screen(props: { setup: Setup }) {
           />
         </ul>
       </div>
-      <footer class="p9-foot">
-        <p class="p9-help">Vous retrouverez tout dans Réglages &gt; Autorisations.</p>
+      <footer class="prop-onboarding-foot">
+        <p class="prop-onboarding-help">Vous retrouverez tout dans Réglages &gt; Autorisations.</p>
         <Button data-variant="solid" data-size="lg">
           {props.setup === "denied" || props.setup === "failed" ? "Continuer sans le micro" : fr.onboarding.continue}
         </Button>
@@ -280,12 +280,12 @@ const CASES: [Setup, string][] = [
 ];
 
 export const onboarding: ProposalSpec = {
-  id: "p9-preparation",
+  id: "prop-onboarding",
   title: "Préparation du Mac",
   why: "Trois étapes numérotées, un seul bouton noir toujours visible en bas, et ce qui ne sera pas enregistré dit clairement quand une autorisation manque.",
   covers: ["F19", "N1a", "N1b", "N1c", "N1d", "N1e", "N9e (indiqué, pas visible)", "F9"],
   Body: () => (
-    <div class="p9-wide">
+    <div class="prop-onboarding-wide">
       <p class="prop-hint">
         Fenêtres de 720 px de haut, la hauteur minimale de l'application ; « Avant » est coupé comme à l'écran. Au clavier,
         la page s'ouvrira avec le focus sur le titre.

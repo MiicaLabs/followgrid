@@ -11,7 +11,7 @@ import { CARDS, DURATION, MEETING, NOTES, PEOPLE, READY, SUMMARY } from "./data"
 import { BeforeBanner, BeforeTranscript } from "./MeetingBefore";
 import { MeetingPage, Notes, OldNotes, Pair, Win } from "./parts";
 import { MeetingHead, renamed, Turns, UnknownPeople } from "./speakers";
-import "./p6-meeting.css";
+import "./meeting-page-proposal.css";
 
 const nothing = () => undefined;
 
@@ -174,7 +174,7 @@ function Rename(props: { label: string; names: string[]; open?: number }) {
 }
 
 export const meeting: ProposalSpec = {
-  id: "p6-reunion",
+  id: "prop-meeting",
   title: "La page d'une réunion",
   why: "Une page qui se lit comme un document : une seule colonne, de l'air à la place des cartes, et sous le titre une ligne fine par personne, qui montre combien elles étaient et qui a parlé quand. La transcription nomme chaque intervention, et un nom se change d'un clic.",
   covers: ["S1", "S2", "F9 (Prochaines étapes, à valider)", "F13", "F14", "F16", "N9a"],

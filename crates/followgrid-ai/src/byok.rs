@@ -171,13 +171,17 @@ struct ModelEntry {
     capabilities: serde_json::Value,
 }
 
-/// Whether a listed model can transcribe an uploaded file: what the provider says when it says
-/// it, else its name. A model being retired is not offered.
-fn transcribes(model: &ModelEntry) -> bool {
+/// Whether a listed model can do the step: transcribe an uploaded file, or write the summary. What
+/// the provider says decides, else its name; the panel judges the names of the summary's models,
+/// since it also warns about a saved one. A model being retired is not offered.
+fn suits(model: &ModelEntry, transcription: bool) -> bool {
     if !model.shutdown_date.is_null() {
         return false;
     }
     let flag = |name| model.capabilities.get(name).and_then(|v| v.as_bool());
+    if !transcription {
+        return flag("completion_chat") != Some(false);
+    }
     if let Some(able) = flag("audio_transcription") {
         return able && flag("audio_transcription_realtime") != Some(true);
     }
@@ -190,8 +194,8 @@ fn transcribes(model: &ModelEntry) -> bool {
 const MAX_LISTED_MODELS: usize = 500;
 
 /// Lists the model ids of an OpenAI-compatible endpoint (`GET <base_url>/models`), sorted and
-/// without duplicates; with `transcription`, only those that can transcribe. The key is read
-/// only once the request is about to be sent.
+/// without duplicates; only those that suit the step, `transcription` or the summary. The key is
+/// read only once the request is about to be sent.
 pub fn list_models(
     base_url: &str,
     secrets: &dyn SecretProvider,
@@ -211,7 +215,7 @@ pub fn list_models(
     let mut ids: Vec<String> = list
         .data
         .into_iter()
-        .filter(|m| !transcription || transcribes(m))
+        .filter(|m| suits(m, transcription))
         .map(|m| {
             m.id.strip_prefix("models/")
                 .map_or(m.id.clone(), str::to_owned)
@@ -489,6 +493,19 @@ mod tests {
                 "whisper-large-v3-turbo"
             ]
         );
+    }
+
+    #[test]
+    fn the_summary_list_drops_models_that_do_not_chat_or_are_retired() {
+        let t = FakeTransport::replying(
+            200,
+            r#"{"data":[{"id":"gpt-5-mini","shutdown_date":null},{"id":"gpt-4","shutdown_date":"2027-01-20"},
+            {"id":"mistral-small","capabilities":{"completion_chat":true}},
+            {"id":"mistral-ocr","capabilities":{"completion_chat":false,"ocr":true}},
+            {"id":"other","capabilities":["x"]}]}"#,
+        );
+        let ids = list_models("https://x.test", &key(), &guarded(t, false), false);
+        assert_eq!(ids.unwrap(), ["gpt-5-mini", "mistral-small", "other"]);
     }
 
     #[test]

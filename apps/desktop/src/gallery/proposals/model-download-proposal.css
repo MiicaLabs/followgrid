@@ -1,4 +1,4 @@
-.prop-after .surface.p12-banner {
+.prop-after .surface.prop-models-banner {
   display: flex;
   flex-direction: column;
   gap: var(--space-12);
@@ -6,12 +6,12 @@
   margin-inline: auto;
 }
 
-.p12-banner p,
-.p12-more p {
+.prop-models-banner p,
+.prop-models-more p {
   margin: 0;
 }
 
-.p12-title {
+.prop-models-title {
   display: flex;
   align-items: flex-start;
   gap: var(--space-8);
@@ -19,35 +19,35 @@
   font-weight: var(--font-weight-semibold);
 }
 
-.p12-title .icon {
+.prop-models-title .icon {
   flex: none;
   margin-top: 4px;
 }
 
-.p12-banner[data-failed] .p12-title .icon {
+.prop-models-banner[data-failed] .prop-models-title .icon {
   color: var(--color-danger);
 }
 
-.p12-help,
-.p12-more {
+.prop-models-help,
+.prop-models-more {
   color: var(--color-text-secondary);
   font-size: var(--font-size-13);
 }
 
-.p12-more summary {
+.prop-models-more summary {
   width: fit-content;
   font-weight: var(--font-weight-medium);
   cursor: pointer;
 }
 
-.p12-buttons {
+.prop-models-buttons {
   display: flex;
   flex-wrap: wrap;
   justify-content: flex-end;
   gap: var(--space-8);
 }
 
-.p12-mac {
+.prop-models-mac {
   display: flex;
   flex-direction: column;
   align-items: flex-end;
@@ -59,7 +59,7 @@
   background: var(--color-surface-sunken);
 }
 
-.p12-menubar {
+.prop-models-menubar {
   display: flex;
   align-items: center;
   gap: var(--space-16);
@@ -67,7 +67,7 @@
   font-size: var(--font-size-13);
 }
 
-.p12-tray {
+.prop-models-tray {
   display: inline-grid;
   place-items: center;
   width: 28px;
@@ -76,12 +76,12 @@
   background: var(--color-border-strong);
 }
 
-.p12-tray img {
+.prop-models-tray img {
   width: 16px;
   height: 16px;
 }
 
-.p12-menu {
+.prop-models-menu {
   width: 13rem;
   margin: 0;
   padding: var(--space-4);
@@ -92,19 +92,19 @@
   list-style: none;
 }
 
-.p12-menu li {
+.prop-models-menu li {
   padding: 2px var(--space-8);
   font-size: var(--font-size-13);
 }
 
-.p12-menu li[data-separator] {
+.prop-models-menu li[data-separator] {
   height: 1px;
   margin: var(--space-4) var(--space-8);
   padding: 0;
   background: var(--color-border-strong);
 }
 
-.p12-mac figcaption {
+.prop-models-mac figcaption {
   align-self: stretch;
   color: var(--color-text-secondary);
   font-size: var(--font-size-12);

@@ -12,7 +12,7 @@ import { Summary } from "../../main/Summary";
 import type { ProposalSpec } from ".";
 import { MEETING, READY, SUMMARY } from "./data";
 import { Pair } from "./parts";
-import "./p3-dialogs.css";
+import "./dialogs-proposal.css";
 
 const nothing = () => undefined;
 const words = fr.exportDialog;
@@ -251,7 +251,7 @@ function Export(props: { proposed?: boolean }) {
 }
 
 export const dialogs: ProposalSpec = {
-  id: "p3-dialogues",
+  id: "prop-dialogs",
   title: "Voile clair et dialogues",
   why: "Le voile devient blanc et les dialogues opaques : la page reste calme derrière, sans texte qui transparaît. L'export propose le PDF d'abord, avec un aperçu de la page.",
   covers: ["O4", "F20", "F6", "N2"],

@@ -4,7 +4,7 @@ import type { ProposalSpec } from ".";
 import { MEETING, PEOPLE, READY, SUMMARY } from "./data";
 import { MeetingPage, Pair, Win } from "./parts";
 import { MeetingHead } from "./speakers";
-import "./p2-header.css";
+import "./meeting-header-proposal.css";
 
 const nothing = () => undefined;
 
@@ -46,7 +46,7 @@ function TopOfWindow(props: { width: number; collapsed: boolean; proposed?: bool
 }
 
 export const header: ProposalSpec = {
-  id: "p2-entete",
+  id: "prop-header",
   title: "En-tête et onglets",
   why: "Le logo et le nom montent à côté des boutons de fenêtre : boutons, logo, recherche et barre latérale tiennent sur une seule ligne. Les onglets prennent la piste grise des Réglages.",
   covers: ["O2", "O3", "O6", "F17 (compteur)"],

@@ -12,7 +12,7 @@ import { Icon, type IconName } from "../Icon";
 import { fr } from "../../locales/fr";
 import type { ProposalSpec } from ".";
 import { Pair } from "./parts";
-import "./p4-components.css";
+import "./components-proposal.css";
 
 const VARIANTS = [
   ["Principal", "solid", "Enregistrer"],
@@ -408,7 +408,7 @@ function Group(props: { label: string; note?: string; stack?: boolean; before: J
 }
 
 export const components: ProposalSpec = {
-  id: "p4-composants",
+  id: "prop-components",
   title: "Un seul style par composant",
   why: "Des boutons en pilule en trois hauteurs, une seule carte, un seul champ, un focus d'une seule ligne et peu d'icônes, pour que rien ne se ressemble à tort.",
   covers: ["O5", "F3 (libellé et texte complet)", "F10", "F11", "F12", "F13", "F17"],

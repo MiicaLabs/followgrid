@@ -1,22 +1,22 @@
 /* Side by side when a window keeps its real size, one under the other on a narrow page. */
-.p9-wide {
+.prop-onboarding-wide {
   display: flex;
   flex-direction: column;
   gap: var(--space-24);
 }
 
 @media (max-width: 1100px) {
-  .p9-wide .prop-pair {
+  .prop-onboarding-wide .prop-pair {
     grid-template-columns: minmax(0, 1fr);
   }
 
-  .p9-wide .prop-side > :not(.prop-tag) {
+  .prop-onboarding-wide .prop-side > :not(.prop-tag) {
     width: 100%;
     max-width: 40rem;
   }
 }
 
-.p9-window {
+.prop-onboarding-window {
   display: flex;
   flex-direction: column;
   height: 720px;
@@ -26,11 +26,11 @@
   background: var(--color-surface-canvas);
 }
 
-.p9-old-scroll {
+.prop-onboarding-old-scroll {
   overflow: hidden;
 }
 
-.p9-scroll {
+.prop-onboarding-scroll {
   display: flex;
   flex: 1;
   flex-direction: column;
@@ -40,27 +40,27 @@
   padding: var(--space-24);
 }
 
-.p9-scroll > * {
+.prop-onboarding-scroll > * {
   flex: none;
   margin: 0;
 }
 
-.p9-heading {
+.prop-onboarding-heading {
   font-size: var(--font-size-24);
   font-weight: var(--font-weight-semibold);
   line-height: 1.25;
 }
 
-.p9-lead {
+.prop-onboarding-lead {
   color: var(--color-text-secondary);
 }
 
-.p9-section {
+.prop-onboarding-section {
   font-size: var(--font-size-13);
   font-weight: var(--font-weight-semibold);
 }
 
-.p9-foot {
+.prop-onboarding-foot {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
@@ -70,20 +70,20 @@
   border-top: var(--border-hairline) solid var(--color-border-hairline);
 }
 
-.p9-foot p {
+.prop-onboarding-foot p {
   flex: 1;
   min-width: 10rem;
   margin: 0;
 }
 
 /* One card, rows told apart by hairlines: no box inside a box. */
-.prop-after ul.surface.p9-list {
+.prop-after ul.surface.prop-onboarding-list {
   margin: 0;
   padding-block: var(--space-4);
   list-style: none;
 }
 
-.p9-row {
+.prop-onboarding-row {
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto;
   align-items: center;
@@ -91,44 +91,44 @@
   padding-block: var(--space-10);
 }
 
-.p9-row[data-numbered] {
+.prop-onboarding-row[data-numbered] {
   grid-template-columns: 16px minmax(0, 1fr) auto;
 }
 
-.p9-row + .p9-row {
+.prop-onboarding-row + .prop-onboarding-row {
   border-top: var(--border-hairline) solid var(--color-border-hairline);
 }
 
-.p9-mark {
+.prop-onboarding-mark {
   align-self: start;
   color: var(--color-text-secondary);
   font-size: var(--font-size-14);
   font-weight: var(--font-weight-semibold);
 }
 
-.p9-text p,
-.p9-extra p {
+.prop-onboarding-text p,
+.prop-onboarding-extra p {
   margin: 0;
 }
 
-.p9-name {
+.prop-onboarding-name {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   gap: var(--space-4) var(--space-8);
 }
 
-.p9-name strong {
+.prop-onboarding-name strong {
   font-size: var(--font-size-14);
   font-weight: var(--font-weight-medium);
 }
 
-.p9-help {
+.prop-onboarding-help {
   color: var(--color-text-secondary);
   font-size: var(--font-size-13);
 }
 
-.p9-extra {
+.prop-onboarding-extra {
   display: flex;
   flex-direction: column;
   gap: var(--space-8);
@@ -136,44 +136,44 @@
   padding-top: var(--space-8);
 }
 
-.p9-row[data-numbered] .p9-extra {
+.prop-onboarding-row[data-numbered] .prop-onboarding-extra {
   grid-column: 2 / -1;
 }
 
-.p9-meters {
+.prop-onboarding-meters {
   display: flex;
   flex-direction: column;
   gap: var(--space-8);
 }
 
-.p9-meters [data-slot="meter"] {
+.prop-onboarding-meters [data-slot="meter"] {
   grid-template-columns: 104px 152px;
 }
 
-.p9-meters [data-slot="meter-label"] {
+.prop-onboarding-meters [data-slot="meter-label"] {
   display: inline-flex;
   align-items: center;
   gap: var(--space-8);
 }
 
-.prop-after .badge.p9-danger {
+.prop-after .badge.prop-onboarding-danger {
   background: color-mix(in srgb, var(--color-danger) 8%, var(--color-surface-canvas));
   color: var(--color-danger);
 }
 
-.p9-done,
-.p9-error {
+.prop-onboarding-done,
+.prop-onboarding-error {
   display: flex;
   align-items: flex-start;
   gap: var(--space-6);
   font-size: var(--font-size-13);
 }
 
-.p9-error .icon {
+.prop-onboarding-error .icon {
   flex: none;
   margin-top: 2px;
 }
 
-.p9-error {
+.prop-onboarding-error {
   color: var(--color-danger);
 }

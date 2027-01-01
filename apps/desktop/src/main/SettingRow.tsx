@@ -55,7 +55,8 @@ export function SettingRow(props: {
 
 export function RowSelect(props: {
   value: string;
-  items: { value: string; label: string }[];
+  /** `note` ends the line in the menu; `first` starts a group. */
+  items: { value: string; label: string; note?: string; first?: boolean; disabled?: boolean }[];
   onChange: (value: string) => void;
   labelledBy: string;
   describedBy?: string;
@@ -77,7 +78,18 @@ export function RowSelect(props: {
         <SelectValue placeholder={props.placeholder} />
       </SelectTrigger>
       <SelectContent>
-        <For each={props.items}>{(item) => <SelectItem value={item.value}>{item.label}</SelectItem>}</For>
+        <For each={props.items}>
+          {(item) => (
+            <SelectItem value={item.value} disabled={item.disabled} data-first={item.first ? "" : undefined}>
+              <Show when={item.note} fallback={item.label}>
+                <span class="select-line">
+                  <span>{item.label}</span>
+                  <span>{item.note}</span>
+                </span>
+              </Show>
+            </SelectItem>
+          )}
+        </For>
       </SelectContent>
     </Select>
   );

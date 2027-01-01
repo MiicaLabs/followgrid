@@ -1,14 +1,14 @@
 /* Toasts held in the page. */
-.p11-toasts {
+.prop-messages-toasts {
   max-width: 100%;
 }
 
-.p11-toasts + .prop-hint,
-.p11-dialog + .p11-dialog {
+.prop-messages-toasts + .prop-hint,
+.prop-messages-dialog + .prop-messages-dialog {
   margin-top: var(--space-8);
 }
 
-.p11-toasts [data-slot="toast"] {
+.prop-messages-toasts [data-slot="toast"] {
   position: static;
   margin: 0;
   opacity: 1;
@@ -17,7 +17,7 @@
 }
 
 /* The proposed message: one width, one white surface, colour on the state mark alone. */
-.p11-card {
+.prop-messages-card {
   display: grid;
   grid-template-columns: 18px minmax(0, 1fr) 28px;
   align-items: start;
@@ -36,49 +36,49 @@
   text-align: start;
 }
 
-.p11-card + .p11-card {
+.prop-messages-card + .prop-messages-card {
   margin-top: var(--space-8);
 }
 
 /* Inside a dialog the message is part of it: full width, no shadow. */
-.p11-dialog > .p11-card {
+.prop-messages-dialog > .prop-messages-card {
   width: 100%;
   box-shadow: none;
 }
 
-.p11-mark {
+.prop-messages-mark {
   display: grid;
   height: 20px;
   place-items: center;
   color: var(--color-text-secondary);
 }
 
-.p11-octagon {
+.prop-messages-octagon {
   width: 18px;
   height: 18px;
 }
 
-[data-state="success"] > .p11-mark {
+[data-state="success"] > .prop-messages-mark {
   color: var(--color-success);
 }
 
-[data-state="progress"] > .p11-mark {
+[data-state="progress"] > .prop-messages-mark {
   color: var(--color-text-primary);
 }
 
-[data-state="warning"] > .p11-mark {
+[data-state="warning"] > .prop-messages-mark {
   color: var(--color-warning);
 }
 
-[data-state="error"] > .p11-mark {
+[data-state="error"] > .prop-messages-mark {
   color: var(--color-danger);
 }
 
-[data-state="progress"] > .p11-mark .icon {
-  animation: p11-spin 1s linear infinite;
+[data-state="progress"] > .prop-messages-mark .icon {
+  animation: prop-messages-spin 1s linear infinite;
 }
 
-.p11-body {
+.prop-messages-body {
   display: flex;
   flex-direction: column;
   align-items: flex-start;
@@ -86,36 +86,36 @@
   min-width: 0;
 }
 
-.p11-body p {
+.prop-messages-body p {
   margin: 0;
   overflow-wrap: anywhere;
 }
 
-.p11-title {
+.prop-messages-title {
   font-size: var(--font-size-14);
   font-weight: var(--font-weight-semibold);
 }
 
-.p11-text {
+.prop-messages-text {
   color: var(--color-text-secondary);
 }
 
-.p11-body .download-bar {
+.prop-messages-body .download-bar {
   height: 4px;
   margin-top: var(--space-4);
 }
 
-.p11-body details {
+.prop-messages-body details {
   width: 100%;
   color: var(--color-text-secondary);
 }
 
-.p11-body summary {
+.prop-messages-body summary {
   width: fit-content;
   cursor: pointer;
 }
 
-.p11-body code {
+.prop-messages-body code {
   display: block;
   max-height: 6rem;
   margin-top: var(--space-4);
@@ -129,11 +129,11 @@
   user-select: text;
 }
 
-.p11-body [data-slot="button"] {
+.prop-messages-body [data-slot="button"] {
   margin-top: var(--space-6);
 }
 
-.p11-close {
+.prop-messages-close {
   display: grid;
   width: 28px;
   height: 28px;
@@ -143,7 +143,7 @@
   color: var(--color-text-secondary);
 }
 
-.p11-more {
+.prop-messages-more {
   grid-column: 1 / -1;
   margin: var(--space-10) 0 calc(-1 * var(--space-6));
   padding: var(--space-8) 0;
@@ -156,29 +156,29 @@
   cursor: pointer;
 }
 
-.p11-grid {
+.prop-messages-grid {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(min(100%, 320px), 1fr));
   align-items: start;
   gap: var(--space-24);
 }
 
-.p11-cell {
+.prop-messages-cell {
   display: flex;
   flex-direction: column;
   gap: var(--space-6);
 }
 
-.p11-cell > p {
+.prop-messages-cell > p {
   margin: 0;
 }
 
-.p11-state {
+.prop-messages-state {
   font-size: var(--font-size-13);
   font-weight: var(--font-weight-semibold);
 }
 
-.p11-rules {
+.prop-messages-rules {
   margin: 0;
   padding-left: var(--space-20);
   color: var(--color-text-secondary);
@@ -186,47 +186,47 @@
   line-height: 1.6;
 }
 
-.p11-replay,
-.p11-stack,
-.p11-placed {
+.prop-messages-replay,
+.prop-messages-stack,
+.prop-messages-placed {
   display: flex;
   flex-direction: column;
   gap: var(--space-8);
 }
 
-.p11-row {
+.prop-messages-row {
   display: flex;
   flex-wrap: wrap;
   gap: var(--space-8);
 }
 
 /* Room for the tallest step, so the page below does not move during the replay. */
-.p11-replay {
+.prop-messages-replay {
   min-height: 11rem;
 }
 
 /* Only the content moves: the message itself stays put from one step to the next. */
-.p11-replay[data-played] :is(.p11-mark, .p11-body) {
-  animation: p11-in 200ms cubic-bezier(0.23, 1, 0.32, 1);
+.prop-messages-replay[data-played] :is(.prop-messages-mark, .prop-messages-body) {
+  animation: prop-messages-in 200ms cubic-bezier(0.23, 1, 0.32, 1);
 }
 
-.p11-stack > .p11-card + .p11-card,
-.p11-stack > .p11-stack > .p11-card + .p11-card {
+.prop-messages-stack > .prop-messages-card + .prop-messages-card,
+.prop-messages-stack > .prop-messages-stack > .prop-messages-card + .prop-messages-card {
   margin-top: 0;
 }
 
-.p11-stack > .p11-stack:empty {
+.prop-messages-stack > .prop-messages-stack:empty {
   display: none;
 }
 
-.p11-sr {
+.prop-messages-sr {
   position: absolute;
   overflow: hidden;
   clip-path: inset(50%);
   white-space: nowrap;
 }
 
-.p11-corner {
+.prop-messages-corner {
   position: absolute;
   right: var(--space-16);
   bottom: var(--space-16);
@@ -234,12 +234,12 @@
 }
 
 /* Above the player: its 52 px and the space under and over it. */
-.p11-corner[data-player] {
+.prop-messages-corner[data-player] {
   bottom: 84px;
 }
 
 /* A sketch of the banner macOS draws itself. */
-.p11-system {
+.prop-messages-system {
   display: flex;
   align-items: flex-start;
   gap: var(--space-10);
@@ -252,55 +252,55 @@
   font-size: var(--font-size-13);
 }
 
-.p11-system > div {
+.prop-messages-system > div {
   flex: 1;
 }
 
-.p11-system p {
+.prop-messages-system p {
   display: flex;
   justify-content: space-between;
   margin: 0;
 }
 
-.p11-system p span {
+.prop-messages-system p span {
   color: var(--color-text-secondary);
   font-size: var(--font-size-12);
 }
 
-@keyframes p11-spin {
+@keyframes prop-messages-spin {
   to {
     transform: rotate(1turn);
   }
 }
 
-@keyframes p11-in {
+@keyframes prop-messages-in {
   from {
     opacity: 0;
     transform: translateY(4px);
   }
 }
 
-@keyframes p11-fade {
+@keyframes prop-messages-fade {
   from {
     opacity: 0;
   }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  [data-state="progress"] > .p11-mark .icon {
+  [data-state="progress"] > .prop-messages-mark .icon {
     animation: none;
   }
 
-  .p11-replay[data-played] :is(.p11-mark, .p11-body) {
-    animation-name: p11-fade;
+  .prop-messages-replay[data-played] :is(.prop-messages-mark, .prop-messages-body) {
+    animation-name: prop-messages-fade;
   }
 
-  .p11-card .download-bar span {
+  .prop-messages-card .download-bar span {
     transition: none;
   }
 }
 
-.p11-old-copied {
+.prop-messages-old-copied {
   display: flex;
   justify-content: flex-end;
   align-items: center;
@@ -309,33 +309,33 @@
   font-size: var(--font-size-13);
 }
 
-.p11-live {
+.prop-messages-live {
   max-width: 17rem;
 }
 
-.p11-dialog {
+.prop-messages-dialog {
   display: flex;
   flex-direction: column;
   gap: var(--space-12);
 }
 
-.p11-dialog p {
+.prop-messages-dialog p {
   margin: 0;
 }
 
-.p11-buttons {
+.prop-messages-buttons {
   display: flex;
   flex-wrap: wrap;
   justify-content: flex-end;
   gap: var(--space-8);
 }
 
-.p11-dialog-title {
+.prop-messages-dialog-title {
   font-size: var(--font-size-16);
   font-weight: var(--font-weight-semibold);
 }
 
-.p11-preview {
+.prop-messages-preview {
   position: relative;
   height: 168px;
   overflow-y: auto;
@@ -345,23 +345,23 @@
   font-size: var(--font-size-13);
 }
 
-.p11-preview p + p {
+.prop-messages-preview p + p {
   margin-top: var(--space-6);
 }
 
-.p11-preview .p11-preview-head {
+.prop-messages-preview .prop-messages-preview-head {
   margin-top: var(--space-16);
   font-weight: var(--font-weight-semibold);
 }
 
 /* The fade would cut the focus line's bottom edge. */
-.prop-section .p11-preview:focus-visible {
+.prop-section .prop-messages-preview:focus-visible {
   -webkit-mask-image: none;
   mask-image: none;
 }
 
 /* The cut bottom edge fades: there is more below. */
-.p11-preview[data-fade] {
+.prop-messages-preview[data-fade] {
   -webkit-mask-image: linear-gradient(to bottom, black calc(100% - var(--space-24)), transparent);
   mask-image: linear-gradient(to bottom, black calc(100% - var(--space-24)), transparent);
 }

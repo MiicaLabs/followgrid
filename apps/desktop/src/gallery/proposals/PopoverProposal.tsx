@@ -6,7 +6,7 @@ import type { ProposalSpec } from ".";
 import { NOT_HEARD } from "./data";
 import { Pair } from "./parts";
 import { PopoverBefore } from "./PopoverBefore";
-import "./p1-popover.css";
+import "./popover-proposal.css";
 
 type State = "idle" | "recording" | "paused" | "silent" | "error" | "saved";
 
@@ -176,7 +176,7 @@ function After(props: { state: State }) {
 }
 
 export const popover: ProposalSpec = {
-  id: "p1-popover",
+  id: "prop-popover",
   title: "Le popover de la barre des menus",
   why: "Une petite carte de 300 px, haute comme son contenu : l'état en titre, un bouton principal, puis des lignes de menu. Plus d'orbe, de dégradé ni de niveaux pendant l'enregistrement : seul un son qui n'arrive pas est signalé, avec quoi faire.",
   covers: ["O1", "F7", "F8", "F9 (Enregistrer)"],

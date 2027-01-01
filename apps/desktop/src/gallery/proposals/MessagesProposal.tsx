@@ -15,7 +15,7 @@ import { LiveCard, MeetingPage, Notes, Pair, Win } from "./parts";
 import "../../main/export-dialog.css";
 import "../../main/model-suggestion.css";
 import "./before-toast.css";
-import "./p11-messages.css";
+import "./messages-proposal.css";
 
 const { problems, meeting, exportDialog: exporting } = fr;
 
@@ -35,7 +35,7 @@ function OldToast(props: {
   action?: string;
 }) {
   return (
-    <div class="toasts p11-toasts">
+    <div class="toasts prop-messages-toasts">
       <div data-slot="toast" data-type={props.type} role="group" aria-label={props.title}>
         <Icon name={props.icon} />
         <span class="toast-text">
@@ -81,7 +81,7 @@ const GLYPHS: Record<State, () => JSX.Element> = {
   success: () => <Icon name="check" size={18} />,
   progress: () => <Icon name="loader-circle" size={18} />,
   warning: () => <Icon name="triangle-alert" size={18} />,
-  error: () => <span class="icon p11-octagon" aria-hidden="true" innerHTML={octagonAlert} />,
+  error: () => <span class="icon prop-messages-octagon" aria-hidden="true" innerHTML={octagonAlert} />,
 };
 
 interface MessageProps {
@@ -101,11 +101,11 @@ interface MessageProps {
 
 function Message(props: MessageProps) {
   return (
-    <div class="p11-card" data-state={props.state} role="group" aria-label={`${STATE_NAMES[props.state]} : ${props.title}`}>
-      <span class="p11-mark">{GLYPHS[props.state]()}</span>
-      <div class="p11-body">
-        <p class="p11-title">{props.title}</p>
-        <p class="p11-text">{props.text}</p>
+    <div class="prop-messages-card" data-state={props.state} role="group" aria-label={`${STATE_NAMES[props.state]} : ${props.title}`}>
+      <span class="prop-messages-mark">{GLYPHS[props.state]()}</span>
+      <div class="prop-messages-body">
+        <p class="prop-messages-title">{props.title}</p>
+        <p class="prop-messages-text">{props.text}</p>
         <Show when={props.percent !== undefined}>
           <DownloadBar percent={props.percent!} label={props.title} />
         </Show>
@@ -121,7 +121,7 @@ function Message(props: MessageProps) {
           </Button>
         </Show>
       </div>
-      <button type="button" class="icon-button p11-close" aria-label={meeting.closeToast}>
+      <button type="button" class="icon-button prop-messages-close" aria-label={meeting.closeToast}>
         <Icon name="x" />
       </button>
       {props.children}
@@ -194,11 +194,11 @@ function Overview() {
   return (
     <div class="prop-case">
       <h4>Tous les états</h4>
-      <div class="prop-after p11-grid">
+      <div class="prop-after prop-messages-grid">
         <For each={OVERVIEW}>
           {(entry) => (
-            <div class="p11-cell">
-              <p class="p11-state">{entry.name}</p>
+            <div class="prop-messages-cell">
+              <p class="prop-messages-state">{entry.name}</p>
               <p class="prop-hint">
                 Quand : {entry.when}. Reste : {entry.stays}.
               </p>
@@ -207,7 +207,7 @@ function Overview() {
           )}
         </For>
       </div>
-      <ul class="p11-rules">
+      <ul class="prop-messages-rules">
         <li>Un seul bouton au plus. « Annuler » n'est proposé que pour un téléchargement : supprimer une réunion et écarter une action sont définitifs.</li>
         <li>La durée d'une réussite ou d'une information est suspendue au survol, au focus et quand la fenêtre est en arrière-plan.</li>
         <li>Lecteur d'écran : une erreur est annoncée tout de suite, les autres états à la première pause.</li>
@@ -249,8 +249,8 @@ function Replay() {
   return (
     <div class="prop-case">
       <h4>Une opération, un seul message du début à la fin</h4>
-      <div class="prop-after p11-replay" data-played={played() ? "" : undefined}>
-        <div class="p11-row">
+      <div class="prop-after prop-messages-replay" data-played={played() ? "" : undefined}>
+        <div class="prop-messages-row">
           <Button data-size="sm" onClick={() => play(false)}>
             Rejouer
           </Button>
@@ -268,7 +268,7 @@ function Replay() {
             />
           )}
         </Show>
-        <p class="p11-sr" aria-live="polite">
+        <p class="prop-messages-sr" aria-live="polite">
           {STEPS[step()].title}
         </p>
       </div>
@@ -286,19 +286,19 @@ function Stack() {
   return (
     <div class="prop-case">
       <h4>Plusieurs messages à la fois</h4>
-      <div class="prop-after p11-stack">
+      <div class="prop-after prop-messages-stack">
         <Message {...NO_SUMMARY}>
           <button
             type="button"
-            class="p11-more"
+            class="prop-messages-more"
             aria-expanded={open() ? "true" : "false"}
-            aria-controls="p11-others"
+            aria-controls="prop-messages-others"
             onClick={() => setOpen(!open())}
           >
             {open() ? "Réduire" : `${OTHERS.length} autres messages`}
           </button>
         </Message>
-        <div id="p11-others" class="p11-stack">
+        <div id="prop-messages-others" class="prop-messages-stack">
           <Show when={open()}>
             <For each={OTHERS}>{(message) => <Message {...message} />}</For>
           </Show>
@@ -315,7 +315,7 @@ const nothing = () => undefined;
 
 function Place(props: { width: number; recording?: boolean; label: string }) {
   return (
-    <div class="p11-placed">
+    <div class="prop-messages-placed">
       <p class="prop-hint">
         {props.width} px, {props.label}
       </p>
@@ -344,7 +344,7 @@ function Place(props: { width: number; recording?: boolean; label: string }) {
               onSeek={nothing}
             />
           </Show>
-          <div class="p11-corner" data-player={props.recording ? undefined : ""}>
+          <div class="prop-messages-corner" data-player={props.recording ? undefined : ""}>
             <Message {...(props.recording ? READY : EXPORTED)} />
           </div>
         </Win>
@@ -359,7 +359,7 @@ function SystemNotification() {
   return (
     <div class="prop-case">
       <h4>Notification de macOS (maquette : c'est le système qui la dessine)</h4>
-      <div class="p11-system" role="group" aria-label="Maquette de la notification système">
+      <div class="prop-messages-system" role="group" aria-label="Maquette de la notification système">
         <span class="brand-mark" aria-hidden="true">
           <Icon name="audio-lines" size={15} />
         </span>
@@ -396,8 +396,8 @@ function Destination() {
 
 function ExportError(props: { proposed?: boolean }) {
   return (
-    <div class="surface p11-dialog">
-      <p class="p11-dialog-title">{exporting.title}</p>
+    <div class="surface prop-messages-dialog">
+      <p class="prop-messages-dialog-title">{exporting.title}</p>
       <div class="export-group">
         <span class="export-label">{exporting.destination}</span>
         <Destination />
@@ -418,7 +418,7 @@ function ExportError(props: { proposed?: boolean }) {
           details={DENIED}
         />
       </Show>
-      <div class="p11-buttons">
+      <div class="prop-messages-buttons">
         <Button data-variant="solid">
           <Show when={!props.proposed}>
             <Icon name="share" />
@@ -470,7 +470,7 @@ function Transcript(props: { proposed?: boolean }) {
     if (props.proposed && shown) requestAnimationFrame(() => box && head && (box.scrollTop = head.offsetTop - 12));
   });
   return (
-    <div class="surface p11-dialog">
+    <div class="surface prop-messages-dialog">
       <label class="export-option" data-slot="label">
         <span class="export-option-text">
           <span class="export-option-label">{exporting.transcript}</span>
@@ -481,7 +481,7 @@ function Transcript(props: { proposed?: boolean }) {
         </Switch>
       </label>
       <div
-        class="p11-preview"
+        class="prop-messages-preview"
         data-fade={props.proposed ? "" : undefined}
         ref={(element) => (box = element)}
         tabindex="0"
@@ -490,7 +490,7 @@ function Transcript(props: { proposed?: boolean }) {
       >
         <For each={SUMMARY_LINES}>{(line) => <p>{line}</p>}</For>
         <Show when={on()}>
-          <p class="p11-preview-head" ref={(element) => (head = element)}>
+          <p class="prop-messages-preview-head" ref={(element) => (head = element)}>
             {fr.meeting.transcription}
           </p>
           <For each={props.proposed ? NAMED : TRANSCRIPT}>{(line) => <p>{line}</p>}</For>
@@ -501,7 +501,7 @@ function Transcript(props: { proposed?: boolean }) {
 }
 
 export const messages: ProposalSpec = {
-  id: "p11-messages",
+  id: "prop-messages",
   title: "Messages",
   why: "Chaque message montre son état d'un coup d'œil, dit ce qui s'est passé et quoi faire. Une réussite part toute seule, une alerte ou une erreur reste.",
   covers: ["F18", "N2c", "N2d", "N3a", "N3b", "N3c", "N3d", "N9f"],
@@ -516,7 +516,7 @@ export const messages: ProposalSpec = {
       <Pair
         label="Compte rendu copié"
         before={
-          <div class="p11-old-copied">
+          <div class="prop-messages-old-copied">
             <span>{meeting.copied}</span>
             <Button data-size="sm">
               <Icon name="share" />
@@ -530,12 +530,12 @@ export const messages: ProposalSpec = {
         label="Modèle en téléchargement, puis prêt"
         before={
           <>
-            <div class="surface p11-dialog">
+            <div class="surface prop-messages-dialog">
               <p>{was.models.downloading(42)}</p>
               <DownloadBar percent={42} label={fr.models.progressOf("Parakeet")} />
             </div>
-            <div class="surface p11-dialog">
-              <p class="p11-dialog-title">{fr.suggestion.doneTitle}</p>
+            <div class="surface prop-messages-dialog">
+              <p class="prop-messages-dialog-title">{fr.suggestion.doneTitle}</p>
               <p class="prop-hint">{fr.suggestion.doneBody}</p>
             </div>
           </>
@@ -562,7 +562,7 @@ export const messages: ProposalSpec = {
         }
         after={
           <>
-            <div class="p11-live">
+            <div class="prop-messages-live">
               <LiveCard time="12:04" warning={NOT_HEARD.call} />
             </div>
             <Note>Pas de message flottant : l'alerte reste avec l'enregistrement tant que le son ne revient pas.</Note>
