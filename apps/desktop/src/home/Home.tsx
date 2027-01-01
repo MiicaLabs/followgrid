@@ -41,7 +41,8 @@ export function Home(props: HomeProps) {
   const latest = () => props.meetings.find((meeting) => meeting.status !== "recording");
   const kept = () => takeaways(props.meetings, props.digests);
   return (
-    <div class="mx-auto flex w-full max-w-225 flex-col gap-9">
+    // While the sidebar is hidden, its buttons lie just above the date; during a call they have their own line.
+    <div class="mx-auto flex w-full max-w-225 flex-col gap-9 [.layout[data-collapsed]:not([data-live])_&]:pt-8">
       <h1 class="text-display">{fullDate(now(), now(), language())}</h1>
       <div class="grid items-center gap-9 @min-[640px]/detail:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)]">
         <Show
