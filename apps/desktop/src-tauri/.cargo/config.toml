@@ -1,0 +1,3 @@
+# `cargo run` and `tauri dev` start the app under its real name on macOS.
+[target.'cfg(target_os = "macos")']
+runner = "./dev-runner.sh"

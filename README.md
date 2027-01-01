@@ -90,7 +90,7 @@ followgrid/
 ### Installer et lancer
 
 ```bash
-git clone [https://github.com/followgrid/followgrid.git](https://github.com/followgrid/followgrid.git)
+git clone https://github.com/MiicaLabs/followgrid.git
 cd followgrid
 
 # Installer les dépendances frontend

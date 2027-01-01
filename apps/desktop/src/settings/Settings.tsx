@@ -69,7 +69,7 @@ function About(props: { settings: AiSettingsDto | null; failure: string | null; 
               <span class="font-geist-mono text-meta">{version()}</span>
             </Fact>
             <Fact name={t().about.licence}>Apache-2.0</Fact>
-            <Fact name={t().about.source}>github.com/followgrid/followgrid</Fact>
+            <Fact name={t().about.source}>github.com/MiicaLabs/followgrid</Fact>
           </dl>
         </Rows>
       </Section>

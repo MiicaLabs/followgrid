@@ -1,6 +1,6 @@
 # AGENTS.md — Followgrid
 
-Guide d'ingénierie et conventions techniques destinés aux contributeurs et aux agents IA travaillant sur le dépôt **`followgrid/followgrid`** (licence Apache-2.0).
+Guide d'ingénierie et conventions techniques destinés aux contributeurs et aux agents IA travaillant sur le dépôt **`MiicaLabs/followgrid`** (licence Apache-2.0).
 
 ---
 

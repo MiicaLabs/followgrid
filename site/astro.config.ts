@@ -29,7 +29,7 @@ export default defineConfig({
         root: { label: 'Français', lang: 'fr' },
         en: { label: 'English', lang: 'en' },
       },
-      social: [{ icon: 'github', label: 'GitHub', href: 'https://github.com/followgrid/followgrid' }],
+      social: [{ icon: 'github', label: 'GitHub', href: 'https://github.com/MiicaLabs/followgrid' }],
       sidebar: [{ label: 'Documentation', translations: { en: 'Documentation' }, items: [{ autogenerate: { directory: 'docs' } }] }],
       customCss: ['./src/styles/starlight.css'],
       // The site is light-only, like the landing page.
