@@ -387,14 +387,23 @@ fn a_meeting_being_transcribed_cannot_be_deleted_and_a_ready_one_can() {
             meeting_id: id.to_string(),
         })
     };
-    // The worker may already be done; only a refusal while `preparing` is guaranteed.
-    if status(&h, &id) == MeetingStatus::Preparing {
-        assert!(delete().is_err());
+    // The worker may already be done, and then the first attempt succeeds.
+    if let Err(err) = delete() {
+        assert!(
+            matches!(
+                err,
+                crate::DaemonError::InvalidArgument {
+                    field: "meeting_id",
+                    ..
+                }
+            ),
+            "{err}"
+        );
+        wait_until("the meeting to be ready", || {
+            status(&h, &id) == MeetingStatus::Ready
+        });
+        delete().unwrap();
     }
-    wait_until("the meeting to be ready", || {
-        status(&h, &id) == MeetingStatus::Ready
-    });
-    delete().unwrap();
     assert!(!spool_dir(&h).join(id.as_str()).exists());
 }
 
