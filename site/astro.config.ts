@@ -3,7 +3,7 @@ import starlight from '@astrojs/starlight';
 
 // Landing page at / and /en/, docs at /docs/ and /en/docs/.
 export default defineConfig({
-  site: 'https://followgrid.sh',
+  site: 'https://followgrid.pages.dev',
   // Keep the landing page's whitespace: compression drops the spaces around inline links.
   compressHTML: false,
   // In dev, the tokens package and its fonts are served from the workspace root.
