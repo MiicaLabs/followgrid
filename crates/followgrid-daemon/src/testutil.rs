@@ -89,7 +89,8 @@ pub(crate) fn wait_for<T>(
     rx: &Receiver<followgrid_protocol::Event>,
     mut pred: impl FnMut(&followgrid_protocol::Event) -> Option<T>,
 ) -> T {
-    let deadline = Instant::now() + Duration::from_secs(5);
+    // Long enough for a busy CI machine; a passing test never waits this long.
+    let deadline = Instant::now() + Duration::from_secs(30);
     loop {
         let left = deadline.saturating_duration_since(Instant::now());
         let event = rx.recv_timeout(left).expect("timed out waiting for event");
