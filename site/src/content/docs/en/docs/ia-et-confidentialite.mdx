@@ -1,67 +1,52 @@
 ---
 title: AI, keys and privacy
-description: Choose between a local model and your own keys (BYOK), and understand transcription, the summary and Local Strict mode.
+description: Choose who transcribes and who writes, keep your keys in the keychain and understand Local Strict mode.
 sidebar:
   order: 5
 ---
 
-Followgrid sends nothing off your machine by default. AI (transcription, summary, semantic search) runs either locally or with a provider you choose.
-
-## AI profile
-
-In the main window, the AI panel offers two profiles:
-
-| Profile | Setting | Behavior |
-| :--- | :--- | :--- |
-| Local (default) | `local` | no network request for AI |
-| BYOK | `byok` | requests go to the provider you choose |
-
-Transcription and the summary each have their own provider, model and key. A preset provider's key serves both steps; a server you type in has one key per step.
-
-With BYOK, you provide, for each step:
-
-- the endpoint base URL (2048 bytes at most): `https` is required, `http` is accepted only for `localhost`, `127.0.0.1` and `::1`. No credentials in the URL, no query, no fragment;
-- the model (language or transcription), 200 bytes at most;
-- the API key.
-
-The key is stored only in the system keychain (`Keychain` on macOS, `Credential Manager` on Windows), under the `sh.followgrid.desktop` service. It appears in no SQLite table, file or log, and the app never reads it back: the panel only tells you whether a key is saved, and lets you replace or remove it.
+By default, Followgrid sends no sound, transcript or notes off your Mac. Settings > AI shows where your meetings go, step by step.
 
 ## Transcription
 
-Followgrid transcribes each channel (`me`, `others`) separately.
+| Transcribed by | What happens |
+| :--- | :--- |
+| This Mac (default) | the Parakeet model, downloaded once (about 670 MB), transcribes after the call. The audio is not sent. |
+| A provider | the call's audio, everyone's voices included, is sent to it. |
+| Nobody | the call is recorded, without a transcript. |
 
-1. **Local model.** An installed speech recognition model (sherpa-onnx with Silero VAD speech detection) transcribes during the call. When one exists, it always wins.
-2. **BYOK after the call.** With no local model and a transcription provider configured, each channel's audio is sent when you stop, in 10-minute chunks (16 kHz mono WAV, 19.2 MB), to that provider (`/audio/transcriptions`, or `generateContent` for Google Gemini). The per-channel temporary files are deleted after the upload, after a failure, at the next start and with the meeting. A failed upload leaves the meeting without a transcript, with a warning.
-3. **Neither.** The meeting keeps its audio and notes, with the "no STT provider" warning.
+Transcription starts when you stop the recording. If it fails, the audio is kept and the meeting offers to run it again.
+
+## Summary
+
+Choose who writes it: a provider, a server on your Mac, or nobody. It is written after the transcription, and its menu can generate it again.
+
+- It holds an overview, the decisions, the next steps and the open questions.
+- Each entry links to the passage or note it comes from. An entry without a valid source is dropped.
+- Your notes are sent whole. Past 100,000 characters, the middle of the transcript is left out, and the summary says so.
+
+No summary model comes with the app. To stay local, run an OpenAI-compatible server on your Mac, such as Ollama or llama.cpp. Choose "Other provider" and enter its `localhost` address: no key is needed.
+
+## Providers and keys
+
+Followgrid knows Mistral, Scaleway, OVHcloud, OpenAI, Groq, Google Gemini and Claude. Not all of them offer transcription. "Other provider" accepts any OpenAI-compatible API, over `https`, or `http` for your Mac only.
+
+Each API key is kept in the macOS keychain. It appears in no database, file or log, and the app never shows it.
 
 ## Verified local models
 
 A local model loads only if its manifest is signed: a SHA-256 hash of each file and an Ed25519 signature, checked before loading. When in doubt, loading fails rather than carrying on.
 
-In this preview, the shipped trust key is empty: no local model (transcription or embeddings) loads until the first signed release is published. Transcription therefore goes through BYOK, and semantic search stays off.
-
-## Summary after the call
-
-When the transcript is complete, Followgrid automatically asks your profile's model for a structured summary. There is no button and no regeneration.
-
-- Four fixed sections: overview, decisions, action items, open questions.
-- Your notes act as priority anchors. Each decision, action and question cites at least one transcript segment or note, with its time; an entry without a valid citation is dropped.
-- Notes are sent whole; above 100,000 characters, the transcript is trimmed from the middle, and the summary records it.
-- Transcript and note text is treated as untrusted data, never as instructions.
-- A summary failure becomes a warning: the meeting stays usable.
-
-For a local model, use an OpenAI-compatible server on your machine (Ollama, llama.cpp server): a `localhost` URL needs no key.
-
 ## Local Strict
 
-Local Strict mode refuses every outbound network request.
+This mode, in Settings > AI, blocks cloud providers.
 
-- You turn it on in Settings > AI. The command line also exposes it as `--local-strict` (see [Command line and MCP](/en/docs/cli-et-mcp/)).
-- A `localhost`, `127.0.0.1` or `[::1]` destination stays allowed: nothing leaves the machine, and the request never goes through a system proxy. Look-alike names (`localhost.example`) are still refused.
-- While Local Strict is on (app setting or `--local-strict`), the MCP server returns no transcript-derived text, unless `--allow-transcripts` is set.
+- A server on your Mac (`localhost`, `127.0.0.1` or `[::1]`) stays allowed.
+- Models can still be downloaded.
+- An assistant connected over MCP still reads your titles, notes and actions, but no longer your transcripts, unless you start the server with `--allow-transcripts`. See [Command line and MCP](/en/docs/cli-et-mcp/).
 
-## What never leaves the machine
+## What never leaves the Mac
 
-- Audio, except for the BYOK transcription you configured.
-- Semantic indexing: it runs locally, including under Local Strict.
-- No telemetry is enabled.
+- Audio, unless you choose a provider for transcription.
+- The index for search by meaning, computed on the spot.
+- Usage statistics: there are none.

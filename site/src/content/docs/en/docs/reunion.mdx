@@ -1,24 +1,24 @@
 ---
 title: Review a meeting
-description: The two-column view, the cited summary, the transcript, the synced audio player and followgrid://play links.
+description: The summary and its sources, the transcript, the audio player and followgrid://play links.
 sidebar:
   order: 6
 ---
 
-Open a meeting in the main window: it shows two columns.
+At the top of the page, a strip shows who spoke and when. Below it are two tabs, and an audio player at the bottom:
 
-| Column | Content |
+| Tab | Content |
 | :--- | :--- |
-| Summary | the structured summary in four sections (overview, decisions, actions, open questions) and your notes |
-| Listen | the audio player and the transcript, line by line |
+| Notes | the summary (overview, decisions, next steps, open questions) and your notes |
+| Transcript | the text, turn by turn, with a search and a filter by voice |
+
+The meeting's menu renames, exports or deletes it.
 
 ## Click to listen
 
-A transcript line, a note or a summary citation moves the player to its time. During playback, the current line is highlighted. Summary and transcript text is shown as text, never interpreted as HTML.
+A line, a marked moment or a source in the summary moves the player to its time. During playback, the current line is highlighted. The player goes back 10 seconds and changes speed.
 
-The player plays the recorded audio as one mono stream. Gaps between chunks are filled with silence. In this preview, only PCM audio is playable: a meeting whose audio exists only as Opus reports that no audio can be played.
-
-If retention deleted the audio (see [Capture a call](/en/docs/capture/)), there is nothing left to play, but the summary, notes and transcript stay.
+If the audio was deleted (see [Capture a call](/en/docs/capture/)), there is nothing left to play, but the rest stays.
 
 ## `followgrid://play` links
 
@@ -28,7 +28,7 @@ A link of the form
 followgrid://play/<meeting id>?t=<seconds>
 ```
 
-opens the main window on that meeting and starts the audio at the given second. Markdown exports contain these links at every moment, so you can replay a passage from Obsidian, a browser or another app.
+opens the main window on that meeting and starts the audio at the given second. Markdown exports contain these links, so you can replay a passage from Obsidian, a browser or another app.
 
 The format is strict, and anything else is dropped without opening a window:
 
@@ -38,6 +38,5 @@ The format is strict, and anything else is dropped without opening a window:
 
 Current limits:
 
-- the `followgrid://` scheme is handled on macOS only; on Windows and Linux, a link starts a second process that the running instance refuses;
 - the app does not check that the meeting exists before opening: an unknown id shows the usual empty view;
 - the app does not build links from the interface yet: they come from the export.

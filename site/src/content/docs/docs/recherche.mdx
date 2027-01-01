@@ -20,17 +20,19 @@ Les trois premières sources ignorent les accents, et chaque mot de la requête 
 
 Les résultats de chaque source sont fusionnés par Reciprocal Rank Fusion : les titres sont classés avec les notes et les passages de transcription.
 
-## Recherche sémantique
+## Recherche par sens
+
+Elle demande un modèle, à télécharger dans Réglages > IA > Recherche par sens (environ 490 Mo). Sans lui, la recherche retrouve les mots exacts.
 
 Une fois la transcription finale, Followgrid découpe la réunion en passages et calcule un vecteur pour chacun, en local, avec le modèle `multilingual-e5-small` (384 dimensions, exécuté en Rust pur). Au moment de la recherche, la requête est transformée de la même façon et les passages les plus proches s'ajoutent aux résultats.
 
 - L'indexation se lance seule après l'appel et tourne en local, y compris sous Local Strict.
-- Un échec d'indexation est un avertissement `indexing_failed` : il ne bloque ni la transcription, ni le résumé.
+- Un échec d'indexation ne bloque ni la transcription, ni le compte rendu : la réunion reste trouvable par ses mots exacts.
 - Si le calcul du vecteur de la requête échoue, la recherche retombe sur le plein texte seul.
 - Les vecteurs sont rattachés au nom et à la version du modèle : des vecteurs de modèles différents ne sont jamais comparés.
 - La suppression d'une réunion efface ses passages et ses vecteurs.
 
-Dans cette préversion, le modèle d'embeddings ne se charge que depuis un dossier signé, et la clé de confiance livrée est vide (voir [IA, clés et confidentialité](/docs/ia-et-confidentialite/)) : sans modèle installé, aucune indexation ne se lance et la recherche reste en plein texte. Les réunions enregistrées avant l'activation ne sont pas indexées rétroactivement.
+Les réunions transcrites avant l'installation du modèle ne sont pas indexées après coup.
 
 ## Depuis un agent
 

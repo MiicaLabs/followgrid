@@ -1,34 +1,27 @@
 ---
-title: Exporter en Markdown
-description: Copier une réunion, l'enregistrer dans un dossier Obsidian ou Logseq, ou la produire depuis la ligne de commande.
+title: Exporter une réunion
+description: Enregistrer une réunion en PDF, Word ou Markdown, la copier, ou la produire depuis la ligne de commande.
 sidebar:
   order: 7
 ---
 
-Une réunion s'exporte en un seul fichier Markdown, identique quelle que soit la destination : l'application, le dossier ou la ligne de commande produisent le même texte.
+Dans une réunion, « Exporter » ouvre une fenêtre avec un aperçu.
 
-## Contenu
+## Format et contenu
 
-- le titre ;
-- le résumé en quatre sections, ses citations sous forme de liens ;
-- vos notes ;
-- la transcription segment par segment, avec un lien `followgrid://play/<id>?t=<secondes>` à chaque instant (voir [Revoir une réunion](/docs/reunion/)).
+Choisissez PDF, Word (`.docx`) ou Markdown, puis ce que contient le fichier : le compte rendu, vos notes, les horodatages et la transcription complète. Le compte rendu y est signalé comme généré par IA.
 
-Le texte venant d'une transcription ou d'un modèle est échappé : il ne peut pas injecter de structure Markdown, de HTML ni de lien. Un résumé stocké illisible est simplement omis.
+En Markdown, chaque horodatage est un lien `followgrid://play` qui relance l'audio (voir [Revoir une réunion](/docs/reunion/)). Ce format convient à Obsidian et Logseq.
 
-## Copier
+Le texte venu d'une transcription ou d'un modèle est échappé : il ne peut ajouter ni mise en forme, ni HTML, ni lien.
 
-Dans l'en-tête d'une réunion, « Copy as Markdown » place le texte dans le presse-papiers, prêt à coller dans Obsidian, Logseq ou Notion. Une courte confirmation, ou l'erreur, s'affiche.
+## Destination
 
-## Enregistrer dans un dossier
+Le fichier va dans Téléchargements, dans le dernier dossier utilisé ou dans celui que vous choisissez. « Copier » place plutôt le texte dans le presse-papiers.
 
-« Export to folder » ouvre le sélecteur de dossier du système (un coffre Obsidian ou Logseq, ou n'importe quel répertoire) et enregistre un fichier :
-
-- nom : `AAAA-MM-JJ Titre.md`, avec la date UTC du début de la réunion ;
-- les caractères réservés (`\ / : * ? " < > |`) et de contrôle sont remplacés par une espace, les espaces multiples réduites, le titre coupé à 80 caractères, et `Meeting` s'il ne reste rien ;
-- un fichier existant n'est jamais écrasé : le nom reçoit un suffixe ` (2)`, ` (3)` et ainsi de suite.
-
-Le choix du dossier se fait côté application : la fenêtre n'envoie jamais de chemin. Annuler le sélecteur n'écrit rien. Le dossier n'est pas mémorisé, et il n'existe pas d'export automatique.
+- Son nom est la date et le titre de la réunion, `AAAA-MM-JJ Titre`.
+- Un fichier existant n'est jamais écrasé : le nouveau reçoit ` (2)`, ` (3)`, etc.
+- L'export se fait sur votre Mac, sans envoi réseau.
 
 ## Ligne de commande
 
@@ -36,4 +29,4 @@ Le choix du dossier se fait côté application : la fenêtre n'envoie jamais de 
 followgrid export <id de la réunion> --format md > reunion.md
 ```
 
-La commande ouvre la base en lecture seule et affiche le Markdown sur la sortie standard, utile pour `pbcopy`, un script ou un coffre de notes. `md` est le seul format, et le défaut. Les erreurs vont sur la sortie d'erreur avec le code de sortie 1 : base illisible (lancez l'application une fois pour la créer), identifiant invalide, réunion inconnue.
+La commande ouvre la base en lecture seule et affiche le Markdown sur la sortie standard, utile pour `pbcopy`, un script ou un coffre de notes. `md` est le seul format de la ligne de commande. Les erreurs vont sur la sortie d'erreur avec le code de sortie 1 : base illisible (lancez l'application une fois pour la créer), identifiant invalide, réunion inconnue.

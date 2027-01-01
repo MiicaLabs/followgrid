@@ -1,14 +1,5 @@
-// Button details: OS-aware download label, rolling hover labels, magnetic pull, card spotlight.
+// Button details: rolling hover labels, magnetic pull, card spotlight.
 import { gsap, MQ, type MediaScope } from '../motion.ts';
-import { pick } from '../i18n.ts';
-
-function initDownloadLabels() {
-  const platform = navigator.userAgentData?.platform || navigator.platform || '';
-  if (!/win/i.test(platform)) return;
-  const label = pick({ fr: 'Télécharger pour Windows', en: 'Download for Windows' });
-  document.querySelectorAll('[data-os-label]').forEach((el) => (el.textContent = label));
-  document.querySelectorAll('[data-os-alt]').forEach((el) => (el.textContent = 'macOS'));
-}
 
 /** Duplicates each [data-roll] label so CSS can slide the copy in on hover. */
 function initRollLabels() {
@@ -64,7 +55,6 @@ function initSpotlight(mm: MediaScope) {
 }
 
 export function initButtons(mm: MediaScope) {
-  initDownloadLabels(); // before the roll labels copy the text
   initRollLabels();
   initMagnetic(mm);
   initSpotlight(mm);

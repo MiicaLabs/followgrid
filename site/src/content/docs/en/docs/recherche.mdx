@@ -20,17 +20,19 @@ The first three sources ignore accents, and every word of the query must be pres
 
 Results from each source are merged with Reciprocal Rank Fusion: titles are ranked together with notes and transcript passages.
 
-## Semantic search
+## Search by meaning
+
+It needs a model, downloaded in Settings > AI > Search by meaning (about 490 MB). Without it, search finds exact words.
 
 Once the transcript is final, Followgrid cuts the meeting into passages and computes a vector for each, locally, with the `multilingual-e5-small` model (384 dimensions, run in pure Rust). At search time, the query is turned into a vector the same way and the closest passages are added to the results.
 
 - Indexing starts on its own after the call and runs locally, including under Local Strict.
-- An indexing failure is an `indexing_failed` warning: it blocks neither the transcript nor the summary.
+- An indexing failure blocks neither the transcript nor the summary: the meeting can still be found by its exact words.
 - If computing the query vector fails, search falls back to full text only.
 - Vectors are tied to the model's name and version: vectors from different models are never compared.
 - Deleting a meeting erases its passages and vectors.
 
-In this preview, the embeddings model loads only from a signed folder, and the shipped trust key is empty (see [AI, keys and privacy](/en/docs/ia-et-confidentialite/)): with no model installed, no indexing runs and search stays full text. Meetings recorded before activation are not indexed retroactively.
+Meetings transcribed before the model was installed are not indexed afterwards.
 
 ## From an agent
 
