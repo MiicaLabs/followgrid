@@ -19,7 +19,7 @@ import { Sidebar, type MeetingGroup, type MeetingRow } from "../components/Sideb
 import { MeetingDetail, type PlayStart } from "./MeetingDetail";
 import { ModelSuggestion } from "./ModelSuggestion";
 import { Onboarding, needsOnboarding } from "./Onboarding";
-import { Settings } from "./Settings";
+import { Settings, type SettingsTab } from "./Settings";
 import "./main.css";
 
 const SEARCH_LIMIT = 50;
@@ -32,6 +32,11 @@ export function App() {
   const [query, setQuery] = createSignal("");
   const [selected, setSelected] = createSignal<string | null>(null);
   const [settingsOpen, setSettingsOpen] = createSignal(false);
+  const [settingsTab, setSettingsTab] = createSignal<SettingsTab>("general");
+  const openSettings = (tab: SettingsTab) => {
+    setSettingsTab(tab);
+    setSettingsOpen(true);
+  };
   // null until the first permission check answers, so the shell does not flash before the onboarding.
   const [onboarding, setOnboarding] = createSignal<boolean | null>(null);
   const [liveMeeting, setLiveMeeting] = createSignal<string | null>(null);
@@ -237,6 +242,7 @@ export function App() {
       <Show when={onboarding() !== null}>
         <Show when={!onboarding()} fallback={<Onboarding onDone={() => setOnboarding(false)} />}>
           <div class="layout">
+            <div class="titlebar-drag" data-tauri-drag-region />
             <Sidebar
               query={query()}
               onQuery={onQuery}
@@ -249,16 +255,19 @@ export function App() {
               onSelect={select}
               onNewRecording={() => void newRecording()}
               settingsOpen={settingsOpen()}
-              onOpenSettings={() => setSettingsOpen(true)}
+              onOpenSettings={() => openSettings("general")}
               warning={warning()}
               error={error()}
             />
 
             <main class="detail">
-              <ModelSuggestion />
+              {/* Hidden, not unmounted, off the home screen: unmounting would drop its download queue. */}
+              <div hidden={settingsOpen() || selected() !== null}>
+                <ModelSuggestion />
+              </div>
               <Show
                 when={!settingsOpen()}
-                fallback={<Settings meetingLive={liveMeeting() !== null} />}
+                fallback={<Settings meetingLive={liveMeeting() !== null} initialTab={settingsTab()} />}
               >
                 <Show when={selected()} keyed fallback={<p class="empty">{t().meeting.select}</p>}>
                   {(id) => (
@@ -270,7 +279,7 @@ export function App() {
                       start={start()}
                       onCard={upsertCard}
                       onDeleted={onDeleted}
-                      onOpenSettings={() => setSettingsOpen(true)}
+                      onOpenSettings={() => openSettings("ai")}
                     />
                   )}
                 </Show>

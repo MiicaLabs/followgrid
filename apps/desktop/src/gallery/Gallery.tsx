@@ -162,7 +162,6 @@ export function Gallery() {
   const [lastChoice, setLastChoice] = createSignal("—");
   const [query, setQuery] = createSignal("");
   const [selected, setSelected] = createSignal<string | null>("m3");
-  const [note, setNote] = createSignal("");
 
   const askConfirm = async () => {
     const yes = await confirm({
@@ -586,30 +585,19 @@ export function Gallery() {
       <Section id="ecrans" title="Écrans" note="Les vraies vues de l'app avec des données d'exemple : le popover de la barre de menus (380×460) et la fenêtre principale.">
         <div class="g-frames">
           <div class="frame frame-popover">
-            <PopoverView capturing={false} paused={false} onTogglePause={() => undefined} kind={null} onKind={() => undefined} title="" elapsedMs={0} history={{ mic: [], system: [] }} recent={[]} note="" status="Ready" warning={null} onToggleCapture={() => undefined} onAddMarker={() => undefined} onNote={() => undefined} onSaveNote={() => undefined} />
+            <PopoverView capturing={false} paused={false} onTogglePause={() => undefined} title="" elapsedMs={0} history={{ mic: [], system: [] }} status="Ready" warning={null} onToggleCapture={() => undefined} />
           </div>
           <div class="frame frame-popover">
             <PopoverView
               capturing
               paused={false}
               onTogglePause={() => undefined}
-              kind="decision"
-              onKind={() => undefined}
               title="Discovery call, Acme"
               elapsedMs={768_000}
               history={sampleHistory}
-              recent={[
-                { atMs: 252_000, kind: "decision", text: "Pilot budget approved" },
-                { atMs: 577_000, kind: "action", text: "Send the recap to Camille" },
-                { atMs: 701_000, kind: null, text: "Marker" },
-              ]}
-              note={note()}
               status="Recording"
               warning={{ code: "capture_simulated", message: "" }}
               onToggleCapture={() => undefined}
-              onAddMarker={() => undefined}
-              onNote={setNote}
-              onSaveNote={() => setNote("")}
             />
           </div>
           <div class="frame frame-popover">
@@ -617,19 +605,12 @@ export function Gallery() {
               capturing
               paused
               onTogglePause={() => undefined}
-              kind={null}
-              onKind={() => undefined}
               title="Weekly sync"
               elapsedMs={1_325_000}
               history={{ mic: [], system: [] }}
-              recent={[]}
-              note=""
               status="Recording"
               warning={{ code: "capture_fallback", message: "" }}
               onToggleCapture={() => undefined}
-              onAddMarker={() => undefined}
-              onNote={() => undefined}
-              onSaveNote={() => undefined}
             />
           </div>
         </div>

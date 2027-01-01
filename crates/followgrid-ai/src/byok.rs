@@ -178,7 +178,16 @@ pub fn list_models(
     }
     let list: ModelList = serde_json::from_str(&response.body)
         .map_err(|e| DomainError::from(AiError::BadResponse(e.to_string())))?;
-    let mut ids: Vec<String> = list.data.into_iter().map(|m| m.id).collect();
+    // Google lists ids as `models/<id>`; the chat request and the saved model use the bare id.
+    let mut ids: Vec<String> = list
+        .data
+        .into_iter()
+        .map(|m| {
+            m.id.strip_prefix("models/")
+                .map_or(m.id.clone(), str::to_owned)
+        })
+        .filter(|id| !id.is_empty())
+        .collect();
     ids.sort();
     ids.dedup();
     ids.truncate(MAX_LISTED_MODELS);
@@ -406,6 +415,16 @@ mod tests {
                 "Bearer sk-super-secret".to_owned()
             )]
         );
+    }
+
+    #[test]
+    fn list_models_drops_the_models_prefix() {
+        let t = FakeTransport::replying(
+            200,
+            r#"{"data":[{"id":"models/gemini-a"},{"id":"gemini-a"},{"id":"models/gemini-b"},{"id":"models/"}]}"#,
+        );
+        let ids = list_models("https://api.example.test/v1", &key(), &guarded(t, false));
+        assert_eq!(ids.unwrap(), ["gemini-a", "gemini-b"]);
     }
 
     #[test]

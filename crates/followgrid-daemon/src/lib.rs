@@ -34,10 +34,10 @@ use config::DaemonPolicy;
 use event_loop::{Bridge, LoopMsg, Warnings};
 use followgrid_ai::GuardedTransport;
 use followgrid_domain::{ApprovalSource, LlmProvider, MeetingId, NetworkTransport, PolicyProvider};
-use followgrid_os::{InstanceLock, NetworkHub, PowerHub};
+use followgrid_os::{InstanceLock, NetworkHub, PowerHub, SecretStore};
 use followgrid_protocol::{Command, Event};
 use followgrid_store::{FsBlobStore, Gc, ReadOnlyStore, StoreHandle, StoreOptions};
-use llm::{ProfileLlm, ProfileStt};
+use llm::{CachedSecrets, ProfileLlm, ProfileStt};
 use mcp::StoreProposalSink;
 use models::ModelService;
 use orchestrator::{Orchestrator, Status};
@@ -271,14 +271,16 @@ impl Daemon {
             Arc::clone(&policy) as Arc<dyn PolicyProvider>,
             Arc::clone(&adapters.transport),
         ));
+        let secrets: Arc<dyn SecretStore> =
+            Arc::new(CachedSecrets::new(adapters.secrets, store.clone()));
         let llm: Arc<dyn LlmProvider> = Arc::new(ProfileLlm::new(
             store.clone(),
-            Arc::clone(&adapters.secrets),
+            Arc::clone(&secrets),
             Arc::clone(&guarded),
         ));
         let byok_stt = Arc::new(ProfileStt::new(
             store.clone(),
-            Arc::clone(&adapters.secrets),
+            Arc::clone(&secrets),
             Arc::clone(&guarded),
         ));
         let spool = Arc::new(Spool::new(config.paths.spool_dir()));
@@ -327,7 +329,7 @@ impl Daemon {
             Arc::clone(&llm),
             spool,
             adapters.permissions,
-            adapters.secrets,
+            secrets,
             adapters.open_url,
             hub.clone(),
             warnings.clone(),

@@ -1,12 +1,11 @@
 import { getCurrentWindow } from "@tauri-apps/api/window";
 import { createSignal, onSettled } from "solid-js";
-import { parseNoteKind, type NoteKind } from "@followgrid/editor-core/note-kind";
 import type { AudioSourceDto, Event, Warning } from "@followgrid/protocol-ts";
 import { useDaemonEvents } from "../events";
 import { defaultMeetingTitle } from "../format";
 import { t } from "../i18n";
 import { dispatch, dispatchExpecting, errorMessage, getCapture } from "../ipc";
-import { PopoverView, type RecentNote } from "../components/PopoverView";
+import { PopoverView } from "../components/PopoverView";
 import "./popover.css";
 
 /** Level events kept per source for the waveform, about the width of the popover. */
@@ -14,22 +13,12 @@ const HISTORY = 64;
 
 const noHistory = (): Record<AudioSourceDto, number[]> => ({ mic: [], system: [] });
 
-function noteDoc(text: string): string {
-  return JSON.stringify({
-    type: "doc",
-    content: [{ type: "paragraph", content: [{ type: "text", text }] }],
-  });
-}
-
 export function Popover() {
   const [meetingId, setMeetingId] = createSignal<string | null>(null);
   const [paused, setPaused] = createSignal(false);
-  const [kind, setKind] = createSignal<NoteKind | null>(null);
   const [title, setTitle] = createSignal("");
   const [elapsedMs, setElapsedMs] = createSignal(0);
   const [history, setHistory] = createSignal(noHistory());
-  const [recent, setRecent] = createSignal<RecentNote[]>([]);
-  const [note, setNote] = createSignal("");
   const [status, setStatus] = createSignal(t().popover.ready);
   const [warning, setWarning] = createSignal<Warning | null>(null);
 
@@ -38,12 +27,6 @@ export function Popover() {
   onSettled(() => {
     const hideOnEscape = (event: KeyboardEvent) => {
       if (event.key === "Escape") void getCurrentWindow().hide();
-    };
-    const markOnShortcut = (event: KeyboardEvent) => {
-      if ((event.metaKey || event.ctrlKey) && event.shiftKey && event.code === "KeyM") {
-        event.preventDefault();
-        void addMarker();
-      }
     };
     const pauseOnShortcut = (event: KeyboardEvent) => {
       if ((event.metaKey || event.ctrlKey) && event.shiftKey && event.code === "KeyP" && !event.repeat) {
@@ -55,7 +38,6 @@ export function Popover() {
     const syncOnFocus = () => void sync();
     window.addEventListener("focus", syncOnFocus);
     window.addEventListener("keydown", hideOnEscape);
-    window.addEventListener("keydown", markOnShortcut);
     window.addEventListener("keydown", pauseOnShortcut);
     const timer = window.setInterval(() => {
       if (capturing() && !paused()) setElapsedMs((ms) => ms + 1000);
@@ -64,7 +46,6 @@ export function Popover() {
       window.clearInterval(timer);
       window.removeEventListener("focus", syncOnFocus);
       window.removeEventListener("keydown", hideOnEscape);
-      window.removeEventListener("keydown", markOnShortcut);
       window.removeEventListener("keydown", pauseOnShortcut);
     };
   });
@@ -103,7 +84,6 @@ export function Popover() {
     setTitle(meetingTitle);
     setPaused(false);
     setElapsedMs(0);
-    setRecent([]);
     setStatus(t().popover.recording);
   }
 
@@ -131,9 +111,6 @@ export function Popover() {
       setStatus(errorMessage(error));
     }
   }
-
-  const remember = (kind: NoteKind | null, text: string) =>
-    setRecent((current) => [...current.slice(-2), { atMs: elapsedMs(), kind, text }]);
 
   let captureInFlight = false;
   const toggleCapture = async () => {
@@ -169,74 +146,17 @@ export function Popover() {
     }
   };
 
-  let markerInFlight = false;
-  const addMarker = async () => {
-    const id = meetingId();
-    if (id === null || markerInFlight) return;
-    const chosen = kind();
-    markerInFlight = true;
-    try {
-      await dispatch({
-        type: "note_upsert",
-        meeting_id: id,
-        timestamp_ms: null,
-        tag: chosen ?? "marker",
-        doc_json: chosen ? "{}" : noteDoc("Marker"),
-        content_md: chosen ? "" : "Marker",
-      });
-      setKind(null);
-      remember(chosen, chosen ? "" : t().popover.marker);
-      setStatus(chosen ? t().popover.kindNoted(t().kinds[chosen]) : t().popover.markerAdded);
-    } catch (error) {
-      setStatus(errorMessage(error));
-    } finally {
-      markerInFlight = false;
-    }
-  };
-
-  const saveNote = async () => {
-    const id = meetingId();
-    // A typed /kind wins over the chip; a kind alone is a marker of that kind.
-    const typed = parseNoteKind(note().trim());
-    const chosen = typed.kind ?? kind();
-    const text = typed.text;
-    if (id === null || (text === "" && chosen === null)) return;
-    try {
-      await dispatch({
-        type: "note_upsert",
-        meeting_id: id,
-        timestamp_ms: null,
-        tag: chosen,
-        doc_json: text === "" ? "{}" : noteDoc(text),
-        content_md: text,
-      });
-      setNote("");
-      setKind(null);
-      remember(chosen, text);
-      setStatus(chosen ? t().popover.kindNoted(t().kinds[chosen]) : t().popover.noteSaved);
-    } catch (error) {
-      setStatus(errorMessage(error));
-    }
-  };
-
   return (
     <PopoverView
       capturing={capturing()}
       paused={paused()}
-      kind={kind()}
-      onKind={setKind}
       title={title()}
       elapsedMs={elapsedMs()}
       history={history()}
-      recent={recent()}
-      note={note()}
       status={status()}
       warning={warning()}
       onToggleCapture={toggleCapture}
       onTogglePause={togglePause}
-      onAddMarker={addMarker}
-      onNote={setNote}
-      onSaveNote={saveNote}
     />
   );
 }

@@ -155,6 +155,19 @@ fn popover_lacks_main_only_permissions() {
 }
 
 #[test]
+fn windows_are_transparent_with_native_effects_and_only_main_may_drag() {
+    let conf = parse(CONF);
+    assert_eq!(conf["app"]["macOSPrivateApi"], true);
+    for window in conf["app"]["windows"].as_array().unwrap() {
+        assert_eq!(window["transparent"], true, "{window}");
+        assert!(window["windowEffects"]["effects"].is_array(), "{window}");
+    }
+    let (popover, main) = (parse(POPOVER_CAP), parse(MAIN_CAP));
+    assert!(strings(&main["permissions"]).contains(&"core:window:allow-start-dragging"));
+    assert!(!strings(&popover["permissions"]).contains(&"core:window:allow-start-dragging"));
+}
+
+#[test]
 fn only_main_may_export_to_a_folder_and_no_window_gets_the_plugins_commands() {
     let popover = parse(POPOVER_CAP);
     let main = parse(MAIN_CAP);
@@ -260,9 +273,9 @@ fn expected(command: &Command) -> (bool, bool) {
         Command::MeetingStart { .. }
         | Command::MeetingPause
         | Command::MeetingStop
-        | Command::CaptureGet
-        | Command::NoteUpsert { .. } => (true, true),
-        Command::ActionApprove { .. }
+        | Command::CaptureGet => (true, true),
+        Command::NoteUpsert { .. }
+        | Command::ActionApprove { .. }
         | Command::ActionReject { .. }
         | Command::SearchMeetings { .. }
         | Command::DeleteMeeting { .. }

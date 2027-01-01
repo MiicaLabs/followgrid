@@ -11,6 +11,7 @@
   },
   "app": {
     "withGlobalTauri": false,
+    "macOSPrivateApi": true,
     "windows": [
       {
         "label": "popover",
@@ -20,6 +21,12 @@
         "height": 460,
         "resizable": false,
         "decorations": false,
+        "shadow": false,
+        "transparent": true,
+        "windowEffects": {
+          "effects": ["popover", "mica"],
+          "radius": 16
+        },
         "alwaysOnTop": true,
         "skipTaskbar": true,
         "visible": false
@@ -32,6 +39,13 @@
         "height": 720,
         "minWidth": 720,
         "minHeight": 480,
+        "transparent": true,
+        "titleBarStyle": "Overlay",
+        "hiddenTitle": true,
+        "windowEffects": {
+          "effects": ["liquidGlassRegular", "sidebar", "mica"],
+          "radius": 16
+        },
         "visible": false,
         "create": false
       }

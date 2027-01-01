@@ -1,6 +1,6 @@
 {
   "identifier": "popover",
-  "description": "Quick-capture popover: start/stop capture, notes, live levels. No review or search access.",
+  "description": "Quick-capture popover: start, pause and stop capture, live levels. No review or search access.",
   "windows": ["popover"],
   "permissions": [
     "allow-dispatch",

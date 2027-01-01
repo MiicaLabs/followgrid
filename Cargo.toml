@@ -47,10 +47,11 @@ serde = { version = "1", features = ["derive"] }
 serde_json = "1"
 sherpa-onnx = "2.0.3"
 sha2 = "0.11"
-tauri = { version = "2.12", features = ["tray-icon"] }
+tauri = { version = "2.12", features = ["tray-icon", "macos-private-api"] }
 tauri-build = "2.7"
 tauri-plugin-deep-link = "2.4"
 tauri-plugin-dialog = "2.4"
+tauri-plugin-os = "2"
 tempfile = "3.27"
 thiserror = "2"
 tokenizers = { version = "0.22", default-features = false, features = ["unstable_wasm"] }

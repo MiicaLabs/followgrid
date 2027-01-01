@@ -63,7 +63,7 @@ export function Sidebar(props: SidebarProps) {
             </Button>
             <div class="live-controls">
               <Button data-variant="ghost" onClick={props.onTogglePause}>
-                {props.livePaused ? t().popover.resume : t().popover.pause}
+                {props.livePaused ? t().sidebar.resume : t().sidebar.pause}
               </Button>
               <Button data-variant="solid" onClick={props.onStop}>
                 {t().popover.stopShort}

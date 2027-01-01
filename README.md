@@ -31,7 +31,7 @@
 
 ## Fonctionnalités clés
 
-* **Popover Tray instantané :** démarrage/arrêt de capture, statut micro/système et prise de repères rapides sans quitter votre appel.
+* **Popover Tray instantané :** démarrage, pause et arrêt de capture, niveaux micro/système, sans quitter votre appel.
 * **Éditeur hybride horodaté :** notes riches structurées (**ProseMirror / TipTap Core**) avec citations audio cliquables (`followgrid://play/<id>?t=<sec>`) et export Markdown propre (compatible Obsidian).
 * **Recherche locale hybride :** recherche plein texte (**FTS5**) et sémantique locale (**`sqlite-vec`**) sur l'ensemble de vos réunions.
 * **Gestion audio & mode Zéro Audio :** stockage adressé par contenu (**CAS**) en Opus (~10–15 Mo/h), purge automatique LRU configurable ou suppression immédiate post-transcription.

@@ -6,7 +6,7 @@ use crate::error::{DaemonError, DaemonWarning};
 use crate::event_loop::{EventHub, Warnings};
 use crate::index_job::IndexJob;
 use crate::lifecycle::CaptureGate;
-use crate::llm::ProfileStt;
+use crate::llm::{ProfileStt, key_account, settle_legacy_key};
 use crate::models::ModelService;
 use crate::postcall::PostCall;
 use crate::recorder::Recorder;
@@ -22,8 +22,8 @@ use followgrid_domain::{
     SttProvider, SttRequest, SummaryItem, validate_base_url, validate_model,
 };
 use followgrid_os::{
-    BYOK_LLM_KEY_ACCOUNT, NetworkEvent, PermissionChecker, PermissionKind, PermissionStatus,
-    Platform, PowerEvent, SecretStore, settings_url,
+    NetworkEvent, PermissionChecker, PermissionKind, PermissionStatus, Platform, PowerEvent,
+    SecretStore, settings_url,
 };
 use followgrid_protocol::{
     ActionCardDto, AiSettingsDto, ApiKey, AudioLevelEvent, AudioSettingsDto, CaptureDto,
@@ -1047,15 +1047,14 @@ impl Orchestrator {
         Ok(CommandReply::AudioSettings(settings_dto(settings)))
     }
 
-    /// A keychain failure is an error, never `key_stored: false`: the panel must not offer to
-    /// "add" a key it could not look for.
+    /// Answered from the marker saved with the key, never from the keychain: opening the panel
+    /// must not make the system ask to unlock it.
     fn ai_settings_reply(&self) -> Result<CommandReply, DaemonError> {
         let settings = self.store.ai_settings()?;
         let key_stored = self
-            .secrets
-            .get(BYOK_LLM_KEY_ACCOUNT)
-            .map_err(DomainError::from)?
-            .is_some();
+            .store
+            .key_stored(&key_account(settings.base_url.as_deref()))?
+            .unwrap_or(false);
         Ok(CommandReply::AiSettings(AiSettingsDto {
             profile: settings.profile.to_db_string().to_owned(),
             base_url: settings.base_url,
@@ -1110,6 +1109,13 @@ impl Orchestrator {
                 (Some(url), Some(model), stt_model)
             }
         };
+        // Settle a key saved before presets had accounts under the endpoint it belongs to, before
+        // the endpoint changes.
+        settle_legacy_key(
+            &self.store,
+            self.secrets.as_ref(),
+            self.store.ai_settings()?.base_url.as_deref(),
+        )?;
         self.store.set_ai_settings(AiSettings {
             profile,
             base_url,
@@ -1128,16 +1134,18 @@ impl Orchestrator {
                 reason: format!("must be 1 to {MAX_API_KEY_BYTES} bytes"),
             });
         }
-        self.secrets
-            .set(BYOK_LLM_KEY_ACCOUNT, key)
-            .map_err(DomainError::from)?;
+        let url = self.store.ai_settings()?.base_url;
+        settle_legacy_key(&self.store, self.secrets.as_ref(), url.as_deref())?;
+        let account = key_account(url.as_deref());
+        self.secrets.set(&account, key).map_err(DomainError::from)?;
         self.ai_settings_reply()
     }
 
     fn clear_ai_key(&self) -> Result<CommandReply, DaemonError> {
-        self.secrets
-            .delete(BYOK_LLM_KEY_ACCOUNT)
-            .map_err(DomainError::from)?;
+        let url = self.store.ai_settings()?.base_url;
+        settle_legacy_key(&self.store, self.secrets.as_ref(), url.as_deref())?;
+        let account = key_account(url.as_deref());
+        self.secrets.delete(&account).map_err(DomainError::from)?;
         self.ai_settings_reply()
     }
 
