@@ -11,15 +11,15 @@
 html,
 body {
   margin: 0;
-  background: var(--color-eggshell);
-  color: var(--color-ink);
+  background: var(--color-surface-canvas);
+  color: var(--color-text-primary);
 }
 
 body {
   font-family: var(--font-inter);
-  font-size: var(--text-body-sm);
-  line-height: var(--leading-body-sm);
-  letter-spacing: var(--tracking-body-sm);
+  font-size: var(--font-size-14);
+  line-height: 1.5;
+  letter-spacing: 0.14px;
   -webkit-font-smoothing: antialiased;
 }
 
@@ -31,5 +31,5 @@ p {
 }
 
 .empty {
-  color: var(--color-smoke);
+  color: var(--color-text-muted);
 }

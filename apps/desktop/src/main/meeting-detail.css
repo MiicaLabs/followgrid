@@ -1,0 +1,123 @@
+.detail {
+  container: detail / inline-size;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-24);
+  min-width: 0;
+  /* A sticky child stops inside this padding: the player dock rests 16 above the window edge. */
+  padding: 64px var(--space-40) var(--space-16);
+  overflow-y: auto;
+}
+
+.detail > .empty {
+  margin: auto;
+}
+
+.meeting-detail {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-24);
+}
+
+/* The board's 928 px of content, centred in a wide pane; the toolbar keeps the pane's width. */
+.meeting-detail > :not(.toolbar, .player-dock) {
+  box-sizing: border-box;
+  width: 100%;
+  max-width: 928px;
+  margin-inline: auto;
+}
+
+.meeting-title {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-6);
+}
+
+.meeting-meta {
+  color: var(--color-text-muted);
+  font-size: var(--font-size-13);
+}
+
+.title-row {
+  display: flex;
+  align-items: center;
+  gap: var(--space-8);
+}
+
+.title-row h1 {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.title-row h1:has(.title-input) {
+  flex: 1;
+}
+
+/* "● Vous · ● Les autres" ahead of the badge; the dots are the two voice colours. */
+.meeting-legend {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-8) var(--space-12);
+  color: var(--color-text-secondary);
+  font-size: var(--font-size-13);
+}
+
+.meeting-legend [data-source],
+.overview-legend [data-source] {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-6);
+}
+
+.meeting-legend [data-source]::before,
+.overview-legend [data-source]::before {
+  content: "";
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--color-audio-me);
+}
+
+.meeting-legend [data-source="system"]::before,
+.overview-legend [data-source="system"]::before {
+  background: var(--color-audio-system);
+}
+
+.empty-state {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--space-8);
+}
+
+.meeting-detail [data-slot="tabs-panel"] {
+  padding-top: 0;
+}
+
+.meeting-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-12);
+}
+
+.meeting-detail h1 {
+  color: var(--color-text-primary);
+  font-size: var(--font-size-24);
+  font-weight: var(--font-weight-semibold);
+  line-height: 1.25;
+}
+
+/* Reads as the heading until hovered or focused. */
+.meeting-detail .title-input {
+  width: 100%;
+  font: inherit;
+  border-color: transparent;
+  background: transparent;
+}
+
+.meeting-detail .title-input:hover,
+.meeting-detail .title-input:focus-visible {
+  border-color: var(--color-border-control);
+}

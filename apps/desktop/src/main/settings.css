@@ -1,0 +1,91 @@
+.settings,
+.onboarding {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-16);
+  max-width: 40rem;
+}
+
+/* Board 3.6: the settings are 928 wide, the width of the content of a meeting. */
+.settings {
+  width: 100%;
+  max-width: 58rem;
+  margin-inline: auto;
+}
+
+.settings h1 {
+  font-size: var(--font-size-24);
+  font-weight: var(--font-weight-semibold);
+}
+
+.onboarding {
+  margin: 0 auto;
+  padding: var(--space-48) var(--space-24);
+}
+
+/* Général and Audio: the step title and its hint, then the controls at a form width. */
+.settings-step > :is([data-slot="select-trigger"], .settings-row, label, [data-slot="field"]) {
+  max-width: 30rem;
+  margin-top: 10px;
+}
+
+.settings-row {
+  display: flex;
+  align-items: center;
+  gap: var(--space-8);
+}
+
+.settings-row > [data-slot="select-trigger"] {
+  flex: 1;
+  min-width: 0;
+}
+
+.retention label,
+.retention [data-slot="field"] {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+
+.settings-step .hint {
+  color: var(--color-text-muted);
+  font-size: var(--font-size-12);
+}
+
+.settings-step {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.settings-step h2 {
+  font-size: var(--font-size-16);
+  font-weight: var(--font-weight-semibold);
+}
+
+/* Settings sit 56 below the top, not 64: they have no floating toolbar to clear. */
+.detail:has(> .settings) {
+  padding-top: 56px;
+}
+
+/* Settings > Informations: label and value on one line. */
+.about-facts {
+  display: grid;
+  grid-template-columns: max-content 1fr;
+  gap: var(--space-6) var(--space-24);
+  margin: 0;
+  font-size: var(--font-size-13);
+}
+
+.about-facts dt {
+  color: var(--color-text-secondary);
+}
+
+.about-facts dd {
+  margin: 0;
+}
+
+.settings .privacy-mode {
+  padding: 0;
+  color: var(--color-text-primary);
+}

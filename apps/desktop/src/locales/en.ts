@@ -146,6 +146,16 @@ export const en = {
     queueTitle: "Actions to review",
     queueNone: "No actions to review.",
     openMeeting: "Open the meeting",
+    open: "Open",
+    bannerWaiting: (n: number) => (n === 1 ? "1 follow-up action to review" : `${n} follow-up actions to review`),
+    bannerTotal: (n: number) => (n === 1 ? "1 follow-up action" : `${n} follow-up actions`),
+    bannerKinds: {
+      email: "email",
+      crm: "CRM",
+      task: "task",
+      webhook: "webhook",
+      other: "action",
+    },
   },
   citation: {
     playFrom: (time: string, what: string) => `Play from ${time} (${what})`,

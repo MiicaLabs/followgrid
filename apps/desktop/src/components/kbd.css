@@ -1,0 +1,14 @@
+/* Kbd */
+.kbd {
+  display: inline-flex;
+  align-items: center;
+  height: 20px;
+  padding-inline: 5px;
+  border: var(--border-hairline) solid var(--color-border-hairline);
+  border-radius: var(--radius-kbd);
+  background: var(--color-surface-canvas);
+  color: var(--color-text-secondary);
+  font-family: inherit;
+  font-size: var(--font-size-11);
+  font-weight: var(--font-weight-medium);
+}

@@ -28,7 +28,7 @@ import {
   revealExport,
 } from "../ipc";
 import { meetingMeta } from "../format";
-import { ActionCards } from "./ActionCards";
+import { ActionBanner, ActionCards } from "./ActionCards";
 import { DeleteDialog } from "./DeleteDialog";
 import { ExportDialog } from "./ExportDialog";
 import { PlayerBar } from "./PlayerBar";
@@ -342,6 +342,7 @@ export function MeetingDetail(props: MeetingDetailProps) {
           )}
         </Show>
           <TabsPanel value="notes">
+            <ActionBanner cards={props.cards} onOpen={() => props.onTab("actions")} />
             <div class="notes-layout">
               <div class="column">
                 <Summary

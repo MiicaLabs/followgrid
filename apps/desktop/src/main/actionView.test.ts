@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { kindOf, previewOf } from "./actionView";
+import { actionBannerSummary, kindOf, previewOf } from "./actionView";
 
 describe("kindOf", () => {
   it("names the kinds the daemon knows and falls back for others", () => {
@@ -34,5 +34,41 @@ describe("previewOf", () => {
 
   it("ignores values that are not text", () => {
     expect(previewOf('{"subject": 4, "to": []}').heading).toBeNull();
+  });
+});
+
+describe("actionBannerSummary", () => {
+  it("returns zeros for an empty list", () => {
+    expect(actionBannerSummary([])).toEqual({ waiting: 0, total: 0, pendingKinds: [] });
+  });
+
+  it("counts pending cards and deduplicates their kinds in first-seen order", () => {
+    expect(
+      actionBannerSummary([
+        { state: "pending_review", kind: "gmail_draft" },
+        { state: "pending_review", kind: "hubspot_note" },
+        { state: "pending_review", kind: "gmail_draft" },
+        { state: "pending_review", kind: "linear_issue" },
+      ]),
+    ).toEqual({ waiting: 4, total: 4, pendingKinds: ["email", "crm", "task"] });
+  });
+
+  it("keeps total count when no card is waiting for review", () => {
+    expect(
+      actionBannerSummary([
+        { state: "executed", kind: "gmail_draft" },
+        { state: "failed", kind: "webhook" },
+      ]),
+    ).toEqual({ waiting: 0, total: 2, pendingKinds: [] });
+  });
+
+  it("lists only kinds of pending cards when mixed with settled cards", () => {
+    expect(
+      actionBannerSummary([
+        { state: "executed", kind: "gmail_draft" },
+        { state: "pending_review", kind: "linear_issue" },
+        { state: "rejected", kind: "hubspot_note" },
+      ]),
+    ).toEqual({ waiting: 1, total: 3, pendingKinds: ["task"] });
   });
 });

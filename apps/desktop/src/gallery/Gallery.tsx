@@ -45,47 +45,46 @@ const sampleHistory = {
 };
 
 const BASE_COLORS = [
-  ["eggshell", "Canvas, texte sur encre"],
-  ["warm-taupe", "Cartes, bandeaux, survol"],
-  ["stone", "Filets, plaques d'icône, pistes"],
-  ["ink", "Texte, boutons pleins, états actifs"],
-  ["graphite", "Texte secondaire fort, libellés"],
-  ["smoke", "Aide, sur eggshell uniquement"],
-  ["ash", "Décoration et désactivé, jamais du texte"],
-  ["button-border", "Contour des boutons"],
-  ["violet-spark", "Produit : ma voix (micro)"],
-  ["ember-orange", "Produit : audio système, REC"],
+  ["surface-canvas", "Fond de page, cartes"],
+  ["surface-sidebar", "Barre latérale, bandeaux"],
+  ["surface-sunken", "Plaques d'icône, désactivé"],
+  ["border-hairline", "Filets, contour des boutons"],
+  ["border-strong", "Pistes"],
+  ["text-primary", "Texte, boutons pleins, états actifs"],
+  ["text-secondary", "Texte secondaire fort, libellés"],
+  ["text-muted", "Aide, placeholders"],
+  ["text-disabled", "Désactivé, jamais du texte à lire"],
+  ["audio-me", "Produit : ma voix (micro)"],
+  ["audio-system", "Produit : audio système, REC"],
 ] as const;
 
 const DERIVED_COLORS = [
-  ["smoke-strong", "Aide sur taupe, placeholders"],
-  ["control-edge", "Bord des champs et cases (3:1)"],
+  ["border-control", "Bord des cases et boutons radio (3:1)"],
   ["danger", "Erreur, suppression"],
   ["success", "Succès (toujours avec icône ou libellé)"],
   ["warning", "Avertissement (toujours avec icône ou libellé)"],
 ] as const;
 
+// Only what the v1 section above does not show.
 const TYPE_SCALE = [
-  ["display", "48 · 300", "Followgrid"],
-  ["heading", "36 · 300", "Chaque fait renvoie à son audio"],
-  ["heading-sm", "32 · 300", "Notes hybrides"],
-  ["body-lg", "20 · 400", "Le produit propose, vous décidez"],
-  ["subheading", "18 · 400", "Prêt à valider en 1 clic"],
-  ["body", "16 · 400", "Aucun participant n'est ajouté à l'appel."],
-  ["body-sm", "14 · 400", "Texte courant des contrôles et de l'interface."],
-  ["caption", "10 · 400", "LÉGENDE ET MENTION"],
+  ["32", "300 · Waldenburg", "Chaque fait renvoie à son audio"],
+  ["20", "500 · Waldenburg", "Le produit propose, vous décidez"],
+  ["12-5", "400 · Inter", "Aucun participant n'est ajouté à l'appel."],
   ["mono", "13 · Geist Mono", "04:12 · followgrid://play/m1?t=252"],
 ] as const;
 
 const SPACES = [4, 8, 12, 16, 20, 24, 32, 40, 48, 64, 96] as const;
 const RADII = [
-  ["small-elements", "8 · champs, lignes"],
-  ["lg", "10 · plaques d'icône"],
-  ["cards", "20 · cartes"],
-  ["large-cards", "24 · grandes cartes"],
-  ["buttons", "pilule · boutons, chips"],
+  ["swatch", "2 · légende"],
+  ["bar", "3 · barre de parole"],
+  ["kbd", "5 · raccourcis"],
+  ["tile", "6 · tuiles, code"],
+  ["sm", "8 · petits éléments"],
+  ["group", "12 · menus, toasts"],
+  ["card-lg", "20 · dialogues"],
+  ["player", "22 · lecteur"],
 ] as const;
-const SHADOWS = ["subtle", "subtle-4", "subtle-5", "subtle-6"] as const;
+const SHADOWS = ["card", "toolbar", "toast", "player", "player-macos", "player-windows", "segment", "knob", "focus"] as const;
 const BUTTON_TYPES = [
   ["Primaire", "solid"],
   ["Secondaire", undefined],
@@ -302,13 +301,13 @@ export function Gallery() {
 
       <TokensV1 />
 
-      <Section id="couleurs" title="Couleurs" note="Le violet et l'orange n'apparaissent que dans les visuels audio : jamais sur un bouton, un lien ou du texte.">
+      <Section id="couleurs" title="Couleurs" note="Le bleu et l'orange n'apparaissent que dans les visuels audio : jamais sur un bouton, un lien ou du texte.">
         <h3>Palette</h3>
         <ul class="g-swatches">
           <For each={BASE_COLORS}>
             {([name, role]) => (
               <li class="g-swatch">
-                <span class="g-chip" data-color={name} />
+                <span class="g-chip" style={{ background: `var(--color-${name})` }} />
                 <strong>{name}</strong>
                 <code>{tokenValue(name)}</code>
                 <span class="g-note">{role}</span>
@@ -321,7 +320,7 @@ export function Gallery() {
           <For each={DERIVED_COLORS}>
             {([name, role]) => (
               <li class="g-swatch">
-                <span class="g-chip" data-color={name} />
+                <span class="g-chip" style={{ background: `var(--color-${name})` }} />
                 <strong>{name}</strong>
                 <code>{tokenValue(name)}</code>
                 <span class="g-note">{role}</span>
@@ -337,7 +336,7 @@ export function Gallery() {
             {([name, spec, sample]) => (
               <li>
                 <span class="g-label">
-                  {name} <code>{spec}</code>
+                  {name === "mono" ? name : `${name.replace("-", ",")} px`} <code>{spec}</code>
                 </span>
                 <span class="g-type-sample" data-type={name}>
                   {sample}
@@ -348,7 +347,7 @@ export function Gallery() {
         </ul>
       </Section>
 
-      <Section id="formes" title="Espacement, formes et ombres" note="Base de 4px. Rayons : 8 sur les champs, 20 sur les cartes, pilule sur les boutons.">
+      <Section id="formes" title="Espacement, formes et ombres" note="Base de 4px. Rayons : 10 sur les contrôles et les cartes, 20 sur les dialogues, pilule sur les boutons.">
         <Specimen label="Espacement">
           <For each={SPACES}>
             {(space) => (
@@ -363,7 +362,7 @@ export function Gallery() {
           <For each={RADII}>
             {([name, role]) => (
               <span class="g-box">
-                <span class="g-box-shape" data-radius={name} />
+                <span class="g-box-shape" style={{ "border-radius": `var(--radius-${name})` }} />
                 <code>{role}</code>
               </span>
             )}
@@ -373,7 +372,7 @@ export function Gallery() {
           <For each={SHADOWS}>
             {(name) => (
               <span class="g-box">
-                <span class="g-box-shape" data-radius="small-elements" data-shadow={name} />
+                <span class="g-box-shape" style={{ "box-shadow": `var(--elevation-${name})` }} />
                 <code>{name}</code>
               </span>
             )}
@@ -488,16 +487,16 @@ export function Gallery() {
         <Specimen label="Cartes">
           <div class="surface g-card">
             <strong>Carte posée</strong>
-            <span class="g-note">Taupe, rayon 20.</span>
+            <span class="g-note">Fond canvas, filet, rayon 16.</span>
           </div>
           <div class="surface g-card" data-raised="">
             <strong>Carte blanche</strong>
-            <span class="g-note">Eggshell + ombre subtile.</span>
+            <span class="g-note">Fond canvas, filet, rayon 16.</span>
           </div>
         </Specimen>
       </Section>
 
-      <Section id="champs" title="Champs de saisie" note="Bord control-edge ; au focus le bord passe à l'encre ; invalide : bord et message en danger.">
+      <Section id="champs" title="Champs de saisie" note="Bord hairline ; au focus le bord passe à l'encre, avec un anneau ; invalide : bord et message en danger.">
         <div class="g-grid">
           <Field>
             <FieldLabel>Titre de la réunion</FieldLabel>
@@ -541,6 +540,17 @@ export function Gallery() {
                 <For each={[["fr", "Français"], ["en", "English"], ["auto", "Détection automatique"]]}>
                   {([value, label]) => <SelectItem value={value!}>{label}</SelectItem>}
                 </For>
+              </SelectContent>
+            </Select>
+          </Field>
+          <Field>
+            <FieldLabel>Liste désactivée</FieldLabel>
+            <Select defaultValue="fr" disabled items={[{ value: "fr", label: "Français" }]}>
+              <SelectTrigger>
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="fr">Français</SelectItem>
               </SelectContent>
             </Select>
           </Field>
@@ -634,6 +644,28 @@ export function Gallery() {
             <kbd class="kbd">⌘</kbd> <kbd class="kbd">W</kbd>
           </span>
         </Specimen>
+        <Specimen label="Désactivé · interrupteur et radio">
+          <label data-slot="label">
+            <Switch disabled defaultChecked>
+              <SwitchThumb />
+            </Switch>
+            Activé
+          </label>
+          <label data-slot="label">
+            <Switch disabled>
+              <SwitchThumb />
+            </Switch>
+            Coupé
+          </label>
+          <RadioGroup aria-label="Choix désactivé">
+            <label data-slot="label">
+              <Radio value="off" disabled>
+                <RadioIndicator />
+              </Radio>
+              Indisponible
+            </label>
+          </RadioGroup>
+        </Specimen>
       </Section>
 
       <Section id="retours" title="Retours à l'utilisateur">
@@ -687,7 +719,7 @@ export function Gallery() {
         </Specimen>
       </Section>
 
-      <Section id="audio" title="Audio" note="Seul endroit où le violet (ma voix) et l'orange (audio système) sont autorisés.">
+      <Section id="audio" title="Audio" note="Seul endroit où le bleu (ma voix) et l'orange (audio système) sont autorisés.">
         <Specimen label="Niveaux">
           <div class="g-meters">
             <Meter data-source="mic" value={62}>

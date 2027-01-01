@@ -1,0 +1,109 @@
+.model-suggestion {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-12);
+  max-width: 36rem;
+  padding: var(--space-16);
+  border-radius: var(--radius-card-lg);
+  background: var(--color-surface-canvas);
+  box-shadow: var(--elevation-card);
+}
+
+.model-suggestion[data-finished] {
+  background: color-mix(in srgb, var(--color-success) 10%, var(--color-surface-canvas));
+}
+
+.suggestion-models {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-8);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.suggestion-model {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  padding: var(--space-12);
+  border: 1px solid transparent;
+  border-radius: var(--radius-card-lg);
+  background: var(--color-fill-selected);
+  transition: border-color 200ms ease, background 200ms ease;
+}
+
+.suggestion-model[data-state="active"] {
+  border-color: var(--color-text-primary);
+}
+
+.suggestion-model[data-state="ready"] {
+  background: color-mix(in srgb, var(--color-success) 12%, transparent);
+}
+
+.suggestion-model p {
+  margin: 0;
+}
+
+.download-bar {
+  width: 100%;
+  height: 8px;
+  overflow: hidden;
+  border-radius: var(--radius-pill);
+  background: var(--color-border-strong);
+}
+
+.download-bar span {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: var(--color-text-primary);
+  transition: width 300ms ease;
+}
+
+.download-bar[data-waiting] span {
+  background-image: linear-gradient(
+    90deg,
+    transparent,
+    color-mix(in srgb, var(--color-surface-canvas) 45%, transparent),
+    transparent
+  );
+  background-size: 200% 100%;
+  animation: download-shimmer 1.2s linear infinite;
+}
+
+.suggestion-overall {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+
+@keyframes download-shimmer {
+  from {
+    background-position: 200% 0;
+  }
+  to {
+    background-position: -200% 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .download-bar span,
+  .suggestion-model {
+    transition: none;
+  }
+
+  .download-bar[data-waiting] span {
+    animation: none;
+  }
+}
+
+.model-suggestion h2 {
+  font-size: var(--font-size-16);
+  font-weight: var(--font-weight-medium);
+}
+
+.model-suggestion .hint {
+  color: var(--color-text-secondary);
+  font-size: var(--font-size-12);
+}

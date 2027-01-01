@@ -1,0 +1,11 @@
+/* Icon plate */
+.icon-plate {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border-radius: var(--radius-card);
+  background: var(--color-surface-sunken);
+  color: var(--color-text-primary);
+}

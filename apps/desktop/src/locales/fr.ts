@@ -148,6 +148,16 @@ export const fr: Messages = {
     queueTitle: "Actions à valider",
     queueNone: "Aucune action à valider.",
     openMeeting: "Ouvrir la réunion",
+    open: "Ouvrir",
+    bannerWaiting: (n) => (n === 1 ? "1 action de suivi à valider" : `${n} actions de suivi à valider`),
+    bannerTotal: (n) => (n === 1 ? "1 action de suivi" : `${n} actions de suivi`),
+    bannerKinds: {
+      email: "e-mail",
+      crm: "CRM",
+      task: "tâche",
+      webhook: "webhook",
+      other: "action",
+    },
   },
   citation: {
     playFrom: (time, what) => `Lire à partir de ${time} (${what})`,

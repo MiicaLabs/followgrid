@@ -1,5 +1,4 @@
 import { describe, expect, it } from "vitest";
-import dark from "../src/dark.css?raw";
 import light from "../src/tokens.css?raw";
 
 // WCAG 2.x: 4.5:1 for body text, 3:1 for control edges, focus rings and graphics.
@@ -48,33 +47,23 @@ function ratio(a: string, b: string): number {
   return (hi! + 0.05) / (lo! + 0.05);
 }
 
-const lightTheme = colours(light);
-const themes = { light: lightTheme, dark: new Map([...lightTheme, ...colours(dark)]) };
+const theme = colours(light);
 
-// Design v1 tokens exist in the light theme only.
 const V1_PAIRS: [fg: string, bg: string, min: number][] = [
   ...["surface-canvas", "surface-sidebar", "surface-sunken"].flatMap((bg): [string, string, number][] => [
     ["text-primary", bg, TEXT],
     ["text-secondary", bg, TEXT],
     ["text-muted", bg, TEXT],
   ]),
+  ["border-control", "surface-canvas", NON_TEXT],
   ["audio-me", "surface-canvas", NON_TEXT],
   ["audio-system", "surface-canvas", NON_TEXT],
   ["text-inverse", "danger", TEXT],
   ["text-inverse", "danger-hover", TEXT],
 ];
 
-describe("design v1 light contrast", () => {
-  it.each(V1_PAIRS)("%s on %s reaches %s:1", (fg, bg, min) => {
-    const [a, b] = [lightTheme.get(fg), lightTheme.get(bg)];
-    expect(a, `--color-${fg}`).toBeDefined();
-    expect(b, `--color-${bg}`).toBeDefined();
-    expect(ratio(a!, b!)).toBeGreaterThanOrEqual(min);
-  });
-});
-
-describe.each(Object.entries(themes))("%s theme contrast", (_, theme) => {
-  it.each(PAIRS)("%s on %s reaches %s:1", (fg, bg, min) => {
+describe("contrast", () => {
+  it.each([...PAIRS, ...V1_PAIRS])("%s on %s reaches %s:1", (fg, bg, min) => {
     const [a, b] = [theme.get(fg), theme.get(bg)];
     expect(a, `--color-${fg}`).toBeDefined();
     expect(b, `--color-${bg}`).toBeDefined();

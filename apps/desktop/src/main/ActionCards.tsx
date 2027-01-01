@@ -1,11 +1,12 @@
 import { Button } from "@ui-sdk/solid/button";
-import { createSignal, For, Show } from "solid-js";
+import { createMemo, createSignal, For, Show } from "solid-js";
 import type { ActionCardDto } from "@followgrid/protocol-ts";
 import { ActionCardView } from "../components/ActionCardView";
 import { Icon } from "../components/Icon";
 import { dispatchExpecting, errorMessage } from "../ipc";
 import { t } from "../i18n";
 import { Notice } from "../components/Notice";
+import { actionBannerSummary } from "./actionView";
 import { RailSkeleton } from "./Preparation";
 
 interface ActionCardsProps {
@@ -54,6 +55,28 @@ export function ActionList(props: { cards: ActionCardDto[]; onCard: (card: Actio
       </ul>
       <Show when={error()}>{(message) => <Notice role="alert">{message()}</Notice>}</Show>
     </>
+  );
+}
+
+/** Compact follow-up banner shown above the summary when the side rail collapses. */
+export function ActionBanner(props: { cards: ActionCardDto[]; onOpen: () => void }) {
+  const summary = createMemo(() => actionBannerSummary(props.cards));
+  const kinds = createMemo(() => summary().pendingKinds.map((kind) => t().actions.bannerKinds[kind]).join(" · "));
+  return (
+    <Show when={summary().total > 0}>
+      <section class="actions-banner" aria-label={t().actions.label}>
+        <Icon name="square-check" />
+        <strong class="actions-banner-title">
+          {summary().waiting > 0 ? t().actions.bannerWaiting(summary().waiting) : t().actions.bannerTotal(summary().total)}
+        </strong>
+        <Show when={kinds()}>
+          {(label) => <span class="actions-banner-kinds">{label()}</span>}
+        </Show>
+        <Button data-size="sm" onClick={props.onOpen}>
+          {t().actions.open}
+        </Button>
+      </section>
+    </Show>
   );
 }
 

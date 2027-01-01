@@ -7,25 +7,32 @@ stylesheets you need.
 | File | Contents |
 | :--- | :--- |
 | `tokens.css` | Light theme: colours, typography, spacing, layout, radii, shadows, motion. |
-| `dark.css` | Dark theme under `prefers-color-scheme: dark`. Opt-in. |
 | `ui-sdk.css` | Maps the tokens onto ui-sdk's `--ui-*` theme, pill buttons, focus outline. |
 | `platform.css` | Design v1 platform tokens (material, window and popover radii, elevations) for Linux on `:root`, then macOS and Windows under `:root[data-os="macos"]` and `[data-os="windows"]`. |
 | `fonts.css` | Bundled Inter Variable and Geist Mono files. No remote request. |
 
 ```css
-/* An app built on ui-sdk that follows the system theme */
+/* An app built on ui-sdk */
 @import "@ui-sdk/core/web.css";
 @import "@followgrid/design-tokens/fonts.css";
 @import "@followgrid/design-tokens/tokens.css";
-@import "@followgrid/design-tokens/dark.css";
 @import "@followgrid/design-tokens/ui-sdk.css";
 ```
 
 `ui-sdk.css` is unlayered, so it wins over ui-sdk's `@layer ui-sdk` defaults
-whatever the import order. A light-only page, such as the website, skips
-`dark.css`.
+whatever the import order.
 
-## Rules the tokens encode
+## Two palettes
+
+`tokens.css` is grouped into shared, website and desktop app tokens. The
+**desktop app** uses the neutral palette and the scales listed below, and
+`ui-sdk.css` maps them onto ui-sdk. The **website** uses the warm beige palette
+(eggshell, warm taupe, stone, ink and their derived names) and its own type,
+radius and shadow scales, which the app does not read.
+`--color-danger`, `--color-success`, `--color-warning`, the audio colours, the
+font families and weights and the motion tokens serve both.
+
+## Website palette
 
 - **Surfaces:** eggshell is the canvas, warm taupe a card, stone a plate or track.
   Separators are 1px stone hairlines.
@@ -34,24 +41,31 @@ whatever the import order. A light-only page, such as the website, skips
   state, never text to read.
 - **Edges:** fields, checkboxes and off switches use `control-edge` (3:1).
   `button-border` only outlines buttons that carry a visible label.
-- **Product colours:** `violet-spark` is my voice (microphone) and
-  `ember-orange` is system audio and the recording light. They only appear in
-  audio visuals, never on a button, link, focus ring, card or interface text.
+
+## Rules for both
+
+- **Product colours:** blue is my voice (microphone), orange is system audio and
+  the recording light (`--color-audio-*`; the website reads them as
+  `violet-spark` and `ember-orange`). They only appear in audio visuals, never on
+  a button, link, focus ring, card or interface text.
 - **States:** `danger`, `success` and `warning` always come with an icon or a
   label. Validated or executed actions show in ink, not green.
 - **Components:** take colours, radii, shadows and durations from the tokens,
   with no hard-coded values.
 
-`tests/contrast.test.ts` checks the WCAG ratios of these pairs in both themes:
+`tests/contrast.test.ts` checks the WCAG ratios of the palette pairs:
 run `pnpm --filter @followgrid/design-tokens test` after changing a colour.
 
-## Design v1 names
+`tests/usage.test.ts` reads the desktop app's CSS and TSX and refuses raw
+colours, raw font sizes and radii, website tokens and variables defined nowhere.
+Use a desktop app token instead, or add one to that group of `tokens.css`.
 
-`tokens.css` also carries the design v1 tokens, light only: `--color-surface-*`,
-`--color-text-*`, `--color-border-*`, `--color-fill-*`, `--color-audio-*`
-(my voice and system audio, with tints), `--color-danger-hover`, `--color-scrim`,
-`--color-focus-ring`, `--space-*`, `--radius-xs|control|card|panel|pill|badge`,
-`--border-*`, `--font-size-*`, `--font-weight-semibold`, `--opacity-*` and
-`--elevation-modal`. The older names keep their values until their last reader moves
-to the new ones; `--color-violet-spark` and `--color-ember-orange` already alias the
-audio tokens.
+## Desktop app tokens
+
+| Scale | Names |
+| :--- | :--- |
+| Colours | `--color-surface-*`, `--color-text-*`, `--color-border-*`, `--color-fill-*`, `--color-audio-*` and the role names next to them |
+| Text | `--font-size-11`, `12`, `12-5`, `13`, `14`, `16`, `20`, `24`, `32` |
+| Spacing | `--space-*`, named by pixel value |
+| Radius | `--radius-control`, `card`, `card-lg`, `group`, `panel`, `player`, `pill`, `badge`, and the small `sm`, `tile`, `kbd`, `xs`, `bar`, `swatch` |
+| Shadow | `--elevation-*`, plus the per-OS `float` and `popover` in `platform.css` |

@@ -57,7 +57,7 @@ export function TokensV1() {
               <span class="g-label">
                 {size} px <code>{WEIGHTS.join(" · ")}</code>
               </span>
-              <span style={{ "font-size": `${size}px` }}>
+              <span style={{ "font-size": `var(--font-size-${size})` }}>
                 <For each={WEIGHTS}>{(w) => <span style={{ "font-weight": w, "margin-right": "1.5em" }}>Followgrid {w}</span>}</For>
               </span>
             </li>

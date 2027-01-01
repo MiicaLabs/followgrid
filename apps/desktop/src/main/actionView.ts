@@ -1,4 +1,4 @@
-import type { ActionStateDto } from "@followgrid/protocol-ts";
+import type { ActionCardDto, ActionStateDto } from "@followgrid/protocol-ts";
 import type { IconName } from "../components/Icon";
 
 export type KindId = "email" | "crm" | "task" | "webhook" | "other";
@@ -11,6 +11,29 @@ const KINDS: Record<string, { id: KindId; icon: IconName }> = {
 };
 
 export const kindOf = (kind: string): { id: KindId; icon: IconName } => KINDS[kind] ?? { id: "other", icon: "send" };
+
+export interface ActionBannerSummary {
+  waiting: number;
+  total: number;
+  pendingKinds: KindId[];
+}
+
+/** Counts pending follow-up cards and lists their distinct kinds in first-seen order. */
+export function actionBannerSummary(cards: readonly Pick<ActionCardDto, "state" | "kind">[]): ActionBannerSummary {
+  let waiting = 0;
+  const seen = new Set<KindId>();
+  const pendingKinds: KindId[] = [];
+  for (const card of cards) {
+    if (card.state !== "pending_review") continue;
+    waiting += 1;
+    const kind = kindOf(card.kind).id;
+    if (!seen.has(kind)) {
+      seen.add(kind);
+      pendingKinds.push(kind);
+    }
+  }
+  return { waiting, total: cards.length, pendingKinds };
+}
 
 export const stateIcon: Record<ActionStateDto, IconName> = {
   draft: "pencil",
