@@ -43,11 +43,11 @@ export function PopoverView(props: PopoverViewProps) {
   };
   const line = () => {
     if (props.capture) return paused() ? t().popover.notRecorded : props.capture.title;
-    return failed()?.message ?? saved()?.title ?? t().popover.noBot;
+    return failed() ? t().popover.failedNext : (saved()?.title ?? t().popover.noBot);
   };
   // Beside the state: a warning from the daemon, or a command that failed while the panel stays.
   const note = () => {
-    if (props.failure && !failed()) return props.failure.message;
+    if (props.failure && !failed()) return t().failures.command;
     if (!props.warning) return null;
     const words = t().problems[warningProblem(props.warning.code, props.warning.message).id];
     return `${words.title}. ${words.text}`;
@@ -111,6 +111,15 @@ export function PopoverView(props: PopoverViewProps) {
             <Icon name="triangle-alert" size={14} />
             <span title={text()}>{text()}</span>
           </p>
+        )}
+      </Show>
+
+      <Show when={props.failure}>
+        {(failure) => (
+          <details class="tray-details">
+            <summary>{t().problems.details}</summary>
+            <code>{failure().message}</code>
+          </details>
         )}
       </Show>
 

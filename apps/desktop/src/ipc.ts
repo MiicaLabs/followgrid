@@ -300,6 +300,11 @@ export function fitPopover(height: number): Promise<void> {
   return invoke<void>("popover_fit", { height });
 }
 
+/** Popover only: writes the menu bar icon's menu. */
+export function setTrayMenu(labels: { open: string; panel: string; quit: string }): Promise<void> {
+  return invoke<void>("tray_menu", labels);
+}
+
 export function subscribePlay(handler: () => void): Promise<() => void> {
   return listen(PLAY_EVENT, () => handler(), { target: getCurrentWindow().label });
 }

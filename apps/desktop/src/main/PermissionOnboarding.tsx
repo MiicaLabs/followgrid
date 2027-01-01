@@ -16,7 +16,7 @@ import {
   stopAudioTest,
   type ShortcutInfo,
 } from "../ipc";
-import { SettingRow } from "./SettingRow";
+import { FieldError, type Failure, SettingRow } from "./SettingRow";
 import { acceleratorOf, callState, heardAlone, shortcutLabel, type CallState } from "./shortcutView";
 
 const NOTIFICATIONS_ASKED_KEY = "followgrid.notifications-asked";
@@ -80,7 +80,7 @@ export function PermissionOnboarding(props: {
   const [levels, setLevels] = createSignal(quiet());
   const [heard, setHeard] = createSignal<Record<AudioSourceDto, boolean>>({ mic: false, system: false });
   const [alone, setAlone] = createSignal<Record<AudioSourceDto, boolean>>({ mic: false, system: false });
-  const [error, setError] = createSignal<string | null>(null);
+  const [error, setError] = createSignal<Failure | null>(null);
   const [failure, setFailure] = createSignal<string | null>(null);
   let peaks = quiet();
 
@@ -90,6 +90,8 @@ export function PermissionOnboarding(props: {
   const micDenied = () => find("microphone")?.status === "denied";
   const system = () => callState(find("system_audio")?.status, heard(), running());
 
+  const refused = (failed: unknown) => setError({ message: t().failures.command, details: errorMessage(failed) });
+
   const refresh = () =>
     getPermissions()
       .then((list) => {
@@ -98,7 +100,7 @@ export function PermissionOnboarding(props: {
           list.some((permission) => permission.kind === "microphone" && permission.status === "denied"),
         );
       })
-      .catch((failed) => setError(errorMessage(failed)));
+      .catch(refused);
 
   const reset = () => {
     setHeard({ mic: false, system: false });
@@ -112,7 +114,7 @@ export function PermissionOnboarding(props: {
     if (!props.onboarding) {
       getShortcut()
         .then(setShortcutInfo)
-        .catch((failed) => setError(errorMessage(failed)));
+        .catch(refused);
     }
     // Back from the system settings: show the new state.
     window.addEventListener("focus", refresh);
@@ -152,7 +154,8 @@ export function PermissionOnboarding(props: {
         setRunning(true);
       }
     } catch (failed) {
-      (stopping ? setError : setFailure)(errorMessage(failed));
+      if (stopping) refused(failed);
+      else setFailure(errorMessage(failed));
     }
     void refresh();
   };
@@ -161,7 +164,7 @@ export function PermissionOnboarding(props: {
     try {
       await openPermissionSettings(kind);
     } catch (failed) {
-      setError(errorMessage(failed));
+      refused(failed);
     }
   };
 
@@ -192,7 +195,7 @@ export function PermissionOnboarding(props: {
     stopRecording();
     setShortcut(accelerator)
       .then(setShortcutInfo)
-      .catch(() => setError(t().permissions.shortcutRefused));
+      .catch(() => setError({ message: t().permissions.shortcutRefused, details: null }));
   }
 
   const recordShortcut = () => {
@@ -227,29 +230,16 @@ export function PermissionOnboarding(props: {
     </Meter>
   );
 
-  const errorLine = () => (
-    <Show when={error()}>
-      {(message) => (
-        <span class="field-error" role="alert">
-          {message()}
-        </span>
-      )}
-    </Show>
-  );
+  const errorLine = () => <Show when={error()}>{(current) => <FieldError failure={current()} />}</Show>;
+  const testFailure = () => ({
+    message: `${t().permissions.testFailed} ${micDenied() ? t().permissions.allowMicRetry : t().failures.retry}`,
+    details: failure(),
+  });
 
   // One slot: what happened to the test takes the place of the instruction, so nothing is added under it.
   const testLine = () => (
     <span class="test-status" aria-live="polite">
       <Switch fallback={t().permissions.testText}>
-        <Match when={props.onboarding && error()}>{errorLine()}</Match>
-        <Match when={failure()}>
-          {(message) => (
-            <span class="field-error" role="alert">
-              <Icon name="circle-alert" size={14} />
-              {t().permissions.testFailed} {micDenied() ? t().permissions.allowMicRetry : message()}
-            </span>
-          )}
-        </Match>
         <Match when={props.meetingLive}>{t().permissions.busy}</Match>
         <Match when={alone().mic && alone().system}>
           <Icon name="check" size={14} />
@@ -301,7 +291,15 @@ export function PermissionOnboarding(props: {
         </SettingRow>
         <SettingRow
           label={t().permissions.testTitle}
-          help={testLine()}
+          help={failure() === null && !(props.onboarding && error()) ? testLine() : undefined}
+          below={
+            <>
+              <Show when={failure() !== null}>
+                <FieldError failure={testFailure()} />
+              </Show>
+              <Show when={props.onboarding}>{errorLine()}</Show>
+            </>
+          }
         >
           <Button disabled={permissions() === null || props.meetingLive} onClick={() => void toggle()}>
             {running()

@@ -1,20 +1,39 @@
-use tauri::AppHandle;
-use tauri::menu::{Menu, MenuItem};
+use tauri::menu::{Menu, MenuItem, PredefinedMenuItem};
 use tauri::tray::{MouseButton, MouseButtonState, TrayIconBuilder, TrayIconEvent};
+use tauri::{AppHandle, Wry};
 
 use crate::windows;
 
+const ID: &str = "followgrid";
 const OPEN: &str = "open";
 const TOGGLE_POPOVER: &str = "toggle_popover";
 const QUIT: &str = "quit";
 
-pub fn create(app: &AppHandle) -> tauri::Result<()> {
-    let open = MenuItem::with_id(app, OPEN, "Open Followgrid", true, None::<&str>)?;
-    let toggle = MenuItem::with_id(app, TOGGLE_POPOVER, "Toggle popover", true, None::<&str>)?;
-    let quit = MenuItem::with_id(app, QUIT, "Quit", true, None::<&str>)?;
-    let menu = Menu::with_items(app, &[&open, &toggle, &quit])?;
+fn menu(app: &AppHandle, [open, panel, quit]: [&str; 3]) -> tauri::Result<Menu<Wry>> {
+    Menu::with_items(
+        app,
+        &[
+            &MenuItem::with_id(app, OPEN, open, true, None::<&str>)?,
+            &MenuItem::with_id(app, TOGGLE_POPOVER, panel, true, None::<&str>)?,
+            &PredefinedMenuItem::separator(app)?,
+            &MenuItem::with_id(app, QUIT, quit, true, None::<&str>)?,
+        ],
+    )
+}
 
-    let mut builder = TrayIconBuilder::with_id("followgrid")
+/// Rewrites the menu with the labels of the language the app shows.
+pub fn relabel(app: &AppHandle, labels: [&str; 3]) -> tauri::Result<()> {
+    match app.tray_by_id(ID) {
+        Some(tray) => tray.set_menu(Some(menu(app, labels)?)),
+        None => Ok(()),
+    }
+}
+
+pub fn create(app: &AppHandle) -> tauri::Result<()> {
+    // English until the popover, loaded at launch, sends the app's language.
+    let menu = menu(app, ["Open Followgrid", "Show panel", "Quit Followgrid"])?;
+
+    let mut builder = TrayIconBuilder::with_id(ID)
         .tooltip("Followgrid")
         .menu(&menu)
         .show_menu_on_left_click(false)

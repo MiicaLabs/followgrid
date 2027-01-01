@@ -63,6 +63,7 @@ pub fn run() {
             commands::export_reveal,
             commands::popover_open,
             commands::popover_fit,
+            commands::tray_menu,
             shortcut::shortcut_get,
             shortcut::shortcut_set
         ])

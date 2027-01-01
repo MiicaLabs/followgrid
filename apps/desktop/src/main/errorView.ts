@@ -20,14 +20,16 @@ export type ProblemId =
   | "background"
   | "command";
 
+/** How a message is announced and styled, from what to fix now to what only informs. */
+export type Tone = "error" | "warning" | "success" | "info";
+
 export interface Problem {
   id: ProblemId;
   /** Where the user can fix it, when the app has a place for that. */
   action: "ai-settings" | null;
   /** The raw message, for the "technical details" disclosure; `null` when it says nothing more. */
   details: string | null;
-  /** How it is announced and styled: a failure, or a state worth knowing. */
-  tone: "error" | "warning";
+  tone: Tone;
 }
 
 const KEY = /HTTP 40[13]\b|api key|credential|unauthori[sz]ed|forbidden|keychain|secret store/i;
@@ -86,13 +88,13 @@ export function warningProblem(code: string, message: string): Problem {
     case "capture_source_lost":
       return problem("captureSourceLost", null, "warning");
     case "capture_source_restored":
-      return problem("captureSourceRestored", null, "warning");
+      return problem("captureSourceRestored", null, "success");
     case "capture_resume_failed":
       return problem("captureResume");
     case "audio_not_saved":
       return problem("audioNotSaved");
     case "indexing_failed":
-      return problem("indexing", null, "warning");
+      return problem("indexing", null, "info");
     default:
       // Power, network and maintenance watchers, and codes this build does not know yet.
       return problem("background", null, "warning");
@@ -106,3 +108,14 @@ export const commandProblem = (message: string): Problem => ({
   details: details(message),
   tone: "error",
 });
+
+const RANK: Record<string, number> = { error: 0, warning: 1, success: 2, info: 3 };
+
+/** The messages as they are shown: `held` first, then by kind, the newest first within one. The toast region
+ * lays them out by `order`, highest first. */
+export function byImportance<T extends { id: string; type: string; order: number }>(queue: readonly T[], held?: string): T[] {
+  const rank = (message: T) => (message.id === held ? -1 : (RANK[message.type] ?? RANK.info!));
+  return [...queue]
+    .sort((a, b) => rank(a) - rank(b))
+    .map((message, index) => ({ ...message, order: queue.length - index }));
+}

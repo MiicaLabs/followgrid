@@ -21,7 +21,7 @@ import { settingsProblem } from "./errorView";
 import { onThisMac, sent } from "./privacy";
 import { ProviderRows } from "./ProviderRows";
 import { presets, providerLabel, retirement, timedByPassage } from "./providers";
-import { Details, RowSelect, Section, SettingRow } from "./SettingRow";
+import { Details, type Failure, FieldError, RowSelect, Section, SettingRow } from "./SettingRow";
 
 const languages = () => [
   { value: "auto", label: t().ai.languageAuto },
@@ -42,10 +42,10 @@ type List = { ids: string[]; note: string | null };
 const NO_LIST: List = { ids: [], note: null };
 
 /** The daemon's English refusal of a saved value or key, in the app's language. */
-function worded(message: string): string {
+function worded(message: string): Failure {
   const errors = t().ai.errors;
   const known = settingsProblem(message);
-  return known ? errors[known] : errors.other(message);
+  return known ? { message: errors[known], details: null } : { message: errors.other, details: message };
 }
 
 /** One choice of a list: its radio and label, why it is unavailable, and what belongs to it. */
@@ -101,7 +101,7 @@ export function AiSettings() {
   const [setup, setSetup] = createSignal(false);
   const store = createModels();
   const [busy, setBusy] = createSignal(false);
-  const [error, setError] = createSignal<{ target: Target; message: string } | null>(null);
+  const [error, setError] = createSignal<({ target: Target } & Failure) | null>(null);
   const [keyNote, setKeyNote] = createSignal<{ step: Step; text: string } | null>(null);
   // The endpoints whose model list was requested, so a save that keeps one does not read the keychain again.
   const listedFor: Record<Step, string> = { summary: "", speech: "" };
@@ -150,11 +150,17 @@ export function AiSettings() {
     }
   };
 
-  onSettled(() => {
+  const load = () =>
     getAiSettings()
-      .then(show)
-      .catch((failure) => setError({ target: "load", message: errorMessage(failure) }))
+      .then((settings) => {
+        show(settings);
+        setError(null);
+      })
+      .catch((failure) => setError({ target: "load", message: t().failures.ai, details: errorMessage(failure) }))
       .finally(() => setLoaded(true));
+
+  onSettled(() => {
+    void load();
   });
 
   const run = async (action: () => Promise<AiSettingsDto>, target: Target) => {
@@ -165,7 +171,7 @@ export function AiSettings() {
       setError(null);
       return true;
     } catch (failure) {
-      setError({ target, message: worded(errorMessage(failure)) });
+      setError({ target, ...worded(errorMessage(failure)) });
       return false;
     } finally {
       setBusy(false);
@@ -188,15 +194,14 @@ export function AiSettings() {
 
   const failure = (target: Target) => {
     const current = error();
-    return current?.target === target ? current.message : undefined;
+    return current?.target === target ? current : undefined;
   };
 
   const Problem = (problem: { target: Target }) => (
     <Show when={failure(problem.target)}>
-      <p class="field-error" role="alert">
-        <Icon name="circle-alert" size={14} />
-        {failure(problem.target)}
-      </p>
+      {(current) => (
+        <FieldError failure={current()} onRetry={problem.target === "load" ? () => void load() : undefined} />
+      )}
     </Show>
   );
 

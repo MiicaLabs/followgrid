@@ -14,3 +14,32 @@
 .notice > .icon {
   margin-top: 1px;
 }
+
+.notice-body {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--space-4);
+  min-width: 0;
+}
+
+.notice summary {
+  cursor: pointer;
+  color: var(--color-text-secondary);
+}
+
+.notice code {
+  display: block;
+  margin-top: var(--space-4);
+  font-family: var(--font-geist-mono);
+  font-size: var(--font-size-12);
+  overflow-wrap: anywhere;
+}
+
+/* A settings card already frames it: no box inside the box. */
+.set-list .notice {
+  padding: 0;
+  border: 0;
+  background: transparent;
+}

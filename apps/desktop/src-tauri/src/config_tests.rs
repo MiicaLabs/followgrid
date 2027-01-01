@@ -172,13 +172,13 @@ fn windows_are_transparent_with_native_effects_and_only_main_may_drag() {
 }
 
 #[test]
-fn only_the_popover_may_open_the_main_window_and_fit_itself() {
+fn only_the_popover_may_open_the_main_window_fit_itself_and_word_the_tray() {
     let (popover, main) = (parse(POPOVER_CAP), parse(MAIN_CAP));
     let (popover, main) = (
         strings(&popover["permissions"]),
         strings(&main["permissions"]),
     );
-    for permission in ["allow-popover-open", "allow-popover-fit"] {
+    for permission in ["allow-popover-open", "allow-popover-fit", "allow-tray-menu"] {
         assert!(popover.contains(&permission), "{permission}");
         assert!(!main.contains(&permission), "{permission}");
     }

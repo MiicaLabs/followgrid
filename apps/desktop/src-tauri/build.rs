@@ -10,6 +10,7 @@ const COMMANDS: &[&str] = &[
     "export_reveal",
     "popover_open",
     "popover_fit",
+    "tray_menu",
     "shortcut_get",
     "shortcut_set",
 ];

@@ -78,6 +78,8 @@ export function ExportDialog(props: ExportDialogProps) {
   const [failure, setFailure] = createSignal<Failure | null>(null);
   const [busy, setBusy] = createSignal(false);
   const fail = (what: Failure["what"], error: unknown) => setFailure({ what, details: errorMessage(error) });
+  // Counts the tries, so that the preview can be asked for again with nothing else changed.
+  const [attempt, setAttempt] = createSignal(0);
 
   const options = createMemo<ExportOptionsDto>(() => ({
     ...parts(),
@@ -115,7 +117,7 @@ export function ExportDialog(props: ExportDialogProps) {
   // An answer that arrives after a newer request is dropped.
   let latest = 0;
   createEffect(
-    () => (props.open ? { id: props.meetingId, options: options(), format: format() } : null),
+    () => (props.open ? { id: props.meetingId, options: options(), format: format(), attempt: attempt() } : null),
     (request) => {
       if (request === null) return;
       const mine = ++latest;
@@ -127,7 +129,7 @@ export function ExportDialog(props: ExportDialogProps) {
         (next) => {
           if (mine !== latest) return;
           setPreview(next);
-          setFailure((current) => (current?.what === "preview" ? null : current));
+          setFailure(null);
           if (!reveal) return;
           reveal = false;
           // The transcript is the last part of the file, so its heading is the last one.
@@ -202,6 +204,19 @@ export function ExportDialog(props: ExportDialogProps) {
     }
   };
 
+  const retry = async (what: Failure["what"]) => {
+    if (what === "export") await save();
+    else if (what === "copy") await copy();
+    else {
+      setFailure(null);
+      setAttempt((tries) => tries + 1);
+    }
+    // The button left with the error: the keyboard goes on from the preview that took its place.
+    setTimeout(() => {
+      if (view?.isConnected && !document.activeElement?.closest(".export-dialog button, .export-dialog [tabindex='0']")) view.focus();
+    });
+  };
+
   const destinations = () => {
     const known = places();
     const items = [{ value: "downloads", label: t().exportDialog.downloads }];
@@ -224,11 +239,7 @@ export function ExportDialog(props: ExportDialogProps) {
     </label>
   );
 
-  const loading = () => (
-    <Show when={failure()?.what !== "preview"}>
-      <span class="export-loading">{t().exportDialog.loading}</span>
-    </Show>
-  );
+  const loading = () => <span class="export-loading">{t().exportDialog.loading}</span>;
 
   return (
     <Dialog open={props.open} onOpenChange={(open) => !open && props.onClose()}>
@@ -292,64 +303,74 @@ export function ExportDialog(props: ExportDialogProps) {
                 <Show when={size()}> · {size()}</Show>
               </span>
             </div>
-            <div class="export-sheet" data-paged={format() === "md" ? undefined : ""}>
-              <Show
-                when={format() === "md"}
-                fallback={
-                  <div
-                    class="export-preview"
-                    role="group"
-                    tabindex="0"
-                    aria-label={t().exportDialog.preview}
-                    ref={(element) => (view = element)}
+            {/* A failure takes the preview's place: the options keep their room. */}
+            <Show
+              when={failure()}
+              fallback={
+                <div class="export-sheet" data-paged={format() === "md" ? undefined : ""}>
+                  <Show
+                    when={format() === "md"}
+                    fallback={
+                      <div
+                        class="export-preview"
+                        role="group"
+                        tabindex="0"
+                        aria-label={t().exportDialog.preview}
+                        ref={(element) => (view = element)}
+                      >
+                        <Show when={page()} fallback={loading()}>
+                          {(lines) => <For each={lines()}>{(line) => <p data-kind={line.kind}>{line.text}</p>}</For>}
+                        </Show>
+                      </div>
+                    }
                   >
-                    <Show when={page()} fallback={loading()}>
-                      {(lines) => <For each={lines()}>{(line) => <p data-kind={line.kind}>{line.text}</p>}</For>}
-                    </Show>
-                  </div>
-                }
-              >
-                <pre
-                  class="export-preview"
-                  role="group"
-                  tabindex="0"
-                  aria-label={t().exportDialog.preview}
-                  ref={(element) => (view = element)}
-                >
-                  <Show when={source()} fallback={loading()}>
-                    {(text) => (
-                      <For each={text().split("\n")}>
-                        {(line) => (
-                          <span
-                            class={line.startsWith("#") ? "export-heading" : undefined}
-                            data-kind={line.startsWith("## ") ? "heading" : undefined}
-                          >
-                            {line}
-                          </span>
+                    <pre
+                      class="export-preview"
+                      role="group"
+                      tabindex="0"
+                      aria-label={t().exportDialog.preview}
+                      ref={(element) => (view = element)}
+                    >
+                      <Show when={source()} fallback={loading()}>
+                        {(text) => (
+                          <For each={text().split("\n")}>
+                            {(line) => (
+                              <span
+                                class={line.startsWith("#") ? "export-heading" : undefined}
+                                data-kind={line.startsWith("## ") ? "heading" : undefined}
+                              >
+                                {line}
+                              </span>
+                            )}
+                          </For>
                         )}
-                      </For>
-                    )}
+                      </Show>
+                    </pre>
                   </Show>
-                </pre>
-              </Show>
-            </div>
+                </div>
+              }
+            >
+              {(failed) => (
+                <div class="export-sheet">
+                  <div class="export-failure" role="alert">
+                    <Icon name="octagon-alert" size={18} />
+                    <div>
+                      <p class="export-failure-title">{t().exportDialog.failures[failed().what].title}</p>
+                      <p>{t().exportDialog.failures[failed().what].text}</p>
+                      <Button data-size="sm" disabled={busy()} onClick={() => void retry(failed().what)}>
+                        {t().popover.retry}
+                      </Button>
+                      <details>
+                        <summary>{t().problems.details}</summary>
+                        <code>{failed().details}</code>
+                      </details>
+                    </div>
+                  </div>
+                </div>
+              )}
+            </Show>
           </div>
         </div>
-        <Show when={failure()}>
-          {(failed) => (
-            <div class="export-failure" role="alert">
-              <Icon name="octagon-alert" size={18} />
-              <div>
-                <p class="export-failure-title">{t().exportDialog.failures[failed().what].title}</p>
-                <p>{t().exportDialog.failures[failed().what].text}</p>
-                <details>
-                  <summary>{t().problems.details}</summary>
-                  <code>{failed().details}</code>
-                </details>
-              </div>
-            </div>
-          )}
-        </Show>
         <hr class="export-rule" />
         <footer class="export-foot">
           <p class="export-local">{t().exportDialog.local}</p>

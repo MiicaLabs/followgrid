@@ -15,6 +15,8 @@ interface YourNotesProps {
   /** The meeting is being recorded: a marker takes the live position, not the player's. */
   live: boolean;
   notes: NoteDto[];
+  /** The notes were read: before that, an editor would open empty and save over the stored one. */
+  read: boolean;
   playedMs: number;
   onSeek: (ms: number) => void;
   /** A marker was added: the notes are loaded again. */
@@ -59,9 +61,15 @@ export function YourNotes(props: YourNotesProps) {
         </For>
       </div>
       <Moments notes={props.notes} onSeek={props.onSeek} />
-      <NoteEditor meetingId={props.meetingId} />
+      <Show when={props.read}>
+        <NoteEditor meetingId={props.meetingId} />
+      </Show>
       <Show when={error()}>
-        {(message) => <Notice role="alert">{message()}</Notice>}
+        {(message) => (
+          <Notice role="alert" details={message()}>
+            {t().failures.mark}
+          </Notice>
+        )}
       </Show>
     </section>
   );

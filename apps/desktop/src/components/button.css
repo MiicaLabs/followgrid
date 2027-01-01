@@ -9,7 +9,8 @@
   [data-slot="menu-trigger"],
   [data-slot="popover-trigger"],
   [data-slot="popover-close"],
-  [data-slot="tooltip-trigger"]
+  [data-slot="tooltip-trigger"],
+  [data-slot="toast-action"]
 ) {
   --button-height: 32px;
   display: inline-flex;

@@ -1,8 +1,10 @@
 import { t } from "../i18n";
 import { Icon } from "../components/Icon";
+import { showMessage } from "../components/Toasts";
 import { Menu, MenuContent, MenuItem, MenuTrigger } from "@ui-sdk/solid/menu";
-import { createSignal, For, onCleanup, Show } from "solid-js";
+import { For, Show } from "solid-js";
 import type { AiSettingsDto, MeetingDto, MeetingSummaryDto, SummaryItemDto } from "@followgrid/protocol-ts";
+import { errorMessage } from "../ipc";
 import { Citation } from "./Citation";
 import { EmptyState } from "./EmptyState";
 import { PreparationCard } from "./Preparation";
@@ -54,10 +56,6 @@ function Section(props: { title: string; items: SummaryItemDto[]; onSeek: (ms: n
 
 /** Every string here comes from a model and is shown as text, never as markup. */
 export function Summary(props: SummaryProps) {
-  const [status, setStatus] = createSignal<"copied" | "failed" | null>(null);
-  let timer: ReturnType<typeof setTimeout> | undefined;
-  onCleanup(() => clearTimeout(timer));
-
   const copy = async () => {
     const summary = props.summary;
     if (!summary) return;
@@ -70,12 +68,16 @@ export function Summary(props: SummaryProps) {
           nothing: t().summary.nothing,
         }),
       );
-      setStatus("copied");
-    } catch {
-      setStatus("failed");
+      showMessage({ id: "copied", tone: "success", title: t().meeting.copiedTitle, text: t().meeting.copiedText });
+    } catch (failure) {
+      showMessage({
+        id: "copied",
+        tone: "error",
+        title: t().summary.copyFailed,
+        text: t().meeting.copyFailedText,
+        details: errorMessage(failure),
+      });
     }
-    clearTimeout(timer);
-    timer = setTimeout(() => setStatus(null), 2000);
   };
 
   const preparation = () => props.meeting?.preparation ?? null;
@@ -97,9 +99,6 @@ export function Summary(props: SummaryProps) {
       <div class="summary-head">
         <h2>{t().summary.title}</h2>
         <span class="hint">{t().summary.aiBadge}</span>
-        <span class="hint" role="status">
-          {status() === "copied" ? t().summary.copied : status() === "failed" ? t().summary.copyFailed : ""}
-        </span>
         <Show when={props.summary}>
           <Menu onAction={(value) => (value === "copy" ? void copy() : props.onSummarize())}>
             <MenuTrigger class="icon-button" aria-label={t().summary.menu}>

@@ -147,6 +147,20 @@ pub fn popover_fit(window: WebviewWindow, height: f64) -> Result<(), String> {
     crate::windows::fit_popover(&window, height).map_err(|error| error.to_string())
 }
 
+/// The menu bar icon's menu, in the language the popover shows. Not `async`: menus are built on
+/// the main thread.
+#[tauri::command]
+pub fn tray_menu(
+    window: WebviewWindow,
+    app: AppHandle,
+    open: String,
+    panel: String,
+    quit: String,
+) -> Result<(), String> {
+    popover_only(window.label())?;
+    crate::tray::relabel(&app, [&open, &panel, &quit]).map_err(|error| error.to_string())
+}
+
 /// The destination waiting for the main window, if any; no other window may ask.
 fn take_for(window_label: &str, pending: &Pending) -> Result<Option<Destination>, String> {
     main_only(window_label)?;

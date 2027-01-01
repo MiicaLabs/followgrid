@@ -1,4 +1,5 @@
 import { t, language } from "../i18n";
+import { Notice } from "../components/Notice";
 import { confirm } from "@ui-sdk/solid/alert-dialog";
 import { Button } from "@ui-sdk/solid/button";
 import { createSignal, For, onSettled, Show } from "solid-js";
@@ -75,13 +76,15 @@ export function createModels() {
   const percent = (model: ModelDto) => Math.min(100, Math.floor((received(model) / Math.max(1, model.size_bytes)) * 100));
 
   const act = async (action: () => Promise<void>) => {
+    let refused: string | null = null;
     try {
       await action();
-      setError(null);
     } catch (failure) {
-      setError(errorMessage(failure));
+      refused = errorMessage(failure);
     }
+    // Read again first: a successful read clears the error.
     await refresh();
+    if (refused !== null) setError(refused);
   };
 
   const install = (model: ModelDto) => {
@@ -110,6 +113,7 @@ export function createModels() {
     percent,
     received,
     install,
+    refresh,
     remove,
     stop: (model: ModelDto) => act(() => cancelModel(model.id)),
   };
@@ -149,9 +153,9 @@ export function ModelRows(props: {
                 </Show>
                 <Show when={store.failures()[model.id]}>
                   {(message) => (
-                    <p class="field-error" role="alert">
-                      {t().models.failed(message())}
-                    </p>
+                    <Notice role="alert" details={message()}>
+                      {t().failures.download}
+                    </Notice>
                   )}
                 </Show>
                 <Details>
@@ -207,9 +211,9 @@ export function ModelRows(props: {
       </For>
       <Show when={store.error()}>
         {(message) => (
-          <p class="field-error" role="alert">
-            {message()}
-          </p>
+          <Notice role="alert" details={message()} onRetry={() => void store.refresh()}>
+            {t().failures.models}
+          </Notice>
         )}
       </Show>
     </Show>

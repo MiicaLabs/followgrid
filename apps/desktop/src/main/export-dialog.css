@@ -222,12 +222,12 @@
 
 .export-failure {
   display: flex;
-  flex: none;
+  flex: 1;
   align-items: flex-start;
   gap: var(--space-12);
-  padding: var(--space-12) var(--space-16);
-  border: var(--border-hairline) solid var(--color-border-hairline);
-  border-radius: var(--radius-group);
+  min-width: 0;
+  padding: var(--space-16);
+  overflow: auto;
   font-size: var(--font-size-13);
   line-height: 1.45;
 }
@@ -242,6 +242,15 @@
   flex-direction: column;
   gap: var(--space-4);
   min-width: 0;
+}
+
+.export-failure > div > button {
+  align-self: flex-start;
+  margin-block: var(--space-4);
+}
+
+.export-failure details {
+  align-self: stretch;
 }
 
 .export-failure p {

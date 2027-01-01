@@ -53,17 +53,27 @@ export function EmptyState(props: EmptyStateProps) {
     props.meeting?.status === "ready" && (state() === "failed" || state() === "unavailable");
   // Notes written since may give an empty summary something to say.
   const retryable = () => fixable() || (props.what === "summary" && props.meeting?.status === "ready" && state() === "empty");
+  // With no provider, trying again cannot work: the settings come first.
+  const needsProvider = () => fixable() && state() === "unavailable";
+  const settings = () => (
+    <Show when={fixable()}>
+      <Button data-variant={needsProvider() ? undefined : "ghost"} onClick={props.onOpenSettings}>
+        {t().empty.openSettings}
+      </Button>
+    </Show>
+  );
   return (
     <div class="empty-state">
       <p class="empty">{reason(props.what, props.meeting)}</p>
-      <Show when={retryable()}>
-        <Button onClick={props.onRetry}>{props.what === "transcript" ? t().empty.transcribe : t().empty.summarize}</Button>
-      </Show>
-      <Show when={fixable()}>
-        <Button data-variant="ghost" onClick={props.onOpenSettings}>
-          {t().empty.openSettings}
-        </Button>
-      </Show>
+      <div class="empty-actions">
+        <Show when={needsProvider()}>{settings()}</Show>
+        <Show when={retryable()}>
+          <Button data-variant={needsProvider() ? "ghost" : undefined} onClick={props.onRetry}>
+            {props.what === "transcript" ? t().empty.transcribe : t().empty.summarize}
+          </Button>
+        </Show>
+        <Show when={!needsProvider()}>{settings()}</Show>
+      </div>
     </div>
   );
 }

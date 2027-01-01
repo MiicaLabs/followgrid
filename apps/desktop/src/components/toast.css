@@ -1,137 +1,172 @@
-/* Toast: neutral ink pill */
-[data-slot="toast"] {
-  flex-wrap: nowrap;
-  padding: var(--space-8) 14px;
-  border: 0;
-  border-radius: var(--radius-pill);
-  background: var(--color-text-primary);
-  color: var(--color-text-inverse);
-  font-size: var(--font-size-13);
+/* Messages: one light card at a time, bottom right. The mark and a word tell the state, never colour alone. */
+.messages {
+  width: 360px;
+  margin: var(--space-16);
 }
 
-[data-slot="toast-title"] {
-  flex: 1 1 auto;
-  font-size: var(--font-size-13);
-  font-weight: var(--font-weight-medium);
-}
-
-[data-slot="toast-action"] {
-  height: 28px;
-  padding-inline: var(--space-12);
-  border-color: color-mix(in srgb, var(--color-text-inverse) 12%, transparent);
-  background: transparent;
-  box-shadow: none;
-  color: inherit;
-}
-
-[data-slot="toast-action"]:hover:not([data-disabled]) {
-  background: color-mix(in srgb, var(--color-text-inverse) 12%, transparent);
-}
-
-/* The app's toasts: ink, 460 wide, icon, title and detail, action, close. */
-.toasts {
-  bottom: 88px;
-  width: 460px;
-}
-
-.toasts [data-slot="toast"] {
-  display: flex;
-  align-items: center;
-  gap: var(--space-12);
-  box-sizing: border-box;
-  width: 100%;
-  min-height: 61px;
-  padding: 10px 14px;
-  border-radius: var(--radius-group);
-  background: var(--color-text-primary);
-  box-shadow: var(--elevation-toast);
-  color: var(--color-text-inverse);
-}
-
-.toast-text {
-  display: flex;
-  flex: 1;
+/* Read from top to bottom, the most important first. */
+.messages [data-slot="toast-list"] {
   flex-direction: column;
-  min-width: 0;
+  gap: var(--space-8);
 }
 
-.toasts [data-slot="toast-title"] {
-  font-size: var(--font-size-14);
-  font-weight: var(--font-weight-medium);
+/* Scrolls when the cards outgrow the window; the padding keeps their shadows from being cut. */
+.messages[data-open] [data-slot="toast-list"] {
+  /* 100px keeps the top card in the window when the list sits above the player. */
+  max-height: calc(100vh - 100px);
+  margin: calc(-1 * var(--space-16));
+  padding: var(--space-16);
+  overflow-y: auto;
 }
 
-.toasts [data-slot="toast-description"] {
-  overflow: hidden;
-  color: var(--color-text-inverse-muted);
-  font-size: var(--font-size-12);
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.toasts [data-slot="toast-action"] {
-  height: 28px;
-  padding-inline: 10px;
-  border: 0;
-  border-radius: var(--radius-pill);
-  background: var(--color-fill-inverse);
-  font-size: var(--font-size-13);
-  font-weight: var(--font-weight-medium);
-}
-
-.toast-close {
+.messages [data-slot="toast"] {
   display: grid;
-  place-items: center;
-  padding: 0;
-  border: 0;
-  background: transparent;
-  color: inherit;
-}
-
-/* A problem toast wraps its text and folds the raw message under "Détails techniques". */
-.toasts [data-type="error"] [data-slot="toast-description"],
-.toasts [data-type="warning"] [data-slot="toast-description"] {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-4);
-  white-space: normal;
-}
-
-/* Icon, text and close on the first row; the action sits under the text so the text keeps its width. */
-.toasts [data-type="error"],
-.toasts [data-type="warning"] {
-  display: grid;
-  grid-template-columns: 16px minmax(0, 1fr) 14px;
+  grid-template-columns: 18px minmax(0, 1fr) 28px;
+  flex: none;
   align-items: start;
-  row-gap: var(--space-8);
+  column-gap: var(--space-12);
+  padding: var(--space-12) var(--space-10) var(--space-12) var(--space-16);
+  border: var(--border-hairline) solid var(--color-border-hairline);
+  border-radius: var(--radius-group);
+  background: var(--color-surface-canvas);
+  box-shadow: var(--elevation-toast);
+  color: var(--color-text-primary);
+  font-size: var(--font-size-13);
+  line-height: 1.45;
+  transition:
+    opacity var(--duration-fast) var(--ease-out-expo),
+    transform var(--duration-fast) var(--ease-out-expo);
 }
 
-.toasts :is([data-type="error"], [data-type="warning"]) [data-slot="toast-action"] {
-  grid-column: 2;
-  grid-row: 2;
-  justify-self: start;
+/* Arrival only: a message that leaves does not push the next one around. */
+.messages [data-slot="toast"][data-starting-style] {
+  opacity: 0;
+  transform: translateY(4px);
 }
 
-.toasts :is([data-type="error"], [data-type="warning"]) .toast-close {
-  grid-column: 3;
-  grid-row: 1;
+@media (prefers-reduced-motion: reduce) {
+  .messages [data-slot="toast"] {
+    transition: none;
+  }
 }
 
-.toast-details summary {
+.message-mark {
+  display: grid;
+  height: 20px;
+  place-items: center;
+  color: var(--color-text-secondary);
+}
+
+[data-type="success"] > .message-mark {
+  color: var(--color-success);
+}
+
+[data-type="warning"] > .message-mark {
+  color: var(--color-warning);
+}
+
+[data-type="error"] > .message-mark {
+  color: var(--color-danger);
+}
+
+.message-body {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--space-4);
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.messages [data-slot="toast-title"] {
+  font-size: var(--font-size-14);
+  font-weight: var(--font-weight-semibold);
+}
+
+.messages [data-slot="toast-description"] {
+  /* The sentence comes before the action and the raw message, where ui-sdk would put it last. */
+  order: 0;
+  color: var(--color-text-secondary);
+  font-size: var(--font-size-13);
+}
+
+.message-body details {
+  width: 100%;
+  color: var(--color-text-secondary);
+}
+
+.message-body summary {
+  width: fit-content;
   cursor: pointer;
-  color: var(--color-text-inverse-secondary);
 }
 
-.toast-details code {
+.message-body code {
   display: block;
-  padding: 6px var(--space-8);
-  border-radius: var(--radius-tile);
-  background: var(--color-fill-inverse-subtle);
-  color: inherit;
   max-height: 6rem;
   margin-top: var(--space-4);
+  padding: var(--space-6) var(--space-8);
   overflow: auto;
+  border-radius: var(--radius-tile);
+  background: var(--color-surface-sunken);
   font-family: var(--font-geist-mono);
   font-size: var(--font-size-11);
-  overflow-wrap: anywhere;
   user-select: text;
+}
+
+.messages [data-slot="toast-action"] {
+  --button-height: 28px;
+  margin-top: var(--space-6);
+  font-size: var(--font-size-13);
+}
+
+.message-close {
+  width: 28px;
+  height: 28px;
+  margin-top: calc(-1 * var(--space-4));
+  color: var(--color-text-secondary);
+}
+
+.message-more {
+  grid-column: 1 / -1;
+  margin-top: var(--space-10);
+  padding: var(--space-8) 0 0;
+  border: 0;
+  border-top: var(--border-hairline) solid var(--color-border-hairline);
+  background: transparent;
+  color: var(--color-text-secondary);
+  font: inherit;
+  font-weight: var(--font-weight-medium);
+  cursor: pointer;
+}
+
+/* Above the player, and above the welcome screen's button. */
+:root:has(.player-dock) .messages {
+  bottom: 68px;
+}
+
+:root:has(.welcome-foot) .messages {
+  bottom: 56px;
+}
+
+/* A meeting and the queue scroll on far enough to clear the message; Settings end above it, so no choice is
+   ever under it. */
+.meeting-detail [data-slot="tabs-panel"] {
+  padding-bottom: var(--messages-height, 0px);
+}
+
+.detail:has(> .settings) {
+  margin-bottom: var(--messages-height, 0px);
+}
+
+/* An open dialog makes room, so its buttons stay clear of the message. The player behind it no longer counts. */
+:root:has(:is([data-slot="dialog-content"], [data-slot="alert-dialog-content"])[data-open]) .messages {
+  bottom: 0;
+}
+
+:is([data-slot="dialog-content"], [data-slot="alert-dialog-content"]) {
+  bottom: min(var(--messages-height, 0px), 240px);
+}
+
+:root .export-dialog {
+  max-height: calc(100vh - 48px - min(var(--messages-height, 0px), 240px));
 }

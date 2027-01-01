@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { commandProblem, settingsProblem, warningProblem } from "./errorView";
+import { byImportance, commandProblem, settingsProblem, warningProblem } from "./errorView";
 
 describe("warningProblem", () => {
   it("names the cause of a summary failure from the provider's status", () => {
@@ -51,5 +51,25 @@ describe("settingsProblem", () => {
     expect(settingsProblem("invalid api_key: must be 1 to 4096 characters")).toBe("key");
     expect(settingsProblem("secret store failure: locked")).toBe("keychain");
     expect(settingsProblem("something else")).toBeNull();
+  });
+});
+
+describe("byImportance", () => {
+  // Newest first, as the queue hands them over.
+  const queue = ["info", "success", "warning", "error"].flatMap((type, at) => [
+    { id: `${type}-new`, type, order: 0 },
+    { id: `${type}-old`, type, order: at },
+  ]);
+  const ids = (held?: string) => byImportance(queue, held).map((message) => message.id);
+
+  it("puts errors first, then warnings, successes and information, the newest first within a kind", () => {
+    expect(ids().slice(0, 4)).toEqual(["error-new", "error-old", "warning-new", "warning-old"]);
+    expect(ids().slice(4)).toEqual(["success-new", "success-old", "info-new", "info-old"]);
+  });
+
+  it("keeps the message the keyboard is on in front, and orders the rest after it", () => {
+    expect(ids("info-old")[0]).toBe("info-old");
+    const orders = byImportance(queue).map((message) => message.order);
+    expect(orders).toEqual([...orders].sort((a, b) => b - a));
   });
 });

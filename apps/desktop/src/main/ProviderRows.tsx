@@ -5,7 +5,7 @@ import { createSignal, For, Show, untrack } from "solid-js";
 import { Icon } from "../components/Icon";
 import { t } from "../i18n";
 import { isTextModel, presets, speechPresets } from "./providers";
-import { Details, RowSelect, SettingRow } from "./SettingRow";
+import { Details, type Failure, FieldError, RowSelect, SettingRow } from "./SettingRow";
 
 /** The model entry that opens a field for an id the list does not have. */
 const OTHER = "__other";
@@ -25,8 +25,8 @@ export function ProviderRows(props: {
   /** The provider's live model list, and why it could not be read. */
   models: string[];
   modelsNote: string | null;
-  error?: string;
-  keyError?: string;
+  error?: Failure;
+  keyError?: Failure;
   keyNote?: string | null;
   onSave: (url: string, model: string) => void;
   onKey: (key: string) => Promise<boolean>;
@@ -133,12 +133,7 @@ export function ProviderRows(props: {
           {t().ai.notTextModel}
         </p>
       </Show>
-      <Show when={props.error}>
-        <p id={`${props.id}-error`} class="field-error" role="alert">
-          <Icon name="circle-alert" size={14} />
-          {props.error}
-        </p>
-      </Show>
+      <Show when={props.error}>{(error) => <FieldError id={`${props.id}-error`} failure={error()} />}</Show>
       <Show when={!folded}>{providerRow()}</Show>
       <Show when={presetId() === "custom"}>
         {typed("url", t().ai.baseUrl, baseUrl, setBaseUrl, t().ai.urlHelp)}
@@ -155,10 +150,7 @@ export function ProviderRows(props: {
                 <p class="set-help">{props.keyShared}</p>
               </Show>
               <Show when={props.keyError}>
-                <p id={`${props.id}-key-error`} class="field-error" role="alert">
-                  <Icon name="circle-alert" size={14} />
-                  {props.keyError}
-                </p>
+                {(error) => <FieldError id={`${props.id}-key-error`} failure={error()} />}
               </Show>
             </>
           }

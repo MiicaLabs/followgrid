@@ -2,6 +2,8 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import type { JSX } from "@solidjs/web";
 import { For, Show } from "solid-js";
 import { t } from "../i18n";
+import { Icon } from "../components/Icon";
+import { Notice } from "../components/Notice";
 
 /** One surface per section; its rows are told apart by hairlines. */
 export function Section(props: { id: string; title?: string; hint?: string; children: JSX.Element }) {
@@ -78,6 +80,30 @@ export function RowSelect(props: {
         <For each={props.items}>{(item) => <SelectItem value={item.value}>{item.label}</SelectItem>}</For>
       </SelectContent>
     </Select>
+  );
+}
+
+/** A refusal: the sentence that words it, and the raw message when the sentence cannot say the cause. */
+export interface Failure {
+  message: string;
+  details: string | null;
+}
+
+export function FieldError(props: { id?: string; failure: Failure; onRetry?: () => void }) {
+  return (
+    <Show
+      when={props.failure.details !== null || props.onRetry}
+      fallback={
+        <p id={props.id} class="field-error" role="alert">
+          <Icon name="circle-alert" size={14} />
+          {props.failure.message}
+        </p>
+      }
+    >
+      <Notice id={props.id} role="alert" details={props.failure.details} onRetry={props.onRetry}>
+        {props.failure.message}
+      </Notice>
+    </Show>
   );
 }
 
