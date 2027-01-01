@@ -1,9 +1,11 @@
-import audioLines from "lucide-static/icons/audio-lines.svg?raw";
 import check from "lucide-static/icons/check.svg?raw";
 import circleAlert from "lucide-static/icons/circle-alert.svg?raw";
+import cloud from "lucide-static/icons/cloud.svg?raw";
 import ellipsis from "lucide-static/icons/ellipsis.svg?raw";
+import house from "lucide-static/icons/house.svg?raw";
+import headphones from "lucide-static/icons/headphones.svg?raw";
 import info from "lucide-static/icons/info.svg?raw";
-import loaderCircle from "lucide-static/icons/loader-circle.svg?raw";
+import laptop from "lucide-static/icons/laptop.svg?raw";
 import lock from "lucide-static/icons/lock.svg?raw";
 import octagonAlert from "lucide-static/icons/octagon-alert.svg?raw";
 import panelLeft from "lucide-static/icons/panel-left.svg?raw";
@@ -13,16 +15,21 @@ import play from "lucide-static/icons/play.svg?raw";
 import rotateCcw from "lucide-static/icons/rotate-ccw.svg?raw";
 import search from "lucide-static/icons/search.svg?raw";
 import share from "lucide-static/icons/share.svg?raw";
+import slidersHorizontal from "lucide-static/icons/sliders-horizontal.svg?raw";
+import squareCheckBig from "lucide-static/icons/square-check-big.svg?raw";
+import textAlignStart from "lucide-static/icons/text-align-start.svg?raw";
 import triangleAlert from "lucide-static/icons/triangle-alert.svg?raw";
 import x from "lucide-static/icons/x.svg?raw";
 
 export const ICONS = {
-  "audio-lines": audioLines,
   check,
   "circle-alert": circleAlert,
+  cloud,
   ellipsis,
+  house,
+  headphones,
   info,
-  "loader-circle": loaderCircle,
+  laptop,
   lock,
   "octagon-alert": octagonAlert,
   "panel-left": panelLeft,
@@ -32,6 +39,9 @@ export const ICONS = {
   "rotate-ccw": rotateCcw,
   search,
   share,
+  "sliders-horizontal": slidersHorizontal,
+  "square-check-big": squareCheckBig,
+  "text-align-start": textAlignStart,
   "triangle-alert": triangleAlert,
   x,
 } as const;
@@ -42,8 +52,7 @@ export function Glyph(props: { svg: string; size?: number; filled?: boolean }) {
   const size = () => props.size ?? 16;
   return (
     <span
-      class="icon"
-      data-filled={props.filled ? "" : undefined}
+      class={`icon inline-flex flex-none [&_svg]:size-full [&_svg]:stroke-[1.7] ${props.filled ? "[&_svg]:fill-current" : ""}`}
       style={{ width: `${size()}px`, height: `${size()}px` }}
       aria-hidden="true"
       innerHTML={props.svg}

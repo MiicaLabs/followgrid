@@ -2,9 +2,9 @@ import { getCurrentWindow } from "@tauri-apps/api/window";
 import { createEffect, createSignal, onSettled } from "solid-js";
 import type { Event, Warning } from "@followgrid/protocol-ts";
 import { useDaemonEvents } from "../events";
-import { defaultMeetingTitle } from "../format";
+import { defaultMeetingTitle } from "../rules/format";
 import { t } from "../i18n";
-import { createRecordingClock } from "../recordingClock";
+import { createRecordingClock } from "../recording/recordingClock";
 import {
   dispatch,
   dispatchExpecting,
@@ -16,8 +16,7 @@ import {
   type PopoverTarget,
   subscribeShortcut,
 } from "../ipc";
-import { PopoverView, type PopoverViewProps } from "../components/PopoverView";
-import "./popover.css";
+import { PopoverView, type PopoverViewProps } from "./PopoverView";
 
 export function Popover() {
   const [capture, setCapture] = createSignal<{ id: string; title: string; paused: boolean } | null>(null);

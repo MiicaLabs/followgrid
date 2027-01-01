@@ -39,7 +39,7 @@ followgrid/
 ├── packages/
 │   ├── protocol-ts/           # Types TypeScript générés automatiquement depuis followgrid-protocol (ne pas éditer à la main)
 │   ├── editor-core/           # Adaptateur headless ProseMirror / TipTap Core (JSON + export Markdown horodaté)
-│   └── design-tokens/         # Tokens CSS partagés par toutes les interfaces (thème sombre, mapping ui-sdk, polices)
+│   └── design-tokens/         # Tokens CSS (site web) et polices ; le thème de l'app est dans apps/desktop/src/styles.css
 ├── site/                      # Site et documentation (Astro + Starlight)
 └── apps/
     ├── desktop/               # Application Tauri v2 (src-tauri/) + UI SolidJS v2 + ui-sdk
@@ -75,3 +75,15 @@ pnpm install --frozen-lockfile && pnpm -r typecheck
 ```
 
 La CI (`.github/workflows/ci.yml`) rejoue ces contrôles et ajoute `cargo deny check` ainsi qu'un job MSRV (Rust 1.91).
+
+---
+
+## 5. Code de l'interface
+
+Ces règles valent pour le TypeScript et le CSS de `apps/desktop` et de `packages/`.
+
+- **400 lignes au plus par fichier**, commentaires, tests et galerie compris, fichiers générés exclus. C'est un plafond, pas un objectif. `packages/design-tokens/tests/file-length.test.ts` le vérifie ; sa liste d'exceptions ne peut que raccourcir. On découpe par rôle que l'on peut nommer, jamais au milieu d'une logique ni dans un fichier fourre-tout.
+- **Simple d'abord (KISS)** : la plateforme et les dépendances installées passent avant du code nouveau. En cas de conflit, cette règle l'emporte.
+- **Une règle produit s'écrit une fois (DRY)** : elle se centralise dès son deuxième usage. Du code qui se ressemble mais change pour des raisons différentes reste séparé ; on ne le réunit qu'au troisième usage réel.
+- **Rien d'inutilisé (YAGNI)** : pas d'option, de propriété, de variante ni de token sans usage.
+- **Cohésion forte, couplage faible** : l'affichage, l'état et ses effets, la logique pure et les styles vivent dans des fichiers distincts ; la logique pure est testée. Un composant ne reçoit que ce qu'il affiche. Les écrans utilisent `components/`, jamais l'inverse, et aucun import ne tourne en rond.

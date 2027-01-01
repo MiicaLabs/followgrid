@@ -199,9 +199,35 @@ You need a key for one of the listed providers, for example Scaleway.
 
 ## Design system
 
-Colours, type, spacing, radii and shadows come from `@followgrid/design-tokens`,
-loaded in `src/styles.css`. `src/components.css` lists the styles of the ui-sdk parts
-the app uses, one file per component in `src/components/`.
+The app is styled with Tailwind CSS v4. `src/styles.css` is the only theme file: the design tokens
+(`@theme`), the materials of each platform, the ui-sdk mapping and the defaults of bare elements.
+Tailwind's own colours, sizes, radii and shadows are switched off, so `bg-red-500` or `text-sm` builds nothing.
+
+- **Shared components** are in `src/components/` and carry their own classes. Screens import `Button`,
+  `Input`, `Select`, `Switch`, `Tabs`, `Menu` and `ConfirmDialog` from there, not from ui-sdk.
+- **Names** come from the theme: `bg-surface-sunken`, `text-text-secondary`, `rounded-panel`, `shadow-menu`.
+  `p-4` is 16px.
+- **Text** takes one role class, which sets the size, line height, weight and letter spacing:
+
+| Class | Size / line, weight | Used for |
+| :--- | :--- | :--- |
+| `text-title` | 44/48, 300 | the page title |
+| `text-section` | 30/33, 300 | dialog titles |
+| `text-heading` | 24/28, 300 | sections, state cards, the live timer |
+| `text-lead` | 17/27, 400 | the overview that opens a summary |
+| `text-base` | 15/24, 400 | decisions, notes, transcript, fields, empty states |
+| `text-label` | 14/20, 500 | buttons, row titles, settings, cards, navigation |
+| `text-item` | 14/20, 400 | menu and list items, tabs, the text of a message |
+| `text-meta` | 13/20, 400 | date and source line, help, snippets |
+| `text-control` | 13/20, 500 | small buttons, sub-headings, "Details", speaker names |
+| `text-caption` | 12/16, 500 | days, badges, counts |
+| `font-geist-mono text-time` | 12/16, 400 | timestamps and the player |
+| `text-key` | 11/16, 500 | shortcut keys |
+
+The screens still have stylesheets of their own (`sidebar.css`, `summary.css`...). Each goes away when its
+screen moves to utility classes. Being outside any layer, their rules win over the classes until then.
+Tailwind v4 needs Safari 16.4 or Chrome 111.
+
 The app is light only for now: the design has no dark values, so a dark system keeps the light look.
 
 While the dev server runs, `http://localhost:1420/gallery.html` shows every token and

@@ -57,6 +57,7 @@ import '../styles/mockups.css';
         <symbol id="i-check" viewBox="0 0 24 24"><path d="m5 12.5 4.5 4.5L19 7.5" /></symbol>
         <symbol id="i-lock" viewBox="0 0 24 24"><rect x="5" y="10.5" width="14" height="9.5" rx="2.5" /><path d="M8.5 10.5V8a3.5 3.5 0 0 1 7 0v2.5" /></symbol>
         <symbol id="i-mic" viewBox="0 0 24 24"><rect x="9" y="3.5" width="6" height="11" rx="3" /><path d="M5.5 11.5a6.5 6.5 0 0 0 13 0M12 18v2.5" /></symbol>
+        <symbol id="i-logo" viewBox="100 100 824 824"><path d="M271.7 463.9V536M367.8 367.8V632.2M463.9 295.7V728.3M560.1 415.9V584.1M656.2 343.8V656.2M752.3 463.9V536" /></symbol>
         <symbol id="i-speaker" viewBox="0 0 24 24"><path d="M4.5 9.5h3l4.5-4v13l-4.5-4h-3z" /><path d="M15.5 9a4 4 0 0 1 0 6M18 6.5a7.5 7.5 0 0 1 0 11" /></symbol>
         <symbol id="i-spark" viewBox="0 0 24 24"><path d="M12 3.5c.6 3.9 2.6 5.9 6.5 6.5-3.9.6-5.9 2.6-6.5 6.5-.6-3.9-2.6-5.9-6.5-6.5 3.9-.6 5.9-2.6 6.5-6.5Z" /></symbol>
         <symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5" /><path d="m16 16 4 4" /></symbol>
@@ -87,7 +88,7 @@ import '../styles/mockups.css';
     <header class="nav" data-nav data-intro>
       <div class="nav__inner container">
         <a class="nav__logo" href="#top" aria-label="Followgrid — retour en haut de page">
-          <span class="nav__logo-mark" aria-hidden="true"><i></i><i></i><i></i><i></i></span>
+          <svg class="nav__logo-mark" aria-hidden="true"><use href="#i-logo" /></svg>
           Followgrid
         </a>
         <nav class="nav__links" aria-label="Navigation principale">
@@ -803,7 +804,7 @@ import '../styles/mockups.css';
                     <div class="browser__bar">
                       <i></i><i></i><i></i>
                       <span class="browser__url mono">meet.google.com/abc-defg-hij</span>
-                      <span class="browser__ext"><span class="nav__logo-mark"><i></i><i></i><i></i><i></i></span></span>
+                      <span class="browser__ext"><svg class="nav__logo-mark" aria-hidden="true"><use href="#i-logo" /></svg></span>
                     </div>
                     <div class="browser__page">
                       <div class="browser__tiles"><i></i><i></i><i></i><i></i></div>
@@ -961,7 +962,7 @@ import '../styles/mockups.css';
         <div class="footer__top">
           <div class="footer__brand">
             <a class="nav__logo" href="#top">
-              <span class="nav__logo-mark" aria-hidden="true"><i></i><i></i><i></i><i></i></span>Followgrid
+              <svg class="nav__logo-mark" aria-hidden="true"><use href="#i-logo" /></svg>Followgrid
             </a>
             <p class="body-sm">Assistant de réunion open source, local-first et sans bot.</p>
           </div>

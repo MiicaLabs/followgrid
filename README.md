@@ -58,7 +58,7 @@ followgrid/
 ├── packages/
 │   ├── protocol-ts/            # Types TypeScript générés automatiquement par ts-rs
 │   ├── editor-core/            # Adaptateur headless ProseMirror / TipTap Core
-│   └── design-tokens/          # Tokens CSS partagés (couleurs, typo, formes, thème ui-sdk)
+│   └── design-tokens/          # Tokens CSS du site et polices partagées
 ├── site/                       # Site et documentation (Astro + Starlight)
 └── apps/
     ├── desktop/                # Application Tauri v2 + UI SolidJS v2 + ui-sdk

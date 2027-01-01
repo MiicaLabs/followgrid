@@ -1,7 +1,7 @@
-import { Button } from "@ui-sdk/solid/button";
 import type { JSX } from "@solidjs/web";
 import { Show } from "solid-js";
 import { t } from "../i18n";
+import { Button } from "./Button";
 import { Icon } from "./Icon";
 
 interface NoticeProps {
@@ -18,14 +18,19 @@ interface NoticeProps {
 /** A message with an alert icon, so the state never rests on colour alone. */
 export function Notice(props: NoticeProps) {
   return (
-    <div class="notice" id={props.id} role={props.role} title={props.title}>
+    <div
+      class="notice flex items-start gap-2 rounded-panel bg-surface-sunken px-5 py-4 text-meta text-text-primary [&>.icon]:mt-px in-[.set-list,.action-card,.review-row]:bg-transparent in-[.set-list,.action-card,.review-row]:p-0"
+      id={props.id}
+      role={props.role}
+      title={props.title}
+    >
       <Icon name="triangle-alert" size={14} />
       <Show when={props.details || props.onRetry} fallback={props.children}>
-        <div class="notice-body">
+        <div class="flex min-w-0 flex-1 flex-col items-start gap-1">
           {props.children}
           <Show when={props.onRetry}>
             {(retry) => (
-              <Button data-size="sm" onClick={() => retry()()}>
+              <Button size="sm" onClick={() => retry()()}>
                 {t().popover.retry}
               </Button>
             )}
@@ -33,8 +38,8 @@ export function Notice(props: NoticeProps) {
           <Show when={props.details}>
             {(details) => (
               <details>
-                <summary>{t().problems.details}</summary>
-                <code>{details()}</code>
+                <summary class="cursor-pointer text-text-secondary">{t().problems.details}</summary>
+                <code class="mt-1 block wrap-anywhere">{details()}</code>
               </details>
             )}
           </Show>

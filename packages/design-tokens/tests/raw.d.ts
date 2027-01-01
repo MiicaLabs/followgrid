@@ -4,5 +4,5 @@ declare module "*.css?raw" {
 }
 
 interface ImportMeta {
-  glob(pattern: string | string[], options: { query: "?raw"; import: "default"; eager: true }): Record<string, string>;
+  glob(pattern: string | string[], options: { query: "?raw"; import: "default"; eager: true; base?: string }): Record<string, string>;
 }

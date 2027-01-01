@@ -3,12 +3,10 @@
   "version": "0.1.0",
   "private": true,
   "type": "module",
-  "description": "Followgrid design tokens as CSS custom properties, with a ui-sdk mapping.",
+  "description": "Followgrid website design tokens as CSS custom properties, and the shared fonts.",
   "license": "Apache-2.0",
   "exports": {
     "./tokens.css": "./src/tokens.css",
-    "./ui-sdk.css": "./src/ui-sdk.css",
-    "./platform.css": "./src/platform.css",
     "./fonts.css": "./src/fonts.css"
   },
   "scripts": {

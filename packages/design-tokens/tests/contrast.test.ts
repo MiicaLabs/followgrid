@@ -1,11 +1,12 @@
 import { describe, expect, it } from "vitest";
-import light from "../src/tokens.css?raw";
+import app from "../../../apps/desktop/src/styles.css?raw";
+import website from "../src/tokens.css?raw";
 
 // WCAG 2.x: 4.5:1 for body text, 3:1 for control edges, focus rings and graphics.
 const TEXT = 4.5;
 const NON_TEXT = 3;
 
-const PAIRS: [fg: string, bg: string, min: number][] = [
+const WEBSITE_PAIRS: [fg: string, bg: string, min: number][] = [
   ["ink", "eggshell", TEXT],
   ["ink", "warm-taupe", TEXT],
   ["ink", "stone", TEXT],
@@ -47,26 +48,46 @@ function ratio(a: string, b: string): number {
   return (hi! + 0.05) / (lo! + 0.05);
 }
 
-const theme = colours(light);
-
-const V1_PAIRS: [fg: string, bg: string, min: number][] = [
+const APP_PAIRS: [fg: string, bg: string, min: number][] = [
   ...["surface-canvas", "surface-sidebar", "surface-sunken"].flatMap((bg): [string, string, number][] => [
     ["text-primary", bg, TEXT],
     ["text-secondary", bg, TEXT],
     ["text-muted", bg, TEXT],
   ]),
-  ["border-control", "surface-canvas", NON_TEXT],
-  ["audio-me", "surface-canvas", NON_TEXT],
-  ["audio-system", "surface-canvas", NON_TEXT],
+  ["text-primary", "fill-lane", TEXT],
+  ["text-secondary", "fill-lane", TEXT],
+  // Both sit on the canvas, and on the taupe of a card or a voice lane.
+  ...["surface-canvas", "surface-sunken"].flatMap((bg): [string, string, number][] => [
+    ["border-control", bg, NON_TEXT],
+    ["fill-track", bg, NON_TEXT],
+    ["audio-me", bg, NON_TEXT],
+    ["audio-system", bg, NON_TEXT],
+  ]),
+  ["text-inverse", "text-primary", TEXT],
+  ["text-inverse", "primary-hover", TEXT],
   ["text-inverse", "danger", TEXT],
   ["text-inverse", "danger-hover", TEXT],
 ];
 
-describe("contrast", () => {
-  it.each([...PAIRS, ...V1_PAIRS])("%s on %s reaches %s:1", (fg, bg, min) => {
+describe.each([
+  ["website", colours(website), WEBSITE_PAIRS],
+  ["app", colours(app), APP_PAIRS],
+] as const)("%s contrast", (_, theme, pairs) => {
+  it.each(pairs)("%s on %s reaches %s:1", (fg, bg, min) => {
     const [a, b] = [theme.get(fg), theme.get(bg)];
     expect(a, `--color-${fg}`).toBeDefined();
     expect(b, `--color-${bg}`).toBeDefined();
     expect(ratio(a!, b!)).toBeGreaterThanOrEqual(min);
   });
+});
+
+it("gives the shared tokens one value in the app and on the website", () => {
+  const values = (css: string) =>
+    new Map(
+      [...css.matchAll(/(?<![\w-])(--[\w-]+):\s*([^;]+);/g)].map((m) => [m[1]!, m[2]!.replace(/\s+/g, " ").replace(/'/g, '"')]),
+    );
+  const shared = values(website.split("/* ---------- ").find((group) => group.startsWith("Shared")) ?? "");
+  const both = [...shared].filter(([name]) => values(app).has(name));
+  expect(both.length).toBeGreaterThan(5);
+  expect(both).toEqual(both.map(([name]) => [name, values(app).get(name)]));
 });
