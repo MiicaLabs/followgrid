@@ -44,7 +44,12 @@ pub fn create(app: &AppHandle) -> tauri::Result<()> {
                 eprintln!("popover toggle failed: {error}");
             }
         });
-    if let Some(icon) = app.default_window_icon() {
+    // The menu bar takes a monochrome template glyph that macOS tints for light and dark bars.
+    if cfg!(target_os = "macos") {
+        builder = builder
+            .icon(tauri::include_image!("icons/tray.png"))
+            .icon_as_template(true);
+    } else if let Some(icon) = app.default_window_icon() {
         builder = builder.icon(icon.clone());
     }
     builder.build(app)?;

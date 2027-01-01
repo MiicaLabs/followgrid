@@ -1,4 +1,3 @@
-import { Field, FieldLabel } from "@ui-sdk/solid/field";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@ui-sdk/solid/select";
 import { For } from "solid-js";
 import { languageChoice, setLanguageChoice, t, type LanguageChoice } from "../i18n";
@@ -13,29 +12,25 @@ export function LanguageSettings() {
   ];
 
   return (
-    <section class="language-settings" aria-labelledby="language-title">
+    <section class="settings-step" aria-labelledby="language-title">
       <h2 id="language-title">{t().language.title}</h2>
-      <Field>
-        <FieldLabel>{t().language.label}</FieldLabel>
-        <Select
-          value={languageChoice()}
-          items={items()}
-          aria-describedby="language-help"
-          onValueChange={(value) => {
-            if (value !== null) setLanguageChoice(value as LanguageChoice);
-          }}
-        >
-          <SelectTrigger>
-            <SelectValue />
-          </SelectTrigger>
-          <SelectContent>
-            <For each={items()}>{(item) => <SelectItem value={item.value}>{item.label}</SelectItem>}</For>
-          </SelectContent>
-        </Select>
-      </Field>
       <p id="language-help" class="hint">
         {t().language.hint}
       </p>
+      <Select
+        value={languageChoice()}
+        items={items()}
+        onValueChange={(value) => {
+          if (value !== null) setLanguageChoice(value as LanguageChoice);
+        }}
+      >
+        <SelectTrigger aria-labelledby="language-title" aria-describedby="language-help">
+          <SelectValue />
+        </SelectTrigger>
+        <SelectContent>
+          <For each={items()}>{(item) => <SelectItem value={item.value}>{item.label}</SelectItem>}</For>
+        </SelectContent>
+      </Select>
     </section>
   );
 }

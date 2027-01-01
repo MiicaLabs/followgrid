@@ -13,16 +13,30 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Switch, SwitchThumb } from "@ui-sdk/solid/switch";
 import { Tabs, TabsList, TabsPanel, TabsTab } from "@ui-sdk/solid/tabs";
 import { Textarea } from "@ui-sdk/solid/textarea";
-import { Toast, ToastAction, ToastRegion, ToastTitle, createToaster } from "@ui-sdk/solid/toast";
+import { Toast, ToastAction, ToastRegion, ToastTitle, createToaster, toast as appToast } from "@ui-sdk/solid/toast";
+import { AppToasts, showProblem } from "../components/Toasts";
+import { warningProblem } from "../main/errorView";
+import { DeleteDialog } from "../main/DeleteDialog";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@ui-sdk/solid/tooltip";
 import type { JSX } from "@solidjs/web";
 import { For, Show, createSignal } from "solid-js";
-import type { ActionCardDto, ActionStateDto } from "@followgrid/protocol-ts";
+import type { ActionCardDto, ActionStateDto, AiSettingsDto, MeetingDto, MeetingSummaryDto, NoteDto, SegmentDto } from "@followgrid/protocol-ts";
 import { ActionCardView } from "../components/ActionCardView";
 import { PopoverView } from "../components/PopoverView";
 import { Sidebar, type MeetingGroup } from "../components/Sidebar";
+import { AiSettings } from "../main/AiSettings";
+import { PermissionOnboarding } from "../main/PermissionOnboarding";
+import { Moments } from "../main/Moments";
 import { PlayerBar } from "../main/PlayerBar";
+import { ActionCards } from "../main/ActionCards";
+import { ActionsQueue } from "../main/ActionsQueue";
+import { Summary } from "../main/Summary";
+import { Transcript } from "../main/Transcript";
 import { StatePill } from "../components/StatePill";
+import { Icon } from "../components/Icon";
+import { ExportDialog } from "../main/ExportDialog";
+import { Notice } from "../components/Notice";
+import { TokensV1 } from "./TokensV1";
 
 /** Turn-taking levels for the sample popover: the other side speaks, then me. */
 const sampleHistory = {
@@ -72,26 +86,51 @@ const RADII = [
   ["buttons", "pilule · boutons, chips"],
 ] as const;
 const SHADOWS = ["subtle", "subtle-4", "subtle-5", "subtle-6"] as const;
-const LIFECYCLE: ActionStateDto[] = ["draft", "pending_review", "approved", "executed"];
+const BUTTON_TYPES = [
+  ["Primaire", "solid"],
+  ["Secondaire", undefined],
+  ["Fantôme", "ghost"],
+  ["Destructif", "destructive"],
+] as const;
+const BUTTON_STATES = ["Repos", "Survol", "Focus", "Désactivé", "Chargement"] as const;
+const LIFECYCLE: ActionStateDto[] = ["draft", "pending_review", "approved", "executed", "rejected", "failed"];
+
+/** The main window at the size of the design board and at the smallest size the rail still fits beside the reading column. */
+const MAIN_FRAMES = [
+  { width: 1280, height: 820, live: false },
+  { width: 1100, height: 720, live: true },
+];
 
 const SAMPLE_GROUPS: MeetingGroup[] = [
-  { label: "Today", rows: [{ id: "m3", label: "Point produit — roadmap T1", detail: "09:30 · 42 min" }] },
+  {
+    label: "Today",
+    rows: [
+      { id: "m4", label: "Appel en cours", time: "10:12", detail: "in progress", recording: true },
+      { id: "m5", label: "Démo produit", time: "09:50", detail: "Transcribing (1/3) · 42 %", preparing: [0.42, 0, 0] },
+      { id: "m3", label: "Point produit — roadmap T1", time: "09:30", detail: "42 min · 3 decisions · 2 actions" },
+    ],
+  },
   {
     label: "Yesterday",
     rows: [
-      { id: "m2", label: "Appel client — Atelier Rive", detail: "16:00 · 1 h 05" },
-      { id: "m1", label: "Revue hebdo équipe", detail: "11:00 · under a minute" },
+      { id: "m2", label: "Appel client — Atelier Rive", time: "16:00", detail: "1 h 05 · 2 actions to review" },
+      { id: "m1", label: "Revue hebdo équipe", time: "11:00", detail: "28 min · summary to review" },
     ],
+  },
+  {
+    label: "This week",
+    rows: [{ id: "m0", label: "Point budget", time: "14:30", detail: "55 min · 1 decision" }],
   },
 ];
 
 const card = (state: ActionStateDto, extra: Partial<ActionCardDto> = {}): ActionCardDto => ({
   id: `card-${state}`,
   meeting_id: "m3",
-  kind: "Gmail · brouillon préparé",
+  kind: "gmail_draft",
   state,
   title: "Envoyer le récapitulatif au client",
-  payload_json: '{"to":"client@example.com","subject":"Récapitulatif"}',
+  payload_json:
+    '{"to":"Claire Dubois · Atelier Nord","subject":"Objet : Suite à notre échange du 5 décembre","body":"Bonjour Claire, merci pour votre temps. Comme convenu, voici le récapitulatif des trois points et la date de la démo."}',
   source_quote: "On s'engage à livrer la maquette vendredi.",
   last_error: null,
   ...extra,
@@ -157,10 +196,71 @@ function DualWave() {
   );
 }
 
+const item = (text: string, at: number, noted = false) => ({ text, noted, citations: [{ kind: "segment", at_ms: at }] });
+
+/** A made-up summary for the notes view, in the words of board 3.1. */
+const SAMPLE_AI = {
+  summary_engine: "cloud",
+  summary_language: "fr",
+  base_url: "https://generativelanguage.googleapis.com/v1beta/openai",
+} as AiSettingsDto;
+
+/** A call being prepared at `stage`; the transcription is 42 % done with about a minute and a half left. */
+const preparing = (stage: "transcribing" | "summarizing" | "indexing") =>
+  ({
+    status: "preparing",
+    transcript_state: stage === "transcribing" ? "pending" : "done",
+    summary_state: "pending",
+    preparation: { stage, done_ms: 42_000, total_ms: 100_000, eta_ms: 90_000 },
+  }) as MeetingDto;
+
+const SAMPLE_SUMMARY: MeetingSummaryDto = {
+  version: 1,
+  created_at_ms: 0,
+  model: "sample",
+  truncated: false,
+  overview: "Point d'étape avant la release v1. L'équipe confirme la date du 14 et fige le périmètre vendredi.",
+  decisions: [item("Date de release maintenue au 14 décembre.", 252_000, true), item("Périmètre figé vendredi.", 580_000)],
+  action_items: [item("Marc prépare l'export Markdown pour la démo.", 845_000)],
+  open_questions: [],
+};
+
+const SAMPLE_NOTES: NoteDto[] = [
+  { timestamp_ms: 252_000, tag: "decision", doc_json: "{}", content_md: "on garde le 14. Je confirme à Claire ce soir." },
+  { timestamp_ms: 662_000, tag: null, doc_json: "{}", content_md: "Marc doute sur l'export PDF, à creuser avant jeudi." },
+];
+
+const seg = (source: "mic" | "system", start_ms: number, end_ms: number, text: string): SegmentDto => ({ source, start_ms, end_ms, text });
+
+/** A made-up call for the transcript tab, in the words of board 3.2. */
+const SAMPLE_SEGMENTS: SegmentDto[] = [
+  seg("mic", 242_000, 270_000, "Bon, sur la release : je propose qu'on tienne le 14, ça laisse une semaine de recette."),
+  seg("system", 275_000, 300_000, "Ça me va si on fige le périmètre vendredi. Après, plus aucun ajout, même petit."),
+  seg("mic", 252_000 + 30_000, 340_000, "D'accord, on garde le 14 et on fige vendredi. Je le note."),
+  seg("system", 345_000, 380_000, "Côté client, Claire insiste surtout pour que l'export des notes soit prêt pour la démo du 12."),
+];
+
+const SAMPLE_MARKS: NoteDto[] = [
+  { timestamp_ms: 252_000, tag: "decision", doc_json: "{}", content_md: "On garde le 14, périmètre figé vendredi" },
+  { timestamp_ms: 662_000, tag: "question", doc_json: "{}", content_md: "Export PDF : faisable avant jeudi ?" },
+];
+
 export function Gallery() {
   const toast = createToaster();
   const [lastChoice, setLastChoice] = createSignal("—");
   const [query, setQuery] = createSignal("");
+  const [exporting, setExporting] = createSignal(false);
+  const [deleting, setDeleting] = createSignal(false);
+  const showToasts = () => {
+    appToast({
+      id: "export",
+      title: "Export Markdown enregistré",
+      description: "Téléchargements · 2026-12-05 Point architecture release v1.md",
+      action: { label: "Afficher", onAction: () => setLastChoice("Afficher") },
+      duration: Infinity,
+    });
+    appToast({ id: "deleted", title: "Réunion supprimée définitivement", description: "Audio, transcription et notes effacés de cet ordinateur.", duration: Infinity });
+  };
   const [selected, setSelected] = createSignal<string | null>("m3");
 
   const askConfirm = async () => {
@@ -178,23 +278,29 @@ export function Gallery() {
         <div>
           <h1>Design system Followgrid</h1>
           <p class="g-note">
-            Aperçu des tokens et des composants tels que l'application desktop les utilise. Le thème suit le réglage clair / sombre du système.
+            Aperçu des tokens et des composants tels que l'application desktop les utilise. L'application est en thème clair uniquement.
           </p>
         </div>
         <nav class="g-toc" aria-label="Sections">
+          <a href="#v1">Design v1</a>
           <a href="#couleurs">Couleurs</a>
           <a href="#typographie">Typographie</a>
           <a href="#formes">Formes</a>
+          <a href="#icones">Icônes</a>
           <a href="#boutons">Boutons</a>
           <a href="#etiquettes">Étiquettes</a>
           <a href="#champs">Champs</a>
           <a href="#controles">Contrôles</a>
           <a href="#retours">Retours</a>
           <a href="#audio">Audio</a>
+          <a href="#cartes">Cartes</a>
           <a href="#actions">Actions</a>
           <a href="#ecrans">Écrans</a>
+          <a href="#export">Export</a>
         </nav>
       </header>
+
+      <TokensV1 />
 
       <Section id="couleurs" title="Couleurs" note="Le violet et l'orange n'apparaissent que dans les visuels audio : jamais sur un bouton, un lien ou du texte.">
         <h3>Palette</h3>
@@ -275,59 +381,103 @@ export function Gallery() {
         </Specimen>
       </Section>
 
-      <Section id="boutons" title="Boutons" note="Un seul bouton plein par zone. Une icône seule exige un aria-label.">
-        <Specimen label="Variantes">
-          <Button data-variant="solid">Valider</Button>
-          <Button>Modifier</Button>
-          <Button data-variant="ghost">Annuler</Button>
-          <Button data-variant="destructive">Supprimer</Button>
+      <Section id="icones" title="Icônes" note="Lucide, trait 1,5 (1,25 à 12 px) ; lecture, pause et arrêt sont pleins.">
+        <Specimen label="Icônes de l'application">
+          <For each={["mic", "send", "triangle-alert"] as const}>
+            {(name) => (
+              <span class="g-box">
+                <Icon name={name} size={20} />
+                <code>{name}</code>
+              </span>
+            )}
+          </For>
+          <For each={["play", "pause", "square"] as const}>
+            {(name) => (
+              <span class="g-box">
+                <Icon name={name} size={20} filled />
+                <code>{name} (plein)</code>
+              </span>
+            )}
+          </For>
         </Specimen>
-        <Specimen label="Tailles : 36 · 40 · 48">
+      </Section>
+
+      <Section id="boutons" title="Boutons" note="Un seul bouton plein par zone. Une icône seule exige un aria-label. Penpot : Bouton, Primaire / Secondaire / Fantôme / Destructif x Repos / Survol / Focus / Désactivé / Chargement.">
+        <For each={BUTTON_TYPES}>
+          {([penpot, variant]) => (
+            <Specimen label={penpot}>
+              <For each={BUTTON_STATES}>
+                {(state) => (
+                  <Button
+                    data-variant={variant}
+                    data-g-state={state === "Survol" || state === "Focus" ? state : undefined}
+                    data-pending={state === "Chargement" ? "" : undefined}
+                    disabled={state === "Désactivé"}
+                  >
+                    {state}
+                  </Button>
+                )}
+              </For>
+            </Specimen>
+          )}
+        </For>
+        <Specimen label="Tailles : compact 28 · défaut 36 · grand 48">
           <Button data-variant="solid" data-size="sm">
-            Petit
+            Compact
           </Button>
           <Button data-variant="solid">Défaut</Button>
           <Button data-variant="solid" data-size="lg">
             Grand
           </Button>
         </Specimen>
-        <Specimen label="États">
-          <Button data-variant="solid" disabled>
-            Désactivé
-          </Button>
-          <Button disabled>Désactivé</Button>
-          <Button onClick={() => new Promise((resolve) => setTimeout(resolve, 1500))} pendingAnnouncement="Enregistrement">
-            En attente (cliquez)
-          </Button>
-        </Specimen>
-        <Specimen label="Avec icône · icône seule">
+        <Specimen label="Avec icône · Bouton icône (32 × 32) · Puce de raccourci">
           <Button data-variant="solid">
-            <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-              <circle cx="12" cy="12" r="7" />
-            </svg>
+            <Icon name="circle" filled />
             Démarrer la capture
           </Button>
-          <Button aria-label="Ajouter une note">
-            <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-              <path d="M12 5v14M5 12h14" />
-            </svg>
+          <Button class="icon-button" aria-label="Ajouter une note">
+            <Icon name="plus" />
           </Button>
+          <Button class="icon-button" data-g-state="Focus" aria-label="Modifier le titre">
+            <Icon name="pencil" />
+          </Button>
+          <kbd class="kbd">⌘K</kbd>
+          <kbd class="kbd">⌥⌘R</kbd>
         </Specimen>
       </Section>
 
       <Section id="etiquettes" title="Chips, tags et statuts">
-        <Specimen label="Chip">
-          <span class="chip">Sur ce Mac</span>
-          <span class="chip" data-inverted="">
-            Bientôt disponible
+        <Specimen label="Badge · Statut, Local, Humain, IA, Neutre">
+          <span class="badge" data-tone="status">
+            Prêt
           </span>
+          <span class="badge">Local</span>
+          <span class="badge" data-tone="human">
+            Noté par vous
+          </span>
+          <span class="badge">IA</span>
+          <span class="badge">Neutre</span>
           <span class="dev-pill">En développement</span>
         </Specimen>
+        <Specimen label="Puce de temps · Repos, Survol, Lecture">
+          <button type="button" class="citation">
+            <Icon name="play" size={12} filled />
+            04:32
+          </button>
+          <button type="button" class="citation" data-g-state="Survol">
+            <Icon name="play" size={12} filled />
+            04:32
+          </button>
+          <button type="button" class="citation" data-playing="">
+            <Icon name="play" size={12} filled />
+            04:32
+          </button>
+        </Specimen>
         <Specimen label="Tags de note">
-          <span class="tag">/décision</span>
-          <span class="tag">/action</span>
-          <span class="tag">/question</span>
-          <span class="tag">/important</span>
+          <span class="badge">/décision</span>
+          <span class="badge">/action</span>
+          <span class="badge">/question</span>
+          <span class="badge">/important</span>
         </Specimen>
         <Specimen label="Statut d'une action">
           <For each={["draft", "pending_review", "approved", "executed", "rejected", "failed"] as ActionStateDto[]}>{(state) => <StatePill state={state} />}</For>
@@ -357,7 +507,14 @@ export function Gallery() {
           <Field invalid>
             <FieldLabel>Clé d'API</FieldLabel>
             <Input defaultValue="sk-" />
-            <FieldError>Cette clé est trop courte.</FieldError>
+            <FieldError>
+              <Icon name="triangle-alert" size={14} />
+              Cette clé est trop courte.
+            </FieldError>
+          </Field>
+          <Field>
+            <FieldLabel>Focus</FieldLabel>
+            <Input data-g-state="Focus" defaultValue="Point produit" />
           </Field>
           <Field>
             <FieldLabel>Désactivé</FieldLabel>
@@ -481,9 +638,9 @@ export function Gallery() {
 
       <Section id="retours" title="Retours à l'utilisateur">
         <Specimen label="Alerte (icône + libellé, jamais la couleur seule)">
-          <p class="notice" role="alert">
+          <Notice role="alert">
             La capture est simulée : rien n'est enregistré depuis votre micro.
-          </p>
+          </Notice>
         </Specimen>
         <Specimen label="Dialogue de confirmation · toast">
           <Button data-variant="destructive" onClick={askConfirm}>
@@ -493,6 +650,31 @@ export function Gallery() {
           <span class="g-note">
             Dernier choix : <code>{lastChoice()}</code>
           </span>
+        </Specimen>
+        <Specimen label="Modale · Supprimer et toasts (page 04)">
+          <Button data-variant="destructive" onClick={() => setDeleting(true)}>
+            Supprimer… (modale)
+          </Button>
+          <Button onClick={showToasts}>Toasts export et suppression</Button>
+          <Button
+            onClick={() =>
+              showProblem(
+                warningProblem("summary_failed", "the summary could not be written: erreur de fournisseur : provider returned HTTP 400:"),
+                () => setLastChoice("Réglages IA"),
+              )
+            }
+          >
+            Toast d'erreur
+          </Button>
+          <DeleteDialog
+            open={deleting()}
+            onClose={() => setDeleting(false)}
+            onDelete={async () => void setLastChoice("Supprimée")}
+            title="Point architecture release v1"
+            durationMs={1_082_000}
+            notes={2}
+            cards={[card("executed", { id: "card-done", kind: "linear_issue", title: "Tâche", source_quote: null, payload_json: "{}" })]}
+          />
         </Specimen>
         <Specimen label="Progression">
           <Progress value={60}>
@@ -509,46 +691,169 @@ export function Gallery() {
         <Specimen label="Niveaux">
           <div class="g-meters">
             <Meter data-source="mic" value={62}>
-              <MeterLabel>Mic</MeterLabel>
+              <MeterLabel>
+                <Icon name="mic" size={12} />
+                Ma voix
+              </MeterLabel>
               <MeterTrack>
                 <MeterIndicator />
               </MeterTrack>
             </Meter>
             <Meter data-source="system" value={35}>
-              <MeterLabel>System</MeterLabel>
+              <MeterLabel>
+                <Icon name="monitor-speaker" size={12} />
+                Audio système
+              </MeterLabel>
               <MeterTrack>
                 <MeterIndicator />
               </MeterTrack>
             </Meter>
           </div>
         </Specimen>
-        <Specimen label="Forme d'onde double flux">
+        <Specimen label="Forme d'onde · Active et Atténuée">
+          <figure class="g-figure" style={{ opacity: "var(--opacity-stopped)" }}>
+            <DualWave />
+          </figure>
           <figure class="g-figure">
             <DualWave />
             <figcaption>
               <span class="legend" data-source="mic">Ma voix</span>
               <span class="legend" data-source="system">Audio système</span>
-              <span class="chip">Sur ce Mac</span>
+              <span class="badge">Sur ce Mac</span>
             </figcaption>
           </figure>
         </Specimen>
-        <Specimen label="Lecteur audio et citation horodatée">
-          <div class="player">
-            <Button class="player-play" aria-label="Lecture" data-variant="solid">
-              <svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor" aria-hidden="true">
-                <path d="M8 5.5v13l11-6.5-11-6.5Z" />
-              </svg>
-            </Button>
-            <PlayerWave played={15} />
-            <span class="player-time">01:12 / 04:12</span>
-          </div>
-          <button type="button" class="cite">
-            04:12
-          </button>
+        <For each={["macos", "windows", "linux"] as const}>
+          {(os) => (
+            <Specimen label={`Barre de lecture · ${os}`}>
+              <div class="g-player">
+                <PlayerBar playable playing={false} playedMs={72_000} durationMs={252_000} rate={1} onToggle={() => {}} onBack={() => {}} onRate={() => {}} onSeek={() => {}} os={os} />
+              </div>
+            </Specimen>
+          )}
+        </For>
+        <Specimen label="Clé stockée">
           <span class="secret">
             <code>sk-••••…3f9a</code>
-            <span class="chip">Trousseau</span>
+            <span class="badge">Trousseau</span>
           </span>
+        </Specimen>
+      </Section>
+
+      <Section id="cartes" title="Transcription et compte rendu" note="Penpot : Ligne de transcription (Vous / Les autres x Repos / Lecture) et Carte de compte rendu (Prêt / Génération / Échec).">
+        <Specimen label="Ligne de transcription">
+          <ol class="transcript g-lines">
+            <For each={[["mic", false], ["mic", true], ["system", false], ["system", true]] as const}>
+              {([source, active]) => (
+                <li class="line" data-source={source} data-active={active ? "" : undefined}>
+                  <div class="line-head">
+                    <span class="speaker">{source === "mic" ? "Vous" : "Les autres"}</span>
+                    <button type="button" class="line-time">
+                      04:32
+                    </button>
+                    {active ? <span class="line-playing">Lecture en cours</span> : null}
+                  </div>
+                  <span class="line-text">On s'engage à livrer la maquette vendredi.</span>
+                </li>
+              )}
+            </For>
+          </ol>
+        </Specimen>
+        <Specimen label="Onglet Transcription · Réunion prête (3.2)">
+          <div class="g-detail">
+            <Transcript
+              segments={SAMPLE_SEGMENTS}
+              notes={SAMPLE_MARKS}
+              active={1}
+              playing={false}
+              playedMs={90_000}
+              durationMs={1_080_000}
+              meeting={{ status: "ready", voices_mixed: false, transcript_engine: "local" } as MeetingDto}
+              onSeek={() => undefined}
+              onOpenSettings={() => undefined}
+              onTranscribe={() => undefined}
+            />
+          </div>
+        </Specimen>
+        <Specimen label="Carte de compte rendu · Prêt">
+          <Summary
+            summary={SAMPLE_SUMMARY}
+            meeting={{ status: "ready" } as MeetingDto}
+            settings={null}
+            onSeek={() => undefined}
+            onOpenSettings={() => undefined}
+            onSummarize={() => undefined}
+          />
+        </Specimen>
+        <Specimen label="Préparation · Transcription en cours (3.3A)">
+          <div class="g-detail">
+            <div class="notes-layout">
+              <section class="column">
+                <Summary
+                  summary={null}
+                  meeting={preparing("transcribing")}
+                  settings={SAMPLE_AI}
+                  onSeek={() => undefined}
+                  onOpenSettings={() => undefined}
+                  onSummarize={() => undefined}
+                />
+              </section>
+              <ActionCards cards={[]} preparing onCard={() => undefined} />
+            </div>
+          </div>
+        </Specimen>
+        <Specimen label="Préparation · Compte rendu en cours (3.3B)">
+          <div class="g-detail">
+            <div class="notes-layout">
+              <section class="column">
+                <Summary
+                  summary={null}
+                  meeting={preparing("summarizing")}
+                  settings={SAMPLE_AI}
+                  onSeek={() => undefined}
+                  onOpenSettings={() => undefined}
+                  onSummarize={() => undefined}
+                />
+              </section>
+              <ActionCards cards={[]} preparing onCard={() => undefined} />
+            </div>
+          </div>
+        </Specimen>
+        <Specimen label="Réparation · Audio non transcrit (3.4 A)">
+          <div class="g-detail" style={{ width: "452px" }}>
+            <Transcript
+              segments={[]}
+              notes={[]}
+              active={-1}
+              playing={false}
+              playedMs={0}
+              durationMs={0}
+              meeting={
+                {
+                  status: "ready",
+                  transcript_state: "failed",
+                  voices_mixed: true,
+                  started_at_ms: 0,
+                  ended_at_ms: 25 * 60_000,
+                } as MeetingDto
+              }
+              onSeek={() => undefined}
+              onOpenSettings={() => undefined}
+              onTranscribe={() => undefined}
+            />
+          </div>
+        </Specimen>
+        <Specimen label="Réparation · Échec du compte rendu (3.4 B)">
+          <div class="g-detail" style={{ width: "452px" }}>
+            <Summary
+              summary={null}
+              meeting={{ status: "ready", summary_state: "failed", summary_failure: "timeout" } as MeetingDto}
+              settings={SAMPLE_AI}
+              onSeek={() => undefined}
+              onOpenSettings={() => undefined}
+              onSummarize={() => undefined}
+            />
+          </div>
         </Specimen>
       </Section>
 
@@ -572,14 +877,58 @@ export function Gallery() {
             card={card("pending_review")}
             actions={
               <>
-                <Button data-variant="solid">Approve</Button>
-                <Button>Reject</Button>
+                <Button data-variant="solid">Valider…</Button>
+                <Button data-variant="ghost">Écarter</Button>
               </>
             }
           />
           <ActionCardView card={card("executed")} />
           <ActionCardView card={card("failed", { last_error: "Le serveur Gmail n'a pas répondu. Réessayez." })} />
         </ul>
+        <Specimen label="Rail · Actions de suivi (3.1)">
+          <div class="g-detail" style={{ width: "330px" }}>
+            <ActionCards
+              cards={[
+                card("pending_review", { source_quote: null }),
+                card("pending_review", {
+                  id: "card-crm",
+                  kind: "hubspot_note",
+                  title: "Note CRM",
+                  source_quote: null,
+                  payload_json:
+                    '{"company":"Atelier Nord · Renouvellement 2027","title":"Résumé de l\'appel et prochaine étape","text":"Décision : release le 14. Prochaine étape : démo de l\'export le 12 avec Claire."}',
+                }),
+                card("pending_review", {
+                  id: "card-hook",
+                  kind: "webhook",
+                  title: "Prévenir l'équipe",
+                  source_quote: null,
+                  payload_json: '{"url":"https://hooks.example.test/followgrid"}',
+                }),
+                card("rejected", { id: "card-task", kind: "linear_issue", title: "Tâche", source_quote: null, payload_json: '{"project":"Marc","title":"Préparer l\'export Markdown des notes","description":"Échéance : jeudi 11 décembre."}' }),
+              ]}
+              onCard={() => undefined}
+            />
+          </div>
+        </Specimen>
+        <Specimen label="Actions à valider · toutes les réunions">
+          <div class="g-detail" style={{ width: "566px" }}>
+            <ActionsQueue meetings={[]} tick={0} onOpen={() => undefined} />
+          </div>
+        </Specimen>
+      </Section>
+
+      <Section id="reglages" title="Réglages" note="Boards 3.6 et 3.7 : les vraies vues des réglages IA et Autorisations, branchée sur de fausses réponses du daemon (la galerie n'a pas de shell).">
+        <Specimen label="Réglages · IA (3.6)">
+          <div class="g-detail">
+            <AiSettings />
+          </div>
+        </Specimen>
+        <Specimen label="Réglages · Autorisations (3.7)">
+          <div class="g-detail">
+            <PermissionOnboarding meetingLive={false} />
+          </div>
+        </Specimen>
       </Section>
 
       <Section id="ecrans" title="Écrans" note="Les vraies vues de l'app avec des données d'exemple : le popover de la barre de menus (380×460) et la fenêtre principale.">
@@ -614,12 +963,15 @@ export function Gallery() {
             />
           </div>
         </div>
-        <div class="frame frame-main">
+        <div class="g-frames-wide">
+        <For each={MAIN_FRAMES}>
+          {(size) => (
+        <div class="frame frame-main" style={{ width: `${size.width}px`, height: `${size.height}px` }}>
           <div class="layout">
             <Sidebar
               query={query()}
               onQuery={setQuery}
-              liveMeeting="m4"
+              liveMeeting={size.live ? "m4" : null}
               livePaused={false}
               onTogglePause={() => undefined}
               onStop={() => undefined}
@@ -627,26 +979,85 @@ export function Gallery() {
               selected={selected()}
               onSelect={setSelected}
               onNewRecording={() => undefined}
+              searchOpen={size.live}
+              onToggleSearch={() => undefined}
+              waiting={2}
+              onOpenWaiting={() => undefined}
+              onCollapse={() => undefined}
               settingsOpen={false}
               onOpenSettings={() => undefined}
-              warning={null}
-              error={null}
             />
             <main class="detail">
-              <article class="meeting-detail">
+              <Tabs class="meeting-detail" value="notes">
+                <div class="toolbar">
+                  <TabsList aria-label="Meeting sections">
+                    <TabsTab value="notes">Notes</TabsTab>
+                    <TabsTab value="transcription">Transcription</TabsTab>
+                    <TabsTab value="actions">Actions · 2</TabsTab>
+                  </TabsList>
+                  <span class="toolbar-actions">
+                    <span class="toolbar-group">
+                      <Button data-size="sm">
+                        <Icon name="share" />
+                        Export
+                      </Button>
+                      <button type="button" class="icon-button" aria-label="More actions">
+                        <Icon name="ellipsis" />
+                      </button>
+                    </span>
+                  </span>
+                </div>
                 <header class="meeting-head">
                   <div class="meeting-title">
-                    <h1>Point produit — roadmap T1</h1>
-                    <p class="meeting-meta">Today, 09:30 · 42 min</p>
+                    <p class="meeting-meta">Saturday 5 December · 09:30 · 42 min · Zoom</p>
+                    <div class="title-row">
+                      <h1>Point produit — roadmap T1</h1>
+                      <button type="button" class="icon-button" aria-label="Rename the meeting">
+                        <Icon name="pencil" />
+                      </button>
+                    </div>
+                    <p class="meeting-legend">
+                      <span data-source="mic">You</span>
+                      <span data-source="system">Others</span>
+                      <span class="badge">
+                        <Icon name="lock" size={12} />
+                        Captured locally
+                      </span>
+                    </p>
                   </div>
-                  <span class="head-actions">
-                    <Button aria-label="Meeting actions">…</Button>
-                  </span>
                 </header>
-                <section class="notes" aria-label="Notes">
-                  <div class="editor">
-                    <p>Décision : on livre la maquette vendredi.</p>
-                  </div>
+                <div class="notes-layout">
+                <section class="column notes" aria-label="Notes">
+                  <Summary
+                    summary={SAMPLE_SUMMARY}
+                    meeting={{ status: "ready" } as MeetingDto}
+                    settings={null}
+                    onSeek={() => undefined}
+                    onOpenSettings={() => undefined}
+                    onSummarize={() => undefined}
+                  />
+                  <section class="your-notes" aria-label="Vos notes">
+                    <div class="notes-head">
+                      <Icon name="pencil" />
+                      <h2>Vos notes</h2>
+                      <span class="hint">jamais réécrites par l'IA</span>
+                      <span class="notes-marks">
+                        <Button data-variant="ghost" data-size="sm">+ Décision</Button>
+                        <Button data-variant="ghost" data-size="sm">+ Action</Button>
+                        <Button data-variant="ghost" data-size="sm">+ Question</Button>
+                      </span>
+                    </div>
+                    <div class="notes-body surface">
+                      <Moments notes={SAMPLE_NOTES} onSeek={() => undefined} />
+                      <div class="editor" style={{ "--placeholder": '"Écrivez… Tapez / pour marquer une Décision, une Action ou une Question."' }}>
+                        <div class="ProseMirror">
+                          <p>
+                            <br />
+                          </p>
+                        </div>
+                      </div>
+                    </div>
+                  </section>
                 </section>
                 <section class="actions" aria-label="Action review">
                   <h2>Actions to review</h2>
@@ -662,18 +1073,46 @@ export function Gallery() {
                     />
                   </ul>
                 </section>
+                </div>
                 <PlayerBar
                   playable
                   playing={false}
                   playedMs={72_000}
                   durationMs={252_000}
+                  rate={1}
                   onToggle={() => undefined}
+                  onBack={() => undefined}
+                  onRate={() => undefined}
                   onSeek={() => undefined}
                 />
-              </article>
+              </Tabs>
             </main>
           </div>
         </div>
+          )}
+        </For>
+        </div>
+      </Section>
+
+      <Section
+        id="export"
+        title="Export"
+        note="Le dialogue « Aperçu d'export » (860 de large) avec le Markdown d'exemple servi par la galerie ; Penpot : Aperçu d'export · Markdown, PDF, DOCX."
+      >
+        <Button data-variant="solid" onClick={() => setExporting(true)}>
+          Ouvrir l'export
+        </Button>
+        <ExportDialog
+          open={exporting()}
+          onClose={() => setExporting(false)}
+          meetingId="m3"
+          title="Point architecture release v1"
+          startedAtMs={1_796_466_600_000}
+          durationMs={1_082_000}
+          transcriptWords={2_873}
+          onCopied={() => undefined}
+          onSaved={(name, folder, format) => appToast({ id: "export", title: `Export ${format} enregistré`, description: `${folder} · ${name}`, action: { label: "Afficher", onAction: () => setLastChoice("Afficher") } })}
+        />
       </Section>
 
       <ToastRegion toaster={toast}>
@@ -684,6 +1123,7 @@ export function Gallery() {
           </Toast>
         )}
       </ToastRegion>
+      <AppToasts />
       <OverlayHost />
     </div>
   );

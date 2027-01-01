@@ -8,6 +8,7 @@ pub mod ids;
 pub mod markdown;
 pub mod meeting;
 pub mod passages;
+pub mod pdf;
 pub mod ports;
 pub mod retention;
 pub mod summary;
@@ -17,12 +18,16 @@ pub use ai::{SpeechEngine, SummaryEngine, SummaryLanguage, validate_base_url, va
 pub use error::{DomainError, Result};
 pub use hex::hex_lower;
 pub use ids::{ActionCardId, MeetingId};
-pub use markdown::{export_file_name, render_markdown};
+pub use markdown::{
+    Block, ExportLanguage, ExportOptions, Item, build_document, export_file_name,
+    export_file_name_as, markdown_of, render_markdown, render_markdown_with,
+};
 pub use meeting::{
-    AudioSource, HybridNote, Meeting, MeetingStatus, SummaryState, TranscriptSegment,
-    TranscriptState,
+    AudioSource, HybridNote, Meeting, MeetingStatus, SummaryFailure, SummaryState,
+    TranscriptSegment, TranscriptState,
 };
 pub use passages::{MAX_GAP_MS, MAX_PASSAGE_CHARS, Passage, passages};
+pub use pdf::pdf_of;
 pub use ports::{
     BlobCipher, BlobStore, Chunk, Chunker, Clock, DbOpener, EmbeddingProvider, HttpResponse,
     LlmProvider, NetworkTransport, NoopBlobCipher, PolicyProvider, SampleReader, SttProvider,

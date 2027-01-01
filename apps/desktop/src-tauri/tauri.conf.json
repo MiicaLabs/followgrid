@@ -42,9 +42,10 @@
         "transparent": true,
         "titleBarStyle": "Overlay",
         "hiddenTitle": true,
+        "trafficLightPosition": { "x": 22, "y": 24 },
         "windowEffects": {
           "effects": ["liquidGlassRegular", "sidebar", "mica"],
-          "radius": 16
+          "radius": 24
         },
         "visible": false,
         "create": false

@@ -1,7 +1,9 @@
-use followgrid_protocol::Command;
-use tauri::{AppHandle, State, WebviewWindow};
+use followgrid_protocol::{Command, ExportFormatDto, ExportOptionsDto};
+use serde::{Deserialize, Serialize};
+use tauri::{AppHandle, Manager, State, WebviewWindow};
 use tauri_plugin_dialog::DialogExt;
 
+use crate::export_folder;
 use crate::pending::Pending;
 use crate::play_link::PlayLink;
 use crate::state::AppState;
@@ -118,37 +120,142 @@ fn take_for(window_label: &str, pending: &Pending) -> Result<Option<PlayLink>, S
     Ok(pending.take())
 }
 
-/// Saves a meeting as a Markdown file in a folder the user picks, and returns the file's name;
-/// `None` when they cancel. The folder is chosen here and never crosses the webview boundary.
+/// Where an export goes. The webview names a place, never a path.
+#[derive(Debug, Clone, Copy, Deserialize)]
+#[serde(rename_all = "lowercase")]
+pub enum ExportDestination {
+    /// The system downloads folder.
+    Downloads,
+    /// The folder of the last successful export.
+    Last,
+    /// A folder picked in the system dialog.
+    Choose,
+}
+
+/// The folder names the export dialog offers; `None` when the place does not exist.
+#[derive(Debug, Serialize)]
+pub struct ExportDestinations {
+    pub downloads: Option<String>,
+    pub last: Option<String>,
+}
+
+/// The main window's view of the two folders it may ask for by name.
 #[tauri::command]
-pub async fn export_markdown_file(
+pub fn export_destinations(
+    window: WebviewWindow,
+    app: AppHandle,
+) -> Result<ExportDestinations, String> {
+    main_only(window.label())?;
+    let path = app.path();
+    Ok(ExportDestinations {
+        downloads: path
+            .download_dir()
+            .ok()
+            .and_then(|dir| export_folder::display_name(&dir)),
+        last: path
+            .app_config_dir()
+            .ok()
+            .and_then(|dir| export_folder::read(&dir))
+            .and_then(|dir| export_folder::display_name(&dir)),
+    })
+}
+
+/// Saves a meeting as a Markdown, PDF or DOCX file in the chosen place, and returns the file's name; `None`
+/// when the user cancels the folder picker. The folder is resolved here and never crosses the
+/// webview boundary.
+#[tauri::command]
+pub async fn export_file(
     window: WebviewWindow,
     app: AppHandle,
     state: State<'_, AppState>,
     meeting_id: String,
+    options: ExportOptionsDto,
+    format: ExportFormatDto,
+    destination: ExportDestination,
 ) -> Result<Option<String>, String> {
     main_only(window.label())?;
     let handle = state.handle();
     // The picker and the write both block; keep them off the thread that drives the webviews.
     tauri::async_runtime::spawn_blocking(move || {
-        let picked = app
-            .dialog()
-            .file()
-            .set_parent(&window)
-            .blocking_pick_folder();
-        let Some(folder) = picked else {
-            return Ok(None);
+        let config = app.path().app_config_dir().ok();
+        let folder = match destination {
+            ExportDestination::Downloads => app
+                .path()
+                .download_dir()
+                .map_err(|error| error.to_string())?,
+            ExportDestination::Last => config
+                .as_deref()
+                .and_then(export_folder::read)
+                .ok_or_else(|| "no previous export folder".to_owned())?,
+            ExportDestination::Choose => {
+                let picked = app
+                    .dialog()
+                    .file()
+                    .set_parent(&window)
+                    .blocking_pick_folder();
+                let Some(folder) = picked else {
+                    return Ok(None);
+                };
+                folder.into_path().map_err(|error| error.to_string())?
+            }
         };
-        let folder = folder.into_path().map_err(|error| error.to_string())?;
         let path = handle
-            .export_markdown_to(&meeting_id, &folder)
+            .export_to(&meeting_id, &folder, options, format)
             .map_err(|error| error.to_string())?;
+        // Remembering the folder is a convenience: a failure to write it must not fail the export.
+        if let Some(config) = config {
+            let _ = export_folder::write(&config, &folder);
+        }
         Ok(path
             .file_name()
             .map(|name| name.to_string_lossy().into_owned()))
     })
     .await
     .map_err(|error| error.to_string())?
+}
+
+/// `name` when it is a plain file name, never a path that could leave the folder.
+fn plain_name(name: &str) -> Option<&str> {
+    (std::path::Path::new(name).file_name()? == name).then_some(name)
+}
+
+/// Shows a file of the last export folder in Finder or Explorer; on Linux, opens the folder.
+#[tauri::command]
+pub fn export_reveal(window: WebviewWindow, app: AppHandle, name: String) -> Result<(), String> {
+    main_only(window.label())?;
+    let name = plain_name(&name).ok_or_else(|| "not a file name".to_owned())?;
+    let folder = app
+        .path()
+        .app_config_dir()
+        .ok()
+        .and_then(|dir| export_folder::read(&dir))
+        .ok_or_else(|| "no export folder".to_owned())?;
+    let path = folder.join(name);
+    if !path.is_file() {
+        return Err("the file is no longer there".to_owned());
+    }
+    #[cfg(target_os = "macos")]
+    let mut command = {
+        let mut command = std::process::Command::new("open");
+        command.arg("-R").arg(&path);
+        command
+    };
+    #[cfg(target_os = "windows")]
+    let mut command = {
+        use std::os::windows::process::CommandExt;
+        let mut command = std::process::Command::new("explorer");
+        // Explorer parses `/select,"path"` itself: an argument quoted as a whole is not understood
+        // when the path has spaces. A Windows path cannot contain `"`, so it cannot close the quote.
+        command.raw_arg(format!("/select,\"{}\"", path.display()));
+        command
+    };
+    #[cfg(not(any(target_os = "macos", target_os = "windows")))]
+    let mut command = {
+        let mut command = std::process::Command::new("xdg-open");
+        command.arg(&folder);
+        command
+    };
+    command.spawn().map(drop).map_err(|error| error.to_string())
 }
 
 #[tauri::command]
@@ -184,6 +291,16 @@ pub async fn dispatch(
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn only_a_plain_file_name_can_be_revealed() {
+        assert_eq!(plain_name("notes.md"), Some("notes.md"));
+        assert_eq!(plain_name("../notes.md"), None);
+        assert_eq!(plain_name("/etc/passwd"), None);
+        assert_eq!(plain_name("a/b.md"), None);
+        assert_eq!(plain_name(".."), None);
+        assert_eq!(plain_name(""), None);
+    }
 
     #[test]
     fn a_play_link_is_handed_to_the_main_window_once_and_to_no_other() {

@@ -8,3 +8,15 @@ export function clock(ms: number): string {
     ? `${hours}:${String(minutes).padStart(2, "0")}:${seconds}`
     : `${minutes}:${seconds}`;
 }
+
+/** "Saturday 5 December", with the year only when it is not the current one. */
+export function fullDate(ms: number, now: number, locale: string): string {
+  const sameYear = new Date(ms).getFullYear() === new Date(now).getFullYear();
+  const text = new Date(ms).toLocaleDateString(locale, {
+    weekday: "long",
+    day: "numeric",
+    month: "long",
+    year: sameYear ? undefined : "numeric",
+  });
+  return text.charAt(0).toUpperCase() + text.slice(1);
+}

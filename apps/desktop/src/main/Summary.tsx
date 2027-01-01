@@ -1,15 +1,21 @@
 import { t } from "../i18n";
-import { Button } from "@ui-sdk/solid/button";
-import { For, Show } from "solid-js";
-import type { MeetingDto, MeetingSummaryDto, SummaryItemDto } from "@followgrid/protocol-ts";
+import { Icon } from "../components/Icon";
+import { Menu, MenuContent, MenuItem, MenuTrigger } from "@ui-sdk/solid/menu";
+import { createSignal, For, onCleanup, Show } from "solid-js";
+import type { AiSettingsDto, MeetingDto, MeetingSummaryDto, SummaryItemDto } from "@followgrid/protocol-ts";
 import { Citation } from "./Citation";
 import { EmptyState } from "./EmptyState";
+import { PreparationCard, WritingSummary } from "./Preparation";
+import { SummaryFailed } from "./Repair";
+import { summaryText } from "./summaryText";
 
 interface SummaryProps {
   /** `null` while no summary has been stored. */
   summary: MeetingSummaryDto | null;
   /** `null` when the meeting is not in the recent list. */
   meeting: MeetingDto | null;
+  /** `null` until read; the provider and language shown while the summary is written. */
+  settings: AiSettingsDto | null;
   onSeek: (ms: number) => void;
   onOpenSettings: () => void;
   onSummarize: () => void;
@@ -23,11 +29,8 @@ function Section(props: { title: string; items: SummaryItemDto[]; onSeek: (ms: n
         <ul>
           <For each={props.items}>
             {(item) => (
-              <li>
-                <span>{item.text}</span>
-                <Show when={item.noted}>
-                  <span class="noted">{t().summary.noted}</span>
-                </Show>
+              <li data-human={item.noted ? "" : undefined}>
+                <span class="item-text">{item.text}</span>
                 <span class="citations">
                   <For each={item.citations}>
                     {(citation) => (
@@ -35,6 +38,11 @@ function Section(props: { title: string; items: SummaryItemDto[]; onSeek: (ms: n
                     )}
                   </For>
                 </span>
+                <Show when={item.noted}>
+                  <span class="badge" data-tone="human">
+                    {t().summary.noted}
+                  </span>
+                </Show>
               </li>
             )}
           </For>
@@ -46,25 +54,96 @@ function Section(props: { title: string; items: SummaryItemDto[]; onSeek: (ms: n
 
 /** Every string here comes from a model and is shown as text, never as markup. */
 export function Summary(props: SummaryProps) {
+  const [status, setStatus] = createSignal<"copied" | "failed" | null>(null);
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  onCleanup(() => clearTimeout(timer));
+
+  const copy = async () => {
+    const summary = props.summary;
+    if (!summary) return;
+    try {
+      await navigator.clipboard.writeText(
+        summaryText(summary, {
+          decisions: t().summary.decisions,
+          actionItems: t().summary.actionItems,
+          openQuestions: t().summary.openQuestions,
+          nothing: t().summary.nothing,
+        }),
+      );
+      setStatus("copied");
+    } catch {
+      setStatus("failed");
+    }
+    clearTimeout(timer);
+    timer = setTimeout(() => setStatus(null), 2000);
+  };
+
+  const preparation = () => props.meeting?.preparation ?? null;
+  // The summary is still to come: the steps and placeholders stand in for it.
+  const failed = () =>
+    props.meeting?.status === "ready" && props.meeting.summary_state === "failed" ? props.meeting : null;
+  const writing = () => props.meeting?.summary_state === "pending" && preparation() !== null;
+
   return (
+    <Show
+      when={preparation()?.stage !== "transcribing" || !preparation()}
+      fallback={<PreparationCard preparation={preparation()!} settings={props.settings} />}
+    >
     <section class="summary surface" aria-label={t().summary.title}>
       <div class="summary-head">
+        <Icon name="sparkles" />
         <h2>{t().summary.title}</h2>
-        <Show when={props.summary && props.meeting?.status === "ready"}>
-          <Button data-variant="ghost" data-size="sm" onClick={props.onSummarize}>
-            {t().summary.regenerate}
-          </Button>
+        <span class="badge">
+          <Icon name="sparkles" size={12} />
+          {t().summary.aiBadge}
+        </span>
+        <span class="hint" role="status">
+          {status() === "copied" ? t().summary.copied : status() === "failed" ? t().summary.copyFailed : ""}
+        </span>
+        <Show when={props.summary}>
+          <Menu onAction={(value) => (value === "copy" ? void copy() : props.onSummarize())}>
+            <MenuTrigger class="icon-button" aria-label={t().summary.menu}>
+              <Icon name="ellipsis" />
+            </MenuTrigger>
+            <MenuContent>
+              <Show when={props.meeting?.status === "ready"}>
+                <MenuItem value="regenerate">{t().summary.regenerate}</MenuItem>
+              </Show>
+              <MenuItem value="copy">{t().summary.copy}</MenuItem>
+            </MenuContent>
+          </Menu>
         </Show>
       </div>
       <Show
         when={props.summary}
         fallback={
-          <EmptyState
-            what="summary"
-            meeting={props.meeting}
-            onOpenSettings={props.onOpenSettings}
-            onRetry={props.onSummarize}
-          />
+          <Show
+            when={writing() && preparation()}
+            fallback={
+              <Show
+                when={failed()}
+                fallback={
+                  <EmptyState
+                    what="summary"
+                    meeting={props.meeting}
+                    onOpenSettings={props.onOpenSettings}
+                    onRetry={props.onSummarize}
+                  />
+                }
+              >
+                {(meeting) => (
+                  <SummaryFailed
+                    meeting={meeting()}
+                    settings={props.settings}
+                    onRegenerate={props.onSummarize}
+                    onChangeProvider={props.onOpenSettings}
+                  />
+                )}
+              </Show>
+            }
+          >
+            {(current) => <WritingSummary preparation={current()} settings={props.settings} />}
+          </Show>
         }
       >
         {(summary) => (
@@ -80,5 +159,6 @@ export function Summary(props: SummaryProps) {
         )}
       </Show>
     </section>
+    </Show>
   );
 }

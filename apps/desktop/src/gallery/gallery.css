@@ -410,6 +410,21 @@ code {
   font-size: 13px;
 }
 
+/* A 928 px reading column, so the lines and the rail sit side by side as on the board. */
+.g-detail {
+  container: detail / inline-size;
+  width: 928px;
+  max-width: 100%;
+}
+
+/* The section title style stays off the app's own headings. */
+.g-detail h2 {
+  font-family: inherit;
+  font-size: var(--font-size-16);
+  font-weight: var(--font-weight-semibold);
+  line-height: inherit;
+}
+
 .legend {
   display: inline-flex;
   align-items: center;
@@ -523,11 +538,87 @@ code {
   height: 460px;
 }
 
+/* The size of the main window in the design boards. */
 .frame-main {
-  width: 100%;
-  height: 520px;
+  flex: none;
 }
 
 .frame .layout {
   height: 100%;
+}
+
+/* Forced states for the button matrix: hover and focus cannot be pressed on a static page. */
+[data-g-state='Focus'] {
+  border-color: var(--color-text-primary);
+  box-shadow: var(--focus-ring);
+}
+
+[data-slot='button'][data-g-state='Survol'] {
+  background: var(--button-secondary-hover);
+}
+
+[data-slot='button'][data-variant='solid'][data-g-state='Survol'] {
+  background: var(--button-primary-hover);
+}
+
+[data-slot='button'][data-variant='ghost'][data-g-state='Survol'] {
+  background: var(--color-fill-hover);
+}
+
+[data-slot='button'][data-variant='destructive'][data-g-state='Survol'] {
+  border-color: var(--color-danger-hover);
+  background: var(--color-danger-hover);
+}
+
+[data-slot='button'][data-variant='solid'][data-g-state='Focus'],
+[data-slot='button'][data-variant='destructive'][data-g-state='Focus'] {
+  border-color: transparent;
+}
+
+.citation[data-g-state='Survol'] {
+  background: var(--color-fill-pressed);
+  color: var(--color-text-primary);
+}
+
+/* The gallery's section titles must not resize the sidebar's day headings. */
+.g-section .sidebar .day-heading {
+  font-size: var(--font-size-12);
+  font-weight: var(--font-weight-medium);
+}
+
+.g-lines {
+  display: grid;
+  gap: var(--space-8);
+  width: 36rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.g-card {
+  display: flex;
+  flex-direction: column;
+  width: 36rem;
+}
+
+.g-player {
+  width: 32rem;
+}
+
+.g-player .player-dock {
+  position: static;
+  margin: 0;
+}
+
+.g-player .player-dock::before {
+  display: none;
+}
+
+/* The main window frames are wider than the page: they scroll sideways instead of shrinking. */
+.g-frames-wide {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--spacing-24);
+  overflow-x: auto;
 }

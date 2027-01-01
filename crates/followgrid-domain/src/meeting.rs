@@ -109,6 +109,43 @@ impl TranscriptState {
     }
 }
 
+/// Why a summary run ended in failure; the provider's own message is never kept.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum SummaryFailure {
+    /// The provider did not answer in time.
+    Timeout,
+    /// The provider refused the key.
+    Credentials,
+    /// The provider's rate limit was reached.
+    RateLimit,
+    Other,
+}
+
+impl SummaryFailure {
+    #[must_use]
+    pub fn as_str(self) -> &'static str {
+        match self {
+            Self::Timeout => "timeout",
+            Self::Credentials => "credentials",
+            Self::RateLimit => "rate_limit",
+            Self::Other => "other",
+        }
+    }
+
+    pub fn parse(raw: &str) -> Result<Self> {
+        match raw {
+            "timeout" => Ok(Self::Timeout),
+            "credentials" => Ok(Self::Credentials),
+            "rate_limit" => Ok(Self::RateLimit),
+            "other" => Ok(Self::Other),
+            other => Err(DomainError::InvalidValue {
+                field: "summary_failure",
+                value: other.to_owned(),
+            }),
+        }
+    }
+}
+
 /// What happened to a meeting's summary.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum SummaryState {
@@ -163,6 +200,12 @@ pub struct Meeting {
     pub summary_state: SummaryState,
     /// The transcript was made from the recorded track, so it cannot tell who spoke.
     pub voices_mixed: bool,
+    /// Display name of the app whose sound was recorded; `None` for the whole system.
+    pub capture_app: Option<String>,
+    /// `local`, or `cloud:` and the host of the endpoint, once a transcript was made.
+    pub transcript_engine: Option<String>,
+    /// Why the summary failed; `None` unless `summary_state` is `Failed`.
+    pub summary_failure: Option<SummaryFailure>,
 }
 
 impl Meeting {
@@ -183,6 +226,9 @@ impl Meeting {
             transcript_state: TranscriptState::Pending,
             summary_state: SummaryState::Pending,
             voices_mixed: false,
+            capture_app: None,
+            transcript_engine: None,
+            summary_failure: None,
         }
     }
 

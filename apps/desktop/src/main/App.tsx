@@ -1,30 +1,48 @@
 import { t } from "../i18n";
 import { getCurrentWindow } from "@tauri-apps/api/window";
 import { OverlayHost } from "@ui-sdk/solid/overlays";
-import { createMemo, createSignal, onSettled, Show } from "solid-js";
-import type { ActionCardDto, Event, MeetingDto, SearchHitDto, Warning } from "@followgrid/protocol-ts";
+import { AppToasts, showProblem } from "../components/Toasts";
+import { commandProblem, warningProblem } from "./errorView";
+import { createEffect, createMemo, createSignal, onSettled, Show } from "solid-js";
+import type { ActionCardDto, AiSettingsDto, Event, MeetingDto, SearchHitDto } from "@followgrid/protocol-ts";
 import { useDaemonEvents } from "../events";
-import { dayLabel, defaultMeetingTitle, timeAndDuration } from "../format";
+import { defaultMeetingTitle, groupLabel, meetingSubtitle, startTime } from "../format";
+import { preparationSteps } from "./preparationView";
 import {
   dispatch,
   dispatchExpecting,
   errorMessage,
+  getAiSettings,
   getCapture,
   listActionCards,
   listMeetings,
   subscribePlay,
   takePlayLink,
 } from "../ipc";
-import { Sidebar, type MeetingGroup, type MeetingRow } from "../components/Sidebar";
-import { MeetingDetail, type PlayStart } from "./MeetingDetail";
+import { Icon } from "../components/Icon";
+import { Sidebar, SidebarToggles, type MeetingGroup, type MeetingRow, type PrivacyMode } from "../components/Sidebar";
+import { rowNote, totalWaiting } from "./digest";
+import { createDigests } from "./digests";
+import { ActionsQueue } from "./ActionsQueue";
+import { MeetingDetail, type MeetingTab, type PlayStart } from "./MeetingDetail";
 import { ModelSuggestion } from "./ModelSuggestion";
 import { Onboarding, needsOnboarding } from "./Onboarding";
+import { appStore, markReviewed, needsReview } from "./reviewed";
 import { Settings, type SettingsTab } from "./Settings";
 import "./main.css";
 
 const SEARCH_LIMIT = 50;
 const MEETINGS_LIMIT = 100;
 const SEARCH_DEBOUNCE_MS = 250;
+const COLLAPSED_KEY = "followgrid.sidebarCollapsed";
+
+const storedCollapsed = () => {
+  try {
+    return localStorage.getItem(COLLAPSED_KEY) === "1";
+  } catch {
+    return false;
+  }
+};
 
 export function App() {
   const [hits, setHits] = createSignal<SearchHitDto[]>([]);
@@ -32,6 +50,9 @@ export function App() {
   const [selected, setSelected] = createSignal<string | null>(null);
   const [settingsOpen, setSettingsOpen] = createSignal(false);
   const [settingsTab, setSettingsTab] = createSignal<SettingsTab>("general");
+  // The queue of every card waiting; `queueTick` makes it read them again.
+  const [queueOpen, setQueueOpen] = createSignal(false);
+  const [queueTick, setQueueTick] = createSignal(0);
   const openSettings = (tab: SettingsTab) => {
     setSettingsTab(tab);
     setSettingsOpen(true);
@@ -42,8 +63,15 @@ export function App() {
   const [livePaused, setLivePaused] = createSignal(false);
   const [recent, setRecent] = createSignal<MeetingDto[]>([]);
   const [cards, setCards] = createSignal<ActionCardDto[]>([]);
-  const [warning, setWarning] = createSignal<Warning | null>(null);
-  const [error, setError] = createSignal<string | null>(null);
+  const [tab, setTab] = createSignal<MeetingTab>("notes");
+  // The reviewed ids live in local storage, which is not reactive: this tells the rows to read it again.
+  const [reviewedTick, setReviewedTick] = createSignal(0);
+  const [searchOpen, setSearchOpen] = createSignal(false);
+  const [collapsed, setCollapsed] = createSignal(storedCollapsed());
+  const [ai, setAi] = createSignal<AiSettingsDto | null>(null);
+  const { digests, sync } = createDigests();
+  // A failed command is said once in a toast; a repeat of the same failure updates that toast.
+  const fail = (failure: unknown) => showProblem(commandProblem(errorMessage(failure)));
   // Set by a play link and cleared when the user picks a meeting by hand.
   const [start, setStart] = createSignal<PlayStart | null>(null);
 
@@ -52,11 +80,19 @@ export function App() {
   const titles = createMemo(() => new Map(recent().map((meeting) => [meeting.id, meeting.title])));
   const titleOf = (id: string) => titles().get(id) ?? found().get(id) ?? id;
 
-  const recentRow = (meeting: MeetingDto): MeetingRow => ({
-    id: meeting.id,
-    label: meeting.title,
-    detail: timeAndDuration(meeting),
-  });
+  const recentRow = (meeting: MeetingDto): MeetingRow => {
+    reviewedTick();
+    const digest = digests().get(meeting.id);
+    const note = rowNote(digest, meeting.summary_state === "done" && needsReview(appStore, meeting));
+    return {
+      id: meeting.id,
+      label: meeting.title,
+      time: startTime(meeting),
+      detail: meetingSubtitle(meeting, note, digest),
+      recording: meeting.status === "recording",
+      preparing: meeting.preparation ? preparationSteps(meeting.preparation) : undefined,
+    };
+  };
 
   // The daemon matches titles as well as transcripts and notes, so hits cover every meeting.
   // The recent list arrives newest first, so each day's meetings are already adjacent.
@@ -64,7 +100,7 @@ export function App() {
     if (query().trim() === "") {
       const days: MeetingGroup[] = [];
       for (const meeting of recent()) {
-        const label = dayLabel(meeting.started_at_ms);
+        const label = groupLabel(meeting.started_at_ms);
         if (days.at(-1)?.label !== label) days.push({ label, rows: [] });
         days.at(-1)?.rows.push(recentRow(meeting));
       }
@@ -84,11 +120,11 @@ export function App() {
     try {
       const list = await listMeetings(MEETINGS_LIMIT);
       setRecent(list);
+      sync(list);
       setLiveMeeting(list.find((meeting) => meeting.status === "recording")?.id ?? null);
       setLivePaused((await getCapture())?.paused ?? false);
-      setError(null);
     } catch (failure) {
-      setError(errorMessage(failure));
+      fail(failure);
     }
   };
 
@@ -96,20 +132,44 @@ export function App() {
     try {
       const fetched = await listActionCards(id);
       setCards((current) => [...current.filter((card) => card.meeting_id !== id), ...fetched]);
-      setError(null);
     } catch (failure) {
-      setError(errorMessage(failure));
+      fail(failure);
     }
   };
 
   const open = (id: string) => {
+    setQueueOpen(false);
     setSettingsOpen(false);
     setSelected(id);
     void loadCards(id);
   };
 
+  const setSidebarCollapsed = (value: boolean) => {
+    setCollapsed(value);
+    try {
+      localStorage.setItem(COLLAPSED_KEY, value ? "1" : "0");
+    } catch {
+      // The sidebar still follows the button for this session.
+    }
+  };
+
+  // The field appears on the next render, so it takes focus after it.
+  const openSearch = () => {
+    setSidebarCollapsed(false);
+    setSearchOpen(true);
+    setTimeout(() => document.querySelector<HTMLInputElement>(".sidebar input[type=search]")?.focus(), 0);
+  };
+
+  // Closing the field also clears the search, so the list comes back whole.
+  const toggleSearch = () => {
+    if (!searchOpen() && query() === "") return openSearch();
+    setSearchOpen(false);
+    onQuery("");
+  };
+
   const select = (id: string) => {
     setStart(null);
+    setTab("notes");
     open(id);
   };
 
@@ -117,7 +177,7 @@ export function App() {
     try {
       await dispatch({ type });
     } catch (failure) {
-      setError(errorMessage(failure));
+      fail(failure);
     }
   };
 
@@ -131,7 +191,7 @@ export function App() {
       void refreshMeetings();
       select(reply.data.id);
     } catch (failure) {
-      setError(errorMessage(failure));
+      fail(failure);
     } finally {
       startInFlight = false;
     }
@@ -144,7 +204,7 @@ export function App() {
       setStart({ id: link.meeting_id, ms: link.seconds * 1000 });
       open(link.meeting_id);
     } catch (failure) {
-      setError(errorMessage(failure));
+      fail(failure);
     }
   };
 
@@ -168,9 +228,8 @@ export function App() {
       );
       setHits(reply.data);
       setFound((current) => new Map([...current, ...reply.data.map((hit): [string, string] => [hit.meeting_id, hit.title])]));
-      setError(null);
     } catch (failure) {
-      setError(errorMessage(failure));
+      fail(failure);
     }
   };
 
@@ -185,7 +244,16 @@ export function App() {
     void needsOnboarding().then(setOnboarding);
     void refreshMeetings();
     const closeOnShortcut = (event: KeyboardEvent) => {
-      if ((event.metaKey || event.ctrlKey) && event.key === "w") void getCurrentWindow().close();
+      if (!event.metaKey && !event.ctrlKey) return;
+      if (event.key === "w") void getCurrentWindow().close();
+      if (event.key === "k") {
+        event.preventDefault();
+        openSearch();
+      }
+      if (event.key === ",") {
+        event.preventDefault();
+        openSettings("general");
+      }
     };
     window.addEventListener("keydown", closeOnShortcut);
     // A link that opened this window is waiting; one that arrives later is announced.
@@ -219,17 +287,54 @@ export function App() {
     if (event.type === "meeting_stopped") {
       setLiveMeeting(null);
       setLivePaused(false);
-      setWarning(null);
       void runSearch(query());
       focus(event.meeting_id);
     }
     if (event.type === "meeting_updated") void refreshMeetings();
     if (event.type === "action_state_changed") {
+      setQueueTick((n) => n + 1);
       const open = selected();
       if (open !== null) void loadCards(open);
+      // The event names the card, not the meeting: reload the open one and those with cards waiting.
+      const waiting = recent().filter((meeting) => (digests().get(meeting.id)?.waiting ?? 0) > 0).map((meeting) => meeting.id);
+      sync(recent(), open === null ? waiting : [open, ...waiting]);
     }
-    if (event.type === "warning") setWarning({ code: event.code, message: event.message });
+    if (event.type === "warning") showProblem(warningProblem(event.code, event.message), () => openSettings("ai"));
   });
+
+  const loadAi = () => {
+    getAiSettings().then(setAi, () => setAi(null));
+  };
+  createEffect(settingsOpen, (open) => {
+    if (!open) loadAi();
+  });
+
+  // Local until the settings say otherwise: audio leaves the computer only with a cloud speech engine.
+  const mode = createMemo<PrivacyMode>(() => {
+    const settings = ai();
+    if (!settings || settings.local_strict) return "local";
+    if (settings.speech_engine === "cloud") return "cloud-speech";
+    return settings.summary_engine === "cloud" ? "cloud-summary" : "local";
+  });
+
+  const openWaiting = () => {
+    setSettingsOpen(false);
+    setQueueOpen(true);
+  };
+
+  // Opening the Notes of a meeting with a ready summary is what reviewing it means.
+  createEffect(
+    () => {
+      const id = settingsOpen() ? null : selected();
+      const ready = recent().find((meeting) => meeting.id === id)?.summary_state === "done";
+      return tab() === "notes" && ready ? id : null;
+    },
+    (id) => {
+      if (id === null) return;
+      markReviewed(appStore, id);
+      setReviewedTick((n) => n + 1);
+    },
+  );
 
   const upsertCard = (card: ActionCardDto) =>
     setCards((current) => [...current.filter((existing) => existing.id !== card.id), card]);
@@ -238,24 +343,36 @@ export function App() {
     <>
       <Show when={onboarding() !== null}>
         <Show when={!onboarding()} fallback={<Onboarding onDone={() => setOnboarding(false)} />}>
-          <div class="layout">
+          <div class="layout" data-collapsed={collapsed() ? "" : undefined}>
             <div class="titlebar-drag" data-tauri-drag-region />
             <Sidebar
               query={query()}
               onQuery={onQuery}
+              searchOpen={searchOpen()}
+              onToggleSearch={toggleSearch}
               liveMeeting={liveMeeting()}
               livePaused={livePaused()}
               onTogglePause={() => void controlCapture("meeting_pause")}
               onStop={() => void controlCapture("meeting_stop")}
               groups={groups()}
-              selected={settingsOpen() ? null : selected()}
+              selected={settingsOpen() || queueOpen() ? null : selected()}
               onSelect={select}
               onNewRecording={() => void newRecording()}
+              waiting={totalWaiting(digests())}
+              onOpenWaiting={openWaiting}
+              onCollapse={() => setSidebarCollapsed(true)}
               settingsOpen={settingsOpen()}
               onOpenSettings={() => openSettings("general")}
-              warning={warning()}
-              error={error()}
             />
+
+            <Show when={collapsed()}>
+              <SidebarToggles
+                class="sidebar-reveal"
+                collapsed
+                onSearch={openSearch}
+                onToggle={() => setSidebarCollapsed(false)}
+              />
+            </Show>
 
             <main class="detail">
               {/* Hidden, not unmounted, off the home screen: unmounting would drop its download queue. */}
@@ -264,12 +381,24 @@ export function App() {
               </div>
               <Show
                 when={!settingsOpen()}
-                fallback={<Settings meetingLive={liveMeeting() !== null} initialTab={settingsTab()} />}
+                fallback={<Settings meetingLive={liveMeeting() !== null} initialTab={settingsTab()} mode={mode()} />}
               >
+                <Show when={!queueOpen()} fallback={
+                  <ActionsQueue
+                    meetings={recent().filter((meeting) => (digests().get(meeting.id)?.waiting ?? 0) > 0)}
+                    tick={queueTick()}
+                    onOpen={(id) => {
+                      select(id);
+                      setTab("actions");
+                    }}
+                  />
+                }>
                 <Show when={selected()} keyed fallback={<p class="empty">{t().meeting.select}</p>}>
                   {(id) => (
                     <MeetingDetail
                       meetingId={id}
+                      tab={tab()}
+                      onTab={setTab}
                       title={titleOf(id)}
                       meeting={recent().find((meeting) => meeting.id === id) ?? null}
                       cards={cards().filter((card) => card.meeting_id === id)}
@@ -280,11 +409,13 @@ export function App() {
                     />
                   )}
                 </Show>
+                </Show>
               </Show>
             </main>
           </div>
         </Show>
       </Show>
+      <AppToasts />
       <OverlayHost />
     </>
   );

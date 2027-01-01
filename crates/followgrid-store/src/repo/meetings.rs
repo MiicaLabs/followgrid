@@ -4,8 +4,8 @@ use crate::actor::StoreHandle;
 use crate::error::{Result, StoreError};
 use crate::read_only::ReadOnlyStore;
 use followgrid_domain::{
-    AudioSource, HybridNote, Meeting, MeetingId, MeetingStatus, RetentionPolicy, SummaryState,
-    TranscriptSegment, TranscriptState,
+    AudioSource, HybridNote, Meeting, MeetingId, MeetingStatus, RetentionPolicy, SummaryFailure,
+    SummaryState, TranscriptSegment, TranscriptState,
 };
 use rusqlite::{Connection, OptionalExtension, Row, params};
 
@@ -26,11 +26,14 @@ struct MeetingRow {
     transcript_state: String,
     summary_state: String,
     voices_mixed: bool,
+    capture_app: Option<String>,
+    transcript_engine: Option<String>,
+    summary_failure: Option<String>,
 }
 
 impl MeetingRow {
     const COLUMNS: &'static str = "id, title, status, started_at_ms, ended_at_ms, retention, \
-                                   transcript_state, summary_state, voices_mixed";
+                                   transcript_state, summary_state, voices_mixed, capture_app, transcript_engine, summary_failure";
 
     fn read(row: &Row<'_>) -> rusqlite::Result<Self> {
         Ok(Self {
@@ -43,6 +46,9 @@ impl MeetingRow {
             transcript_state: row.get(6)?,
             summary_state: row.get(7)?,
             voices_mixed: row.get(8)?,
+            capture_app: row.get(9)?,
+            transcript_engine: row.get(10)?,
+            summary_failure: row.get(11)?,
         })
     }
 
@@ -57,6 +63,13 @@ impl MeetingRow {
             transcript_state: TranscriptState::parse(&self.transcript_state)?,
             summary_state: SummaryState::parse(&self.summary_state)?,
             voices_mixed: self.voices_mixed,
+            capture_app: self.capture_app,
+            transcript_engine: self.transcript_engine,
+            summary_failure: self
+                .summary_failure
+                .as_deref()
+                .map(SummaryFailure::parse)
+                .transpose()?,
         })
     }
 }
@@ -65,8 +78,9 @@ fn upsert_meeting(conn: &Connection, m: &Meeting, now_ms: i64) -> Result<()> {
     conn.prepare_cached(
         "INSERT INTO meetings
             (id, title, status, started_at_ms, ended_at_ms, retention, transcript_state,
-             summary_state, voices_mixed, created_at_ms, updated_at_ms)
-         VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?10)
+             summary_state, voices_mixed, capture_app, transcript_engine, summary_failure,
+             created_at_ms, updated_at_ms)
+         VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?13)
          ON CONFLICT (id) DO UPDATE SET
             status = excluded.status,
             started_at_ms = excluded.started_at_ms,
@@ -75,6 +89,9 @@ fn upsert_meeting(conn: &Connection, m: &Meeting, now_ms: i64) -> Result<()> {
             transcript_state = excluded.transcript_state,
             summary_state = excluded.summary_state,
             voices_mixed = excluded.voices_mixed,
+            capture_app = excluded.capture_app,
+            transcript_engine = excluded.transcript_engine,
+            summary_failure = excluded.summary_failure,
             version = version + 1,
             updated_at_ms = excluded.updated_at_ms",
     )?
@@ -88,6 +105,9 @@ fn upsert_meeting(conn: &Connection, m: &Meeting, now_ms: i64) -> Result<()> {
         m.transcript_state.as_str(),
         m.summary_state.as_str(),
         m.voices_mixed,
+        m.capture_app,
+        m.transcript_engine,
+        m.summary_failure.map(SummaryFailure::as_str),
         now_ms,
     ])?;
     Ok(())
@@ -406,7 +426,8 @@ impl ReadOnlyStore {
 mod tests {
     use crate::testutil::{meeting, store};
     use followgrid_domain::{
-        AudioSource, HybridNote, MeetingId, MeetingStatus, RetentionPolicy, TranscriptSegment,
+        AudioSource, HybridNote, MeetingId, MeetingStatus, RetentionPolicy, SummaryFailure,
+        TranscriptSegment,
     };
 
     #[test]
@@ -427,6 +448,45 @@ mod tests {
                 .get_meeting(&MeetingId::new("zzz").unwrap())
                 .unwrap()
                 .is_none()
+        );
+    }
+
+    #[test]
+    fn the_capture_app_and_engine_are_kept_and_a_meeting_without_them_reads_none() {
+        let (_dir, store, _clock) = store();
+        let mut m = meeting("m1", 1_000, RetentionPolicy::Keep);
+        store.upsert_meeting(&m).unwrap();
+        let fresh = store.get_meeting(&m.id).unwrap().unwrap();
+        assert_eq!((fresh.capture_app, fresh.transcript_engine), (None, None));
+
+        m.capture_app = Some("Zoom".to_owned());
+        m.transcript_engine = Some("local".to_owned());
+        store.upsert_meeting(&m).unwrap();
+        let loaded = store.get_meeting(&m.id).unwrap().unwrap();
+        assert_eq!(loaded.capture_app.as_deref(), Some("Zoom"));
+        assert_eq!(loaded.transcript_engine.as_deref(), Some("local"));
+    }
+
+    #[test]
+    fn the_summary_failure_is_kept_and_cleared() {
+        let (_dir, store, _clock) = store();
+        let mut m = meeting("m1", 1_000, RetentionPolicy::Keep);
+        store.upsert_meeting(&m).unwrap();
+        assert_eq!(
+            store.get_meeting(&m.id).unwrap().unwrap().summary_failure,
+            None
+        );
+
+        m.summary_failure = Some(SummaryFailure::Timeout);
+        store.upsert_meeting(&m).unwrap();
+        let loaded = store.get_meeting(&m.id).unwrap().unwrap();
+        assert_eq!(loaded.summary_failure, Some(SummaryFailure::Timeout));
+
+        m.summary_failure = None;
+        store.upsert_meeting(&m).unwrap();
+        assert_eq!(
+            store.get_meeting(&m.id).unwrap().unwrap().summary_failure,
+            None
         );
     }
 

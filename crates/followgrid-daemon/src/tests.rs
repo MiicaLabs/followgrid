@@ -759,6 +759,10 @@ fn the_chosen_app_is_stored_listed_and_required_to_start() {
     assert_eq!(audio_apps(&h).selected, None);
     start(&h, "whole system");
     h.handle.dispatch(Command::MeetingStop).unwrap();
+    // The meeting keeps the app's name, not its id; the whole system names none.
+    let by_title = |title: &str| h.meetings().into_iter().find(|m| m.title == title).unwrap();
+    assert_eq!(by_title("one app").capture_app.as_deref(), Some("Present"));
+    assert_eq!(by_title("whole system").capture_app, None);
 }
 
 #[test]
@@ -1804,6 +1808,42 @@ fn a_note_carries_a_known_kind_and_only_live() {
     assert_eq!(notes.len(), 1);
     assert_eq!(notes[0].tag.as_deref(), Some("decision"));
     assert!(notes[0].timestamp_ms >= 1);
+}
+
+#[test]
+fn a_finished_meeting_takes_a_tagged_note_at_a_chosen_moment() {
+    let h = harness(false, |_| {});
+    let id = start(&h, "m");
+    h.handle.dispatch(Command::MeetingStop).unwrap();
+
+    h.handle
+        .dispatch(tagged(&id, "decision", Some(5_000)))
+        .unwrap();
+    // The same moment again takes the next free one, and 0 is left to the meeting note.
+    h.handle
+        .dispatch(tagged(&id, "action", Some(5_000)))
+        .unwrap();
+    h.handle.dispatch(tagged(&id, "question", Some(0))).unwrap();
+    assert!(
+        h.handle
+            .dispatch(tagged(&id, "decision", Some(-1)))
+            .is_err()
+    );
+    assert!(h.handle.dispatch(tagged(&id, "nope", Some(9))).is_err());
+
+    let notes = listed_notes(&h, &id);
+    let moments: Vec<_> = notes
+        .iter()
+        .map(|n| (n.timestamp_ms, n.tag.as_deref()))
+        .collect();
+    assert_eq!(
+        moments,
+        [
+            (1, Some("question")),
+            (5_000, Some("decision")),
+            (5_001, Some("action"))
+        ]
+    );
 }
 
 fn listed_notes(h: &Harness, id: &str) -> Vec<followgrid_protocol::NoteDto> {

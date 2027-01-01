@@ -1,9 +1,109 @@
 //! A meeting as Markdown for an outside editor. Everything that comes from the meeting or a
 //! model is escaped as text, and every link is built from the meeting id and a number only.
 
+use crate::action::{ActionCard, ActionKind, ActionState};
 use crate::meeting::{AudioSource, HybridNote, Meeting, TranscriptSegment};
-use crate::summary::{Citation, MeetingSummary, SummaryItem};
+use crate::summary::{MeetingSummary, SummaryItem};
+use serde::{Deserialize, Serialize};
 use std::fmt::Write;
+
+/// The language of the headings and speaker names in the file.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "lowercase")]
+pub enum ExportLanguage {
+    #[default]
+    En,
+    Fr,
+}
+
+/// What the file holds. The default is the plain export: summary, notes, transcript and play
+/// links, English headings, no validated actions and no AI mark.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(default)]
+pub struct ExportOptions {
+    pub summary: bool,
+    pub notes: bool,
+    /// The meeting's approved and executed action cards.
+    pub actions: bool,
+    /// Play links and clock times; without them the text stands alone.
+    pub timestamps: bool,
+    pub transcript: bool,
+    /// Says in the summary heading that the text was written by a model.
+    pub mark_ai: bool,
+    pub language: ExportLanguage,
+}
+
+impl Default for ExportOptions {
+    fn default() -> Self {
+        Self {
+            summary: true,
+            notes: true,
+            actions: false,
+            timestamps: true,
+            transcript: true,
+            mark_ai: false,
+            language: ExportLanguage::En,
+        }
+    }
+}
+
+/// The fixed words of the file in one language.
+struct Words {
+    summary: &'static str,
+    summary_ai: &'static str,
+    decisions: &'static str,
+    action_items: &'static str,
+    open_questions: &'static str,
+    notes: &'static str,
+    actions: &'static str,
+    transcript: &'static str,
+    marker: &'static str,
+    you: &'static str,
+    others: &'static str,
+}
+
+const fn words(language: ExportLanguage) -> Words {
+    match language {
+        ExportLanguage::En => Words {
+            summary: "Summary",
+            summary_ai: "Summary (AI generated)",
+            decisions: "Decisions",
+            action_items: "Action items",
+            open_questions: "Open questions",
+            notes: "Notes",
+            actions: "Validated actions",
+            transcript: "Transcript",
+            marker: "Marker",
+            you: "You",
+            others: "Others",
+        },
+        ExportLanguage::Fr => Words {
+            summary: "Compte rendu",
+            summary_ai: "Compte rendu (généré par IA)",
+            decisions: "Décisions",
+            action_items: "Actions à suivre",
+            open_questions: "Questions ouvertes",
+            notes: "Vos notes",
+            actions: "Actions validées",
+            transcript: "Transcription",
+            marker: "Repère",
+            you: "Vous",
+            others: "Les autres",
+        },
+    }
+}
+
+fn kind_label(kind: ActionKind, language: ExportLanguage) -> &'static str {
+    match (kind, language) {
+        (ActionKind::GmailDraft, ExportLanguage::En) => "Gmail draft",
+        (ActionKind::GmailDraft, ExportLanguage::Fr) => "Brouillon Gmail",
+        (ActionKind::HubspotNote, ExportLanguage::En) => "HubSpot note",
+        (ActionKind::HubspotNote, ExportLanguage::Fr) => "Note HubSpot",
+        (ActionKind::LinearIssue, ExportLanguage::En) => "Linear task",
+        (ActionKind::LinearIssue, ExportLanguage::Fr) => "Tâche Linear",
+        (ActionKind::Webhook, _) => "Webhook",
+    }
+}
 
 /// The note that stands for the whole meeting: at the start of the recording, with no tag.
 const MEETING_NOTE_MS: i64 = 0;
@@ -76,6 +176,12 @@ fn utc(ms: i64) -> String {
 /// or a hidden file, and the date in front rules out reserved device names.
 #[must_use]
 pub fn export_file_name(meeting: &Meeting) -> String {
+    export_file_name_as(meeting, "md")
+}
+
+/// The same name with another extension (`pdf`, `docx`).
+#[must_use]
+pub fn export_file_name_as(meeting: &Meeting, extension: &str) -> String {
     let spaced: String = meeting
         .title
         .chars()
@@ -96,33 +202,275 @@ pub fn export_file_name(meeting: &Meeting) -> String {
     };
     let stamp = utc(meeting.started_at_ms);
     let date = stamp.split(' ').next().unwrap_or_default();
-    format!("{date} {title}.md")
+    format!("{date} {title}.{extension}")
 }
 
-fn citations(meeting: &Meeting, list: &[Citation]) -> String {
-    list.iter().fold(String::new(), |mut out, c| {
-        let _ = write!(out, " {}", link(meeting, c.at_ms));
-        out
-    })
+/// One piece of the exported document. The Markdown, PDF and DOCX writers each turn a list of
+/// blocks into a file, so the three hold the same content.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub enum Block {
+    Title(String),
+    /// The date and length line under the title.
+    Meta(String),
+    Heading {
+        level: u8,
+        text: String,
+    },
+    /// Text from the meeting or a model, as plain text.
+    Paragraph(String),
+    /// The user's own Markdown, as written; the Markdown file keeps its markup, the others show it as text.
+    Note(String),
+    List(Vec<Item>),
 }
 
-fn section(out: &mut String, meeting: &Meeting, title: &str, items: &[SummaryItem]) {
-    if items.is_empty() {
-        return;
+/// A list line. `at_ms` leads the line and `cites` follow it; both are empty without timestamps.
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub struct Item {
+    pub done: bool,
+    pub at_ms: Option<i64>,
+    /// A kind tag written ahead of the text as is (`#decision`).
+    pub tag: Option<String>,
+    pub who: Option<String>,
+    pub text: String,
+    pub cites: Vec<i64>,
+}
+
+impl Item {
+    /// The line as plain text for the formats that have no Markdown: `[x] [1:05] #decision Ann: text [0:12]`.
+    #[must_use]
+    pub fn plain(&self) -> String {
+        let mut out = String::new();
+        if self.done {
+            out.push_str("[x] ");
+        }
+        if let Some(at) = self.at_ms {
+            let _ = write!(out, "[{}] ", clock(at));
+        }
+        if let Some(tag) = &self.tag {
+            let _ = write!(out, "{tag} ");
+        }
+        if let Some(who) = &self.who {
+            let _ = write!(out, "{who}: ");
+        }
+        out.push_str(&self.text);
+        for at in &self.cites {
+            let _ = write!(out, " [{}]", clock(*at));
+        }
+        out.trim_end().to_owned()
     }
-    let _ = writeln!(out, "### {title}\n");
-    for item in items {
-        let _ = writeln!(
-            out,
-            "- {}{}",
-            escape(&item.text),
-            citations(meeting, &item.citations)
+}
+
+fn items(list: &[SummaryItem], timestamps: bool) -> Vec<Item> {
+    list.iter()
+        .map(|item| Item {
+            text: item.text.clone(),
+            cites: if timestamps {
+                item.citations.iter().map(|c| c.at_ms).collect()
+            } else {
+                Vec::new()
+            },
+            ..Item::default()
+        })
+        .collect()
+}
+
+fn heading(blocks: &mut Vec<Block>, level: u8, text: &str) {
+    blocks.push(Block::Heading {
+        level,
+        text: text.to_owned(),
+    });
+}
+
+fn section(blocks: &mut Vec<Block>, title: &str, list: &[SummaryItem], timestamps: bool) {
+    if !list.is_empty() {
+        heading(blocks, 3, title);
+        blocks.push(Block::List(items(list, timestamps)));
+    }
+}
+
+/// The document a meeting makes under `options`. Notes and transcript are in the order the caller
+/// holds them (by time). Only the cards that were approved or executed are listed, by title; their
+/// payloads never reach the document.
+#[must_use]
+pub fn build_document(
+    meeting: &Meeting,
+    summary: Option<&MeetingSummary>,
+    notes: &[HybridNote],
+    segments: &[TranscriptSegment],
+    cards: &[ActionCard],
+    options: &ExportOptions,
+) -> Vec<Block> {
+    let words = words(options.language);
+    let stamps = options.timestamps;
+    let at = |ms: i64| stamps.then_some(ms);
+    let mut blocks = vec![
+        Block::Title(meeting.title.clone()),
+        Block::Meta(format!(
+            "{} UTC · {}",
+            utc(meeting.started_at_ms),
+            clock(meeting.duration_ms())
+        )),
+    ];
+
+    if let Some(summary) = summary.filter(|_| options.summary) {
+        heading(
+            &mut blocks,
+            2,
+            if options.mark_ai {
+                words.summary_ai
+            } else {
+                words.summary
+            },
+        );
+        blocks.push(Block::Paragraph(summary.overview.clone()));
+        section(&mut blocks, words.decisions, &summary.decisions, stamps);
+        section(
+            &mut blocks,
+            words.action_items,
+            &summary.action_items,
+            stamps,
+        );
+        section(
+            &mut blocks,
+            words.open_questions,
+            &summary.open_questions,
+            stamps,
         );
     }
-    out.push('\n');
+
+    let (own, moments): (Vec<_>, Vec<_>) = notes
+        .iter()
+        .filter(|_| options.notes)
+        .filter(|n| !n.content_md.trim().is_empty() || n.tag.is_some())
+        .partition(|n| n.timestamp_ms == MEETING_NOTE_MS && n.tag.is_none());
+    if !own.is_empty() || !moments.is_empty() {
+        heading(&mut blocks, 2, words.notes);
+        blocks.extend(
+            own.iter()
+                .map(|n| Block::Note(n.content_md.trim().to_owned())),
+        );
+        let list: Vec<Item> = moments
+            .iter()
+            .map(|note| {
+                let mut item = Item {
+                    at_ms: at(note.timestamp_ms),
+                    text: note.content_md.clone(),
+                    ..Item::default()
+                };
+                match note.tag.as_deref() {
+                    Some("marker") if note.content_md.trim().is_empty() => {
+                        words.marker.clone_into(&mut item.text);
+                    }
+                    Some(kind @ ("decision" | "action" | "question")) => {
+                        item.tag = Some(format!("#{kind}"));
+                    }
+                    _ => {}
+                }
+                item
+            })
+            .collect();
+        if !list.is_empty() {
+            blocks.push(Block::List(list));
+        }
+    }
+
+    let validated: Vec<Item> = cards
+        .iter()
+        .filter(|card| {
+            options.actions && matches!(card.state, ActionState::Approved | ActionState::Executed)
+        })
+        .map(|card| Item {
+            done: true,
+            text: format!(
+                "{} · {}",
+                kind_label(card.kind, options.language),
+                card.title
+            ),
+            ..Item::default()
+        })
+        .collect();
+    if !validated.is_empty() {
+        heading(&mut blocks, 2, words.actions);
+        blocks.push(Block::List(validated));
+    }
+
+    if options.transcript && !segments.is_empty() {
+        heading(&mut blocks, 2, words.transcript);
+        blocks.push(Block::List(
+            segments
+                .iter()
+                .map(|s| Item {
+                    at_ms: at(s.start_ms),
+                    who: Some(
+                        match s.source {
+                            AudioSource::Mic => words.you,
+                            AudioSource::System => words.others,
+                        }
+                        .to_owned(),
+                    ),
+                    text: s.text.clone(),
+                    ..Item::default()
+                })
+                .collect(),
+        ));
+    }
+    blocks
 }
 
-/// Notes and transcript are in the order the caller holds them (by time).
+/// The Markdown file of a document: everything from the meeting or a model is escaped as text, and
+/// every link is built from the meeting id and a number only.
+#[must_use]
+pub fn markdown_of(meeting: &Meeting, blocks: &[Block]) -> String {
+    let mut out = String::new();
+    for block in blocks {
+        match block {
+            Block::Title(text) => {
+                let _ = write!(out, "# {}\n\n", escape(text));
+            }
+            Block::Meta(text) => {
+                let _ = write!(out, "{text}\n\n");
+            }
+            Block::Heading { level, text } => {
+                let _ = write!(out, "{} {text}\n\n", "#".repeat(usize::from(*level)));
+            }
+            Block::Paragraph(text) => {
+                let _ = write!(out, "{}\n\n", escape(text));
+            }
+            Block::Note(text) => {
+                // The user's own Markdown, as written.
+                let _ = write!(out, "{text}\n\n");
+            }
+            Block::List(list) => {
+                for item in list {
+                    let mut line = String::from("- ");
+                    if item.done {
+                        line.push_str("[x] ");
+                    }
+                    if let Some(at) = item.at_ms {
+                        let _ = write!(line, "{} ", link(meeting, at));
+                    }
+                    let text = escape(&item.text);
+                    match (&item.tag, &item.who) {
+                        // A kind becomes an Obsidian tag ahead of the text, alone when there is no text.
+                        (Some(tag), _) => line.push_str(format!("{tag} {text}").trim_end()),
+                        (None, Some(who)) => {
+                            let _ = write!(line, "**{who}:** {text}");
+                        }
+                        (None, None) => line.push_str(&text),
+                    }
+                    for at in &item.cites {
+                        let _ = write!(line, " {}", link(meeting, *at));
+                    }
+                    let _ = writeln!(out, "{line}");
+                }
+                out.push('\n');
+            }
+        }
+    }
+    out.trim_end().to_owned() + "\n"
+}
+
+/// The plain export: [`render_markdown_with`] with the default options and no actions.
 #[must_use]
 pub fn render_markdown(
     meeting: &Meeting,
@@ -130,72 +478,39 @@ pub fn render_markdown(
     notes: &[HybridNote],
     segments: &[TranscriptSegment],
 ) -> String {
-    let mut out = String::new();
-    let _ = writeln!(out, "# {}\n", escape(&meeting.title));
-    let _ = writeln!(
-        out,
-        "{} UTC · {}\n",
-        utc(meeting.started_at_ms),
-        clock(meeting.duration_ms())
-    );
+    render_markdown_with(
+        meeting,
+        summary,
+        notes,
+        segments,
+        &[],
+        &ExportOptions::default(),
+    )
+}
 
-    if let Some(summary) = summary {
-        let _ = writeln!(out, "## Summary\n\n{}\n", escape(&summary.overview));
-        section(&mut out, meeting, "Decisions", &summary.decisions);
-        section(&mut out, meeting, "Action items", &summary.action_items);
-        section(&mut out, meeting, "Open questions", &summary.open_questions);
-    }
-
-    let (own, moments): (Vec<_>, Vec<_>) = notes
-        .iter()
-        .filter(|n| !n.content_md.trim().is_empty() || n.tag.is_some())
-        .partition(|n| n.timestamp_ms == MEETING_NOTE_MS && n.tag.is_none());
-    if !own.is_empty() || !moments.is_empty() {
-        out.push_str("## Notes\n\n");
-        for note in own {
-            // The user's own Markdown, as written.
-            let _ = writeln!(out, "{}\n", note.content_md.trim());
-        }
-        for note in moments {
-            let text = match note.tag.as_deref() {
-                Some("marker") if note.content_md.trim().is_empty() => "Marker".to_owned(),
-                // A kind becomes an Obsidian tag ahead of the text, alone when there is no text.
-                Some(kind @ ("decision" | "action" | "question")) => {
-                    format!("#{kind} {}", escape(&note.content_md))
-                        .trim_end()
-                        .to_owned()
-                }
-                _ => escape(&note.content_md),
-            };
-            let _ = writeln!(out, "- {} {text}", link(meeting, note.timestamp_ms));
-        }
-        out.push('\n');
-    }
-
-    if !segments.is_empty() {
-        out.push_str("## Transcript\n\n");
-        for s in segments {
-            let who = match s.source {
-                AudioSource::Mic => "You",
-                AudioSource::System => "Others",
-            };
-            let _ = writeln!(
-                out,
-                "- {} **{who}:** {}",
-                link(meeting, s.start_ms),
-                escape(&s.text)
-            );
-        }
-    }
-    out.trim_end().to_owned() + "\n"
+/// The Markdown of [`build_document`].
+#[must_use]
+pub fn render_markdown_with(
+    meeting: &Meeting,
+    summary: Option<&MeetingSummary>,
+    notes: &[HybridNote],
+    segments: &[TranscriptSegment],
+    cards: &[ActionCard],
+    options: &ExportOptions,
+) -> String {
+    markdown_of(
+        meeting,
+        &build_document(meeting, summary, notes, segments, cards, options),
+    )
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::ids::MeetingId;
+    use crate::action::ActionOrigin;
+    use crate::ids::{ActionCardId, MeetingId};
     use crate::retention::RetentionPolicy;
-    use crate::summary::CitationKind;
+    use crate::summary::{Citation, CitationKind};
 
     fn meeting(title: &str) -> Meeting {
         let mut m = Meeting::start(
@@ -393,5 +708,197 @@ My own **note**
         assert_eq!(name, format!("2023-11-14 {}.md", "é".repeat(80)));
         let spaced = export_file_name(&meeting(&format!("{} tail", "a".repeat(79))));
         assert_eq!(spaced, format!("2023-11-14 {}.md", "a".repeat(79)));
+    }
+
+    fn card(kind: ActionKind, state: ActionState, title: &str) -> ActionCard {
+        let mut card = ActionCard::new_draft(
+            ActionCardId::new("a-1").unwrap(),
+            MeetingId::new("m-1").unwrap(),
+            kind,
+            ActionOrigin::Ai,
+            title,
+            r#"{"to":"secret@example.com"}"#,
+        );
+        card.state = state;
+        card
+    }
+
+    fn full_meeting() -> (MeetingSummary, Vec<HybridNote>, Vec<TranscriptSegment>) {
+        let summary = MeetingSummary {
+            overview: "We ship Friday.".into(),
+            decisions: vec![SummaryItem {
+                text: "Ship".into(),
+                citations: vec![cite(12_999)],
+                noted: false,
+            }],
+            ..MeetingSummary::default()
+        };
+        let notes = vec![
+            note(0, None, "My own note"),
+            note(100_000, Some("decision"), "Ship Friday"),
+            note(90_000, Some("marker"), ""),
+        ];
+        let segments = vec![segment(AudioSource::Mic, 12_000, "hello")];
+        (summary, notes, segments)
+    }
+
+    #[test]
+    fn the_default_options_give_the_plain_export() {
+        let (summary, notes, segments) = full_meeting();
+        let plain = render_markdown(&meeting("Weekly"), Some(&summary), &notes, &segments);
+        let with = render_markdown_with(
+            &meeting("Weekly"),
+            Some(&summary),
+            &notes,
+            &segments,
+            &[card(
+                ActionKind::LinearIssue,
+                ActionState::Executed,
+                "Ticket",
+            )],
+            &ExportOptions::default(),
+        );
+        assert_eq!(plain, with);
+        assert!(!with.contains("Validated actions") && !with.contains("AI generated"));
+    }
+
+    #[test]
+    fn each_switch_removes_only_its_part() {
+        let (summary, notes, segments) = full_meeting();
+        let render = |options: ExportOptions| {
+            render_markdown_with(
+                &meeting("Weekly"),
+                Some(&summary),
+                &notes,
+                &segments,
+                &[],
+                &options,
+            )
+        };
+        let all = ExportOptions::default();
+        let md = render(ExportOptions {
+            summary: false,
+            ..all
+        });
+        assert!(
+            !md.contains("## Summary") && md.contains("## Notes") && md.contains("## Transcript")
+        );
+        let md = render(ExportOptions {
+            notes: false,
+            ..all
+        });
+        assert!(
+            !md.contains("## Notes") && md.contains("## Summary") && md.contains("## Transcript")
+        );
+        let md = render(ExportOptions {
+            transcript: false,
+            ..all
+        });
+        assert!(
+            !md.contains("## Transcript") && md.contains("## Summary") && md.contains("## Notes")
+        );
+        let md = render(ExportOptions {
+            summary: false,
+            notes: false,
+            transcript: false,
+            ..all
+        });
+        assert_eq!(md, "# Weekly\n\n2023-11-14 22:13 UTC · 1:02:05\n");
+    }
+
+    #[test]
+    fn without_timestamps_no_link_or_clock_is_left() {
+        let (summary, notes, segments) = full_meeting();
+        let md = render_markdown_with(
+            &meeting("Weekly"),
+            Some(&summary),
+            &notes,
+            &segments,
+            &[],
+            &ExportOptions {
+                timestamps: false,
+                ..ExportOptions::default()
+            },
+        );
+        assert!(!md.contains("followgrid://"), "{md}");
+        assert!(md.contains("- Ship\n") && md.contains("- #decision Ship Friday\n"));
+        assert!(md.contains("- **You:** hello\n"));
+    }
+
+    #[test]
+    fn only_approved_and_executed_cards_are_listed_and_never_their_payload() {
+        let (summary, notes, segments) = full_meeting();
+        let cards = [
+            card(
+                ActionKind::LinearIssue,
+                ActionState::Executed,
+                "Prepare the *export*",
+            ),
+            card(
+                ActionKind::GmailDraft,
+                ActionState::Approved,
+                "Write to Claire",
+            ),
+            card(
+                ActionKind::HubspotNote,
+                ActionState::PendingReview,
+                "Pending",
+            ),
+            card(ActionKind::Webhook, ActionState::Rejected, "Rejected"),
+            card(ActionKind::Webhook, ActionState::Failed, "Failed"),
+        ];
+        let md = render_markdown_with(
+            &meeting("Weekly"),
+            Some(&summary),
+            &notes,
+            &segments,
+            &cards,
+            &ExportOptions {
+                actions: true,
+                ..ExportOptions::default()
+            },
+        );
+        assert!(md.contains(
+            "## Validated actions\n\n- [x] Linear task · Prepare the \\*export\\*\n- [x] Gmail draft · Write to Claire\n"
+        ), "{md}");
+        for left_out in ["Pending", "Rejected", "Failed", "secret@example.com"] {
+            assert!(!md.contains(left_out), "{left_out}");
+        }
+    }
+
+    #[test]
+    fn french_headings_and_the_ai_mark_follow_the_options() {
+        let (summary, notes, segments) = full_meeting();
+        let md = render_markdown_with(
+            &meeting("Weekly"),
+            Some(&summary),
+            &notes,
+            &segments,
+            &[card(
+                ActionKind::LinearIssue,
+                ActionState::Executed,
+                "Ticket",
+            )],
+            &ExportOptions {
+                actions: true,
+                mark_ai: true,
+                language: ExportLanguage::Fr,
+                ..ExportOptions::default()
+            },
+        );
+        for heading in [
+            "## Compte rendu (généré par IA)",
+            "### Décisions",
+            "## Vos notes",
+            "## Actions validées",
+            "## Transcription",
+        ] {
+            assert!(md.contains(heading), "{heading}");
+        }
+        assert!(
+            md.contains("Repère")
+                && md.contains("**Vous:** hello")
+                && md.contains("Tâche Linear · Ticket")
+        );
     }
 }

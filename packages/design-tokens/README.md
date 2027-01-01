@@ -9,6 +9,7 @@ stylesheets you need.
 | `tokens.css` | Light theme: colours, typography, spacing, layout, radii, shadows, motion. |
 | `dark.css` | Dark theme under `prefers-color-scheme: dark`. Opt-in. |
 | `ui-sdk.css` | Maps the tokens onto ui-sdk's `--ui-*` theme, pill buttons, focus outline. |
+| `platform.css` | Design v1 platform tokens (material, window and popover radii, elevations) for Linux on `:root`, then macOS and Windows under `:root[data-os="macos"]` and `[data-os="windows"]`. |
 | `fonts.css` | Bundled Inter Variable and Geist Mono files. No remote request. |
 
 ```css
@@ -43,3 +44,14 @@ whatever the import order. A light-only page, such as the website, skips
 
 `tests/contrast.test.ts` checks the WCAG ratios of these pairs in both themes:
 run `pnpm --filter @followgrid/design-tokens test` after changing a colour.
+
+## Design v1 names
+
+`tokens.css` also carries the design v1 tokens, light only: `--color-surface-*`,
+`--color-text-*`, `--color-border-*`, `--color-fill-*`, `--color-audio-*`
+(my voice and system audio, with tints), `--color-danger-hover`, `--color-scrim`,
+`--color-focus-ring`, `--space-*`, `--radius-xs|control|card|panel|pill|badge`,
+`--border-*`, `--font-size-*`, `--font-weight-semibold`, `--opacity-*` and
+`--elevation-modal`. The older names keep their values until their last reader moves
+to the new ones; `--color-violet-spark` and `--color-ember-orange` already alias the
+audio tokens.

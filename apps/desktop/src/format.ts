@@ -1,5 +1,7 @@
 import type { MeetingDto, PreparationDto } from "@followgrid/protocol-ts";
+import { type Digest, type RowNote } from "./main/digest";
 import { language, t } from "./i18n";
+import { fullDate } from "./main/time";
 
 const startOfDay = (ms: number) => new Date(ms).setHours(0, 0, 0, 0);
 
@@ -23,6 +25,15 @@ export function dayLabel(ms: number, now = Date.now()): string {
   });
 }
 
+/** The sidebar heading of a day: today, yesterday, "this week" for the other days since Monday, else the date. */
+export function groupLabel(ms: number, now = Date.now()): string {
+  const today = new Date(startOfDay(now));
+  const yesterday = new Date(today).setDate(today.getDate() - 1);
+  const monday = new Date(today).setDate(today.getDate() - ((today.getDay() + 6) % 7));
+  const day = startOfDay(ms);
+  return day < yesterday && day >= monday ? t().format.thisWeek : dayLabel(ms, now);
+}
+
 /** "12 min", "1 h 05", or "under a minute". */
 export function durationLabel(ms: number): string {
   const minutes = Math.floor(ms / 60_000);
@@ -42,18 +53,37 @@ export function preparationLabel(preparation: PreparationDto): string {
   return t().format.preparingLeft(percent, durationLabel(preparation.eta_ms));
 }
 
-/** "Today, 08:02 · 12 min": the day label ahead of {@link timeAndDuration}. */
-export const meetingMeta = (meeting: MeetingDto) =>
-  `${dayLabel(meeting.started_at_ms)}, ${timeAndDuration(meeting)}`;
+/** "Saturday 5 December · 08:02 · 12 min · Zoom": the line above a meeting's title; no app for a whole-system capture. */
+export function meetingMeta(meeting: MeetingDto, now = Date.now()): string {
+  const { started_at_ms: start, ended_at_ms: end } = meeting;
+  const duration =
+    meeting.status === "recording"
+      ? t().format.inProgress
+      : end !== null && end >= start
+        ? durationLabel(end - start)
+        : null;
+  return [fullDate(start, now, language()), startTime(meeting), duration, meeting.capture_app]
+    .filter(Boolean)
+    .join(" · ");
+}
 
-/** "08:02 · 12 min" for a finished meeting, "08:02 · in progress" while recording, the time alone otherwise. */
-export function timeAndDuration(meeting: MeetingDto): string {
-  const time = new Date(meeting.started_at_ms).toLocaleTimeString(language(), {
-    hour: "2-digit",
-    minute: "2-digit",
-  });
-  if (meeting.status === "recording") return `${time} · ${t().format.inProgress}`;
-  if (meeting.ended_at_ms === null || meeting.ended_at_ms < meeting.started_at_ms) return time;
-  const line = `${time} · ${durationLabel(meeting.ended_at_ms - meeting.started_at_ms)}`;
-  return meeting.preparation ? `${line} · ${preparationLabel(meeting.preparation)}` : line;
+/** "08:02", the start time in the user's locale. */
+export const startTime = (meeting: MeetingDto) =>
+  new Date(meeting.started_at_ms).toLocaleTimeString(language(), { hour: "2-digit", minute: "2-digit" });
+
+/** A sidebar row's second line: "12 min · 3 decisions · 2 actions", or what the meeting is doing now. */
+export function meetingSubtitle(meeting: MeetingDto, note: RowNote, digest: Digest | undefined): string {
+  if (meeting.status === "recording") return t().format.inProgress;
+  if (meeting.preparation) return preparationLabel(meeting.preparation);
+  const parts: string[] = [];
+  if (meeting.ended_at_ms !== null && meeting.ended_at_ms >= meeting.started_at_ms) {
+    parts.push(durationLabel(meeting.ended_at_ms - meeting.started_at_ms));
+  }
+  if (digest && note === "waiting") parts.push(t().format.waiting(digest.waiting));
+  else if (note === "review") parts.push(t().format.toReview);
+  else if (digest && note === "counts") {
+    if (digest.decisions > 0) parts.push(t().format.decisions(digest.decisions));
+    if (digest.actions > 0) parts.push(t().format.actions(digest.actions));
+  }
+  return parts.join(" · ");
 }

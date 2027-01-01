@@ -10,6 +10,14 @@ Silero VAD (voice activity detection)
   The file crates/followgrid-ai/assets/silero_vad.onnx is the upstream file from the
   commit pinned in crates/followgrid-ai/src/catalog.json, unchanged.
 
+Icons in the desktop app
+------------------------
+
+Lucide icons
+  Copyright (c) Lucide Contributors. License: ISC.
+  Source: https://github.com/lucide-icons/lucide
+  The SVG files are bundled from the lucide-static package, unchanged.
+
 Models in the built-in catalog
 ------------------------------
 

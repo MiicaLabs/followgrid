@@ -1,0 +1,71 @@
+import { t } from "../i18n";
+import { Button } from "@ui-sdk/solid/button";
+import { createSignal, For, Show } from "solid-js";
+import type { NoteDto } from "@followgrid/protocol-ts";
+import { Icon } from "../components/Icon";
+import { Notice } from "../components/Notice";
+import { dispatch, errorMessage } from "../ipc";
+import { Moments } from "./Moments";
+import { NoteEditor } from "./NoteEditor";
+
+const KINDS = ["decision", "action", "question"] as const;
+const EMPTY_DOC = JSON.stringify({ type: "doc", content: [{ type: "paragraph" }] });
+
+interface YourNotesProps {
+  meetingId: string;
+  /** The meeting is being recorded: a marker takes the live position, not the player's. */
+  live: boolean;
+  notes: NoteDto[];
+  playedMs: number;
+  onSeek: (ms: number) => void;
+  /** A marker was added: the notes are loaded again. */
+  onChanged: () => void;
+}
+
+/** The user's own notes: markers dropped at the playhead, the lines taken at a moment, and the note editor. */
+export function YourNotes(props: YourNotesProps) {
+  const [error, setError] = createSignal<string | null>(null);
+
+  const mark = async (tag: (typeof KINDS)[number]) => {
+    try {
+      await dispatch({
+        type: "note_upsert",
+        meeting_id: props.meetingId,
+        timestamp_ms: props.live ? null : Math.round(props.playedMs),
+        tag,
+        doc_json: EMPTY_DOC,
+        content_md: "",
+      });
+      setError(null);
+      props.onChanged();
+    } catch (failure) {
+      setError(errorMessage(failure));
+    }
+  };
+
+  return (
+    <section class="your-notes" aria-labelledby="notes-title">
+      <div class="notes-head">
+        <Icon name="pencil" />
+        <h2 id="notes-title">{t().notes.label}</h2>
+        <span class="hint">{t().notes.never}</span>
+        <span class="notes-marks">
+          <For each={KINDS}>
+            {(kind) => (
+              <Button data-variant="ghost" data-size="sm" onClick={() => void mark(kind)}>
+                + {t().moments.kinds[kind]}
+              </Button>
+            )}
+          </For>
+        </span>
+      </div>
+      <div class="notes-body">
+        <Moments notes={props.notes} onSeek={props.onSeek} />
+        <NoteEditor meetingId={props.meetingId} />
+      </div>
+      <Show when={error()}>
+        {(message) => <Notice role="alert">{message()}</Notice>}
+      </Show>
+    </section>
+  );
+}

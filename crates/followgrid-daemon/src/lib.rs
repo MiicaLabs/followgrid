@@ -5,6 +5,7 @@
 //! card. The MCP server can propose cards for review and nothing more.
 
 pub mod config;
+mod docx;
 pub mod error;
 pub mod event_loop;
 mod export;
@@ -167,16 +168,18 @@ impl DaemonHandle {
         MeetingAudio::open(&self.shared.store, Arc::clone(&self.shared.blobs), &id)
     }
 
-    /// Saves the meeting as a new Markdown file in `dir` and returns its path. The folder is a
+    /// Saves the meeting as a new file in `dir`, in `format`, and returns its path. The folder is a
     /// parameter of this method, not of a command, so a webview never chooses where to write.
-    pub fn export_markdown_to(
+    pub fn export_to(
         &self,
         id: &str,
         dir: &std::path::Path,
+        options: followgrid_protocol::ExportOptionsDto,
+        format: followgrid_protocol::ExportFormatDto,
     ) -> Result<std::path::PathBuf, DaemonError> {
         let id = MeetingId::new(id)?;
-        let (meeting, text) = export::markdown(&self.shared.store, &id)?;
-        export::write_new(dir, &followgrid_domain::export_file_name(&meeting), &text)
+        let (name, bytes) = export::file(&self.shared.store, &id, &options.into(), format)?;
+        export::write_new(dir, &name, &bytes)
     }
 
     #[must_use]

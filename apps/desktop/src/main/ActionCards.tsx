@@ -2,16 +2,21 @@ import { Button } from "@ui-sdk/solid/button";
 import { createSignal, For, Show } from "solid-js";
 import type { ActionCardDto } from "@followgrid/protocol-ts";
 import { ActionCardView } from "../components/ActionCardView";
+import { Icon } from "../components/Icon";
 import { dispatchExpecting, errorMessage } from "../ipc";
 import { t } from "../i18n";
+import { Notice } from "../components/Notice";
+import { RailSkeleton } from "./Preparation";
 
 interface ActionCardsProps {
   cards: ActionCardDto[];
+  /** The meeting is still being prepared: with no card yet, the rail shows what will come. */
+  preparing?: boolean;
   onCard: (card: ActionCardDto) => void;
 }
 
-/** The only place an action can be approved or rejected. */
-export function ActionCards(props: ActionCardsProps) {
+/** The cards of one list, each with its decision buttons while it waits. The only place an action is approved or rejected. */
+export function ActionList(props: { cards: ActionCardDto[]; onCard: (card: ActionCardDto) => void }) {
   const [error, setError] = createSignal<string | null>(null);
 
   const decide = async (card: ActionCardDto, type: "action_approve" | "action_reject") => {
@@ -25,8 +30,7 @@ export function ActionCards(props: ActionCardsProps) {
   };
 
   return (
-    <section class="actions" aria-label={t().actions.label}>
-      <h2>{t().actions.title}</h2>
+    <>
       <ul>
         <For each={props.cards} fallback={<li class="empty">{t().actions.none}</li>}>
           {(card) => (
@@ -38,7 +42,9 @@ export function ActionCards(props: ActionCardsProps) {
                     <Button data-variant="solid" onClick={() => decide(card, "action_approve")}>
                       {t().actions.approve}
                     </Button>
-                    <Button onClick={() => decide(card, "action_reject")}>{t().actions.reject}</Button>
+                    <Button data-variant="ghost" onClick={() => decide(card, "action_reject")}>
+                      {t().actions.reject}
+                    </Button>
                   </>
                 ) : undefined
               }
@@ -46,13 +52,26 @@ export function ActionCards(props: ActionCardsProps) {
           )}
         </For>
       </ul>
-      <Show when={error()}>
-        {(message) => (
-          <p class="notice" role="alert">
-            {message()}
-          </p>
-        )}
-      </Show>
-    </section>
+      <Show when={error()}>{(message) => <Notice role="alert">{message()}</Notice>}</Show>
+    </>
+  );
+}
+
+/** The follow-up rail of a meeting. */
+export function ActionCards(props: ActionCardsProps) {
+  return (
+    <Show when={!props.preparing || props.cards.length > 0} fallback={<RailSkeleton />}>
+      <section class="actions" aria-label={t().actions.label}>
+        <h2>
+          <Icon name="square-check" />
+          {t().actions.title}
+          <Show when={props.cards.length > 0}>
+            <span class="rail-count">{props.cards.length}</span>
+          </Show>
+        </h2>
+        <p class="hint">{t().actions.hint}</p>
+        <ActionList cards={props.cards} onCard={props.onCard} />
+      </section>
+    </Show>
   );
 }

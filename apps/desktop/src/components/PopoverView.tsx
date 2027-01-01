@@ -4,6 +4,8 @@ import type { AudioSourceDto, Warning } from "@followgrid/protocol-ts";
 import { t } from "../i18n";
 import { clock } from "../main/time";
 import { warningText } from "../warnings";
+import { Icon } from "./Icon";
+import { Notice } from "./Notice";
 import { Waveform } from "./Waveform";
 
 interface PopoverViewProps {
@@ -22,18 +24,6 @@ interface PopoverViewProps {
   onTogglePause: () => void;
 }
 
-const Icon = (props: { d: string; size?: number }) => (
-  <svg viewBox="0 0 24 24" width={props.size ?? 15} height={props.size ?? 15} fill="currentColor" aria-hidden="true">
-    <path d={props.d} />
-  </svg>
-);
-
-const PAUSE = "M7 5h3.5v14H7zM13.5 5H17v14h-3.5z";
-const PLAY = "M8 5v14l11-7z";
-const STOP = "M7 7h10v10H7z";
-const MIC =
-  "M12 3a3 3 0 0 1 3 3v6a3 3 0 0 1-6 0V6a3 3 0 0 1 3-3zm-7 9h2a5 5 0 0 0 10 0h2a7 7 0 0 1-6 6.93V21h-2v-2.07A7 7 0 0 1 5 12z";
-
 const Legend = () => (
   <div class="popover-legend">
     <span class="legend" data-source="mic">
@@ -51,9 +41,9 @@ export function PopoverView(props: PopoverViewProps) {
     <main class="popover">
       <Show when={props.warning}>
         {(current) => (
-          <p class="notice" role="alert" title={warningText(current())}>
+          <Notice role="alert" title={warningText(current())}>
             <span class="notice-text">{warningText(current())}</span>
-          </p>
+          </Notice>
         )}
       </Show>
 
@@ -67,7 +57,7 @@ export function PopoverView(props: PopoverViewProps) {
 
             <section class="idle-hero">
               <span class="idle-orb" aria-hidden="true">
-                <Icon d={MIC} size={26} />
+                <Icon name="mic" size={26} />
               </span>
               <strong class="idle-title">{t().popover.idleTitle}</strong>
               <p class="idle-lead">{t().popover.idleLead}</p>
@@ -105,7 +95,7 @@ export function PopoverView(props: PopoverViewProps) {
             disabled={props.busy}
             onClick={props.onTogglePause}
           >
-            <Icon d={props.paused ? PLAY : PAUSE} />
+            <Icon name={props.paused ? "play" : "pause"} filled />
           </button>
           <button
             type="button"
@@ -114,7 +104,7 @@ export function PopoverView(props: PopoverViewProps) {
             disabled={props.busy}
             onClick={props.onToggleCapture}
           >
-            <Icon d={STOP} />
+            <Icon name="square" filled />
             {props.busy ? t().popover.stopping : t().popover.stopShort}
           </button>
         </div>

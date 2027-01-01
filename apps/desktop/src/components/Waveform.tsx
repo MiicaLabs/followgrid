@@ -9,6 +9,8 @@ interface WaveformProps {
   /** Peaks from 0 to 1, oldest first. */
   mic: number[];
   system: number[];
+  /** The meeting is stopped or paused: draw the bars at reduced strength. */
+  dimmed?: boolean;
 }
 
 /** My voice above the centre line, system audio below it; the newest level is on the right. */
@@ -29,7 +31,7 @@ export function Waveform(props: WaveformProps) {
     const mid = height / 2;
     const count = Math.floor(width / STEP);
     // A hairline stands for silence; bars are drawn only where there is sound.
-    ctx.fillStyle = style.getPropertyValue("--color-stone");
+    ctx.fillStyle = style.getPropertyValue("--color-border-strong");
     ctx.fillRect(0, mid - 0.5, width, 1);
     const lane = (values: number[], color: string, up: boolean) => {
       const shown = [...Array<number>(Math.max(0, count - values.length)).fill(0), ...values.slice(-count)];
@@ -42,11 +44,11 @@ export function Waveform(props: WaveformProps) {
       });
       ctx.globalAlpha = 1;
     };
-    lane(mic, style.getPropertyValue("--color-violet-spark"), true);
-    lane(system, style.getPropertyValue("--color-ember-orange"), false);
+    lane(mic, style.getPropertyValue("--color-audio-me"), true);
+    lane(system, style.getPropertyValue("--color-audio-system"), false);
   };
 
   createEffect(() => [props.mic, props.system] as [number[], number[]], draw);
 
-  return <canvas class="waveform" ref={(element) => (canvas = element)} aria-hidden="true" />;
+  return <canvas class="waveform" data-dimmed={props.dimmed ? "" : undefined} ref={(element) => (canvas = element)} aria-hidden="true" />;
 }

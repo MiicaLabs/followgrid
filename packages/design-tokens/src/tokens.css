@@ -16,8 +16,8 @@
   --color-smoke: #777169; /* helper text, on eggshell only */
   --color-ash: #a59f97; /* decoration and disabled, never readable text */
   --color-button-border: #e5e5e5; /* outline buttons with a visible label */
-  --color-violet-spark: #0447ff; /* product visuals only: my voice */
-  --color-ember-orange: #ff4704; /* product visuals only: system audio, REC */
+  --color-violet-spark: var(--color-audio-me); /* product visuals only: my voice */
+  --color-ember-orange: var(--color-audio-system); /* product visuals only: system audio, REC */
 
   /* Colours — derived */
   --color-smoke-strong: #6f6962; /* helper text on taupe, placeholders */
@@ -28,6 +28,31 @@
   --color-overlay: rgb(20 19 18 / 0.32);
   --color-eggshell-glass: rgb(253 252 252 / 0.8);
   --color-ink-hairline: rgb(253 252 252 / 0.12);
+
+  /* Colours — design v1 (light only): surfaces, text, edges, fills, audio, danger */
+  --color-surface-canvas: #ffffff;
+  --color-surface-raised: #ffffff;
+  --color-surface-sidebar: #f9f9f9;
+  --color-surface-sunken: #f4f4f4;
+  --color-text-primary: #0d0d0d;
+  --color-text-secondary: #5d5d5d;
+  --color-text-muted: #707070;
+  --color-text-disabled: #8f8f8f;
+  --color-text-inverse: #ffffff;
+  --color-border-hairline: rgb(0 0 0 / 0.1);
+  --color-border-strong: #e6e6e6;
+  --color-border-control: #8f8f8f;
+  --color-fill-hover: rgb(0 0 0 / 0.05);
+  --color-fill-selected: rgb(0 0 0 / 0.06);
+  --color-fill-pressed: rgb(0 0 0 / 0.08);
+  --color-ink-inverse: #000000;
+  --color-scrim: rgb(0 0 0 / 0.5);
+  --color-focus-ring: rgb(13 13 13 / 0.2);
+  --color-audio-me: #0447ff;
+  --color-audio-me-tint: rgb(4 71 255 / 0.08);
+  --color-audio-system: #ff4704;
+  --color-audio-system-tint: rgb(255 71 4 / 0.08);
+  --color-danger-hover: #912018;
 
   /* Audio sphere blends — derived, product visuals only */
   --sphere-pink: #ff8fc0;
@@ -133,6 +158,38 @@
   --shadow-subtle-5: rgba(0, 0, 0, 0.4) 0px 0px 1px 0px, rgba(0, 0, 0, 0.04) 0px 2px 4px 0px;
   --shadow-subtle-6: rgba(255, 255, 255, 0.6) 0px 0px 0px 1px inset;
   --shadow-subtle-7: rgb(235, 232, 228) 0px 0px 0px 0.5px inset;
+
+  /* Design v1 scales */
+  --space-2: 2px;
+  --space-4: 4px;
+  --space-6: 6px;
+  --space-8: 8px;
+  --space-10: 10px;
+  --space-12: 12px;
+  --space-16: 16px;
+  --space-20: 20px;
+  --space-24: 24px;
+  --space-32: 32px;
+  --space-40: 40px;
+  --space-48: 48px;
+  --radius-xs: 4px;
+  --radius-control: 10px;
+  --radius-card: 10px;
+  --radius-panel: 16px;
+  --radius-pill: 999px;
+  --radius-badge: 0;
+  --border-hairline: 1px;
+  --border-focus: 2px;
+  --font-size-11: 11px; /* only inside the keyboard-shortcut chip */
+  --font-size-12: 12px;
+  --font-size-13: 13px;
+  --font-size-14: 14px;
+  --font-size-16: 16px;
+  --font-size-24: 24px;
+  --font-weight-semibold: 600;
+  --opacity-disabled: 0.45;
+  --opacity-stopped: 0.4;
+  --elevation-modal: 0 24px 48px rgb(0 0 0 / 0.2), 0 2px 6px rgb(0 0 0 / 0.08);
 
   /* Motion — mirror these in JS eases */
   --ease-out-expo: cubic-bezier(0.16, 1, 0.3, 1);

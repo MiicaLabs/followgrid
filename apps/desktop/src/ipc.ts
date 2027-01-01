@@ -11,6 +11,8 @@ import type {
   CommandReply,
   DeletionSummaryDto,
   Event,
+  ExportFormatDto,
+  ExportOptionsDto,
   MeetingDto,
   MeetingSummaryDto,
   ModelDto,
@@ -80,18 +82,36 @@ export async function listSegments(meetingId: string): Promise<SegmentDto[]> {
   return reply.data;
 }
 
-/** The meeting as Markdown, ready to paste into a notes app. */
-export async function exportMarkdown(meetingId: string): Promise<string> {
+/** The meeting as Markdown, ready to paste into a notes app; `options` picks the parts. */
+export async function exportMarkdown(meetingId: string, options?: ExportOptionsDto): Promise<string> {
   const reply = await dispatchExpecting(
-    { type: "export_markdown", meeting_id: meetingId },
+    { type: "export_markdown", meeting_id: meetingId, options },
     "markdown",
   );
   return reply.data;
 }
 
-/** Asks for a folder and saves the meeting there as a Markdown file: its name, or null if cancelled. */
-export function exportToFolder(meetingId: string): Promise<string | null> {
-  return invoke<string | null>("export_markdown_file", { meetingId });
+/** Where the shell can save an export; it resolves the folder itself. */
+export type ExportDestination = "downloads" | "last" | "choose";
+
+/** The names of the folders behind "downloads" and "last"; null when there is none. */
+export interface ExportDestinations {
+  downloads: string | null;
+  last: string | null;
+}
+
+export function exportDestinations(): Promise<ExportDestinations> {
+  return invoke<ExportDestinations>("export_destinations");
+}
+
+/** Saves the meeting as a file at the destination: the file's name, or null if the picker is cancelled. */
+export function exportToFolder(
+  meetingId: string,
+  options: ExportOptionsDto,
+  format: ExportFormatDto,
+  destination: ExportDestination,
+): Promise<string | null> {
+  return invoke<string | null>("export_file", { meetingId, options, format, destination });
 }
 
 /** `null` until the summary job has stored one. */
@@ -255,4 +275,31 @@ export function takePlayLink(): Promise<PlayLink | null> {
 
 export function subscribePlay(handler: () => void): Promise<() => void> {
   return listen(PLAY_EVENT, () => handler(), { target: getCurrentWindow().label });
+}
+
+/** The global shortcut that starts or stops the capture; `active` is false when the system refused it. */
+export interface ShortcutInfo {
+  accelerator: string;
+  active: boolean;
+}
+
+export function getShortcut(): Promise<ShortcutInfo> {
+  return invoke<ShortcutInfo>("shortcut_get");
+}
+
+/** Registers and saves a new shortcut; a refused one keeps the old and rejects. */
+export function setShortcut(accelerator: string): Promise<ShortcutInfo> {
+  return invoke<ShortcutInfo>("shortcut_set", { accelerator });
+}
+
+/** Event the shell sends the popover when the global shortcut is pressed. */
+const SHORTCUT_EVENT = "followgrid-shortcut";
+
+export function subscribeShortcut(handler: () => void): Promise<() => void> {
+  return listen(SHORTCUT_EVENT, () => handler(), { target: getCurrentWindow().label });
+}
+
+/** Shows a just-exported file in Finder or Explorer, by its name in the last export folder. */
+export function revealExport(name: string): Promise<void> {
+  return invoke<void>("export_reveal", { name });
 }

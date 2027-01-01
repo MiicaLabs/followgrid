@@ -1,14 +1,19 @@
 import { Button } from "@ui-sdk/solid/button";
-import { Input } from "@ui-sdk/solid/input";
 import { For, Show } from "solid-js";
-import type { Warning } from "@followgrid/protocol-ts";
 import { t } from "../i18n";
-import { warningText } from "../warnings";
+import { Icon } from "./Icon";
 
 export interface MeetingRow {
   id: string;
   label: string;
+  /** The start time at the right of the title. */
+  time?: string;
+  /** The second line. */
   detail: string;
+  /** The meeting is being recorded. */
+  recording?: boolean;
+  /** Progress of the three preparation steps, 0 to 1 each, while the meeting is prepared. */
+  preparing?: [number, number, number];
 }
 
 /** Rows under one day heading; a null label means no heading (search results). */
@@ -17,9 +22,14 @@ export interface MeetingGroup {
   rows: MeetingRow[];
 }
 
+/** Where the data goes, as Settings > Informations says it. */
+export type PrivacyMode = "local" | "cloud-summary" | "cloud-speech";
+
 interface SidebarProps {
   query: string;
   onQuery: (value: string) => void;
+  searchOpen: boolean;
+  onToggleSearch: () => void;
   liveMeeting: string | null;
   livePaused: boolean;
   onTogglePause: () => void;
@@ -28,30 +38,86 @@ interface SidebarProps {
   selected: string | null;
   onSelect: (id: string) => void;
   onNewRecording: () => void;
+  /** Cards waiting for a decision, across meetings. */
+  waiting: number;
+  onOpenWaiting: () => void;
+  onCollapse: () => void;
   settingsOpen: boolean;
   onOpenSettings: () => void;
-  warning: Warning | null;
-  error: string | null;
+}
+
+/** ⌘ on macOS, Ctrl elsewhere. */
+export const modifierKey = () => (document.documentElement.dataset.os === "macos" ? "⌘" : "Ctrl+");
+
+/** Rechercher and the sidebar toggle: in the sidebar header, and on a pill while the sidebar is hidden. */
+export function SidebarToggles(props: { class: string; collapsed: boolean; onSearch: () => void; onToggle: () => void }) {
+  return (
+    <div class={props.class} data-tauri-drag-region>
+      <button
+        type="button"
+        class="icon-button"
+        aria-label={t().sidebar.searchEntry}
+        title={`${t().sidebar.searchEntry} (${modifierKey()}K)`}
+        onClick={props.onSearch}
+      >
+        <Icon name="search" />
+      </button>
+      <button
+        type="button"
+        class="icon-button"
+        aria-label={props.collapsed ? t().sidebar.expand : t().sidebar.collapse}
+        onClick={props.onToggle}
+      >
+        <Icon name="panel-left" />
+      </button>
+    </div>
+  );
 }
 
 export function Sidebar(props: SidebarProps) {
   return (
     <nav class="sidebar" aria-label={t().sidebar.meetings}>
+      <SidebarToggles class="sidebar-top" collapsed={false} onSearch={props.onToggleSearch} onToggle={props.onCollapse} />
+      <p class="brand">
+        <span class="brand-mark" aria-hidden="true">
+          <Icon name="audio-lines" size={15} />
+        </span>
+        Followgrid
+      </p>
       <Button
         class="new-recording"
         data-variant="solid"
         disabled={props.liveMeeting !== null}
         onClick={props.onNewRecording}
       >
+        <span class="rec-dot" aria-hidden="true" />
         {t().sidebar.newRecording}
       </Button>
-      <Input
-        type="search"
-        aria-label={t().sidebar.search}
-        placeholder={t().sidebar.search}
-        value={props.query}
-        onValueChange={props.onQuery}
-      />
+      <div class="nav-entries">
+        {/* Rechercher in the header opens the field here; Escape closes it. */}
+        <Show when={props.searchOpen || props.query !== ""}>
+          <div class="nav-entry nav-search">
+            <Icon name="search" />
+            <input
+              type="search"
+              class="nav-search-input"
+              aria-label={t().sidebar.search}
+              placeholder={t().sidebar.searchEntry}
+              value={props.query}
+              onInput={(event) => props.onQuery(event.currentTarget.value)}
+              onKeyDown={(event) => event.key === "Escape" && props.onToggleSearch()}
+            />
+            <kbd class="kbd">{modifierKey()}K</kbd>
+          </div>
+        </Show>
+        <Button class="nav-entry" data-variant="ghost" disabled={props.waiting === 0} onClick={props.onOpenWaiting}>
+          <Icon name="square-check" />
+          <span class="nav-label">{t().sidebar.actionsToReview}</span>
+          <Show when={props.waiting > 0}>
+            <kbd class="kbd">{props.waiting}</kbd>
+          </Show>
+        </Button>
+      </div>
       <Show when={props.liveMeeting}>
         {(id) => (
           <div class="live-card">
@@ -85,11 +151,22 @@ export function Sidebar(props: SidebarProps) {
                         class="meeting"
                         data-variant="ghost"
                         data-selected={props.selected === meeting.id ? "" : undefined}
+                        data-state={meeting.recording ? "recording" : meeting.preparing ? "preparing" : undefined}
                         aria-current={props.selected === meeting.id ? "true" : undefined}
                         onClick={() => props.onSelect(meeting.id)}
                       >
-                        <span class="meeting-id">{meeting.label}</span>
+                        <span class="meeting-top">
+                          <span class="meeting-id">{meeting.label}</span>
+                          <Show when={meeting.time}>{(time) => <span class="meeting-time">{time()}</span>}</Show>
+                        </span>
                         <span class="meeting-snippet">{meeting.detail}</span>
+                        <Show when={meeting.preparing}>
+                          {(steps) => (
+                            <span class="prep-bar" aria-hidden="true">
+                              <For each={steps()}>{(fill) => <span style={{ "--fill": `${fill * 100}%` }} />}</For>
+                            </span>
+                          )}
+                        </Show>
                       </Button>
                     </li>
                   )}
@@ -99,29 +176,20 @@ export function Sidebar(props: SidebarProps) {
           )}
         </For>
       </div>
-      <Show when={props.warning}>
-        {(current) => (
-          <p class="notice" role="status">
-            {warningText(current())}
-          </p>
-        )}
-      </Show>
-      <Show when={props.error}>
-        {(message) => (
-          <p class="notice" role="alert">
-            {message()}
-          </p>
-        )}
-      </Show>
-      <Button
-        class="settings-entry"
-        data-variant="ghost"
-        data-selected={props.settingsOpen ? "" : undefined}
-        aria-current={props.settingsOpen ? "page" : undefined}
-        onClick={props.onOpenSettings}
-      >
-        {t().sidebar.settings}
-      </Button>
+      <div class="sidebar-foot">
+        <hr class="sidebar-rule" />
+        <Button
+          class="nav-entry"
+          data-variant="ghost"
+          data-selected={props.settingsOpen ? "" : undefined}
+          aria-current={props.settingsOpen ? "page" : undefined}
+          onClick={props.onOpenSettings}
+        >
+          <Icon name="sliders-horizontal" />
+          <span class="nav-label">{t().sidebar.settings}</span>
+          <kbd class="kbd">{modifierKey()},</kbd>
+        </Button>
+      </div>
     </nav>
   );
 }

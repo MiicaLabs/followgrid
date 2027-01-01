@@ -629,9 +629,13 @@ impl Orchestrator {
                     notes.iter().map(NoteDto::from).collect(),
                 ))
             }
-            Command::ExportMarkdown { meeting_id } => {
+            Command::ExportMarkdown {
+                meeting_id,
+                options,
+            } => {
                 let id = MeetingId::new(meeting_id)?;
-                let (_, text) = crate::export::markdown(&self.store, &id)?;
+                let options = options.map(Into::into).unwrap_or_default();
+                let (_, text) = crate::export::markdown(&self.store, &id, &options)?;
                 Ok(CommandReply::Markdown(text))
             }
             Command::ListSegments { meeting_id } => {
@@ -738,9 +742,15 @@ impl Orchestrator {
         let now = self.clock.now_ms();
         let id = MeetingId::new(new_id("m", now))?;
         let retention = self.store.audio_settings()?.retention;
-        let meeting = Meeting::start(id.clone(), title, now, retention);
+        let mut meeting = Meeting::start(id.clone(), title, now, retention);
         // The chosen app is read now, so a recording uses the choice made before it started.
         let app = self.store.capture_app()?;
+        meeting.capture_app = app.as_deref().map(|id| {
+            let apps = self.factory.apps();
+            apps.into_iter()
+                .find(|a| a.id == id)
+                .map_or_else(|| id.to_owned(), |a| a.name)
+        });
         let (mut capture, config) = self.open_capture(CaptureMode::DualStream, app.as_deref())?;
         let rate_hz = config.sample_rate_hz;
         if let Err(err) = self.store.upsert_meeting(&meeting) {
@@ -868,6 +878,7 @@ impl Orchestrator {
         };
         // The notes alone can be summarized, so the worker takes every call.
         meeting.summary_state = SummaryState::Pending;
+        meeting.summary_failure = None;
         meeting.status = MeetingStatus::Preparing;
         self.store.upsert_meeting(&meeting)?;
         if !self.preparation.enqueue(meeting.id.clone()) {
@@ -897,8 +908,9 @@ impl Orchestrator {
         content_md: String,
     ) -> Result<CommandReply, DaemonError> {
         let id = MeetingId::new(meeting_id)?;
-        // A tagged note is always live, so it can never replace the meeting note or another note.
-        if let (Some(_), Some(ms)) = (&tag, timestamp_ms) {
+        // The meeting being recorded takes tagged notes at its live position only.
+        let live = self.session.as_ref().is_some_and(|s| s.meeting.id == id);
+        if let (Some(_), Some(ms), true) = (&tag, timestamp_ms, live) {
             return Err(DomainError::InvalidValue {
                 field: "timestamp_ms",
                 value: ms.to_string(),
@@ -912,6 +924,8 @@ impl Orchestrator {
             });
         }
         let timestamp_ms = match timestamp_ms {
+            // A tagged note never replaces another one, so it takes the next free millisecond.
+            Some(ms) if tag.is_some() && ms >= 0 => self.free_offset(&id, ms.max(1))?,
             Some(ms) => ms,
             None => self.live_note_offset(&id)?,
         };
@@ -931,7 +945,12 @@ impl Orchestrator {
             .as_ref()
             .filter(|s| s.meeting.id == *id)
             .ok_or(DaemonError::NoActiveMeeting)?;
-        let mut offset = session.position.ms().max(1);
+        self.free_offset(id, session.position.ms().max(1))
+    }
+
+    /// The first offset from `from` on that holds no note.
+    fn free_offset(&self, id: &MeetingId, from: i64) -> Result<i64, DaemonError> {
+        let mut offset = from;
         while self.store.get_note(id, offset)?.is_some() {
             offset += 1;
         }
@@ -1039,6 +1058,7 @@ impl Orchestrator {
         }
         meeting.transcript_state = TranscriptState::Pending;
         meeting.summary_state = SummaryState::Pending;
+        meeting.summary_failure = None;
         self.prepare_again(meeting)
     }
 
@@ -1071,6 +1091,7 @@ impl Orchestrator {
     fn summarize_again(&self, meeting_id: &str) -> Result<CommandReply, DaemonError> {
         let mut meeting = self.settled_meeting(meeting_id)?;
         meeting.summary_state = followgrid_domain::SummaryState::Pending;
+        meeting.summary_failure = None;
         self.prepare_again(meeting)
     }
 

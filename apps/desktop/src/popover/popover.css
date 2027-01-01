@@ -77,8 +77,9 @@
   flex-wrap: wrap;
   align-items: center;
   gap: 6px 14px;
-  color: var(--color-smoke);
-  font-size: 12px;
+  color: var(--color-text-secondary);
+  font-size: var(--font-size-12);
+  font-weight: var(--font-weight-medium);
 }
 
 .legend {
@@ -92,11 +93,11 @@
   width: 8px;
   height: 8px;
   border-radius: 2px;
-  background: var(--color-violet-spark);
+  background: var(--color-audio-me);
 }
 
 .legend[data-source="system"]::before {
-  background: var(--color-ember-orange);
+  background: var(--color-audio-system);
 }
 
 /* Idle: what Followgrid records, then one call to action. */

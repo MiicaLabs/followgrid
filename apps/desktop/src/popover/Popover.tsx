@@ -4,7 +4,7 @@ import type { AudioSourceDto, Event, Warning } from "@followgrid/protocol-ts";
 import { useDaemonEvents } from "../events";
 import { defaultMeetingTitle } from "../format";
 import { t } from "../i18n";
-import { dispatch, dispatchExpecting, errorMessage, getCapture } from "../ipc";
+import { dispatch, dispatchExpecting, errorMessage, getCapture, subscribeShortcut } from "../ipc";
 import { PopoverView } from "../components/PopoverView";
 import "./popover.css";
 
@@ -39,10 +39,19 @@ export function Popover() {
     window.addEventListener("focus", syncOnFocus);
     window.addEventListener("keydown", hideOnEscape);
     window.addEventListener("keydown", pauseOnShortcut);
+    // The global shortcut starts or stops the capture even while the popover is hidden.
+    let stopShortcut: (() => void) | undefined;
+    let closed = false;
+    void subscribeShortcut(() => void toggleCapture()).then((unlisten) => {
+      if (closed) unlisten();
+      else stopShortcut = unlisten;
+    });
     const timer = window.setInterval(() => {
       if (capturing() && !paused()) setElapsedMs((ms) => ms + 1000);
     }, 1000);
     return () => {
+      closed = true;
+      stopShortcut?.();
       window.clearInterval(timer);
       window.removeEventListener("focus", syncOnFocus);
       window.removeEventListener("keydown", hideOnEscape);

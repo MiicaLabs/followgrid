@@ -1,18 +1,12 @@
 import type { ActionStateDto } from "@followgrid/protocol-ts";
 import { t } from "../i18n";
-
-const TONES: Record<ActionStateDto, string> = {
-  draft: "idle",
-  pending_review: "edited",
-  approved: "done",
-  executed: "done",
-  rejected: "idle",
-  failed: "failed",
-};
+import { stateIcon } from "../main/actionView";
+import { Icon } from "./Icon";
 
 export function StatePill(props: { state: ActionStateDto }) {
   return (
-    <span class="state-pill" data-tone={TONES[props.state]}>
+    <span class="badge" data-tone="status">
+      <Icon name={stateIcon[props.state]} size={12} />
       {t().actionStates[props.state]}
     </span>
   );
