@@ -18,6 +18,11 @@
   color: var(--color-text-primary);
 }
 
+.badge[data-tone="danger"] {
+  background: color-mix(in srgb, var(--color-danger) 8%, var(--color-surface-canvas));
+  color: var(--color-danger);
+}
+
 /* Counter: how many things wait. */
 .count {
   display: inline-grid;

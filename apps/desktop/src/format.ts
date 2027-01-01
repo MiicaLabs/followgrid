@@ -1,6 +1,7 @@
 import type { MeetingDto, PreparationDto } from "@followgrid/protocol-ts";
 import { type Digest, type RowNote } from "./main/digest";
 import { language, t } from "./i18n";
+import { transcribedPercent } from "./main/preparationView";
 import { fullDate, sentenceCase } from "./main/time";
 
 const startOfDay = (ms: number) => new Date(ms).setHours(0, 0, 0, 0);
@@ -44,23 +45,28 @@ export function durationLabel(ms: number): string {
   return `${Math.floor(minutes / 60)} h ${String(minutes % 60).padStart(2, "0")}`;
 }
 
-/** "Transcribing (1/3) · 42 % · about 6 min left", the percent alone until a speed is known; then the later steps. */
+/** The step under way, short enough for a sidebar row: "Transcribing · 42 %". The time left is on the card. */
 export function preparationLabel(preparation: PreparationDto): string {
   if (preparation.stage === "summarizing") return t().format.summarizing;
   if (preparation.stage === "indexing") return t().format.indexing;
-  const percent =
-    preparation.total_ms > 0 ? Math.min(100, Math.floor((preparation.done_ms / preparation.total_ms) * 100)) : 0;
-  if (preparation.eta_ms === null) return t().format.preparing(percent);
-  if (preparation.eta_ms < 60_000) return t().format.preparingAlmost(percent);
-  return t().format.preparingLeft(percent, durationLabel(preparation.eta_ms));
+  return t().format.preparing(transcribedPercent(preparation));
+}
+
+const recordingLabel = (paused: boolean) => (paused ? t().format.paused : t().format.inProgress);
+
+/** The part of a finished meeting that is missing because something went wrong. */
+function failureLabel(meeting: MeetingDto): string | null {
+  if (meeting.status === "failed") return t().format.interrupted;
+  if (meeting.transcript_state === "failed") return t().format.transcriptFailed;
+  return meeting.summary_state === "failed" ? t().format.summaryFailed : null;
 }
 
 /** "Saturday 5 December · 08:02 · 12 min · Zoom": the line above a meeting's title; no app for a whole-system capture. */
-export function meetingMeta(meeting: MeetingDto, now = Date.now()): string {
+export function meetingMeta(meeting: MeetingDto, paused = false, now = Date.now()): string {
   const { started_at_ms: start, ended_at_ms: end } = meeting;
   const duration =
     meeting.status === "recording"
-      ? t().format.inProgress
+      ? recordingLabel(paused)
       : end !== null && end >= start
         ? durationLabel(end - start)
         : null;
@@ -74,14 +80,21 @@ export const startTime = (meeting: MeetingDto) =>
   new Date(meeting.started_at_ms).toLocaleTimeString(language(), { hour: "2-digit", minute: "2-digit" });
 
 /** A sidebar row's second line: "12 min · 3 decisions · 2 actions", or what the meeting is doing now. */
-export function meetingSubtitle(meeting: MeetingDto, note: RowNote, digest: Digest | undefined): string {
-  if (meeting.status === "recording") return t().format.inProgress;
+export function meetingSubtitle(
+  meeting: MeetingDto,
+  note: RowNote,
+  digest: Digest | undefined,
+  paused = false,
+): string {
+  if (meeting.status === "recording") return recordingLabel(paused);
   if (meeting.preparation) return preparationLabel(meeting.preparation);
   const parts: string[] = [];
   if (meeting.ended_at_ms !== null && meeting.ended_at_ms >= meeting.started_at_ms) {
     parts.push(durationLabel(meeting.ended_at_ms - meeting.started_at_ms));
   }
-  if (digest && note === "waiting") parts.push(t().format.waiting(digest.waiting));
+  const failure = failureLabel(meeting);
+  if (failure) parts.push(failure);
+  else if (digest && note === "waiting") parts.push(t().format.waiting(digest.waiting));
   else if (note === "review") parts.push(t().format.toReview);
   else if (digest && note === "counts") {
     if (digest.decisions > 0) parts.push(t().format.decisions(digest.decisions));

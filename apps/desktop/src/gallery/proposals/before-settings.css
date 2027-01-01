@@ -1,4 +1,13 @@
 /* The Settings styles the app had before the row layout, for the "Avant" sides and the proposals drawn with them. */
+.onboarding {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-16);
+  max-width: 40rem;
+  margin: 0 auto;
+  padding: var(--space-48) var(--space-24);
+}
+
 /* Board 3.6: the settings are 928 wide, the width of the content of a meeting. */
 .settings {
   width: 100%;

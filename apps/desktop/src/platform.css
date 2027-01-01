@@ -56,7 +56,7 @@
 
 /* The reading and editing area stays opaque for legibility. */
 .detail,
-.onboarding {
+.welcome {
   background: var(--color-surface-canvas);
 }
 

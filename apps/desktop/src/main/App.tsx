@@ -20,15 +20,24 @@ import {
   takeDestination,
 } from "../ipc";
 import { Icon } from "../components/Icon";
-import { Sidebar, SidebarToggles, type MeetingGroup, type MeetingRow } from "../components/Sidebar";
+import {
+  ListFailure,
+  RecordControls,
+  Sidebar,
+  SidebarToggles,
+  type MeetingGroup,
+  type MeetingRow,
+} from "../components/Sidebar";
 import { rowNote, totalWaiting } from "./digest";
 import { createDigests } from "./digests";
 import { ActionsQueue } from "./ActionsQueue";
+import { FirstRun } from "./FirstRun";
 import { MeetingDetail, type MeetingTab, type PlayStart } from "./MeetingDetail";
 import { ModelSuggestion } from "./ModelSuggestion";
 import { Onboarding, needsOnboarding } from "./Onboarding";
 import { appStore, markReviewed, needsReview } from "./reviewed";
 import { Settings, type SettingsTab } from "./Settings";
+import { snippetPieces } from "./snippet";
 import "./main.css";
 
 const SEARCH_LIMIT = 50;
@@ -45,7 +54,8 @@ const storedCollapsed = () => {
 };
 
 export function App() {
-  const [hits, setHits] = createSignal<SearchHitDto[]>([]);
+  // The hits of the last search that answered, with its words; null while there is none.
+  const [results, setResults] = createSignal<{ query: string; hits: SearchHitDto[] } | null>(null);
   const [query, setQuery] = createSignal("");
   const [selected, setSelected] = createSignal<string | null>(null);
   const [settingsOpen, setSettingsOpen] = createSignal(false);
@@ -71,6 +81,9 @@ export function App() {
     return `${words.title}. ${words.text}`;
   };
   const [recent, setRecent] = createSignal<MeetingDto[]>([]);
+  // An empty list only means no meetings once it has been read.
+  const [loaded, setLoaded] = createSignal(false);
+  const [listFailed, setListFailed] = createSignal(false);
   const [cards, setCards] = createSignal<ActionCardDto[]>([]);
   const [tab, setTab] = createSignal<MeetingTab>("notes");
   // The reviewed ids live in local storage, which is not reactive: this tells the rows to read it again.
@@ -88,6 +101,15 @@ export function App() {
   const titles = createMemo(() => new Map(recent().map((meeting) => [meeting.id, meeting.title])));
   const titleOf = (id: string) => titles().get(id) ?? found().get(id) ?? id;
 
+  const firstRun = () =>
+    loaded() &&
+    !listFailed() &&
+    recent().length === 0 &&
+    liveMeeting() === null &&
+    selected() === null &&
+    !settingsOpen() &&
+    !queueOpen();
+
   const recentRow = (meeting: MeetingDto): MeetingRow => {
     reviewedTick();
     const digest = digests().get(meeting.id);
@@ -96,7 +118,7 @@ export function App() {
       id: meeting.id,
       label: meeting.title,
       time: startTime(meeting),
-      detail: meetingSubtitle(meeting, note, digest),
+      detail: meetingSubtitle(meeting, note, digest, livePaused()),
       recording: meeting.status === "recording",
       preparing: meeting.preparation ? preparationSteps(meeting.preparation) : undefined,
     };
@@ -116,26 +138,48 @@ export function App() {
     }
     const seen = new Set<string>();
     const rows: MeetingRow[] = [];
-    for (const hit of hits()) {
+    const found = results();
+    for (const hit of found?.hits ?? []) {
       if (seen.has(hit.meeting_id)) continue;
       seen.add(hit.meeting_id);
-      rows.push({ id: hit.meeting_id, label: hit.title, detail: hit.snippet });
+      // A passage found by meaning holds no matching word: its brackets are all its own.
+      const words = hit.source_type === "semantic" ? "" : found!.query;
+      rows.push({ id: hit.meeting_id, label: hit.title, detail: snippetPieces(hit.snippet, words) });
     }
     return rows.length > 0 ? [{ label: null, rows }] : [];
   });
 
   const refreshMeetings = async () => {
+    let list: MeetingDto[];
     try {
-      const list = await listMeetings(MEETINGS_LIMIT);
-      setRecent(list);
-      sync(list);
-      setLiveMeeting(list.find((meeting) => meeting.status === "recording")?.id ?? null);
+      list = await listMeetings(MEETINGS_LIMIT);
+    } catch {
+      // Said in the list, which keeps what it already shows.
+      setListFailed(true);
+      return;
+    }
+    setRecent(list);
+    setLoaded(true);
+    setListFailed(false);
+    sync(list);
+    setLiveMeeting(list.find((meeting) => meeting.status === "recording")?.id ?? null);
+    try {
       const capture = await getCapture();
       setLivePaused(capture?.paused ?? false);
       clock.set(capture?.elapsed_ms ?? 0, capture !== null && !capture.paused);
     } catch (failure) {
       fail(failure);
     }
+  };
+
+  // The button leaves with the failure: a keyboard user goes on from the list.
+  const retryMeetings = async () => {
+    await refreshMeetings();
+    setTimeout(() => {
+      if (document.activeElement !== document.body) return;
+      const next = collapsed() ? ".sidebar-reveal .sidebar-toggle" : ".sidebar .meeting";
+      (document.querySelector<HTMLElement>(next) ?? document.querySelector<HTMLElement>(".sidebar-toggle"))?.focus();
+    }, 0);
   };
 
   const loadCards = async (id: string) => {
@@ -161,10 +205,10 @@ export function App() {
     } catch {
       // The sidebar still follows the button for this session.
     }
-    // The header that held the focus goes away: the toggle of the other one takes it.
-    if (document.activeElement?.closest(".sidebar-top, .sidebar-reveal")) {
-      const twin = value ? ".sidebar-reveal" : ".sidebar .sidebar-top";
-      setTimeout(() => document.querySelector<HTMLButtonElement>(`${twin} button:last-child`)?.focus(), 0);
+    // What held the focus goes away with the sidebar or its header: the other toggle takes it.
+    if (document.activeElement?.closest(".sidebar, .sidebar-reveal")) {
+      const twin = value ? ".sidebar-reveal" : ".sidebar";
+      setTimeout(() => document.querySelector<HTMLButtonElement>(`${twin} .sidebar-toggle`)?.focus(), 0);
     }
   };
 
@@ -178,6 +222,10 @@ export function App() {
   // Closing the field also clears the search, so the list comes back whole.
   const toggleSearch = () => {
     if (!searchOpen() && query() === "") return openSearch();
+    // Escape takes the field away with the focus in it: the button that opens it takes it back.
+    if (document.activeElement?.closest(".nav-search")) {
+      setTimeout(() => document.querySelector<HTMLButtonElement>(".sidebar .sidebar-top button")?.focus(), 0);
+    }
     setSearchOpen(false);
     onQuery("");
   };
@@ -213,6 +261,15 @@ export function App() {
     }
   };
 
+  // The page's start button leaves with the first meeting: a keyboard user goes on to the live controls.
+  const recordFirst = async (event: MouseEvent) => {
+    const keyboard = event.detail === 0;
+    await newRecording();
+    if (!keyboard) return;
+    const controls = collapsed() ? ".sidebar-reveal" : ".sidebar";
+    setTimeout(() => document.querySelector<HTMLElement>(`${controls} .live-head`)?.focus(), 0);
+  };
+
   const follow = async () => {
     try {
       const to = await takeDestination();
@@ -229,13 +286,13 @@ export function App() {
   const onDeleted = (id: string) => {
     setSelected(null);
     setCards((current) => current.filter((card) => card.meeting_id !== id));
-    setHits((current) => current.filter((hit) => hit.meeting_id !== id));
+    setResults((current) => current && { ...current, hits: current.hits.filter((hit) => hit.meeting_id !== id) });
     void refreshMeetings();
   };
 
   const runSearch = async (text: string) => {
     if (text.trim() === "") {
-      setHits([]);
+      setResults(null);
       void refreshMeetings();
       return;
     }
@@ -244,7 +301,9 @@ export function App() {
         { type: "search_meetings", query: text, limit: SEARCH_LIMIT },
         "search_hits",
       );
-      setHits(reply.data);
+      // A slower, older search must not replace a newer one.
+      if (text !== query()) return;
+      setResults({ query: text, hits: reply.data });
       setFound((current) => new Map([...current, ...reply.data.map((hit): [string, string] => [hit.meeting_id, hit.title])]));
     } catch (failure) {
       fail(failure);
@@ -346,7 +405,7 @@ export function App() {
         setCaptureWarning(lasting ? { code: event.code, message: event.message } : null);
       }
       // No toast for what the live card on screen already says; a failure keeps its own, with the details.
-      const inCard = lasting && problem.tone === "warning" && liveMeeting() !== null && !collapsed();
+      const inCard = lasting && problem.tone === "warning" && liveMeeting() !== null;
       if (!inCard) showProblem(problem, () => openSettings("ai"));
     }
   });
@@ -377,7 +436,7 @@ export function App() {
     <>
       <Show when={onboarding() !== null}>
         <Show when={!onboarding()} fallback={<Onboarding onDone={() => setOnboarding(false)} />}>
-          <div class="layout" data-collapsed={collapsed() ? "" : undefined}>
+          <div class="layout" data-collapsed={collapsed() ? "" : undefined} data-live={liveMeeting() ? "" : undefined}>
             <div class="titlebar-drag" data-tauri-drag-region />
             <Sidebar
               query={query()}
@@ -392,6 +451,10 @@ export function App() {
               onStop={() => void controlCapture("meeting_stop")}
               groups={groups()}
               selected={settingsOpen() || queueOpen() ? null : selected()}
+              noStart={firstRun()}
+              pending={query().trim() === "" ? !loaded() : results() === null}
+              onRetryList={listFailed() ? () => void retryMeetings() : undefined}
+              queueOpen={queueOpen() && !settingsOpen()}
               onSelect={select}
               onNewRecording={() => void newRecording()}
               waiting={totalWaiting(digests())}
@@ -407,10 +470,25 @@ export function App() {
                 collapsed
                 onSearch={openSearch}
                 onToggle={() => setSidebarCollapsed(false)}
-              />
+              >
+                <RecordControls
+                  liveMeeting={liveMeeting()}
+                  livePaused={livePaused()}
+                  liveElapsedMs={clock.elapsedMs()}
+                  liveWarning={liveWarning()}
+                  onTogglePause={() => void controlCapture("meeting_pause")}
+                  onStop={() => void controlCapture("meeting_stop")}
+                  onSelect={select}
+                  onNewRecording={() => void newRecording()}
+                  noStart={firstRun()}
+                />
+              </SidebarToggles>
             </Show>
 
             <main class="detail">
+              <Show when={firstRun()}>
+                <FirstRun onRecord={(event) => void recordFirst(event)} />
+              </Show>
               {/* Hidden, not unmounted, off the home screen: unmounting would drop its download queue. */}
               <div hidden={settingsOpen() || selected() !== null}>
                 <ModelSuggestion shown={!settingsOpen() && selected() === null} />
@@ -429,7 +507,25 @@ export function App() {
                     }}
                   />
                 }>
-                <Show when={selected()} keyed fallback={<p class="empty">{t().meeting.select}</p>}>
+                <Show
+                  when={selected()}
+                  keyed
+                  fallback={
+                    // With the sidebar hidden, the page says it: the list is not there to.
+                    <Show
+                      when={listFailed()}
+                      fallback={
+                        <Show when={loaded() && !firstRun()}>
+                          <p class="empty">{t().meeting.select}</p>
+                        </Show>
+                      }
+                    >
+                      <Show when={collapsed()}>
+                        <ListFailure class="empty" onRetry={() => void retryMeetings()} />
+                      </Show>
+                    </Show>
+                  }
+                >
                   {(id) => (
                     <MeetingDetail
                       meetingId={id}
@@ -437,6 +533,7 @@ export function App() {
                       onTab={setTab}
                       title={titleOf(id)}
                       meeting={recent().find((meeting) => meeting.id === id) ?? null}
+                      paused={livePaused()}
                       cards={cards().filter((card) => card.meeting_id === id)}
                       start={start()}
                       onCard={upsertCard}

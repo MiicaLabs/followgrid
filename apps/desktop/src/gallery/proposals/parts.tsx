@@ -61,6 +61,8 @@ interface WinProps {
   groups?: MeetingGroup[];
   selected?: string | null;
   waiting?: number;
+  /** The queue is the page shown. */
+  queueOpen?: boolean;
   /** A live card: the proposed one takes the start button's place, the old one stood under the entries. */
   card?: JSX.Element;
   /** The content of `main.detail`. */
@@ -71,6 +73,7 @@ interface WinProps {
 export function Win(props: WinProps) {
   let frame!: HTMLDivElement;
   let spare: HTMLDivElement | undefined;
+  let idle: HTMLDivElement | undefined;
   // Without data-os the sidebar writes "Ctrl+" for ⌘. The proposal also renames the start button, whose
   // label comes from the app's strings, and puts its live card where that button was.
   onSettled(() => {
@@ -78,6 +81,9 @@ export function Win(props: WinProps) {
     if (shortcut) shortcut.textContent = "⌘,";
     const label = props.proposed ? frame.querySelector(".new-recording")?.lastChild : null;
     if (label) label.textContent = "Enregistrer";
+    // With nothing waiting, the old window kept the queue's entry, greyed.
+    const entry = idle?.firstElementChild;
+    if (entry) frame.querySelector(".sidebar .meetings-scroll")!.before(entry);
     const card = spare?.firstElementChild;
     if (!card) return;
     if (props.proposed) return frame.querySelector(".sidebar .sidebar-top")!.after(card);
@@ -114,6 +120,7 @@ export function Win(props: WinProps) {
             onSelect={nothing}
             onNewRecording={nothing}
             waiting={props.waiting ?? 2}
+            queueOpen={props.queueOpen}
             onOpenWaiting={nothing}
             onCollapse={nothing}
             settingsOpen={false}
@@ -136,6 +143,15 @@ export function Win(props: WinProps) {
           <i />
           <i />
         </span>
+        <Show when={!props.proposed && props.waiting === 0}>
+          <div hidden ref={(element) => (idle = element)}>
+            <div class="nav-entries">
+              <Button class="nav-entry" data-variant="ghost" disabled>
+                <span class="nav-label">Actions à valider</span>
+              </Button>
+            </div>
+          </div>
+        </Show>
         <Show when={props.card}>
           <div hidden ref={(element) => (spare = element)}>
             {props.card}

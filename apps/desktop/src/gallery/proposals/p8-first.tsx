@@ -84,6 +84,7 @@ function Actions(props: { width: number; height: number; state: Queue; proposed?
       label={props.proposed ? "Page des actions proposée" : "Page des actions actuelle"}
       selected={null}
       waiting={cards().length}
+      queueOpen={props.proposed}
     >
       <section class="actions queue" aria-label="Actions à valider">
         <Show when={!props.proposed || props.state !== "done"}>

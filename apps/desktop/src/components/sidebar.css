@@ -14,7 +14,17 @@
   flex: none;
   align-items: center;
   justify-content: flex-end;
-  gap: var(--space-2);
+  min-height: 32px;
+  /* The buttons sit a little into the sidebar's padding, for more room after the name. */
+  margin-right: calc(-1 * var(--space-4));
+}
+
+/* Smaller than elsewhere, so the hover circle stays clear of the name. */
+.sidebar-top .icon-button,
+.sidebar-reveal .icon-button {
+  flex: none;
+  width: 28px;
+  height: 28px;
 }
 
 /* A click on the logo falls through to the header, which drags the window. */
@@ -32,13 +42,18 @@
 
 /* Right of the macOS traffic lights, which the header shares its line with. */
 :root[data-os="macos"]:not([data-fullscreen]) .brand {
-  margin-left: calc(var(--lights-end) - var(--space-10));
+  margin-left: calc(var(--lights-end) - var(--space-10) - var(--space-4));
   padding-left: 0;
 }
 
 .sidebar .empty {
   padding: var(--space-8) var(--space-12);
   color: var(--color-text-muted);
+}
+
+/* Its button and card are laid out by what holds them. */
+.record-controls {
+  display: contents;
 }
 
 .new-recording {
@@ -263,12 +278,14 @@
 }
 
 .meeting-id {
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
   min-width: 0;
   overflow: hidden;
+  overflow-wrap: anywhere;
   font-size: var(--font-size-14);
   font-weight: var(--font-weight-medium);
-  text-overflow: ellipsis;
-  white-space: nowrap;
 }
 
 .meeting-time {
@@ -287,6 +304,39 @@
   font-weight: var(--font-weight-regular);
   text-overflow: ellipsis;
   white-space: nowrap;
+}
+
+/* A found passage takes two lines, its matching words in ink. */
+.meeting-snippet[data-search] {
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow-wrap: anywhere;
+  white-space: normal;
+}
+
+.meeting-snippet strong {
+  color: var(--color-text-primary);
+  font-weight: var(--font-weight-semibold);
+}
+
+.list-failure {
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--space-8);
+  padding: var(--space-8) var(--space-10);
+}
+
+.list-failure p {
+  color: var(--color-danger);
+}
+
+/* In the middle of the page, while the sidebar is hidden. */
+.list-failure.empty {
+  align-items: center;
+  margin: auto;
 }
 
 /* The search row: the navigation row with a borderless field inside, ringed while it has focus. */

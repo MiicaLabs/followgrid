@@ -1,6 +1,8 @@
 import { Button } from "@ui-sdk/solid/button";
+import type { JSX } from "@solidjs/web";
 import { createEffect, For, Show } from "solid-js";
 import { t } from "../i18n";
+import type { Piece } from "../main/snippet";
 import { clock } from "../main/time";
 import { Icon } from "./Icon";
 
@@ -9,8 +11,8 @@ export interface MeetingRow {
   label: string;
   /** The start time at the right of the title. */
   time?: string;
-  /** The second line. */
-  detail: string;
+  /** The second line, or the passage a search found. */
+  detail: string | Piece[];
   /** The meeting is being recorded. */
   recording?: boolean;
   /** Progress of the three preparation steps, 0 to 1 each, while the meeting is prepared. */
@@ -26,11 +28,8 @@ export interface MeetingGroup {
 /** Where the data goes, as Settings > Informations says it. */
 export type PrivacyMode = "local" | "cloud-summary" | "cloud-speech";
 
-interface SidebarProps {
-  query: string;
-  onQuery: (value: string) => void;
-  searchOpen: boolean;
-  onToggleSearch: () => void;
+/** The start button and, while a call is recorded, its state and controls. */
+interface RecordProps {
   liveMeeting: string | null;
   livePaused: boolean;
   liveElapsedMs: number;
@@ -38,13 +37,28 @@ interface SidebarProps {
   liveWarning: string | null;
   onTogglePause: () => void;
   onStop: () => void;
-  groups: MeetingGroup[];
-  selected: string | null;
   onSelect: (id: string) => void;
   onNewRecording: () => void;
+  /** The page shows its own start button. */
+  noStart?: boolean;
+}
+
+interface SidebarProps extends RecordProps {
+  query: string;
+  onQuery: (value: string) => void;
+  searchOpen: boolean;
+  onToggleSearch: () => void;
+  groups: MeetingGroup[];
+  /** Nothing has been read yet, so an empty list says nothing. */
+  pending?: boolean;
+  /** Set when the meetings could not be read: reads them again. */
+  onRetryList?: () => void;
+  selected: string | null;
   /** Cards waiting for a decision, across meetings. */
   waiting: number;
   onOpenWaiting: () => void;
+  /** The page of waiting cards is on screen. */
+  queueOpen?: boolean;
   onCollapse: () => void;
   settingsOpen: boolean;
   onOpenSettings: () => void;
@@ -54,7 +68,13 @@ interface SidebarProps {
 export const modifierKey = () => (document.documentElement.dataset.os === "macos" ? "⌘" : "Ctrl+");
 
 /** The logo, the name, Rechercher and the sidebar toggle: the sidebar header, and the top left corner while it is hidden. */
-export function SidebarToggles(props: { class: string; collapsed: boolean; onSearch: () => void; onToggle: () => void }) {
+export function SidebarToggles(props: {
+  class: string;
+  collapsed: boolean;
+  onSearch: () => void;
+  onToggle: () => void;
+  children?: JSX.Element;
+}) {
   return (
     <div class={props.class} data-tauri-drag-region>
       <p class="brand">
@@ -74,18 +94,22 @@ export function SidebarToggles(props: { class: string; collapsed: boolean; onSea
       </button>
       <button
         type="button"
-        class="icon-button"
+        class="icon-button sidebar-toggle"
         aria-label={props.collapsed ? t().sidebar.expand : t().sidebar.collapse}
+        // A click leaves the focus, and the caret, where it was.
+        onMouseDown={(event) => event.preventDefault()}
         onClick={props.onToggle}
       >
         <Icon name="panel-left" />
       </button>
+      {props.children}
     </div>
   );
 }
 
-export function Sidebar(props: SidebarProps) {
-  let nav!: HTMLElement;
+/** In the sidebar, or at the top of the window while the sidebar is hidden. */
+export function RecordControls(props: RecordProps) {
+  let box!: HTMLDivElement;
   // Starting and stopping replace the pressed button: a keyboard user goes on from what took its place,
   // unless they have moved elsewhere while the command ran.
   let keyboard = false;
@@ -99,21 +123,22 @@ export function Sidebar(props: SidebarProps) {
       if (!keyboard) return;
       keyboard = false;
       setTimeout(() => {
-        if (document.activeElement === document.body) nav.querySelector<HTMLElement>(".new-recording, .live-head")?.focus();
+        if (document.activeElement === document.body) box.querySelector<HTMLElement>(".new-recording, .live-head")?.focus();
       });
     },
   );
   return (
-    <nav class="sidebar" aria-label={t().sidebar.meetings} ref={(element) => (nav = element)}>
-      <SidebarToggles class="sidebar-top" collapsed={false} onSearch={props.onToggleSearch} onToggle={props.onCollapse} />
+    <div class="record-controls" ref={(element) => (box = element)}>
       {/* The live card takes the start button's place: only one call is recorded at a time. */}
       <Show
         when={props.liveMeeting}
         fallback={
-          <Button class="new-recording" data-variant="solid" onClick={(event: MouseEvent) => pressed(event, props.onNewRecording)}>
-            <span class="rec-dot" aria-hidden="true" />
-            {t().sidebar.newRecording}
-          </Button>
+          <Show when={!props.noStart}>
+            <Button class="new-recording" data-variant="solid" onClick={(event: MouseEvent) => pressed(event, props.onNewRecording)}>
+              <span class="rec-dot" aria-hidden="true" />
+              {t().sidebar.newRecording}
+            </Button>
+          </Show>
         }
       >
         {(id) => (
@@ -149,9 +174,48 @@ export function Sidebar(props: SidebarProps) {
           </div>
         )}
       </Show>
+    </div>
+  );
+}
+
+/** The meetings could not be read: not the same thing as having none. */
+export function ListFailure(props: { class?: string; onRetry: () => void }) {
+  return (
+    <div class={`list-failure ${props.class ?? ""}`}>
+      <p role="alert">{t().sidebar.unreadable}</p>
+      <Button data-size="sm" onClick={props.onRetry}>
+        {t().popover.retry}
+      </Button>
+    </div>
+  );
+}
+
+/** The passage a search found: the matching words in bold. */
+function Detail(props: { detail: string | Piece[] }) {
+  const pieces = () => (typeof props.detail === "string" ? null : props.detail);
+  return (
+    <Show when={pieces()} fallback={<span class="meeting-snippet">{props.detail as string}</span>}>
+      {(found) => (
+        <span class="meeting-snippet" data-search>
+          <For each={found()}>{(piece) => (piece.match ? <strong>{piece.text}</strong> : piece.text)}</For>
+        </span>
+      )}
+    </Show>
+  );
+}
+
+export function Sidebar(props: SidebarProps) {
+  const searching = () => props.searchOpen || props.query !== "";
+  // Nothing waiting: the entry leaves, unless its page is the one open. A search keeps the field to itself.
+  const queueEntry = () => !searching() && (props.waiting > 0 || props.queueOpen);
+  return (
+    <nav class="sidebar" aria-label={t().sidebar.meetings}>
+      <SidebarToggles class="sidebar-top" collapsed={false} onSearch={props.onToggleSearch} onToggle={props.onCollapse} />
+      <RecordControls {...props} />
+      <Show when={searching() || queueEntry()}>
       <div class="nav-entries">
         {/* Rechercher in the header opens the field here; Escape closes it. */}
-        <Show when={props.searchOpen || props.query !== ""}>
+        <Show when={searching()}>
           <div class="nav-entry nav-search">
             <Icon name="search" />
             <input
@@ -166,15 +230,32 @@ export function Sidebar(props: SidebarProps) {
             <kbd class="kbd">{modifierKey()}K</kbd>
           </div>
         </Show>
-        <Button class="nav-entry" data-variant="ghost" disabled={props.waiting === 0} onClick={props.onOpenWaiting}>
-          <span class="nav-label">{t().sidebar.actionsToReview}</span>
-          <Show when={props.waiting > 0}>
-            <span class="count">{props.waiting}</span>
-          </Show>
-        </Button>
+        <Show when={queueEntry()}>
+          <Button
+            class="nav-entry"
+            data-variant="ghost"
+            data-selected={props.queueOpen ? "" : undefined}
+            aria-current={props.queueOpen ? "page" : undefined}
+            onClick={props.onOpenWaiting}
+          >
+            <span class="nav-label">{t().sidebar.actionsToReview}</span>
+            <Show when={props.waiting > 0}>
+              <span class="count">{props.waiting}</span>
+            </Show>
+          </Button>
+        </Show>
       </div>
+      </Show>
       <div class="meetings-scroll">
-        <For each={props.groups} fallback={<p class="empty">{props.query.trim() ? t().sidebar.noneFound : t().sidebar.none}</p>}>
+        <Show when={props.onRetryList}>{(retry) => <ListFailure onRetry={retry()} />}</Show>
+        <For
+          each={props.groups}
+          fallback={
+            <Show when={!props.pending && !props.onRetryList}>
+              <p class="empty">{props.query.trim() ? t().sidebar.noneFound : t().sidebar.none}</p>
+            </Show>
+          }
+        >
           {(group) => (
             <section class="day-group">
               <Show when={group.label}>{(label) => <h2 class="day-heading">{label()}</h2>}</Show>
@@ -194,7 +275,7 @@ export function Sidebar(props: SidebarProps) {
                           <span class="meeting-id">{meeting.label}</span>
                           <Show when={meeting.time}>{(time) => <span class="meeting-time">{time()}</span>}</Show>
                         </span>
-                        <span class="meeting-snippet">{meeting.detail}</span>
+                        <Detail detail={meeting.detail} />
                         <Show when={meeting.preparing}>
                           {(steps) => (
                             <span class="prep-bar" aria-hidden="true">
