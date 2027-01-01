@@ -19,7 +19,7 @@ cask "followgrid" do
 
   postflight_steps do
     run "/usr/bin/xattr",
-        args:         ["-d", "com.apple.quarantine", "{{appdir}}/Followgrid.app"],
+        args:         ["-dr", "com.apple.quarantine", "{{appdir}}/Followgrid.app"],
         must_succeed: false
   end
 
