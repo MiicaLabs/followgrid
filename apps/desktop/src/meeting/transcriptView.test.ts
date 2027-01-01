@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { NoteDto, SegmentDto } from "@followgrid/protocol-ts";
-import { activeLine, laneBars, lineAt, matchPieces, moments, parseEngine, stripLength, turns, visibleLines } from "./transcriptView";
+import { activeLine, laneBars, lineAt, matchPieces, moments, stripLength, turns, visibleLines } from "./transcriptView";
 
 const seg = (source: "mic" | "system", start_ms: number, end_ms: number, text = "x"): SegmentDto => ({
   source,
@@ -66,16 +66,6 @@ describe("lineAt and moments", () => {
     expect(moments([note(9000, "action"), note(0, null), note(3000, null), note(0, "marker")]).map((n) => n.timestamp_ms)).toEqual([
       0, 3000, 9000,
     ]);
-  });
-});
-
-describe("parseEngine", () => {
-  it("reads local, a cloud host, and treats anything else as unknown", () => {
-    expect(parseEngine("local")).toEqual({ kind: "local" });
-    expect(parseEngine("cloud:api.mistral.ai")).toEqual({ kind: "cloud", host: "api.mistral.ai" });
-    expect(parseEngine("cloud:")).toBeNull();
-    expect(parseEngine(null)).toBeNull();
-    expect(parseEngine("other")).toBeNull();
   });
 });
 

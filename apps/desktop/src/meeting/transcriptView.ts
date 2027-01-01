@@ -108,10 +108,3 @@ export function activeLine(segments: SegmentDto[], ms: number): number {
 /** The notes taken at a moment (a tagged note or one with a time), in time order. */
 export const moments = (notes: NoteDto[]) =>
   notes.filter((n) => n.timestamp_ms !== 0 || n.tag !== null).sort((a, b) => a.timestamp_ms - b.timestamp_ms);
-
-/** What `meetings.transcript_engine` says: the local model, an endpoint's host, or nothing known. */
-export function parseEngine(engine: string | null): { kind: "local" } | { kind: "cloud"; host: string } | null {
-  if (engine === "local") return { kind: "local" };
-  if (engine?.startsWith("cloud:") && engine.length > 6) return { kind: "cloud", host: engine.slice(6) };
-  return null;
-}

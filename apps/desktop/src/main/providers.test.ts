@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { isTextModel, providerLabel, providerOfHost, retirement, speechPresets, timedByPassage } from "./providers";
+import { isTextModel, providerLabel, retirement, speechPresets, timedByPassage } from "./providers";
 
 describe("providerLabel", () => {
   it("names a preset without its parenthesis", () => {
@@ -11,13 +11,6 @@ describe("providerLabel", () => {
     expect(providerLabel("https://llm.example.test/v1")).toBe("llm.example.test");
     expect(providerLabel("not a url")).toBeNull();
     expect(providerLabel(null)).toBeNull();
-  });
-});
-
-describe("providerOfHost", () => {
-  it("names the provider a transcript came from, or its host", () => {
-    expect(providerOfHost("generativelanguage.googleapis.com")).toBe("Google Gemini");
-    expect(providerOfHost("llm.example.test")).toBe("llm.example.test");
   });
 });
 

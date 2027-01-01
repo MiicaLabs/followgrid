@@ -3,12 +3,10 @@ import type { MeetingDto, SegmentDto } from "@followgrid/protocol-ts";
 import { AudioOrb } from "../components/AudioOrb";
 import { Icon } from "../components/Icon";
 import { t } from "../i18n";
-import { providerOfHost } from "../main/providers";
 import { meetingMeta } from "../rules/format";
 import { talkShare } from "../rules/talkShare";
 import { MeetingTitle } from "./MeetingTitle";
 import { SpeechLanes } from "./SpeechLanes";
-import { parseEngine } from "./transcriptView";
 
 interface MeetingHeadProps {
   meetingId: string;
@@ -49,11 +47,6 @@ function PlayOrb(props: { share: number; interrupted: boolean; playing: boolean;
 
 /** When the meeting was, its title, edited in place, its sound mark and who spoke when. */
 export function MeetingHead(props: MeetingHeadProps) {
-  const source = () => {
-    const engine = props.meeting?.transcript_state === "done" ? parseEngine(props.meeting.transcript_engine) : null;
-    const by = engine && (engine.kind === "cloud" ? t().meeting.transcribedBy(providerOfHost(engine.host)) : t().meeting.transcribedHere);
-    return [t().meeting.capturedLocally, by].filter(Boolean).join(". ");
-  };
   /** Both voices known and told apart. */
   const voices = () => !props.meeting?.voices_mixed && props.segments.length > 0;
 
@@ -70,10 +63,6 @@ export function MeetingHead(props: MeetingHeadProps) {
             onRenaming={props.onRenaming}
             onFailure={props.onFailure}
           />
-          <p class="flex items-center gap-1.5 text-meta text-text-muted">
-            <Icon name="lock" size={14} />
-            {source()}
-          </p>
         </div>
         <Show when={props.meeting?.status !== "recording"}>
           <PlayOrb
