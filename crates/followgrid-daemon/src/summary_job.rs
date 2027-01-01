@@ -80,8 +80,10 @@ impl SummaryJob {
 
     fn warn(&self, message: String) {
         let warning = DaemonWarning::Summary(message);
-        self.hub.publish(&Event::Warning(Warning::from(&warning)));
+        // Stored first: a client that reads the list on this event must find the warning in it.
+        let event = Event::Warning(Warning::from(&warning));
         self.warnings.push(warning);
+        self.hub.publish(&event);
     }
 }
 

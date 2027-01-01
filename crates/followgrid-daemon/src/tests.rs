@@ -1540,11 +1540,14 @@ fn deleting_a_meeting_removes_its_audio_files() {
         .collect();
     assert!(!files.is_empty() && files.iter().all(|f| f.is_file()));
 
-    h.handle
-        .dispatch(Command::DeleteMeeting {
-            meeting_id: id.clone(),
-        })
-        .unwrap();
+    // Refused while the meeting is still being prepared.
+    let deadline = std::time::Instant::now() + std::time::Duration::from_secs(10);
+    while let Err(err) = h.handle.dispatch(Command::DeleteMeeting {
+        meeting_id: id.clone(),
+    }) {
+        assert!(std::time::Instant::now() < deadline, "{err}");
+        std::thread::sleep(std::time::Duration::from_millis(20));
+    }
     assert!(audio_rows(&h, &id).is_empty());
     assert!(files.iter().all(|f| !f.exists()));
 }
