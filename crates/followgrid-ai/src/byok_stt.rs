@@ -1,10 +1,12 @@
-//! Bring-your-own-key speech-to-text for OpenAI-compatible `/audio/transcriptions` endpoints.
+//! Bring-your-own-key speech-to-text: OpenAI-compatible `/audio/transcriptions` endpoints here,
+//! and the choice of adapter for an endpoint.
 //!
 //! Like the LLM client, every request goes through a [`GuardedTransport`] and the API key is
 //! fetched per request from a [`SecretProvider`].
 
 use crate::byok::{SecretProvider, status_error};
 use crate::error::AiError;
+use crate::gemini_stt::GeminiSttProvider;
 use crate::router::GuardedTransport;
 use crate::stt::STT_SAMPLE_RATE_HZ;
 use followgrid_domain::{
@@ -67,8 +69,43 @@ impl fmt::Debug for OpenAiCompatSttProvider {
     }
 }
 
+/// The adapter for this endpoint: Gemini has a protocol of its own, every other provider the
+/// OpenAI one.
+#[must_use]
+pub fn byok_stt_provider(
+    base_url: String,
+    model: String,
+    secrets: Arc<dyn SecretProvider>,
+    transport: Arc<GuardedTransport>,
+) -> Box<dyn SttProvider> {
+    if base_url.starts_with("https://generativelanguage.googleapis.com/") {
+        Box::new(GeminiSttProvider::new(base_url, model, secrets, transport))
+    } else {
+        Box::new(OpenAiCompatSttProvider::new(
+            base_url, model, secrets, transport,
+        ))
+    }
+}
+
+/// What the request carries besides the model and the audio, which differs by provider.
+fn request_fields(base_url: &str, model: &str) -> &'static [(&'static str, &'static str)] {
+    let rest = base_url
+        .split_once("://")
+        .map_or(base_url, |(_, rest)| rest);
+    match rest.split('/').next().unwrap_or_default() {
+        // Segments are timed only when asked for; `response_format` is not documented.
+        "api.mistral.ai" | "api.eu.mistral.ai" => &[("timestamp_granularities", "segment")],
+        "api.scaleway.ai" => &[("response_format", "json")],
+        // At OpenAI only the Whisper models return timed segments; the others take `json` alone.
+        "api.openai.com" | "eu.api.openai.com" if !model.starts_with("whisper") => {
+            &[("response_format", "json")]
+        }
+        _ => &[("response_format", "verbose_json")],
+    }
+}
+
 /// 16 kHz mono 16-bit PCM WAV of `samples`.
-fn wav_bytes(samples: &[f32]) -> Vec<u8> {
+pub(crate) fn wav_bytes(samples: &[f32]) -> Vec<u8> {
     let data_len = u32::try_from(samples.len() * 2).unwrap_or(u32::MAX);
     let mut wav = Vec::with_capacity(44 + samples.len() * 2);
     wav.extend_from_slice(b"RIFF");
@@ -92,13 +129,13 @@ fn wav_bytes(samples: &[f32]) -> Vec<u8> {
 
 /// The multipart body and its boundary. The boundary is derived from the audio's digest, so it
 /// cannot be known to collide with the audio it delimits.
-fn multipart(model: &str, wav: &[u8]) -> (String, Vec<u8>) {
+fn multipart(model: &str, fields: &[(&str, &str)], wav: &[u8]) -> (String, Vec<u8>) {
     let boundary = format!(
         "followgrid{}",
         &hex_lower(Sha256::digest(wav).as_slice())[..32]
     );
     let mut body = Vec::with_capacity(wav.len() + 512);
-    for (name, value) in [("model", model), ("response_format", "verbose_json")] {
+    for (name, value) in std::iter::once(&("model", model)).chain(fields) {
         body.extend_from_slice(
             format!(
                 "--{boundary}\r\nContent-Disposition: form-data; name=\"{name}\"\r\n\r\n{value}\r\n"
@@ -117,7 +154,7 @@ fn multipart(model: &str, wav: &[u8]) -> (String, Vec<u8>) {
     (boundary, body)
 }
 
-fn seconds_to_ms(seconds: f64) -> i64 {
+pub(crate) fn seconds_to_ms(seconds: f64) -> i64 {
     (seconds * 1_000.0).round().max(0.0) as i64
 }
 
@@ -136,7 +173,8 @@ impl SttProvider for OpenAiCompatSttProvider {
         }
         let key = self.secrets.api_key()?;
         let wav = wav_bytes(request.samples);
-        let (boundary, body) = multipart(&self.model, &wav);
+        let fields = request_fields(&self.base_url, &self.model);
+        let (boundary, body) = multipart(&self.model, fields, &wav);
         let headers = [
             ("Authorization".to_owned(), format!("Bearer {key}")),
             (
@@ -295,6 +333,46 @@ mod tests {
         assert!(text.contains("name=\"response_format\"\r\n\r\nverbose_json\r\n"));
         assert!(text.contains("name=\"file\"; filename=\"audio.wav\""));
         assert!(body.windows(4).any(|w| w == b"RIFF"));
+    }
+
+    #[test]
+    fn each_provider_is_asked_in_its_own_way() {
+        let fields = |url: &str, model: &str| {
+            let fake = Fake::replying(200, r#"{"text":"hi"}"#);
+            let guarded = Arc::new(GuardedTransport::new(Arc::new(Strict(false)), fake.clone()));
+            let p = OpenAiCompatSttProvider::new(url, model, Arc::new(key()), guarded);
+            run(&p, &[0.0; 160]).unwrap();
+            let seen = fake.seen.lock().unwrap();
+            let body = String::from_utf8_lossy(&seen[0].2).into_owned();
+            ["response_format", "timestamp_granularities"].map(|name| {
+                body.split_once(&format!("name=\"{name}\"\r\n\r\n"))
+                    .and_then(|(_, rest)| rest.split_once("\r\n"))
+                    .map(|(value, _)| value.to_owned())
+            })
+        };
+        let format = |v: &str| [Some(v.to_owned()), None];
+        let openai = "https://api.openai.com/v1";
+        assert_eq!(fields(openai, "gpt-transcribe"), format("json"));
+        assert_eq!(fields(openai, "gpt-4o-transcribe"), format("json"));
+        assert_eq!(fields(openai, "whisper-1"), format("verbose_json"));
+        assert_eq!(
+            fields("https://api.scaleway.ai/v1", "whisper-large-v3"),
+            format("json")
+        );
+        assert_eq!(
+            fields(
+                "https://api.eu.mistral.ai/v1",
+                "voxtral-mini-transcribe-latest"
+            ),
+            [None, Some("segment".to_owned())]
+        );
+        for url in [
+            "https://api.groq.com/openai/v1",
+            "https://oai.endpoints.kepler.ai.cloud.ovh.net/v1",
+            "https://host/v1",
+        ] {
+            assert_eq!(fields(url, "whisper-large-v3"), format("verbose_json"));
+        }
     }
 
     #[test]

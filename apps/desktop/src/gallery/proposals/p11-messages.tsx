@@ -9,6 +9,7 @@ import { fr } from "../../locales/fr";
 import { DownloadBar } from "../../main/Models";
 import { PlayerBar } from "../../main/PlayerBar";
 import type { ProposalSpec } from ".";
+import { was } from "./before-strings";
 import { DURATION, MEETING, NOT_HEARD, NOTES } from "./data";
 import { LiveCard, MeetingPage, Notes, Pair, Win } from "./parts";
 import "../../main/export-dialog.css";
@@ -529,7 +530,7 @@ export const messages: ProposalSpec = {
         before={
           <>
             <div class="surface p11-dialog">
-              <p>{fr.models.downloading(42)}</p>
+              <p>{was.models.downloading(42)}</p>
               <DownloadBar percent={42} label={fr.models.progressOf("Parakeet")} />
             </div>
             <div class="surface p11-dialog">

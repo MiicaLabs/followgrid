@@ -1,43 +1,42 @@
-.model-suggestion {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-12);
-  max-width: 36rem;
-}
-
-.model-suggestion[data-finished] {
-  background: color-mix(in srgb, var(--color-success) 10%, var(--color-surface-canvas));
-}
-
-.suggestion-models {
+/* The model offered on the home screen: one centred card. */
+.model-banner {
   display: flex;
   flex-direction: column;
   gap: var(--space-8);
-  margin: 0;
-  padding: 0;
-  list-style: none;
+  box-sizing: border-box;
+  width: 100%;
+  max-width: 34rem;
+  margin-inline: auto;
 }
 
-.suggestion-model {
+.model-banner p {
+  margin: 0;
+}
+
+.model-banner h2 {
   display: flex;
-  flex-direction: column;
-  gap: var(--space-4);
-  padding: var(--space-12);
-  border: 1px solid transparent;
-  background: var(--color-fill-selected);
-  transition: border-color 200ms ease, background 200ms ease;
+  align-items: flex-start;
+  gap: var(--space-8);
 }
 
-.suggestion-model[data-state="active"] {
-  border-color: var(--color-text-primary);
+.model-banner h2 .icon {
+  flex: none;
+  margin-top: 4px;
+  color: var(--color-danger);
 }
 
-.suggestion-model[data-state="ready"] {
-  background: color-mix(in srgb, var(--color-success) 12%, transparent);
+.model-banner code {
+  font-family: var(--font-geist-mono);
+  font-size: var(--font-size-11);
+  overflow-wrap: anywhere;
+  user-select: text;
 }
 
-.suggestion-model p {
-  margin: 0;
+.model-banner-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: var(--space-8);
 }
 
 .download-bar {
@@ -67,12 +66,6 @@
   animation: download-shimmer 1.2s linear infinite;
 }
 
-.suggestion-overall {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-4);
-}
-
 @keyframes download-shimmer {
   from {
     background-position: 200% 0;
@@ -83,8 +76,7 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .download-bar span,
-  .suggestion-model {
+  .download-bar span {
     transition: none;
   }
 
@@ -92,4 +84,3 @@
     animation: none;
   }
 }
-

@@ -1,5 +1,5 @@
 /* One section title, one subtitle and one help style. */
-:is(.settings-step, .ai-step, .notes-head, .summary, .moments, .transcript, .prep-card, .untranscribed, .model-suggestion) :is(h2, h3),
+:is(.set-section, .settings-step, .ai-step, .notes-head, .summary, .moments, .transcript, .prep-card, .untranscribed, .model-banner) :is(h2, h3),
 .actions h2 {
   font-size: var(--font-size-16);
   font-weight: var(--font-weight-semibold);

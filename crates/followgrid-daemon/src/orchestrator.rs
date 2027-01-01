@@ -5,7 +5,7 @@ use crate::config::{CaptureFactory, OpenUrl};
 use crate::error::{DaemonError, DaemonWarning};
 use crate::event_loop::{EventHub, Warnings};
 use crate::lifecycle::CaptureGate;
-use crate::llm::{ProfileStt, key_account, settle_legacy_key};
+use crate::llm::{ProfileStt, Step, key_marker, settle_legacy_key};
 use crate::models::ModelService;
 use crate::playback::{HEADER_BYTES, MeetingAudio};
 use crate::postcall::{Preparation, Progress, SpeechProviders, Worker};
@@ -670,20 +670,25 @@ impl Orchestrator {
                 summary_language,
                 base_url,
                 model,
+                stt_base_url,
                 stt_model,
             } => self.set_ai_settings(
                 [&speech_engine, &summary_engine, &summary_language],
-                base_url,
-                model,
-                stt_model,
+                (base_url, model),
+                (stt_base_url, stt_model),
             ),
             Command::LocalStrictSet { on } => {
                 self.store.set_local_strict(on)?;
                 self.ai_settings_reply()
             }
-            Command::AiKeySet { api_key } => self.set_ai_key(&api_key),
-            Command::AiKeyClear => self.clear_ai_key(),
-            Command::AiModelsList => Ok(CommandReply::AiModels(self.byok_stt.list_models()?)),
+            Command::AiKeySet {
+                api_key,
+                transcription,
+            } => self.set_ai_key(Step::of(transcription), &api_key),
+            Command::AiKeyClear { transcription } => self.clear_ai_key(Step::of(transcription)),
+            Command::AiModelsList { transcription } => Ok(CommandReply::AiModels(
+                self.byok_stt.list_models(Step::of(transcription))?,
+            )),
             Command::ModelsList => Ok(CommandReply::Models(self.models.list())),
             Command::ModelInstall { id } => self.models.install(&id).map(|()| CommandReply::Ack),
             Command::ModelCancel { id } => self.models.cancel(&id).map(|()| CommandReply::Ack),
@@ -1195,10 +1200,14 @@ impl Orchestrator {
     /// must not make the system ask to unlock it.
     fn ai_settings_reply(&self) -> Result<CommandReply, DaemonError> {
         let settings = self.store.ai_settings()?;
-        let key_stored = self
-            .store
-            .key_stored(&key_account(settings.base_url.as_deref()))?
-            .unwrap_or(false);
+        let stored = |step: Step, url: Option<&str>| -> Result<bool, DaemonError> {
+            Ok(key_marker(&self.store, &step.account(url))?.unwrap_or(false))
+        };
+        let key_stored = stored(Step::Summary, settings.base_url.as_deref())?;
+        let stt_key_stored = match settings.stt_base_url.as_deref() {
+            Some(url) => stored(Step::Transcription, Some(url))?,
+            None => false,
+        };
         Ok(CommandReply::AiSettings(AiSettingsDto {
             speech_engine: settings.speech.to_db_string().to_owned(),
             summary_engine: settings.summary.to_db_string().to_owned(),
@@ -1206,20 +1215,20 @@ impl Orchestrator {
             local_strict: self.store.local_strict()?,
             base_url: settings.base_url,
             model: settings.model,
+            stt_base_url: settings.stt_base_url,
             stt_model: settings.stt_model,
             key_stored,
+            stt_key_stored,
         }))
     }
 
-    /// Saves the engines and, when `base_url` is given, the endpoint; without it
-    /// the stored endpoint is kept. Validation errors never echo the input, which may carry
-    /// credentials.
+    /// Saves the engines and each endpoint given by its URL; without it the stored one is kept.
+    /// Validation errors never echo the input, which may carry credentials.
     fn set_ai_settings(
         &self,
         [speech, summary, language]: [&str; 3],
-        base_url: Option<String>,
-        model: Option<String>,
-        stt_model: Option<String>,
+        (base_url, model): (Option<String>, Option<String>),
+        (stt_base_url, stt_model): (Option<String>, Option<String>),
     ) -> Result<CommandReply, DaemonError> {
         let invalid = |field, reason: &str| DaemonError::InvalidArgument {
             field,
@@ -1232,58 +1241,66 @@ impl Orchestrator {
         let summary_language = SummaryLanguage::from_db_string(language)
             .map_err(|_| invalid("summary_language", "must be auto, fr or en"))?;
         let current = self.store.ai_settings()?;
-        let (base_url, model, stt_model) = match base_url {
-            None => (current.base_url.clone(), current.model, current.stt_model),
-            Some(url) => {
-                let url = validate_base_url(&url).map_err(|_| {
-                    invalid(
-                        "base_url",
-                        "must be an https URL (http only for localhost) without credentials, query or fragment",
-                    )
-                })?;
-                let model = model
-                    .as_deref()
-                    .ok_or_else(|| invalid("model", "required with base_url"))?;
-                let model = validate_model(model)
-                    .map_err(|_| invalid("model", "must be 1 to 200 characters"))?;
-                let stt_model = stt_model
-                    .as_deref()
-                    .map(str::trim)
-                    .filter(|m| !m.is_empty())
-                    .map(|m| {
-                        validate_model(m)
-                            .map_err(|_| invalid("stt_model", "must be 1 to 200 characters"))
-                    })
-                    .transpose()?;
-                (Some(url), Some(model), stt_model)
-            }
+        let endpoint = |[url_field, model_field]: [&'static str; 2],
+                        url: Option<String>,
+                        model: Option<String>,
+                        kept: (Option<String>, Option<String>)| {
+            let Some(url) = url else {
+                return Ok(kept);
+            };
+            let url = validate_base_url(&url).map_err(|_| {
+                invalid(
+                    url_field,
+                    "must be an https URL (http only for localhost) without credentials, query or fragment",
+                )
+            })?;
+            let model = model
+                .as_deref()
+                .ok_or_else(|| invalid(model_field, "required with its URL"))?;
+            let model = validate_model(model)
+                .map_err(|_| invalid(model_field, "must be 1 to 200 characters"))?;
+            Ok::<_, DaemonError>((Some(url), Some(model)))
         };
-        if (speech == SpeechEngine::Cloud || summary == SummaryEngine::Cloud) && base_url.is_none()
-        {
+        let (base_url, model) = endpoint(
+            ["base_url", "model"],
+            base_url,
+            model,
+            (current.base_url, current.model),
+        )?;
+        let (stt_base_url, stt_model) = endpoint(
+            ["stt_base_url", "stt_model"],
+            stt_base_url,
+            stt_model,
+            (current.stt_base_url, current.stt_model),
+        )?;
+        if summary == SummaryEngine::Cloud && base_url.is_none() {
             return Err(invalid("base_url", "required for a cloud engine"));
         }
-        if speech == SpeechEngine::Cloud && stt_model.is_none() {
-            return Err(invalid("stt_model", "required to transcribe in the cloud"));
-        }
-        // Settle a key saved before presets had accounts under the endpoint it belongs to, before
-        // the endpoint changes.
-        settle_legacy_key(
-            &self.store,
-            self.secrets.as_ref(),
-            current.base_url.as_deref(),
-        )?;
+        // Settle the keys of earlier versions while the endpoints they belong to are in place.
+        settle_legacy_key(&self.store, self.secrets.as_ref())?;
         self.store.set_ai_settings(AiSettings {
             speech,
             summary,
             summary_language,
             base_url,
             model,
+            stt_base_url,
             stt_model,
         })?;
         self.ai_settings_reply()
     }
 
-    fn set_ai_key(&self, key: &ApiKey) -> Result<CommandReply, DaemonError> {
+    /// The keychain account of a step, under the endpoint saved for it.
+    fn key_account_of(&self, step: Step) -> Result<String, DaemonError> {
+        let settings = self.store.ai_settings()?;
+        let url = match step {
+            Step::Summary => settings.base_url,
+            Step::Transcription => settings.stt_base_url,
+        };
+        Ok(step.account(url.as_deref()))
+    }
+
+    fn set_ai_key(&self, step: Step, key: &ApiKey) -> Result<CommandReply, DaemonError> {
         // A pasted key often carries a trailing newline.
         let key = key.expose().trim();
         if key.is_empty() || key.len() > MAX_API_KEY_BYTES {
@@ -1292,17 +1309,15 @@ impl Orchestrator {
                 reason: format!("must be 1 to {MAX_API_KEY_BYTES} bytes"),
             });
         }
-        let url = self.store.ai_settings()?.base_url;
-        settle_legacy_key(&self.store, self.secrets.as_ref(), url.as_deref())?;
-        let account = key_account(url.as_deref());
+        settle_legacy_key(&self.store, self.secrets.as_ref())?;
+        let account = self.key_account_of(step)?;
         self.secrets.set(&account, key).map_err(DomainError::from)?;
         self.ai_settings_reply()
     }
 
-    fn clear_ai_key(&self) -> Result<CommandReply, DaemonError> {
-        let url = self.store.ai_settings()?.base_url;
-        settle_legacy_key(&self.store, self.secrets.as_ref(), url.as_deref())?;
-        let account = key_account(url.as_deref());
+    fn clear_ai_key(&self, step: Step) -> Result<CommandReply, DaemonError> {
+        settle_legacy_key(&self.store, self.secrets.as_ref())?;
+        let account = self.key_account_of(step)?;
         self.secrets.delete(&account).map_err(DomainError::from)?;
         self.ai_settings_reply()
     }

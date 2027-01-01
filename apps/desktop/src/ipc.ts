@@ -188,18 +188,18 @@ export async function getAiSettings(): Promise<AiSettingsDto> {
 
 export type AiEngines = Pick<AiSettingsDto, "speech_engine" | "summary_engine" | "summary_language">;
 
-/** Saves the engines and, when given, the endpoint; without one the saved endpoint is kept. */
-export async function setAiSettings(
-  engines: AiEngines,
-  endpoint: { url: string; model: string; stt: string } | null,
-): Promise<AiSettingsDto> {
+type Endpoint = { url: string; model: string } | null;
+
+/** Saves the engines and each step's endpoint when given; without one the saved endpoint is kept. */
+export async function setAiSettings(engines: AiEngines, summary: Endpoint, speech: Endpoint): Promise<AiSettingsDto> {
   const reply = await dispatchExpecting(
     {
       type: "ai_settings_set",
       ...engines,
-      base_url: endpoint?.url ?? null,
-      model: endpoint?.model ?? null,
-      stt_model: endpoint ? endpoint.stt || null : null,
+      base_url: summary?.url ?? null,
+      model: summary?.model ?? null,
+      stt_base_url: speech?.url ?? null,
+      stt_model: speech?.model ?? null,
     },
     "ai_settings",
   );
@@ -211,20 +211,21 @@ export async function setLocalStrict(on: boolean): Promise<AiSettingsDto> {
   return reply.data;
 }
 
-/** The key goes to the keychain and is never sent back: the reply only says whether one is stored. */
-export async function setAiKey(apiKey: string): Promise<AiSettingsDto> {
-  const reply = await dispatchExpecting({ type: "ai_key_set", api_key: apiKey }, "ai_settings");
+/** The key goes to the keychain and is never sent back: the reply only says whether one is stored.
+ * `transcription` picks whose provider it is for. */
+export async function setAiKey(apiKey: string, transcription: boolean): Promise<AiSettingsDto> {
+  const reply = await dispatchExpecting({ type: "ai_key_set", api_key: apiKey, transcription }, "ai_settings");
   return reply.data;
 }
 
-export async function clearAiKey(): Promise<AiSettingsDto> {
-  const reply = await dispatchExpecting({ type: "ai_key_clear" }, "ai_settings");
+export async function clearAiKey(transcription: boolean): Promise<AiSettingsDto> {
+  const reply = await dispatchExpecting({ type: "ai_key_clear", transcription }, "ai_settings");
   return reply.data;
 }
 
-/** Model ids of the saved BYOK endpoint, fetched with the stored key. */
-export async function listAiModels(): Promise<string[]> {
-  return (await dispatchExpecting({ type: "ai_models_list" }, "ai_models")).data;
+/** Model ids of a step's saved endpoint, fetched with the stored key. */
+export async function listAiModels(transcription: boolean): Promise<string[]> {
+  return (await dispatchExpecting({ type: "ai_models_list", transcription }, "ai_models")).data;
 }
 
 /** The catalog models with their state on this computer. */

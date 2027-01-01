@@ -73,22 +73,27 @@ let ai: AiSettingsDto = {
   local_strict: false,
   base_url: "https://generativelanguage.googleapis.com/v1beta/openai",
   model: "gemini-2.5-flash-lite",
+  stt_base_url: null,
   stt_model: null,
   key_stored: true,
+  stt_key_stored: false,
 };
 
 /** The settings, changed the way the daemon would for the commands the AI screen sends. */
 function aiReply(command: Record<string, unknown>): AiSettingsDto {
   if (command.type === "local_strict_set") ai = { ...ai, local_strict: command.on === true };
-  if (command.type === "ai_key_set") ai = { ...ai, key_stored: true };
-  if (command.type === "ai_key_clear") ai = { ...ai, key_stored: false };
+  if (command.type === "ai_key_set" || command.type === "ai_key_clear")
+    ai = { ...ai, [command.transcription ? "stt_key_stored" : "key_stored"]: command.type === "ai_key_set" };
   if (command.type === "ai_settings_set") {
     ai = {
       ...ai,
       speech_engine: command.speech_engine as AiSettingsDto["speech_engine"],
       summary_engine: command.summary_engine as AiSettingsDto["summary_engine"],
       summary_language: command.summary_language as string,
-      ...(typeof command.base_url === "string" ? { base_url: command.base_url, model: command.model as string, stt_model: command.stt_model as string | null } : {}),
+      ...(typeof command.base_url === "string" ? { base_url: command.base_url, model: command.model as string } : {}),
+      ...(typeof command.stt_base_url === "string"
+        ? { stt_base_url: command.stt_base_url, stt_model: command.stt_model as string, stt_key_stored: command.stt_base_url === ai.base_url && ai.key_stored }
+        : {}),
     };
   }
   return ai;

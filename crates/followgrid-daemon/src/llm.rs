@@ -1,7 +1,7 @@
 //! The daemon's remote models: the saved BYOK profile applied to every request.
 
 use followgrid_ai::{
-    AiError, GuardedTransport, OpenAiCompatProvider, OpenAiCompatSttProvider, SecretProvider,
+    AiError, GuardedTransport, OpenAiCompatProvider, SecretProvider, byok_stt_provider,
     is_loopback_url, list_models,
 };
 use followgrid_domain::{
@@ -84,9 +84,10 @@ impl SecretStore for CachedSecrets {
 }
 
 /// Base URLs of the desktop presets. Each gets its own keychain account, so switching between
-/// presets never sends one preset's key to another. Every other URL shares the `custom` account,
-/// so editing a custom URL keeps its key. A test ties this table to `presets` in `providers.ts`.
-pub(crate) const PRESET_URLS: [(&str, &str); 6] = [
+/// presets never sends one preset's key to another, and both cloud steps at one preset use one
+/// key. Any other URL uses a custom account, so editing a custom URL keeps its key. A test ties
+/// this table to `presets` in `providers.ts`.
+pub(crate) const PRESET_URLS: [(&str, &str); 7] = [
     ("mistral", "https://api.eu.mistral.ai/v1"),
     ("scaleway", "https://api.scaleway.ai/v1"),
     (
@@ -99,10 +100,11 @@ pub(crate) const PRESET_URLS: [(&str, &str); 6] = [
         "https://generativelanguage.googleapis.com/v1beta/openai",
     ),
     ("anthropic", "https://api.anthropic.com/v1"),
+    ("groq", "https://api.groq.com/openai/v1"),
 ];
 
-/// The keychain account of the key for this endpoint: one per preset, and `custom` for any
-/// other URL (or none saved).
+/// The keychain account of the summary's key at this endpoint: one per preset, and `custom` for
+/// any other URL (or none saved).
 pub(crate) fn key_account(url: Option<&str>) -> String {
     let url = url.map(|u| u.trim_end_matches('/'));
     let id = PRESET_URLS
@@ -112,55 +114,123 @@ pub(crate) fn key_account(url: Option<&str>) -> String {
     format!("{BYOK_LLM_KEY_ACCOUNT}.{id}")
 }
 
-/// Settles a key left in `BYOK_LLM_KEY_ACCOUNT`, where the one key lived before per-provider
-/// accounts: it is moved to the account of this endpoint when that holds none (write, then
-/// delete), and dropped when it already holds one, so no other endpoint can ever adopt it.
-/// Key saves, key removals, endpoint changes and the first request call this first, under the
-/// endpoint saved at that time. Once it succeeded it is recorded and the keychain is not asked
-/// again.
-pub(crate) fn settle_legacy_key(
-    store: &StoreHandle,
-    secrets: &dyn SecretStore,
-    url: Option<&str>,
-) -> Result<()> {
+/// The keychain account of the transcription's key: the preset's, shared with the summary, but
+/// never the summary's `custom` one, since two custom endpoints may be two servers.
+pub(crate) fn stt_key_account(url: Option<&str>) -> String {
+    let account = key_account(url);
+    if account == key_account(None) {
+        format!("{account}-stt")
+    } else {
+        account
+    }
+}
+
+/// Accounts an endpoint saved by an earlier version did not use: its key was in `custom` then.
+fn inherits_custom_key(account: &str) -> bool {
+    account.ends_with(".custom-stt") || account.ends_with(".groq")
+}
+
+/// Whether the settings know of a key for this account, without asking the keychain.
+pub(crate) fn key_marker(store: &StoreHandle, account: &str) -> Result<Option<bool>> {
+    let own = store.key_stored(account)?;
+    if own.is_none() && inherits_custom_key(account) && store.key_inherit_pending()? {
+        return Ok(store.key_stored(&key_account(None))?);
+    }
+    Ok(own)
+}
+
+/// Settles the keys kept by earlier versions. The one key from before per-provider accounts is
+/// moved to the account of the summary's endpoint when that holds none (write, then delete), and
+/// dropped when it already holds one, so no other endpoint can ever adopt it. Then the key of an
+/// endpoint saved before transcription had its own is copied to the account it uses now.
+/// Key saves, key removals, endpoint changes and the first request call this first, while the
+/// endpoints saved at that time are still in place. Once it succeeded it is recorded and the
+/// keychain is not asked again.
+pub(crate) fn settle_legacy_key(store: &StoreHandle, secrets: &dyn SecretStore) -> Result<()> {
     // Workers settle on a request and the command thread on a key save: one at a time, so a late
     // move cannot overwrite a key stored in between.
     static SETTLING: Mutex<()> = Mutex::new(());
     let _one_at_a_time = SETTLING.lock().unwrap_or_else(PoisonError::into_inner);
-    if store.legacy_key_settled()? {
-        return Ok(());
-    }
-    if let Some(old) = secrets.get(BYOK_LLM_KEY_ACCOUNT)? {
-        let account = key_account(url);
-        if secrets.get(&account)?.is_none() {
-            secrets.set(&account, old.expose())?;
+    let settings = store.ai_settings()?;
+    if !store.legacy_key_settled()? {
+        if let Some(old) = secrets.get(BYOK_LLM_KEY_ACCOUNT)? {
+            let account = key_account(settings.base_url.as_deref());
+            if secrets.get(&account)?.is_none() {
+                secrets.set(&account, old.expose())?;
+            }
+            secrets.delete(BYOK_LLM_KEY_ACCOUNT)?;
         }
-        secrets.delete(BYOK_LLM_KEY_ACCOUNT)?;
+        store.set_legacy_key_settled()?;
     }
-    Ok(store.set_legacy_key_settled()?)
+    if store.key_inherit_pending()? {
+        let used = [
+            settings.base_url.as_deref().map(|u| key_account(Some(u))),
+            settings
+                .stt_base_url
+                .as_deref()
+                .map(|u| stt_key_account(Some(u))),
+        ];
+        for account in used.into_iter().flatten() {
+            if inherits_custom_key(&account)
+                && secrets.get(&account)?.is_none()
+                && let Some(key) = secrets.get(&key_account(None))?
+            {
+                secrets.set(&account, key.expose())?;
+            }
+        }
+        store.set_key_inherit_pending(false)?;
+    }
+    Ok(())
 }
 
-/// The stored key for this endpoint, read from the keychain at most once per process. A miss
+/// The stored key of this account, read from the keychain at most once per process. A miss
 /// settles an old key first, so a request made before the settings were opened still finds it.
 /// `CachedSecrets` records the outcome for the settings panel, and an account recorded as empty
 /// is not looked up again until a key is saved.
 pub(crate) fn read_key(
     store: &StoreHandle,
     secrets: &dyn SecretStore,
-    url: Option<&str>,
+    account: &str,
 ) -> Result<Option<Secret>> {
-    let account = key_account(url);
+    // Before the first read, which would record the account as empty.
+    if store.key_inherit_pending()? {
+        settle_legacy_key(store, secrets)?;
+    }
     // A record of "empty" counts only once the old key was settled: before that, an interrupted
     // settle may have left a key this account was about to receive.
-    if store.key_stored(&account)? == Some(false) && store.legacy_key_settled()? {
+    if store.key_stored(account)? == Some(false) && store.legacy_key_settled()? {
         return Ok(None);
     }
-    let mut key = secrets.get(&account)?;
+    let mut key = secrets.get(account)?;
     if key.is_none() {
-        settle_legacy_key(store, secrets, url)?;
-        key = secrets.get(&account)?;
+        settle_legacy_key(store, secrets)?;
+        key = secrets.get(account)?;
     }
     Ok(key)
+}
+
+/// The two cloud steps, each with an endpoint of its own.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(crate) enum Step {
+    Summary,
+    Transcription,
+}
+
+impl Step {
+    pub(crate) fn of(transcription: bool) -> Self {
+        if transcription {
+            Self::Transcription
+        } else {
+            Self::Summary
+        }
+    }
+
+    pub(crate) fn account(self, url: Option<&str>) -> String {
+        match self {
+            Self::Summary => key_account(url),
+            Self::Transcription => stt_key_account(url),
+        }
+    }
 }
 
 /// The saved endpoint, checked again because stored rows are not trusted: they are validated
@@ -168,7 +238,6 @@ pub(crate) fn read_key(
 struct Endpoint {
     url: String,
     model: String,
-    stt_model: Option<String>,
 }
 
 /// Both models read the endpoint and the key on each call, so a settings change
@@ -180,36 +249,34 @@ struct Profile {
 }
 
 impl Profile {
-    fn endpoint(&self) -> Result<Endpoint> {
+    fn endpoint(&self, step: Step) -> Result<Endpoint> {
         let settings = self.store.ai_settings()?;
-        let (Some(url), Some(model)) = (settings.base_url, settings.model) else {
+        let saved = match step {
+            Step::Summary => (settings.base_url, settings.model),
+            Step::Transcription => (settings.stt_base_url, settings.stt_model),
+        };
+        let (Some(url), Some(model)) = saved else {
             return Err(AiError::NoProvider.into());
         };
         Ok(Endpoint {
             url: validate_base_url(&url)?,
             model: validate_model(&model)?,
-            stt_model: settings.stt_model.map(|m| validate_model(&m)).transpose()?,
         })
     }
 
     /// A server on this machine usually runs without a key, so it gets a placeholder and no
     /// keychain read unless a key was saved for it; any other endpoint needs the stored key.
-    fn key(&self, url: &str) -> Arc<dyn SecretProvider> {
+    fn key(&self, step: Step, url: &str) -> Arc<dyn SecretProvider> {
         let (store, secrets) = (self.store.clone(), Arc::clone(&self.secrets));
         let local = is_loopback_url(url);
-        let url = url.to_owned();
+        let account = step.account(Some(url));
         Arc::new(move || {
             let missing =
                 |err: followgrid_domain::DomainError| AiError::MissingSecret(err.to_string());
-            if local
-                && store
-                    .key_stored(&key_account(Some(&url)))
-                    .map_err(|e| missing(e.into()))?
-                    != Some(true)
-            {
+            if local && key_marker(&store, &account).map_err(missing)? != Some(true) {
                 return Ok("local".to_owned());
             }
-            match read_key(&store, secrets.as_ref(), Some(&url)) {
+            match read_key(&store, secrets.as_ref(), &account) {
                 Ok(Some(secret)) => Ok(secret.expose().to_owned()),
                 Ok(None) if local => Ok("local".to_owned()),
                 Ok(None) => Err(AiError::MissingSecret("no API key is stored".to_owned())),
@@ -241,8 +308,8 @@ impl LlmProvider for ProfileLlm {
     }
 
     fn complete(&self, system: &str, user: &str) -> Result<String> {
-        let endpoint = self.0.endpoint()?;
-        let key = self.0.key(&endpoint.url);
+        let endpoint = self.0.endpoint(Step::Summary)?;
+        let key = self.0.key(Step::Summary, &endpoint.url);
         OpenAiCompatProvider::new(
             endpoint.url,
             endpoint.model,
@@ -268,30 +335,34 @@ impl ProfileStt {
         })
     }
 
-    /// The models the saved endpoint offers, for the settings panel.
-    pub(crate) fn list_models(&self) -> Result<Vec<String>> {
-        let endpoint = self.0.endpoint()?;
-        let key = self.0.key(&endpoint.url);
-        list_models(&endpoint.url, key.as_ref(), &self.0.transport)
+    /// The models the saved endpoint of a step offers, for the settings panel.
+    pub(crate) fn list_models(&self, step: Step) -> Result<Vec<String>> {
+        let endpoint = self.0.endpoint(step)?;
+        let key = self.0.key(step, &endpoint.url);
+        list_models(
+            &endpoint.url,
+            key.as_ref(),
+            &self.0.transport,
+            step == Step::Transcription,
+        )
     }
 
-    /// Whether a transcription started now could be sent: a BYOK profile with a speech model
-    /// and a stored key (not needed for a server on this machine). Local Strict is left to the
+    /// Whether a transcription started now could be sent: an endpoint picked for transcription,
+    /// with a stored key (not needed for a server on this machine). Local Strict is left to the
     /// guard, which reads it per request. The recorded marker answers, and the keychain is asked
     /// only for a key that was never recorded.
     pub(crate) fn available(&self) -> bool {
-        self.0.endpoint().is_ok_and(|e| {
-            e.stt_model.is_some()
-                && (is_loopback_url(&e.url) || {
-                    let url = Some(e.url.as_str());
-                    match self.0.store.key_stored(&key_account(url)) {
-                        Ok(Some(stored)) => stored,
-                        _ => matches!(
-                            read_key(&self.0.store, self.0.secrets.as_ref(), url),
-                            Ok(Some(_))
-                        ),
-                    }
-                })
+        self.0.endpoint(Step::Transcription).is_ok_and(|e| {
+            is_loopback_url(&e.url) || {
+                let account = stt_key_account(Some(&e.url));
+                match key_marker(&self.0.store, &account) {
+                    Ok(Some(stored)) => stored,
+                    _ => matches!(
+                        read_key(&self.0.store, self.0.secrets.as_ref(), &account),
+                        Ok(Some(_))
+                    ),
+                }
+            }
         })
     }
 }
@@ -302,10 +373,14 @@ impl SttProvider for ProfileStt {
     }
 
     fn transcribe(&self, request: &SttRequest<'_>) -> Result<Vec<TranscriptSegment>> {
-        let endpoint = self.0.endpoint()?;
-        let model = endpoint.stt_model.ok_or(AiError::NoProvider)?;
-        let key = self.0.key(&endpoint.url);
-        OpenAiCompatSttProvider::new(endpoint.url, model, key, Arc::clone(&self.0.transport))
-            .transcribe(request)
+        let endpoint = self.0.endpoint(Step::Transcription)?;
+        let key = self.0.key(Step::Transcription, &endpoint.url);
+        byok_stt_provider(
+            endpoint.url,
+            endpoint.model,
+            key,
+            Arc::clone(&self.0.transport),
+        )
+        .transcribe(request)
     }
 }

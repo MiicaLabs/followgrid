@@ -50,8 +50,8 @@ fn main_may_send(command: &Command) -> bool {
         | Command::AiSettingsSet { .. }
         | Command::LocalStrictSet { .. }
         | Command::AiKeySet { .. }
-        | Command::AiKeyClear
-        | Command::AiModelsList
+        | Command::AiKeyClear { .. }
+        | Command::AiModelsList { .. }
         | Command::ModelsList
         | Command::ModelInstall { .. }
         | Command::ModelCancel { .. }
@@ -93,8 +93,8 @@ fn popover_may_send(command: &Command) -> bool {
         | Command::AiSettingsSet { .. }
         | Command::LocalStrictSet { .. }
         | Command::AiKeySet { .. }
-        | Command::AiKeyClear
-        | Command::AiModelsList
+        | Command::AiKeyClear { .. }
+        | Command::AiModelsList { .. }
         | Command::ModelsList
         | Command::ModelInstall { .. }
         | Command::ModelCancel { .. }

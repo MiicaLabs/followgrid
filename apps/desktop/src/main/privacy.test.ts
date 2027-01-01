@@ -9,8 +9,10 @@ const cloud: AiSettingsDto = {
   local_strict: false,
   base_url: "https://api.example.com/v1",
   model: "m",
+  stt_base_url: "https://stt.example.com/v1",
   stt_model: "s",
   key_stored: true,
+  stt_key_stored: true,
 };
 
 describe("what leaves this Mac", () => {
@@ -25,8 +27,16 @@ describe("what leaves this Mac", () => {
 
   it("is nothing under Local Strict or with a server at this Mac's address", () => {
     expect(privacyMode({ ...cloud, local_strict: true })).toBe("local");
-    for (const base_url of ["http://localhost:11434/v1", "http://127.0.0.1/v1", "http://[::1]:8080/v1"])
-      expect(privacyMode({ ...cloud, base_url })).toBe("local");
-    expect(privacyMode({ ...cloud, base_url: "http://localhost.example.com/v1" })).toBe("cloud-speech");
+    for (const url of ["http://localhost:11434/v1", "http://127.0.0.1/v1", "http://[::1]:8080/v1"])
+      expect(privacyMode({ ...cloud, base_url: url, stt_base_url: url })).toBe("local");
+    expect(privacyMode({ ...cloud, stt_base_url: "http://localhost.example.com/v1" })).toBe("cloud-speech");
+  });
+
+  it("judges each step by its own endpoint", () => {
+    const here = "http://localhost:11434/v1";
+    expect(sent({ ...cloud, base_url: here })).toEqual({ audio: true, text: false });
+    expect(sent({ ...cloud, stt_base_url: here })).toEqual({ audio: false, text: true });
+    // Cloud transcription with no provider picked sends no audio.
+    expect(sent({ ...cloud, stt_base_url: null })).toEqual({ audio: false, text: true });
   });
 });

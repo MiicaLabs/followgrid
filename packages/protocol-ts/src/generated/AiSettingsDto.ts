@@ -20,4 +20,12 @@ summary_language: string,
 /**
  * Rien ne quitte le poste, sauf un téléchargement de modèle lancé par l'utilisateur.
  */
-local_strict: boolean, base_url: string | null, model: string | null, stt_model: string | null, key_stored: boolean, };
+local_strict: boolean, 
+/**
+ * Point d'accès et modèle du compte rendu.
+ */
+base_url: string | null, model: string | null, 
+/**
+ * Point d'accès et modèle de la transcription cloud.
+ */
+stt_base_url: string | null, stt_model: string | null, key_stored: boolean, stt_key_stored: boolean, };

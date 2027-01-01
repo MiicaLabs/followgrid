@@ -163,10 +163,14 @@ pub struct AiSettingsDto {
     pub summary_language: String,
     /// Rien ne quitte le poste, sauf un téléchargement de modèle lancé par l'utilisateur.
     pub local_strict: bool,
+    /// Point d'accès et modèle du compte rendu.
     pub base_url: Option<String>,
     pub model: Option<String>,
+    /// Point d'accès et modèle de la transcription cloud.
+    pub stt_base_url: Option<String>,
     pub stt_model: Option<String>,
     pub key_stored: bool,
+    pub stt_key_stored: bool,
 }
 
 /// Un modèle du catalogue et son état sur ce poste.

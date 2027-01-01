@@ -118,16 +118,18 @@ pub enum Command {
     },
     AiSettingsGet,
     /// Réglages IA. `speech_engine` : `local`, `cloud` ou `off` ; `summary_engine` : `off` ou
-    /// `cloud` ; `summary_language` : `auto`, `fr` ou `en`. Sans `base_url`, le point d'accès
-    /// enregistré est conservé ; avec, `model` est requis et `stt_model` (transcription cloud),
-    /// absent, est effacé. Un moteur `cloud` demande un point d'accès, et la transcription cloud
-    /// un `stt_model`.
+    /// `cloud` ; `summary_language` : `auto`, `fr` ou `en`. Le compte rendu (`base_url` et
+    /// `model`) et la transcription cloud (`stt_base_url` et `stt_model`) ont chacun leur point
+    /// d'accès : sans son URL, celui qui est enregistré est conservé ; avec, son modèle est
+    /// requis. Un compte rendu `cloud` demande un point d'accès. Une transcription `cloud` sans
+    /// point d'accès est permise : rien n'est envoyé ni transcrit tant qu'il n'est pas choisi.
     AiSettingsSet {
         speech_engine: String,
         summary_engine: String,
         summary_language: String,
         base_url: Option<String>,
         model: Option<String>,
+        stt_base_url: Option<String>,
         stt_model: Option<String>,
     },
     /// Mode Local Strict : rien ne quitte le poste, sauf un téléchargement de modèle lancé par
@@ -136,14 +138,22 @@ pub enum Command {
         on: bool,
     },
     /// Range la clé BYOK dans le trousseau du système. Elle n'est jamais renvoyée.
+    /// Avec `transcription`, la clé du fournisseur de transcription ; sinon, celle du compte
+    /// rendu. Deux étapes chez le même fournisseur connu partagent la clé.
     AiKeySet {
         #[ts(type = "string")]
         api_key: ApiKey,
+        transcription: bool,
     },
-    AiKeyClear,
+    AiKeyClear {
+        transcription: bool,
+    },
     /// Modèles proposés par l'adresse BYOK enregistrée (`GET /models`), avec la clé rangée.
-    /// L'adresse saisie mais non enregistrée n'est jamais interrogée.
-    AiModelsList,
+    /// L'adresse saisie mais non enregistrée n'est jamais interrogée. Avec `transcription`, ceux
+    /// du fournisseur de transcription qui savent transcrire.
+    AiModelsList {
+        transcription: bool,
+    },
     /// Catalogue des modèles installables, avec l'état de chacun sur ce poste.
     ModelsList,
     /// Télécharge et installe un modèle du catalogue, un seul à la fois. L'avancement arrive par

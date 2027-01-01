@@ -63,7 +63,7 @@ impl SpeechProviders {
         match self.engine() {
             SpeechEngine::Local => Some("local".to_owned()),
             SpeechEngine::Cloud => {
-                let url = self.store.ai_settings().ok()?.base_url?;
+                let url = self.store.ai_settings().ok()?.stt_base_url?;
                 endpoint_host(&url).map(|host| format!("cloud:{host}"))
             }
             SpeechEngine::Off => None,

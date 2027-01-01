@@ -5,8 +5,10 @@ import { Icon } from "../Icon";
 import { fr } from "../../locales/fr";
 import { DownloadBar } from "../../main/Models";
 import type { ProposalSpec } from ".";
+import { was } from "./before-strings";
 import { Pair } from "./parts";
 import "../../main/model-suggestion.css";
+import "./before-banner.css";
 import "./p12-models.css";
 
 const { suggestion, models } = fr;
@@ -24,29 +26,29 @@ function OldBanner(props: { state: State }) {
   const percent = () => (props.state === "verifying" ? 100 : 41);
   return (
     <aside class="model-suggestion" data-finished={done() ? "true" : undefined}>
-      <h2>{done() ? suggestion.doneTitle : suggestion.title}</h2>
-      <p class="hint">{done() ? suggestion.doneBody : suggestion.lead(SIZE)}</p>
+      <h2>{done() ? suggestion.doneTitle : was.suggestion.title}</h2>
+      <p class="hint">{done() ? suggestion.doneBody : was.suggestion.lead(SIZE)}</p>
       <ul class="suggestion-models">
         <li class="suggestion-model" data-state={done() ? "ready" : running() ? "active" : "idle"}>
           <div class="model-head">
             <strong>Parakeet TDT 0.6B v3</strong>
-            <span class="model-badge">{done() ? suggestion.ready : models.groups.stt}</span>
+            <span class="model-badge">{done() ? was.suggestion.ready : was.models.groups.stt}</span>
           </div>
-          <p>{models.why.stt}</p>
+          <p>{was.models.why.stt}</p>
           <p class="hint">
             {SIZE} · {models.ram(2)} · CC-BY-4.0
           </p>
           <Show when={running()}>
             <DownloadBar percent={percent()} label={models.progressOf("Parakeet")} />
-            <p class="hint">{props.state === "verifying" ? models.verifying : models.downloading(41)}</p>
+            <p class="hint">{props.state === "verifying" ? models.verifying : was.models.downloading(41)}</p>
           </Show>
         </li>
       </ul>
       <Show when={running()}>
         <div class="suggestion-overall">
-          <DownloadBar percent={percent()} label={suggestion.overall("281 Mo", SIZE)} />
+          <DownloadBar percent={percent()} label={was.suggestion.overall("281 Mo", SIZE)} />
           <p class="hint">
-            {suggestion.overall(props.state === "verifying" ? SIZE : "281 Mo", SIZE)} · {percent()} %
+            {was.suggestion.overall(props.state === "verifying" ? SIZE : "281 Mo", SIZE)} · {percent()} %
           </p>
         </div>
       </Show>

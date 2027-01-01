@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { isTextModel, providerLabel } from "./providers";
+import { isTextModel, providerLabel, retirement, speechPresets, timedByPassage } from "./providers";
 
 describe("providerLabel", () => {
   it("names a preset without its parenthesis", () => {
@@ -37,5 +37,29 @@ describe("isTextModel", () => {
     ]) {
       expect(isTextModel(id)).toBe(false);
     }
+  });
+});
+
+describe("transcription providers", () => {
+  it("lists the ones with a transcription call, EU first, each with its default model", () => {
+    expect(speechPresets.map((p) => [p.id, p.model])).toEqual([
+      ["ovhcloud", "whisper-large-v3"],
+      ["mistral", "voxtral-mini-transcribe-latest"],
+      ["scaleway", "whisper-large-v3"],
+      ["groq", "whisper-large-v3-turbo"],
+      ["openai", "gpt-transcribe"],
+      ["google", "gemini-transcribe-1"],
+    ]);
+  });
+
+  it("dates the OpenAI models being retired and says who times by passage only", () => {
+    const openai = "https://api.openai.com/v1";
+    expect(retirement(openai, "whisper-1")).toBe("2027-02-26");
+    expect(retirement(openai, "gpt-transcribe")).toBeUndefined();
+    expect(retirement("https://llm.example.test/v1", "whisper-1")).toBeUndefined();
+    expect(timedByPassage(openai, "gpt-transcribe")).toBe(true);
+    expect(timedByPassage(openai, "whisper-1")).toBe(false);
+    expect(timedByPassage("https://api.scaleway.ai/v1", "whisper-large-v3")).toBe(true);
+    expect(timedByPassage("https://api.groq.com/openai/v1", "whisper-large-v3")).toBe(false);
   });
 });

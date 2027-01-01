@@ -1,9 +1,9 @@
 import { t } from "../i18n";
 import { Button } from "@ui-sdk/solid/button";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@ui-sdk/solid/select";
-import { createMemo, createSignal, For, onSettled, Show } from "solid-js";
+import { createMemo, createSignal, onSettled, Show } from "solid-js";
 import type { AudioAppsDto } from "@followgrid/protocol-ts";
 import { errorMessage, getAudioApps, setAudioApp } from "../ipc";
+import { Details, RowSelect, Section, SettingRow } from "./SettingRow";
 
 /** Stands for "no app chosen" in the list; never a real bundle id or executable name. */
 const WHOLE_SYSTEM = "__whole_system__";
@@ -30,15 +30,20 @@ export function CaptureApp() {
   const items = createMemo(() => {
     const current = apps();
     if (current === null) return [];
-    const listed = current.apps.map((app) => ({ value: app.id, label: `${app.name} (${app.id})` }));
+    // The id is only shown to tell two apps of the same name apart.
+    const listed = current.apps.map((app) => ({
+      value: app.id,
+      label: current.apps.some((other) => other.id !== app.id && other.name === app.name)
+        ? `${app.name} (${app.id})`
+        : app.name,
+    }));
     if (current.selected !== null && !listed.some((item) => item.value === current.selected)) {
       listed.push({ value: current.selected, label: t().captureApp.notRunning(current.selected) });
     }
     return [{ value: WHOLE_SYSTEM, label: t().captureApp.wholeSystem }, ...listed];
   });
 
-  const choose = async (value: string | null) => {
-    if (value === null) return;
+  const choose = async (value: string) => {
     try {
       await setAudioApp(value === WHOLE_SYSTEM ? null : value);
       await refresh();
@@ -48,33 +53,35 @@ export function CaptureApp() {
   };
 
   return (
-    <section class="settings-step" aria-labelledby="capture-app-title">
-      <h2 id="capture-app-title">{t().captureApp.title}</h2>
-      <p id="capture-app-help" class="hint">
-        {t().captureApp.help}
-      </p>
-      <Show when={apps()} fallback={<p role="status">{t().ai.loading}</p>}>
-        {(current) => (
-          <div class="settings-row">
-            <Select
-              value={current().selected ?? WHOLE_SYSTEM}
-              items={items()}
-              onValueChange={(value) => void choose(value as string | null)}
-            >
-              <SelectTrigger aria-labelledby="capture-app-title" aria-describedby="capture-app-help">
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent>
-                <For each={items()}>{(item) => <SelectItem value={item.value}>{item.label}</SelectItem>}</For>
-              </SelectContent>
-            </Select>
-            <Button onClick={() => void refresh()}>{t().captureApp.refresh}</Button>
-          </div>
-        )}
-      </Show>
-      <Show when={error()}>
-        {(message) => <p role="alert">{message()}</p>}
-      </Show>
-    </section>
+    <Section id="capture-app">
+      <SettingRow
+        id="capture-app-title"
+        label={t().captureApp.title}
+        help={t().captureApp.help}
+        below={
+          <>
+            <Details>
+              <p>{t().captureApp.more}</p>
+            </Details>
+            <Show when={error()}>{(message) => <p role="alert">{message()}</p>}</Show>
+          </>
+        }
+      >
+        <Show when={apps()} fallback={<p role="status">{t().ai.loading}</p>}>
+          {(current) => (
+            <>
+              <RowSelect
+                value={current().selected ?? WHOLE_SYSTEM}
+                items={items()}
+                labelledBy="capture-app-title"
+                describedBy="capture-app-title-help"
+                onChange={(value) => void choose(value)}
+              />
+              <Button onClick={() => void refresh()}>{t().captureApp.refresh}</Button>
+            </>
+          )}
+        </Show>
+      </SettingRow>
+    </Section>
   );
 }

@@ -12,10 +12,10 @@ import { Notice } from "../../components/Notice";
 import type { PrivacyMode } from "../../components/Sidebar";
 import { fr } from "../../locales/fr";
 import type { ProposalSpec } from ".";
+import { was } from "./before-strings";
 import { Pair } from "./parts";
 import { OldPermissions, Row, Steps } from "./p9-onboarding";
-import "../../main/settings.css";
-import "../../main/ai-settings.css";
+import "./before-settings.css";
 import "./p10-settings.css";
 
 const { ai, retention, captureApp: capture, about } = fr;
@@ -90,34 +90,34 @@ function OldAi(props: { strict?: boolean }) {
         </span>
         <div class="strict-text">
           <strong>{ai.strict}</strong>
-          <p>{props.strict ? ai.strictHelpOn : ai.strictHelpOff}</p>
+          <p>{props.strict ? was.ai.strictHelpOn : ai.strictHelpOff}</p>
         </div>
-        <span class="strict-state">{props.strict ? ai.strictOn : ai.strictOff}</span>
+        <span class="strict-state">{props.strict ? was.ai.strictOn : was.ai.strictOff}</span>
         <Switch checked={props.strict} aria-label={ai.strict}>
           <SwitchThumb />
         </Switch>
       </section>
       <section class="ai-step">
         <h3>{ai.speechTitle}</h3>
-        <p class="hint">{ai.speechHint}</p>
-        <RadioGroup value={ai.speechLocal} aria-label={ai.speechTitle}>
-          <OldChoice title={ai.speechLocal} on>
+        <p class="hint">{was.ai.speechHint}</p>
+        <RadioGroup value={was.ai.speechLocal} aria-label={ai.speechTitle}>
+          <OldChoice title={was.ai.speechLocal} on>
             <div class="p10-old-model">
               <strong>Parakeet TDT 0.6B v3</strong>
               <span class="badge">{fr.models.installed}</span>
-              <span class="badge">{fr.models.recommended}</span>
+              <span class="badge">{was.models.recommended}</span>
             </div>
           </OldChoice>
-          <OldChoice title={ai.speechCloud} off>
-            <p class="hint">{props.strict ? ai.strictBlocks : ai.speechCloudNoStt("Google Gemini")}</p>
+          <OldChoice title={was.ai.speechCloud} off>
+            <p class="hint">{props.strict ? ai.strictBlocks : was.ai.speechCloudNoStt("Google Gemini")}</p>
           </OldChoice>
         </RadioGroup>
       </section>
       <section class="ai-step">
         <h3>{ai.summaryTitle}</h3>
-        <p class="hint">{ai.summaryHint}</p>
-        <RadioGroup value={ai.summaryCloud} aria-label={ai.summaryTitle}>
-          <OldChoice title={ai.summaryCloud} on={!props.strict} off={props.strict}>
+        <p class="hint">{was.ai.summaryHint}</p>
+        <RadioGroup value={was.ai.summaryCloud} aria-label={ai.summaryTitle}>
+          <OldChoice title={was.ai.summaryCloud} on={!props.strict} off={props.strict}>
             <Show when={props.strict} fallback={
               <>
                 <div class="ai-provider">
@@ -187,7 +187,7 @@ function Ai(props: { strict?: boolean }) {
           </More>
         </Choice>
         <Choice value="cloud" title="Avec un fournisseur cloud" off>
-          <p class="p10-help">{strict() ? ai.strictBlocks : ai.speechCloudNoStt("Google Gemini")}</p>
+          <p class="p10-help">{strict() ? ai.strictBlocks : was.ai.speechCloudNoStt("Google Gemini")}</p>
         </Choice>
         <Choice value="off" title={ai.speechOff} />
       </RadioGroup>
@@ -261,7 +261,7 @@ function Language(props: { proposed?: boolean }) {
   return (
     <section class="settings-step">
       <p class="p10-section">{fr.language.title}</p>
-      <p class="hint">{fr.language.hint}</p>
+      <p class="hint">{was.language.hint}</p>
       <ul class="p10-menu" aria-label={`${fr.language.title}, liste ouverte`}>
         <For each={LANGUAGES}>
           {(name) => (
@@ -293,7 +293,7 @@ function OldAudio(props: { days: string }) {
     <div class="column">
       <section class="settings-step">
         <h2>{capture.title}</h2>
-        <p class="hint">{capture.help}</p>
+        <p class="hint">{was.captureApp.help}</p>
         <div class="settings-row">
           <Menu label={capture.title} value={capture.wholeSystem} options={[capture.wholeSystem]} />
           <Button>{capture.refresh}</Button>
@@ -301,14 +301,14 @@ function OldAudio(props: { days: string }) {
       </section>
       <section class="settings-step retention">
         <h2>{retention.title}</h2>
-        <p class="hint">{retention.help}</p>
+        <p class="hint">{was.retention.help}</p>
         <Menu label={retention.keepLabel} value={retention.days} options={[retention.days]} />
         <label>
           {retention.daysLabel}
           <Input value={props.days} />
         </label>
         <label>
-          {retention.budget}
+          {was.retention.budget}
           <Input />
         </label>
         <p>{invalid() ? retention.wholeNumbers : fr.ai.saved}</p>
@@ -403,8 +403,8 @@ function Permissions() {
 
 const MODES: Record<PrivacyMode, { icon: IconName; title: string; text: string }> = {
   local: { icon: "lock", title: about.modeLocal, text: about.textLocal },
-  "cloud-summary": { icon: "triangle-alert", title: about.modeCloudSummary, text: about.textCloudSummary },
-  "cloud-speech": { icon: "triangle-alert", title: about.modeCloudSpeech, text: about.textCloudSpeech },
+  "cloud-summary": { icon: "triangle-alert", title: about.modeCloudSummary, text: was.about.textCloudSummary },
+  "cloud-speech": { icon: "triangle-alert", title: about.modeCloudSpeech, text: was.about.textCloudSpeech },
 };
 
 function About(props: { mode: PrivacyMode; proposed?: boolean }) {

@@ -163,17 +163,40 @@ struct ModelList {
 #[derive(Deserialize)]
 struct ModelEntry {
     id: String,
+    /// Set by OpenAI on a model it will retire.
+    #[serde(default)]
+    shutdown_date: serde_json::Value,
+    /// Set by Mistral, among others, in shapes of their own.
+    #[serde(default)]
+    capabilities: serde_json::Value,
+}
+
+/// Whether a listed model can transcribe an uploaded file: what the provider says when it says
+/// it, else its name. A model being retired is not offered.
+fn transcribes(model: &ModelEntry) -> bool {
+    if !model.shutdown_date.is_null() {
+        return false;
+    }
+    let flag = |name| model.capabilities.get(name).and_then(|v| v.as_bool());
+    if let Some(able) = flag("audio_transcription") {
+        return able && flag("audio_transcription_realtime") != Some(true);
+    }
+    let id = model.id.to_ascii_lowercase();
+    let named = |words: &[&str]| words.iter().any(|w| id.contains(w));
+    named(&["whisper", "transcribe"]) && !named(&["realtime", "live", "diarize", "tts"])
 }
 
 /// Most providers list well under this; the cap keeps a hostile reply from flooding the panel.
 const MAX_LISTED_MODELS: usize = 500;
 
 /// Lists the model ids of an OpenAI-compatible endpoint (`GET <base_url>/models`), sorted and
-/// without duplicates. The key is read only once the request is about to be sent.
+/// without duplicates; with `transcription`, only those that can transcribe. The key is read
+/// only once the request is about to be sent.
 pub fn list_models(
     base_url: &str,
     secrets: &dyn SecretProvider,
     transport: &GuardedTransport,
+    transcription: bool,
 ) -> Result<Vec<String>> {
     let key = secrets.api_key()?;
     let headers = [("Authorization".to_owned(), format!("Bearer {key}"))];
@@ -188,6 +211,7 @@ pub fn list_models(
     let mut ids: Vec<String> = list
         .data
         .into_iter()
+        .filter(|m| !transcription || transcribes(m))
         .map(|m| {
             m.id.strip_prefix("models/")
                 .map_or(m.id.clone(), str::to_owned)
@@ -412,6 +436,7 @@ mod tests {
             "https://api.example.test/v1/",
             &key(),
             &guarded(t.clone(), false),
+            false,
         );
         assert_eq!(ids.unwrap(), ["a-model", "b-model"]);
         let seen = t.seen.lock().unwrap();
@@ -431,26 +456,63 @@ mod tests {
             200,
             r#"{"data":[{"id":"models/gemini-a"},{"id":"gemini-a"},{"id":"models/gemini-b"},{"id":"models/"}]}"#,
         );
-        let ids = list_models("https://api.example.test/v1", &key(), &guarded(t, false));
+        let ids = list_models(
+            "https://api.example.test/v1",
+            &key(),
+            &guarded(t, false),
+            false,
+        );
         assert_eq!(ids.unwrap(), ["gemini-a", "gemini-b"]);
+    }
+
+    #[test]
+    fn the_transcription_list_keeps_only_models_that_transcribe_a_file() {
+        // OpenAI dates what it retires; Mistral says what each model can do.
+        let t = FakeTransport::replying(
+            200,
+            r#"{"data":[{"id":"gpt-5-mini"},{"id":"gpt-transcribe","shutdown_date":null},
+            {"id":"whisper-1","shutdown_date":"2027-02-26"},{"id":"gpt-live-transcribe"},
+            {"id":"gpt-4o-transcribe-diarize"},{"id":"gpt-realtime-whisper"},
+            {"id":"models/gemini-transcribe-1"},{"id":"whisper-large-v3-turbo"},
+            {"id":"mistral-small","capabilities":{"audio_transcription":false}},
+            {"id":"voxtral-mini-latest","capabilities":{"audio_transcription":true,"audio_transcription_realtime":false}},
+            {"id":"voxtral-rt","capabilities":{"audio_transcription":true,"audio_transcription_realtime":true}},
+            {"id":"other","capabilities":["x"]}]}"#,
+        );
+        let ids = list_models("https://x.test", &key(), &guarded(t, false), true);
+        assert_eq!(
+            ids.unwrap(),
+            [
+                "gemini-transcribe-1",
+                "gpt-transcribe",
+                "voxtral-mini-latest",
+                "whisper-large-v3-turbo"
+            ]
+        );
     }
 
     #[test]
     fn list_models_reports_errors_without_the_key() {
         let unauthorized = FakeTransport::replying(401, "{}");
-        let err = list_models("https://x.test", &key(), &guarded(unauthorized, false)).unwrap_err();
+        let err = list_models(
+            "https://x.test",
+            &key(),
+            &guarded(unauthorized, false),
+            false,
+        )
+        .unwrap_err();
         assert!(!err.to_string().contains("sk-super-secret"));
         let malformed = FakeTransport::replying(200, r#"{"models":[]}"#);
-        assert!(list_models("https://x.test", &key(), &guarded(malformed, false)).is_err());
+        assert!(list_models("https://x.test", &key(), &guarded(malformed, false), false).is_err());
     }
 
     #[test]
     fn list_models_sends_nothing_without_a_key_or_under_local_strict() {
         let t = FakeTransport::replying(200, r#"{"data":[]}"#);
         let locked = || Err(AiError::MissingSecret("keychain locked".into()));
-        assert!(list_models("https://x.test", &locked, &guarded(t.clone(), false)).is_err());
+        assert!(list_models("https://x.test", &locked, &guarded(t.clone(), false), false).is_err());
         assert_eq!(
-            list_models("https://x.test", &key(), &guarded(t.clone(), true)),
+            list_models("https://x.test", &key(), &guarded(t.clone(), true), false),
             Err(DomainError::LocalStrictViolation)
         );
         assert!(t.seen.lock().unwrap().is_empty());

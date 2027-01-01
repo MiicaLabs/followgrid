@@ -1,10 +1,13 @@
 import { Button } from "@ui-sdk/solid/button";
 import { createEffect, createSignal, For, Show } from "solid-js";
 import type { ModelDto } from "@followgrid/protocol-ts";
+import { Icon } from "../components/Icon";
 import { useDaemonEvents } from "../events";
 import { t } from "../i18n";
-import { errorMessage, getAiSettings, installModel, listModels } from "../ipc";
-import { DownloadBar, modelSize, whyOf } from "./Models";
+import { cancelModel, errorMessage, getAiSettings, installModel, listModels } from "../ipc";
+import { minutesLeft, type DownloadStart } from "./downloadView";
+import { DownloadBar, modelSize } from "./Models";
+import { Details } from "./SettingRow";
 
 const DISMISSED_KEY = "followgrid.models-suggestion-dismissed";
 
@@ -36,6 +39,8 @@ export function ModelSuggestion(props: { shown: boolean }) {
   const [received, setReceived] = createSignal(0);
   const [verifying, setVerifying] = createSignal(false);
   const [error, setError] = createSignal<string | null>(null);
+  const [minutes, setMinutes] = createSignal<number | null>(null);
+  let start: DownloadStart | null = null;
 
   // A failed listing leaves the banner hidden; the Models tab shows the error.
   const refresh = () => listModels().then(setModels, () => undefined);
@@ -57,6 +62,8 @@ export function ModelSuggestion(props: { shown: boolean }) {
     setQueue(ids);
     setReceived(0);
     setVerifying(false);
+    setMinutes(null);
+    start = null;
     if (ids[0] === undefined) return;
     try {
       await installModel(ids[0]);
@@ -71,7 +78,10 @@ export function ModelSuggestion(props: { shown: boolean }) {
     if (event.type !== "model_progress") return;
     const [head, ...rest] = queue();
     if (event.state === "downloading") {
-      if (event.id === head) setReceived(event.done);
+      if (event.id !== head) return;
+      setReceived(event.done);
+      start ??= { at_ms: Date.now(), bytes: event.done };
+      setMinutes(minutesLeft(start, event.done, event.total, Date.now()));
       return;
     }
     if (event.state === "verifying") {
@@ -95,18 +105,32 @@ export function ModelSuggestion(props: { shown: boolean }) {
   const needed = () =>
     local() && !models().some((model) => model.family === "stt" && model.installed) && rows().length > 0;
 
-  const share = (model: ModelDto) => {
-    if (model.installed) return 100;
-    if (model.id !== queue()[0]) return 0;
-    return Math.min(100, Math.floor((received() / Math.max(1, model.size_bytes)) * 100));
-  };
   const totalBytes = () => rows().reduce((total, model) => total + model.size_bytes, 0);
+  // What is here already: whole models, the one coming in, and what an earlier try left behind.
   const doneBytes = () =>
     rows().reduce(
-      (total, model) => total + (model.installed ? model.size_bytes : model.id === queue()[0] ? received() : 0),
+      (total, model) =>
+        total +
+        (model.installed ? model.size_bytes : model.id === queue()[0] ? received() || model.downloaded_bytes : model.downloaded_bytes),
       0,
     );
-  const overall = () => Math.min(100, Math.floor((doneBytes() / Math.max(1, totalBytes())) * 100));
+  const percent = () => Math.min(100, Math.floor((doneBytes() / Math.max(1, totalBytes())) * 100));
+  const progress = () => t().suggestion.progress(modelSize(doneBytes()), modelSize(totalBytes()));
+  const kept = () => missing().reduce((total, model) => total + model.downloaded_bytes, 0);
+
+  const view = () => {
+    if (finished()) return "finished";
+    if (running()) return verifying() ? "verifying" : "downloading";
+    return error() === null ? "suggested" : "failed";
+  };
+  const title = () =>
+    ({
+      suggested: t().suggestion.title(modelSize(totalBytes())),
+      downloading: t().suggestion.downloading,
+      verifying: t().suggestion.verifying,
+      finished: t().suggestion.doneTitle,
+      failed: t().suggestion.failed,
+    })[view()];
 
   const download = () => {
     setError(null);
@@ -123,70 +147,73 @@ export function ModelSuggestion(props: { shown: boolean }) {
     setHidden(true);
   };
 
-  const state = (model: ModelDto) => {
-    if (model.installed) return "ready";
-    if (model.id === queue()[0]) return "active";
-    return queue().includes(model.id) ? "waiting" : "idle";
-  };
-
   return (
     <Show when={!hidden() && (needed() || running() || finished())}>
-      <aside class="model-suggestion" aria-labelledby="model-suggestion-title" data-finished={finished() ? "true" : undefined}>
-        <h2 id="model-suggestion-title">{finished() ? t().suggestion.doneTitle : t().suggestion.title}</h2>
-        <p class="hint">{finished() ? t().suggestion.doneBody : t().suggestion.lead(modelSize(totalBytes()))}</p>
-        <ul class="suggestion-models">
-          <For each={rows()}>
-            {(model) => (
-              <li class="suggestion-model" data-state={state(model)}>
-                <div class="model-head">
-                  <strong>{model.name}</strong>
-                  <span class="badge" data-tone={model.installed ? "status" : undefined}>
-                    {state(model) === "ready" ? t().suggestion.ready : t().models.groups[model.family as "stt" | "embeddings" | "llm"]}
-                  </span>
-                </div>
-                <p>{whyOf(model)}</p>
-                <p class="hint">
-                  {modelSize(model.size_bytes)} · {t().models.ram(model.min_ram_gb)} · {model.license}
-                </p>
-                <Show when={state(model) === "active"}>
-                  <DownloadBar percent={share(model)} label={t().models.progressOf(model.name)} waiting={verifying()} />
-                  <p class="hint" role="status">
-                    {verifying() ? t().models.verifying : t().models.downloading(share(model))}
-                  </p>
-                </Show>
-                <Show when={state(model) === "waiting"}>
-                  <p class="hint">{t().suggestion.waiting}</p>
-                </Show>
-              </li>
-            )}
-          </For>
-        </ul>
-        <Show when={running()}>
-          <div class="suggestion-overall">
-            <DownloadBar percent={overall()} label={t().suggestion.overall(modelSize(doneBytes()), modelSize(totalBytes()))} />
-            <p class="hint" role="status">
-              {t().suggestion.overall(modelSize(doneBytes()), modelSize(totalBytes()))} · {overall()} %
-            </p>
-          </div>
+      <aside class="surface model-banner" data-failed={view() === "failed" ? "" : undefined} aria-labelledby="model-banner-title">
+        <div role="status">
+          <h2 id="model-banner-title">
+            <Show when={view() === "failed"}>
+              <Icon name="circle-alert" size={14} />
+            </Show>
+            {title()}
+          </h2>
+        </div>
+        <Show when={view() === "suggested"}>
+          <p class="hint">{t().suggestion.lead}</p>
+          <Show when={kept() > 0}>
+            <DownloadBar percent={percent()} label={t().suggestion.downloading} />
+            <p class="hint">{progress()}</p>
+          </Show>
         </Show>
-        <Show when={error()}>{(message) => <p role="alert">{t().models.failed(message())}</p>}</Show>
-        <div class="model-actions">
-          <Show
-            when={!finished()}
-            fallback={
+        <Show when={view() === "downloading" || view() === "verifying"}>
+          <DownloadBar percent={percent()} label={t().suggestion.downloading} waiting={verifying()} />
+          <p class="hint">
+            {verifying()
+              ? t().suggestion.verifyingHelp
+              : minutes() === null
+                ? progress()
+                : `${progress()}, ${t().suggestion.minutes(minutes()!)}`}
+          </p>
+        </Show>
+        <Show when={view() === "finished"}>
+          <p class="hint">{t().suggestion.doneBody}</p>
+        </Show>
+        <Show when={view() === "failed"}>
+          <p class="hint">
+            {t().suggestion.checkConnection}
+            <Show when={kept() > 0}> {t().suggestion.kept(modelSize(kept()))}</Show>
+          </p>
+          <Details>
+            <code>{error()}</code>
+          </Details>
+        </Show>
+        <Show when={view() === "suggested"}>
+          <Details>
+            <For each={rows()}>{(model) => <p>{t().suggestion.facts(model.name, model.license, model.min_ram_gb)}</p>}</For>
+          </Details>
+        </Show>
+        <Show when={view() !== "verifying"}>
+          <div class="model-banner-actions">
+            <Show when={view() === "suggested" || view() === "failed"}>
+              <Button data-variant="ghost" onClick={dismiss}>
+                {t().suggestion.notNow}
+              </Button>
+              <Button data-variant="solid" onClick={download}>
+                {view() === "failed" ? t().suggestion.retry : kept() > 0 ? t().models.resume : t().suggestion.download}
+              </Button>
+            </Show>
+            <Show when={view() === "downloading"}>
+              <Button onClick={() => void cancelModel(queue()[0]!).catch((failure) => setError(errorMessage(failure)))}>
+                {t().models.cancel}
+              </Button>
+            </Show>
+            <Show when={view() === "finished"}>
               <Button data-variant="solid" onClick={dismiss}>
                 {t().suggestion.close}
               </Button>
-            }
-          >
-            <Button data-variant="solid" disabled={running()} onClick={download}>
-              {t().suggestion.download}
-            </Button>
-            <Button disabled={running()} onClick={dismiss}>
-              {t().suggestion.notNow}
-            </Button>
-          </Show>
-        </div>
+            </Show>
+          </div>
+        </Show>
       </aside>
     </Show>
   );

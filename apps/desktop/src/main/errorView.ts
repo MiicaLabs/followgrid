@@ -6,6 +6,9 @@ export type ProblemId =
   | "summaryNetwork"
   | "summaryOther"
   | "transcription"
+  | "transcriptionKey"
+  | "transcriptionRate"
+  | "transcriptionNetwork"
   | "noSttProvider"
   | "captureSimulated"
   | "captureFallback"
@@ -40,6 +43,21 @@ function summary(message: string): ProblemId {
   return "summaryOther";
 }
 
+/** Which part of the AI settings the daemon refused, when its message says; `null` otherwise. */
+export function settingsProblem(message: string): "url" | "model" | "key" | "keychain" | null {
+  if (/invalid (stt_)?base_url/.test(message)) return "url";
+  if (/invalid (stt_)?model/.test(message)) return "model";
+  if (/invalid api_key/.test(message)) return "key";
+  return /keychain|secret store/i.test(message) ? "keychain" : null;
+}
+
+function transcription(message: string): ProblemId {
+  if (KEY.test(message)) return "transcriptionKey";
+  if (RATE.test(message)) return "transcriptionRate";
+  if (NETWORK.test(message)) return "transcriptionNetwork";
+  return "transcription";
+}
+
 const details = (message: string) => (message.trim() === "" ? null : message.trim());
 
 /** A daemon warning, by its code, with the cause read from its message when the code alone does not say. */
@@ -55,8 +73,10 @@ export function warningProblem(code: string, message: string): Problem {
       const id = summary(message);
       return problem(id, id === "summaryRate" || id === "summaryNetwork" ? null : "ai-settings");
     }
-    case "transcription_failed":
-      return problem("transcription", "ai-settings");
+    case "transcription_failed": {
+      const id = transcription(message);
+      return problem(id, id === "transcriptionRate" || id === "transcriptionNetwork" ? null : "ai-settings");
+    }
     case "no_stt_provider":
       return problem("noSttProvider", "ai-settings", "warning");
     case "capture_simulated":
