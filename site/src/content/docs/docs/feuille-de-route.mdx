@@ -5,30 +5,31 @@ sidebar:
   order: 10
 ---
 
-Rien de ce qui figure dans « À venir » n'est disponible dans la préversion actuelle.
+Rien de ce qui figure dans « À venir » n'est disponible dans la version 0.1.0.
 
 ## Disponible
 
 | Domaine | Fonctionnalité | Guide |
 | :--- | :--- | :--- |
-| Capture | audio séparé micro et système sur macOS et Windows, suivi des changements de périphérique, reprise après plantage | [Capturer un appel](/docs/capture/) |
-| Notes | notes et marqueurs horodatés dans le popover | [Capturer un appel](/docs/capture/) |
-| Audio | stockage adressé par contenu, rétention `keep`, `days:<n>` et `zero_audio` | [Capturer un appel](/docs/capture/) |
-| Permissions | panneau de permissions et test audio à deux jauges | [Permissions et test audio](/docs/permissions/) |
-| IA | profil local ou BYOK, clés dans le trousseau, transcription locale ou BYOK après l'appel | [IA, clés et confidentialité](/docs/ia-et-confidentialite/) |
-| Confidentialité | mode Local Strict, modèles locaux signés | [IA, clés et confidentialité](/docs/ia-et-confidentialite/) |
-| Après l'appel | résumé structuré cité, vue à deux colonnes, lecteur synchronisé, liens `followgrid://play` | [Revoir une réunion](/docs/reunion/) |
-| Export | copie, dossier local, `followgrid export` | [Exporter en Markdown](/docs/export/) |
-| Recherche | titres, notes, transcriptions et recherche sémantique | [Rechercher](/docs/recherche/) |
+| Installation | Mac à puce Apple, par Homebrew ou `.dmg` | [Premiers pas](/docs/premiers-pas/) |
+| Capture | micro et son de l'appel séparés, suivi d'une seule application, retrait de l'écho, reprise après plantage | [Capturer un appel](/docs/capture/) |
+| Notes | notes et moments marqués pendant l'appel | [Capturer un appel](/docs/capture/) |
+| Audio | conservation illimitée, limitée en jours ou jusqu'à la transcription | [Capturer un appel](/docs/capture/) |
+| IA | transcription sur le Mac ou chez un fournisseur, compte rendu, clés dans le trousseau, Local Strict | [IA, clés et confidentialité](/docs/ia-et-confidentialite/) |
+| Après l'appel | compte rendu avec ses sources, qui a parlé quand, lecteur audio, liens `followgrid://play` | [Revoir une réunion](/docs/reunion/) |
+| Export | PDF, Word et Markdown | [Exporter une réunion](/docs/export/) |
+| Recherche | titres, notes, transcriptions et recherche par sens | [Rechercher](/docs/recherche/) |
 | Agents | `followgrid mcp` en lecture seule, `followgrid doctor` | [Ligne de commande et MCP](/docs/cli-et-mcp/) |
 
 ## À venir
 
-Les éléments suivants sont planifiés, dans l'ordre.
+### Notarisation par Apple
 
-### Première version signée
+Une application notarisée s'ouvrira sans passer par les réglages de macOS, et gardera ses autorisations d'une version à l'autre.
 
-Binaires signés pour macOS et Windows, distribution par `brew` et `winget`, et clé de confiance pour les modèles locaux. C'est ce qui activera la transcription locale et la recherche sémantique dans une version installée. Le choix du trousseau macOS et du canal de distribution reste à trancher.
+### Windows
+
+La capture de l'audio est écrite pour Windows, mais n'a pas encore été essayée sur une vraie machine.
 
 ### Actions de suivi
 
@@ -47,15 +48,4 @@ Une extension qui fournit le contexte de la réunion (titre, lien, participants)
 
 ### Plus tard : l'espace d'équipe
 
-Un espace d'équipe (mémoire partagée, SSO, rôles, modèles partagés, rétention pilotée par un DPO, inférence hébergée dans l'UE) est prévu pour une seconde phase, hors de la préversion.
-
-## Guides prévus
-
-Un guide est prévu pour chacune de ces nouveautés :
-
-1. Installer une version signée sur macOS et Windows.
-2. Valider une action de suivi et suivre son exécution.
-3. Connecter Gmail, HubSpot et Linear.
-4. Brancher un webhook sur n8n, Make ou Zapier.
-5. Installer l'extension Chrome et le pont `followgrid-nmh`.
-6. Installer et vérifier un modèle local (transcription, embeddings).
+Un espace d'équipe (mémoire partagée, SSO, rôles, modèles partagés, rétention pilotée par un DPO, inférence hébergée dans l'UE) est prévu pour une seconde phase, après la première version stable.

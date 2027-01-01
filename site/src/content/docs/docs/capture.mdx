@@ -1,6 +1,6 @@
 ---
 title: Capturer un appel
-description: Enregistrer sans bot, prendre des notes et des marqueurs horodatés, gérer les changements de périphérique et la rétention de l'audio.
+description: Enregistrer sans bot, prendre des notes, marquer un moment, changer de casque et choisir combien de temps garder l'audio.
 sidebar:
   order: 3
 ---
@@ -9,64 +9,50 @@ Followgrid enregistre l'audio directement sur votre poste. Aucun participant vir
 
 ## Deux flux séparés
 
-| Canal | Source | macOS | Windows |
-| :--- | :--- | :--- | :--- |
-| `me` | votre microphone | entrée par défaut | entrée par défaut |
-| `others` | l'audio système | CoreAudio Tap (macOS 14.2 ou plus) | WASAPI loopback |
+Votre micro et le son de l'appel sont enregistrés à part. La transcription sait donc si c'est vous qui parlez ou un participant à l'appel.
 
-Les deux canaux restent séparés pour la transcription : on sait toujours qui parle, vous ou vos interlocuteurs.
+Dans Réglages > Audio, « Son à enregistrer » permet de suivre une seule application au lieu de tout le système. L'enregistrement ne démarre alors que si cette application est ouverte.
 
-Sur une version de macOS plus ancienne ou une plateforme sans capture, l'application enregistre du silence et affiche l'avertissement `capture_fallback` dans le popover et la fenêtre principale.
+Un casque sépare mieux votre voix de celles de l'appel. Sans casque, Followgrid retire l'écho des haut-parleurs, mais des mots dits doucement peuvent manquer.
 
-## Le popover
+## Démarrer et arrêter
 
-Le popover s'ouvre depuis le tray en moins de 100 ms. Il sert à :
+- le bouton « Enregistrer » de la fenêtre principale ;
+- le panneau de la barre des menus ;
+- le raccourci `⌥⌘R`, depuis n'importe quelle application. Il se change dans Réglages > Général.
 
-- démarrer et arrêter la réunion (un seul démarrage à la fois, un double clic ne crée pas deux réunions) ;
-- lire les deux jauges de niveau, micro et audio système ;
-- prendre des notes et ajouter des marqueurs.
+Le panneau affiche aussi les niveaux du micro et de l'appel, et met l'enregistrement en pause. Rien n'est enregistré pendant une pause.
 
-Le popover ne reçoit jamais de transcription.
+## Notes et moments
 
-## Notes et marqueurs horodatés
+Pendant l'appel, écrivez vos notes dans la page de la réunion. Les boutons Décision, Action et Question gardent l'instant où vous cliquez : plus tard, un clic sur ce moment lance l'audio au bon endroit.
 
-Chaque note est ancrée sur la position dans l'enregistrement : un décalage en millisecondes depuis le début, pause non comptée. Plus tard, cliquer sur une note place le lecteur audio à cet instant.
-
-Un marqueur est une note rapide, sans texte à saisir :
-
-- cliquez sur « Add marker » ;
-- ou appuyez sur `Cmd+Shift+M` (`Ctrl+Shift+M` sous Windows) quand le popover a le focus.
-
-La ligne d'état affiche « Marker added ». Le bouton est désactivé quand aucune réunion n'enregistre.
-
-Vos notes ne sont jamais écrasées : le résumé automatique s'appuie sur elles et les cite, sans les modifier.
+L'IA ne réécrit jamais vos notes. Le compte rendu s'appuie sur elles et les cite.
 
 ## Quand un périphérique change
 
 Brancher ou débrancher un casque en cours d'appel ne coupe pas la réunion :
 
 - changer de sortie ou d'entrée par défaut : la capture suit, sans avis ;
-- perdre un périphérique sans remplaçant : un avis « microphone was lost » (ou l'équivalent pour l'audio système) apparaît, l'autre flux continue ;
-- retrouver le périphérique : au bout d'une à deux secondes, un avis « recording again » remplace le précédent.
-
-Le chemin Windows a été écrit et compilé mais pas encore éprouvé sur une machine Windows.
+- perdre un périphérique sans remplaçant : le message « Une source audio s'est coupée » apparaît, et l'autre source continue ;
+- retrouver le périphérique : au bout d'une à deux secondes, « Source audio rétablie » le remplace.
 
 ## Reprise après un plantage
 
-L'audio est écrit par morceaux d'environ 30 secondes, adressés par leur contenu. Si l'application plante, les morceaux déjà écrits restent. Au redémarrage, une réunion restée ouverte ou en cours de traitement est marquée comme échouée, et les fichiers temporaires et orphelins sont nettoyés.
+L'audio est écrit par morceaux d'environ 30 secondes, adressés par leur contenu. Si l'application plante, les morceaux déjà écrits restent. Au redémarrage, une réunion restée ouverte porte la mention « Enregistrement interrompu ». Une transcription interrompue reprend là où elle s'était arrêtée.
 
-## Stockage et rétention de l'audio
+## Garder ou supprimer l'audio
 
-Dans cette préversion, l'audio est stocké en PCM 16 bits mono, soit environ 5,8 Mo par minute. Ouvrez « Audio retention » dans la fenêtre principale (sans réunion sélectionnée) pour choisir :
+L'audio est stocké sans compression, soit environ 345 Mo par heure. Dans Réglages > Audio, « Conservation de l'audio » propose :
 
-| Politique | Réglage | Effet |
-| :--- | :--- | :--- |
-| Garder | `keep` | l'audio reste jusqu'à suppression de la réunion |
-| Pour un nombre de jours | `days:<n>` | l'audio est supprimé `n` jours après la fin de la réunion, par un passage horaire ou au démarrage suivant |
-| Supprimer une fois la transcription prête | `zero_audio` | l'audio est supprimé dès que la transcription est complète |
+| Choix | Effet |
+| :--- | :--- |
+| Toujours (défaut) | l'audio reste jusqu'à la suppression de la réunion |
+| Un nombre de jours | l'audio est supprimé ce nombre de jours après la réunion |
+| Jusqu'à la transcription | l'audio est supprimé dès que le texte est prêt |
 
-Précisions :
+Le choix vaut pour les réunions enregistrées ensuite. Un espace disque maximal peut s'y ajouter : au-delà, l'audio utilisé le moins récemment est supprimé en premier.
 
-- `zero_audio` n'efface rien tant qu'une transcription complète n'existe pas : sans modèle de transcription, ou après un échec, l'audio est conservé.
-- La réunion en cours d'enregistrement n'est jamais purgée, même si l'espace dépasse le budget.
-- Les notes, le résumé et la transcription restent quand l'audio est supprimé.
+- Tant qu'aucune transcription complète n'existe, « Jusqu'à la transcription » n'efface rien.
+- L'audio de la réunion en cours n'est jamais supprimé.
+- Les notes, le compte rendu et la transcription restent quand l'audio est supprimé.

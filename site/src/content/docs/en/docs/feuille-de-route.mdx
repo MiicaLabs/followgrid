@@ -5,30 +5,31 @@ sidebar:
   order: 10
 ---
 
-Nothing under "Upcoming" is available in the current preview.
+Nothing under "Upcoming" is available in version 0.1.0.
 
 ## Available
 
 | Area | Feature | Guide |
 | :--- | :--- | :--- |
-| Capture | separate microphone and system audio on macOS and Windows, device change handling, crash recovery | [Capture a call](/en/docs/capture/) |
-| Notes | timestamped notes and markers in the popover | [Capture a call](/en/docs/capture/) |
-| Audio | content-addressed storage, `keep`, `days:<n>` and `zero_audio` retention | [Capture a call](/en/docs/capture/) |
-| Permissions | permissions panel and two-meter audio test | [Permissions and audio test](/en/docs/permissions/) |
-| AI | local or BYOK profile, keys in the keychain, local or BYOK transcription after the call | [AI, keys and privacy](/en/docs/ia-et-confidentialite/) |
-| Privacy | Local Strict mode, signed local models | [AI, keys and privacy](/en/docs/ia-et-confidentialite/) |
-| After the call | cited structured summary, two-column view, synced player, `followgrid://play` links | [Review a meeting](/en/docs/reunion/) |
-| Export | copy, local folder, `followgrid export` | [Export to Markdown](/en/docs/export/) |
-| Search | titles, notes, transcripts and semantic search | [Search](/en/docs/recherche/) |
+| Installation | Macs with Apple silicon, through Homebrew or a `.dmg` | [Getting started](/en/docs/premiers-pas/) |
+| Capture | microphone and call sound kept apart, a single app, echo removal, crash recovery | [Capture a call](/en/docs/capture/) |
+| Notes | notes and marked moments during the call | [Capture a call](/en/docs/capture/) |
+| Audio | kept forever, for a number of days or until transcribed | [Capture a call](/en/docs/capture/) |
+| AI | transcription on the Mac or with a provider, summary, keys in the keychain, Local Strict | [AI, keys and privacy](/en/docs/ia-et-confidentialite/) |
+| After the call | summary with its sources, who spoke when, audio player, `followgrid://play` links | [Review a meeting](/en/docs/reunion/) |
+| Export | PDF, Word and Markdown | [Export a meeting](/en/docs/export/) |
+| Search | titles, notes, transcripts and search by meaning | [Search](/en/docs/recherche/) |
 | Agents | read-only `followgrid mcp`, `followgrid doctor` | [Command line and MCP](/en/docs/cli-et-mcp/) |
 
 ## Upcoming
 
-The following items are planned, in order.
+### Notarization by Apple
 
-### First signed release
+A notarized app opens without a detour through macOS settings, and keeps its permissions from one version to the next.
 
-Signed binaries for macOS and Windows, distribution through `brew` and `winget`, and a trust key for local models. This is what will turn on local transcription and semantic search in an installed build. The macOS keychain choice and the distribution channel are still to be settled.
+### Windows
+
+Audio capture is written for Windows, but has not been tried on a real machine yet.
 
 ### Follow-up actions
 
@@ -47,15 +48,4 @@ An extension that provides the meeting context (title, link, participants) throu
 
 ### Later: the team space
 
-A team space (shared memory, SSO, roles, shared templates, DPO-driven retention, EU-hosted inference) is planned for a second phase, outside the preview.
-
-## Planned guides
-
-A guide is planned for each of these additions:
-
-1. Install a signed release on macOS and Windows.
-2. Approve a follow-up action and track its execution.
-3. Connect Gmail, HubSpot and Linear.
-4. Wire a webhook to n8n, Make or Zapier.
-5. Install the Chrome extension and the `followgrid-nmh` bridge.
-6. Install and verify a local model (transcription, embeddings).
+A team space (shared memory, SSO, roles, shared templates, DPO-driven retention, EU-hosted inference) is planned for a second phase, after the first stable version.

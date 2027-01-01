@@ -5,14 +5,18 @@ sidebar:
   order: 9
 ---
 
-Le binaire `followgrid` regroupe trois commandes. Depuis les sources, remplacez `followgrid` par `cargo run -p followgrid-cli --`.
+Le binaire `followgrid` regroupe trois commandes. Il n'est pas livré avec l'application : installez-le depuis les sources, avec Rust 1.91 ou plus récent.
+
+```bash
+cargo install --git https://github.com/MiicaLabs/followgrid --locked followgrid-cli
+```
 
 ## Options communes
 
 | Option | Effet |
 | :--- | :--- |
 | `--data-dir <chemin>` | utilise ce dossier au lieu du dossier de données de l'utilisateur |
-| `--local-strict` | refuse toute requête réseau sortante |
+| `--local-strict` | bloque les fournisseurs cloud, comme le réglage de l'application |
 
 ## `followgrid doctor`
 
@@ -31,7 +35,7 @@ followgrid doctor --check-keychain
 
 ## `followgrid export`
 
-Affiche une réunion en Markdown. Voir [Exporter en Markdown](/docs/export/).
+Affiche une réunion en Markdown. Voir [Exporter une réunion](/docs/export/).
 
 ```bash
 followgrid export <id de la réunion> --format md

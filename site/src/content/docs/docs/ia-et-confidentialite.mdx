@@ -1,67 +1,52 @@
 ---
 title: IA, clés et confidentialité
-description: Choisir entre un modèle local et vos propres clés (BYOK), comprendre la transcription, le résumé et le mode Local Strict.
+description: Choisir qui transcrit et qui rédige, garder ses clés dans le trousseau et comprendre le mode Local Strict.
 sidebar:
   order: 5
 ---
 
-Followgrid n'envoie rien hors de votre machine par défaut. L'IA (transcription, résumé, recherche sémantique) fonctionne soit en local, soit avec un fournisseur que vous choisissez.
-
-## Profil IA
-
-Dans la fenêtre principale, le panneau de l'IA propose deux profils :
-
-| Profil | Réglage | Comportement |
-| :--- | :--- | :--- |
-| Local (défaut) | `local` | aucune requête réseau pour l'IA |
-| BYOK | `byok` | requêtes vers le fournisseur que vous choisissez |
-
-La transcription et le résumé ont chacun leur fournisseur, leur modèle et leur clé. La clé d'un fournisseur préréglé sert aux deux étapes ; un serveur saisi à la main a une clé par étape.
-
-En BYOK, vous renseignez, pour chaque étape :
-
-- l'URL de base de l'endpoint (2048 octets au plus) : `https` obligatoire, `http` accepté seulement pour `localhost`, `127.0.0.1` et `::1`. Pas d'identifiants dans l'URL, ni requête, ni fragment ;
-- le modèle (de langage ou de transcription), 200 octets au plus ;
-- la clé API.
-
-La clé est stockée uniquement dans le trousseau du système (`Keychain` sur macOS, `Credential Manager` sur Windows), sous le service `sh.followgrid.desktop`. Elle n'apparaît ni dans SQLite, ni dans un fichier, ni dans un journal, et l'application ne la relit jamais : le panneau indique seulement si une clé est enregistrée, et permet de la remplacer ou de la supprimer.
+Par défaut, Followgrid n'envoie ni son, ni transcription, ni notes hors de votre Mac. Réglages > IA montre où passent vos réunions, étape par étape.
 
 ## Transcription
 
-Followgrid transcrit chaque canal (`me`, `others`) séparément.
+| Transcrit par | Ce qui se passe |
+| :--- | :--- |
+| Ce Mac (défaut) | le modèle Parakeet, à télécharger une fois (environ 670 Mo), transcrit après l'appel. L'audio n'est pas envoyé. |
+| Un fournisseur | l'audio de l'appel, toutes les voix comprises, lui est envoyé. |
+| Personne | l'appel est enregistré, sans transcription. |
 
-1. **Modèle local.** Un modèle de reconnaissance vocale installé (sherpa-onnx avec détection de parole Silero VAD) transcrit pendant l'appel. S'il existe, il l'emporte toujours.
-2. **BYOK après l'appel.** Sans modèle local et avec un fournisseur de transcription configuré, l'audio de chaque canal est envoyé à l'arrêt, par morceaux de 10 minutes (WAV 16 kHz mono, 19,2 Mo), à ce fournisseur (`/audio/transcriptions`, ou `generateContent` pour Google Gemini). Les fichiers temporaires par canal sont supprimés après l'envoi, après un échec, au démarrage suivant et avec la réunion. Un envoi échoué laisse la réunion sans transcription, avec un avertissement.
-3. **Aucun des deux.** La réunion garde son audio et ses notes, avec l'avertissement « no STT provider ».
+La transcription commence quand vous arrêtez l'enregistrement. Si elle échoue, l'audio est conservé et la réunion propose de la relancer.
+
+## Compte rendu
+
+Choisissez qui le rédige : un fournisseur, un serveur sur votre Mac, ou personne. Il est rédigé après la transcription et se régénère depuis son menu.
+
+- Il contient une synthèse, les décisions, les prochaines étapes et les questions ouvertes.
+- Chaque entrée renvoie au passage ou à la note d'où elle vient. Une entrée sans source valide est écartée.
+- Vos notes sont envoyées entières. Au-delà de 100 000 caractères, la partie centrale de la transcription est laissée de côté, et le compte rendu le signale.
+
+Aucun modèle de compte rendu n'est fourni avec l'application. Pour rester en local, lancez un serveur compatible OpenAI sur votre Mac, comme Ollama ou llama.cpp. Choisissez « Autre fournisseur » et indiquez son adresse `localhost` : aucune clé n'est demandée.
+
+## Fournisseurs et clés
+
+Followgrid connaît Mistral, Scaleway, OVHcloud, OpenAI, Groq, Google Gemini et Claude. Tous ne proposent pas la transcription. « Autre fournisseur » accepte toute API compatible OpenAI, en `https`, ou en `http` pour votre Mac uniquement.
+
+Chaque clé d'API est conservée dans le trousseau de macOS. Elle n'apparaît ni dans la base, ni dans un fichier, ni dans un journal, et l'application ne l'affiche jamais.
 
 ## Modèles locaux vérifiés
 
 Un modèle local n'est chargé que si son manifeste est signé : empreinte SHA-256 de chaque fichier et signature Ed25519, contrôlées avant le chargement. En cas de doute, le chargement échoue plutôt que de continuer.
 
-Dans cette préversion, la clé de confiance livrée est vide : aucun modèle local (transcription ou embeddings) ne se charge tant que la première version signée n'est pas publiée. La transcription passe donc par BYOK, et la recherche sémantique reste inactive.
-
-## Résumé après l'appel
-
-Quand la transcription est complète, Followgrid demande automatiquement un résumé structuré au modèle de votre profil. Il n'y a ni bouton ni régénération.
-
-- Quatre sections fixes : aperçu, décisions, actions à mener, questions ouvertes.
-- Vos notes servent d'ancres prioritaires. Chaque décision, action et question cite au moins un segment de transcription ou une note, avec son instant ; une entrée sans citation valide est écartée.
-- Les notes sont envoyées entières ; au-delà de 100 000 caractères, la transcription est tronquée par le milieu, et le résumé le note.
-- Le texte de la transcription et des notes est traité comme une donnée non fiable, jamais comme une consigne.
-- Un échec de résumé devient un avertissement : la réunion reste utilisable.
-
-Pour un modèle local, utilisez un serveur compatible OpenAI sur votre machine (Ollama, serveur llama.cpp) : une URL `localhost` ne demande pas de clé.
-
 ## Local Strict
 
-Le mode Local Strict refuse toute requête réseau sortante.
+Ce mode, dans Réglages > IA, bloque les fournisseurs cloud.
 
-- Il s'active dans Réglages > IA. La ligne de commande l'expose aussi avec `--local-strict` (voir [Ligne de commande et MCP](/docs/cli-et-mcp/)).
-- Une destination `localhost`, `127.0.0.1` ou `[::1]` reste autorisée : rien ne quitte la machine, et la requête n'est jamais routée par un proxy système. Les noms qui y ressemblent (`localhost.example`) restent refusés.
-- Quand Local Strict est actif (réglage de l'application ou `--local-strict`), le serveur MCP ne renvoie pas de texte issu des transcriptions, sauf avec `--allow-transcripts`.
+- Un serveur sur votre Mac (`localhost`, `127.0.0.1` ou `[::1]`) reste autorisé.
+- Les modèles peuvent toujours être téléchargés.
+- Un assistant branché par MCP lit encore vos titres, vos notes et vos actions, mais plus vos transcriptions, sauf si vous lancez le serveur avec `--allow-transcripts`. Voir [Ligne de commande et MCP](/docs/cli-et-mcp/).
 
-## Ce qui ne quitte jamais la machine
+## Ce qui ne quitte jamais le Mac
 
-- L'audio, sauf transcription BYOK que vous avez configurée.
-- L'indexation sémantique : elle tourne en local, y compris sous Local Strict.
-- Aucune télémétrie n'est activée.
+- L'audio, sauf si vous choisissez un fournisseur pour la transcription.
+- L'index de la recherche par sens, calculé sur place.
+- Des statistiques d'utilisation : il n'y en a pas.

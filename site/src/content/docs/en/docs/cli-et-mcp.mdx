@@ -5,14 +5,18 @@ sidebar:
   order: 9
 ---
 
-The `followgrid` binary groups three commands. From source, replace `followgrid` with `cargo run -p followgrid-cli --`.
+The `followgrid` binary groups three commands. It does not come with the app: install it from source, with Rust 1.91 or newer.
+
+```bash
+cargo install --git https://github.com/MiicaLabs/followgrid --locked followgrid-cli
+```
 
 ## Common options
 
 | Option | Effect |
 | :--- | :--- |
 | `--data-dir <path>` | use this folder instead of the user's data folder |
-| `--local-strict` | refuse every outbound network request |
+| `--local-strict` | block cloud providers, like the app's setting |
 
 ## `followgrid doctor`
 
@@ -31,7 +35,7 @@ followgrid doctor --check-keychain
 
 ## `followgrid export`
 
-Prints a meeting as Markdown. See [Export to Markdown](/en/docs/export/).
+Prints a meeting as Markdown. See [Export a meeting](/en/docs/export/).
 
 ```bash
 followgrid export <meeting id> --format md

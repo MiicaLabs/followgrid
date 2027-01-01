@@ -1,24 +1,24 @@
 ---
 title: Revoir une réunion
-description: La vue à deux colonnes, le résumé cité, la transcription, le lecteur audio synchronisé et les liens followgrid://play.
+description: Le compte rendu et ses sources, la transcription, le lecteur audio et les liens followgrid://play.
 sidebar:
   order: 6
 ---
 
-Ouvrez une réunion dans la fenêtre principale : elle s'affiche en deux colonnes.
+En haut de la page, une frise montre qui a parlé et quand. Dessous, deux onglets, et un lecteur audio en bas :
 
-| Colonne | Contenu |
+| Onglet | Contenu |
 | :--- | :--- |
-| Résumé | le résumé structuré en quatre sections (aperçu, décisions, actions, questions ouvertes) et vos notes |
-| Écoute | le lecteur audio et la transcription, ligne par ligne |
+| Notes | le compte rendu (synthèse, décisions, prochaines étapes, questions ouvertes) et vos notes |
+| Transcription | le texte, réplique par réplique, avec une recherche et un filtre par voix |
+
+Le menu de la réunion permet de la renommer, de l'exporter ou de la supprimer.
 
 ## Cliquer pour écouter
 
-Une ligne de transcription, une note ou une citation du résumé place le lecteur à son instant. Pendant la lecture, la ligne en cours est surlignée. Le texte du résumé et de la transcription est affiché comme du texte, jamais interprété comme du HTML.
+Une réplique, un moment marqué ou une source du compte rendu place le lecteur à son instant. Pendant la lecture, la réplique en cours est surlignée. Le lecteur recule de 10 secondes et change de vitesse.
 
-Le lecteur lit l'audio enregistré en un seul flux mono. Les trous entre morceaux sont remplis de silence. Dans cette préversion, seul l'audio en PCM est lisible : une réunion dont l'audio n'existe qu'en Opus indique qu'aucun audio ne peut être lu.
-
-Si l'audio a été supprimé par la rétention (voir [Capturer un appel](/docs/capture/)), il n'y a plus rien à écouter, mais le résumé, les notes et la transcription restent.
+Si l'audio a été supprimé (voir [Capturer un appel](/docs/capture/)), il n'y a plus rien à écouter, mais le reste est conservé.
 
 ## Liens `followgrid://play`
 
@@ -28,7 +28,7 @@ Un lien de la forme
 followgrid://play/<id de la réunion>?t=<secondes>
 ```
 
-ouvre la fenêtre principale sur cette réunion et lance l'audio à la seconde indiquée. Les exports Markdown contiennent ces liens à chaque instant, ce qui permet de réécouter un passage depuis Obsidian, un navigateur ou une autre application.
+ouvre la fenêtre principale sur cette réunion et lance l'audio à la seconde indiquée. Les exports Markdown contiennent ces liens, ce qui permet de réécouter un passage depuis Obsidian, un navigateur ou une autre application.
 
 Le format est strict, et tout le reste est ignoré sans ouvrir de fenêtre :
 
@@ -38,6 +38,5 @@ Le format est strict, et tout le reste est ignoré sans ouvrir de fenêtre :
 
 Limites actuelles :
 
-- le schéma `followgrid://` est géré sur macOS uniquement ; sur Windows et Linux, un lien démarre un second processus que l'instance déjà lancée refuse ;
 - l'application ne vérifie pas que la réunion existe avant d'ouvrir : un identifiant inconnu affiche la vue vide habituelle ;
 - l'application ne fabrique pas encore de lien depuis l'interface : ils viennent de l'export.

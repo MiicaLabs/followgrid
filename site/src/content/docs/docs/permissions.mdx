@@ -5,37 +5,31 @@ sidebar:
   order: 4
 ---
 
-Avant la première réunion, vérifiez que Followgrid peut entendre votre micro et l'audio du système. Ouvrez « Permissions and audio test » dans la fenêtre principale, sans réunion sélectionnée.
+Followgrid a besoin du micro et de l'audio système. Le premier lancement les demande et propose un essai. Vous les retrouvez ensuite dans Réglages > Autorisations.
 
-## macOS
+## Les deux autorisations
 
-Le premier enregistrement déclenche deux demandes : l'accès au microphone et « System Audio Recording ». Autorisez les deux.
+| Autorisation | Ce qu'elle capte | Ce qu'affiche Followgrid |
+| :--- | :--- | :--- |
+| Micro | votre voix | Autorisé, Refusé ou Non demandé |
+| Audio système | la voix des participants à l'appel | À vérifier avec le test, puis Vérifié par le test |
 
-macOS ne signale pas un refus comme une erreur : le flux livre simplement du silence. Un refus ressemble donc à un enregistrement vide.
+macOS ne permet pas de lire l'état de l'audio système, et un refus ne produit pas d'erreur : l'enregistrement est simplement muet. Seul le test peut le confirmer.
 
-Dans le panneau :
+## Tester le son
 
-- la ligne microphone affiche Granted, Denied ou Not asked yet, selon Réglages Système > Confidentialité et sécurité > Microphone ;
-- la ligne audio système affiche « Confirmed by the test below », car macOS n'offre pas de moyen public de la lire ;
-- si vous coupez le micro dans les Réglages, la ligne passe à Denied au retour dans l'application, sans redémarrage, et « Open settings » ouvre le bon panneau.
+1. Cliquez sur « Lancer le test ».
+2. Parlez : la jauge « Votre micro » doit bouger.
+3. Lancez une vidéo : la jauge « Son de l'appel » doit bouger.
 
-Une version de développement non empaquetée est attribuée à l'application qui l'a lancée (Terminal, iTerm, un IDE). C'est elle que macOS interroge, et elle doit déclarer `NSAudioCaptureUsageDescription` dans son `Info.plist`, sinon macOS refuse l'audio système sans rien afficher. Si aucune demande n'apparaît, lancez l'application depuis un terminal qui déclare cette entrée.
+Si la seconde reste immobile pendant que la vidéo joue, l'audio système n'est pas autorisé. Le test n'est pas disponible pendant un enregistrement.
 
-## Windows
+## Corriger un refus
 
-L'audio système (loopback) ne demande aucune permission. Pour le micro :
+« Ouvrir les réglages » mène au bon panneau de Réglages Système > Confidentialité et sécurité. Revenez ensuite dans Followgrid et relancez le test.
 
-- la ligne microphone suit Paramètres > Confidentialité > Microphone, uniquement l'interrupteur global ;
-- la ligne audio système affiche Granted ;
-- si l'accès est coupé, le démarrage échoue avec l'erreur de permission, et « Open settings » ouvre ce panneau ;
-- un périphérique d'entrée ou de sortie par défaut manquant fait échouer le démarrage avec « no audio device ».
+Après une mise à jour, macOS peut redemander ces autorisations. Voir [Mettre à jour](/docs/premiers-pas/#mettre-à-jour).
 
-Pendant une partie sans son, le loopback ne livre rien : c'est normal.
+## Depuis les sources
 
-## Le test audio
-
-Cliquez sur « Start test » pendant qu'un son joue et que vous parlez. Les deux jauges doivent bouger, et chacune affiche « Working ». Le bouton est désactivé pendant qu'une réunion enregistre.
-
-## Diagnostic en ligne de commande
-
-`followgrid doctor` vérifie aussi les permissions audio, voir [Ligne de commande et MCP](/docs/cli-et-mcp/).
+Une version de développement est rattachée à l'application qui l'a lancée (Terminal, iTerm, un éditeur de code). C'est elle que macOS interroge, et elle doit déclarer `NSAudioCaptureUsageDescription` dans son `Info.plist`. Sinon, macOS refuse l'audio système sans rien afficher.

@@ -1,6 +1,6 @@
 ---
 title: Capture a call
-description: Record without a bot, take timestamped notes and markers, handle device changes and audio retention.
+description: Record without a bot, take notes, mark a moment, change headphones and choose how long to keep the audio.
 sidebar:
   order: 3
 ---
@@ -9,64 +9,50 @@ Followgrid records audio directly on your computer. No virtual participant joins
 
 ## Two separate streams
 
-| Channel | Source | macOS | Windows |
-| :--- | :--- | :--- | :--- |
-| `me` | your microphone | default input | default input |
-| `others` | system audio | CoreAudio Tap (macOS 14.2 or newer) | WASAPI loopback |
+Your microphone and the call's sound are recorded apart, so the transcript knows whether you or a call participant is speaking.
 
-The two channels stay separate for transcription, so you always know who is speaking, you or the others.
+In Settings > Audio, "Sound to record" can follow a single app instead of the whole system. Recording then starts only if that app is open.
 
-On an older macOS or a platform without capture, the app records silence and shows the `capture_fallback` warning in the popover and the main window.
+Headphones separate your voice from the call's best. Without them, Followgrid removes the speakers' echo, but words said softly may go missing.
 
-## The popover
+## Start and stop
 
-The popover opens from the tray in under 100 ms. Use it to:
+- the "Record" button in the main window;
+- the menu bar panel;
+- the `⌥⌘R` shortcut, from any app. Change it in Settings > General.
 
-- start and stop the meeting (one start at a time, a double click does not create two meetings);
-- read the two level meters, microphone and system audio;
-- take notes and add markers.
+The panel also shows the microphone and call levels, and pauses the recording. Nothing is recorded during a pause.
 
-The popover never receives a transcript.
+## Notes and moments
 
-## Timestamped notes and markers
+During the call, write your notes on the meeting page. The Decision, Action and Question buttons keep the time you clicked: later, a click on that moment plays the audio from there.
 
-Each note is anchored to its position in the recording: an offset in milliseconds from the start, paused time not counted. Later, clicking a note moves the audio player to that moment.
-
-A marker is a quick note with no text to type:
-
-- click "Add marker";
-- or press `Cmd+Shift+M` (`Ctrl+Shift+M` on Windows) while the popover has focus.
-
-The status line reads "Marker added". The button is disabled when no meeting is recording.
-
-Your notes are never overwritten: the automatic summary builds on them and cites them without changing them.
+AI never rewrites your notes. The summary builds on them and cites them.
 
 ## When a device changes
 
 Plugging or unplugging a headset during a call does not stop the meeting:
 
 - switching the default output or input: capture follows, with no notice;
-- losing a device with nothing to fall back to: a "microphone was lost" notice (or the equivalent for system audio) appears, the other stream keeps going;
-- the device returns: within a second or two, a "recording again" notice replaces it.
-
-The Windows path has been written and compiled but not yet run on a Windows machine.
+- losing a device with nothing to fall back to: a message says that an audio source was lost, and the other source keeps going;
+- the device returns: within a second or two, a message says that it is back.
 
 ## Recovery after a crash
 
-Audio is written in chunks of about 30 seconds, addressed by content. If the app crashes, the chunks already written stay. On restart, a meeting left open or still processing is marked as failed, and temporary and orphaned files are cleaned up.
+Audio is written in chunks of about 30 seconds, addressed by content. If the app crashes, the chunks already written stay. On restart, a meeting left open is shown as interrupted. An interrupted transcription resumes where it stopped.
 
-## Audio storage and retention
+## Keep or delete the audio
 
-In this preview, audio is stored as 16-bit mono PCM, about 5.8 MB per minute. Open "Audio retention" in the main window (with no meeting selected) to choose:
+Audio is stored uncompressed, about 345 MB per hour. In Settings > Audio, "Audio retention" offers:
 
-| Policy | Setting | Effect |
-| :--- | :--- | :--- |
-| Keep | `keep` | audio stays until you delete the meeting |
-| For a number of days | `days:<n>` | audio is deleted `n` days after the meeting ends, by an hourly pass or at the next start |
-| Delete once the transcript is ready | `zero_audio` | audio is deleted as soon as the transcript is complete |
+| Choice | Effect |
+| :--- | :--- |
+| Forever (default) | the audio stays until you delete the meeting |
+| A number of days | the audio is deleted that many days after the meeting |
+| Until transcribed | the audio is deleted as soon as the text is ready |
 
-Details:
+The choice applies to meetings recorded from then on. You can add a maximum disk space: past it, the audio used least recently is deleted first.
 
-- `zero_audio` deletes nothing until a complete transcript exists: with no transcription model, or after a failure, the audio is kept.
-- The meeting being recorded is never purged, even when storage is over budget.
+- Until a complete transcript exists, "Until transcribed" deletes nothing.
+- The audio of the meeting being recorded is never deleted.
 - Notes, summary and transcript stay when the audio is deleted.

@@ -5,37 +5,31 @@ sidebar:
   order: 4
 ---
 
-Before your first meeting, check that Followgrid can hear your microphone and the system audio. Open "Permissions and audio test" in the main window, with no meeting selected.
+Followgrid needs the microphone and system audio. The first launch asks for them and offers a test. You find them again in Settings > Permissions.
 
-## macOS
+## The two permissions
 
-The first recording triggers two prompts: microphone access and "System Audio Recording". Allow both.
+| Permission | What it captures | What Followgrid shows |
+| :--- | :--- | :--- |
+| Microphone | your voice | Allowed, Denied or Not asked |
+| System audio | the call participants' voices | To check with the test, then Checked by the test |
 
-macOS does not report a refusal as an error: the stream just delivers silence. A refusal therefore looks like an empty recording.
+macOS gives no way to read the state of system audio, and a refusal causes no error: the recording is just silent. Only the test can confirm it.
 
-In the panel:
+## Test the sound
 
-- the microphone row reads Granted, Denied or Not asked yet, matching System Settings > Privacy & Security > Microphone;
-- the system audio row reads "Confirmed by the test below", because macOS has no public way to query it;
-- if you turn the microphone off in System Settings, the row reads Denied when you return to the app, with no restart, and "Open settings" opens the right pane.
+1. Click "Start test".
+2. Speak: the "Your microphone" meter should move.
+3. Play a video: the "Call audio" meter should move.
 
-An unbundled development build is attributed to the app that launched it (Terminal, iTerm, an IDE). That app is the one macOS asks, and it must declare `NSAudioCaptureUsageDescription` in its own `Info.plist`, otherwise macOS refuses system audio without showing anything. If no prompt appears, launch the app from a terminal that declares the entry.
+If the second stays flat while the video plays, system audio is not allowed. The test is unavailable during a recording.
 
-## Windows
+## Fix a refusal
 
-System audio (loopback) needs no permission. For the microphone:
+"Open settings" leads to the right pane of System Settings > Privacy & Security. Then return to Followgrid and run the test again.
 
-- the microphone row follows Settings > Privacy > Microphone, the global switch only;
-- the system audio row reads Granted;
-- if access is off, starting fails with the permission error, and "Open settings" opens that pane;
-- a missing default input or output device makes the start fail with "no audio device".
+After an update, macOS may ask for these permissions again. See [Update](/en/docs/premiers-pas/#update).
 
-While nothing plays on the output, loopback delivers nothing: this is normal.
+## From source
 
-## The audio test
-
-Click "Start test" while a sound plays and you talk. Both meters should move, and each shows "Working". The button is disabled while a meeting records.
-
-## Command-line diagnosis
-
-`followgrid doctor` also checks audio permissions, see [Command line and MCP](/en/docs/cli-et-mcp/).
+A development build is attributed to the app that launched it (Terminal, iTerm, a code editor). That app is the one macOS asks, and it must declare `NSAudioCaptureUsageDescription` in its own `Info.plist`. Otherwise macOS refuses system audio without showing anything.
