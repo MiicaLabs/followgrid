@@ -31,8 +31,10 @@ export function durationLabel(ms: number): string {
   return `${Math.floor(minutes / 60)} h ${String(minutes % 60).padStart(2, "0")}`;
 }
 
-/** "Preparing the transcript · 42 % · about 6 min left"; the percent alone until a speed is known. */
+/** "Transcribing (1/3) · 42 % · about 6 min left", the percent alone until a speed is known; then the later steps. */
 export function preparationLabel(preparation: PreparationDto): string {
+  if (preparation.stage === "summarizing") return t().format.summarizing;
+  if (preparation.stage === "indexing") return t().format.indexing;
   const percent =
     preparation.total_ms > 0 ? Math.min(100, Math.floor((preparation.done_ms / preparation.total_ms) * 100)) : 0;
   if (preparation.eta_ms === null) return t().format.preparing(percent);

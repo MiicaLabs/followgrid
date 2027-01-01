@@ -112,10 +112,11 @@ export function Popover() {
     }
   }
 
-  let captureInFlight = false;
+  // Stopping flushes and saves the recording before the daemon answers: the buttons wait with it.
+  const [captureInFlight, setCaptureInFlight] = createSignal(false);
   const toggleCapture = async () => {
-    if (captureInFlight) return;
-    captureInFlight = true;
+    if (captureInFlight()) return;
+    setCaptureInFlight(true);
     try {
       if (capturing()) {
         await dispatch({ type: "meeting_stop" });
@@ -129,7 +130,7 @@ export function Popover() {
     } catch (error) {
       setStatus(errorMessage(error));
     } finally {
-      captureInFlight = false;
+      setCaptureInFlight(false);
     }
   };
 
@@ -155,6 +156,7 @@ export function Popover() {
       history={history()}
       status={status()}
       warning={warning()}
+      busy={captureInFlight()}
       onToggleCapture={toggleCapture}
       onTogglePause={togglePause}
     />

@@ -70,7 +70,14 @@ fn tone() -> Signal {
 fn configure(h: &Harness, stt_model: Option<&str>) {
     h.handle
         .dispatch(Command::AiSettingsSet {
-            profile: "byok".into(),
+            speech_engine: if stt_model.is_some() {
+                "cloud"
+            } else {
+                "local"
+            }
+            .into(),
+            summary_engine: "cloud".into(),
+            summary_language: "auto".into(),
             base_url: Some("https://api.example.test/v1".into()),
             model: Some("chat-model".into()),
             stt_model: stt_model.map(Into::into),
@@ -173,7 +180,7 @@ fn a_stopped_call_is_uploaded_per_channel_and_ends_ready() {
 }
 
 #[test]
-fn a_failed_upload_leaves_no_transcript_no_spool_and_a_warning() {
+fn a_failed_upload_leaves_no_transcript_and_keeps_the_spool_for_another_try() {
     let uploads = Uploads::replying(500);
     let h = byok_harness(&uploads);
     configure(&h, Some("whisper-1"));
@@ -188,7 +195,12 @@ fn a_failed_upload_leaves_no_transcript_no_spool_and_a_warning() {
         status(&h, &id) == MeetingStatus::Ready
     });
     assert!(h.handle.shared.store.list_segments(&id).unwrap().is_empty());
-    assert!(!spool_dir(&h).join(id.as_str()).exists());
+    assert!(spool_dir(&h).join(id.as_str()).exists());
+    let meeting = h.handle.shared.store.get_meeting(&id).unwrap().unwrap();
+    assert_eq!(
+        meeting.transcript_state,
+        followgrid_domain::TranscriptState::Failed
+    );
     // No transcript, so the audio is still there for a retention policy to act on later.
     assert!(
         !h.handle
@@ -201,7 +213,98 @@ fn a_failed_upload_leaves_no_transcript_no_spool_and_a_warning() {
 }
 
 #[test]
-fn a_local_model_wins_and_nothing_is_uploaded() {
+fn a_kept_spool_goes_with_the_audio_retention_and_with_the_meeting() {
+    let uploads = Uploads::replying(500);
+    let h = byok_harness(&uploads);
+    configure(&h, Some("whisper-1"));
+    let settings = |retention: &str| {
+        h.handle
+            .dispatch(Command::AudioSettingsSet {
+                retention: retention.to_owned(),
+                budget_gb: None,
+            })
+            .unwrap();
+    };
+    settings("days:1");
+    let expiring = record_and_stop(&h);
+    crate::testutil::wait_ready(&h, expiring.as_str());
+    settings("keep");
+    let deleted = record_and_stop(&h);
+    crate::testutil::wait_ready(&h, deleted.as_str());
+    assert!(spool_dir(&h).join(expiring.as_str()).exists());
+
+    h.clock.advance(2 * 24 * 3_600_000);
+    settings("keep");
+    assert!(!spool_dir(&h).join(expiring.as_str()).exists());
+    assert!(spool_dir(&h).join(deleted.as_str()).exists());
+    h.handle
+        .dispatch(Command::DeleteMeeting {
+            meeting_id: deleted.to_string(),
+        })
+        .unwrap();
+    assert!(!spool_dir(&h).join(deleted.as_str()).exists());
+}
+
+#[test]
+fn a_call_recorded_without_a_speech_model_is_transcribed_once_one_is_set_up() {
+    use followgrid_domain::TranscriptState;
+    let uploads = Uploads::replying(200);
+    let h = byok_harness(&uploads);
+    configure(&h, None);
+    let transcribe = |id: &MeetingId| {
+        h.handle.dispatch(Command::MeetingTranscribe {
+            meeting_id: id.to_string(),
+        })
+    };
+    let separated = record_and_stop(&h);
+    crate::testutil::wait_ready(&h, separated.as_str());
+    let mixed = record_and_stop(&h);
+    crate::testutil::wait_ready(&h, mixed.as_str());
+    // Still no engine: refused, and the audio stays.
+    assert!(transcribe(&separated).is_err());
+    assert!(spool_dir(&h).join(separated.as_str()).exists());
+
+    configure(&h, Some("whisper-1"));
+    transcribe(&separated).unwrap();
+    crate::testutil::wait_ready(&h, separated.as_str());
+    let meeting = h
+        .handle
+        .shared
+        .store
+        .get_meeting(&separated)
+        .unwrap()
+        .unwrap();
+    assert_eq!(meeting.transcript_state, TranscriptState::Done);
+    assert!(!meeting.voices_mixed);
+    let mut sources: Vec<_> = h
+        .handle
+        .shared
+        .store
+        .list_segments(&separated)
+        .unwrap()
+        .iter()
+        .map(|s| s.source)
+        .collect();
+    sources.dedup();
+    assert_eq!(sources.len(), 2);
+    assert!(!spool_dir(&h).join(separated.as_str()).exists());
+    // A transcript is never made twice.
+    assert!(transcribe(&separated).is_err());
+
+    // Without its spool, the call is transcribed from the recording, voices mixed.
+    std::fs::remove_dir_all(spool_dir(&h).join(mixed.as_str())).unwrap();
+    transcribe(&mixed).unwrap();
+    crate::testutil::wait_ready(&h, mixed.as_str());
+    let meeting = h.handle.shared.store.get_meeting(&mixed).unwrap().unwrap();
+    assert_eq!(meeting.transcript_state, TranscriptState::Done);
+    assert!(meeting.voices_mixed);
+    let segments = h.handle.shared.store.list_segments(&mixed).unwrap();
+    assert!(!segments.is_empty());
+    assert!(segments.iter().all(|s| s.source == AudioSource::System));
+}
+
+#[test]
+fn the_local_engine_uses_the_installed_model_and_uploads_nothing() {
     let uploads = Uploads::replying(200);
     let transport = Arc::clone(&uploads);
     let h = harness(false, move |a| {
@@ -213,6 +316,17 @@ fn a_local_model_wins_and_nothing_is_uploaded() {
         a.stt = Some(Arc::new(followgrid_ai::MockSttProvider::new("local words")));
     });
     configure(&h, Some("whisper-1"));
+    // The endpoint can transcribe, but the engine chosen is this machine.
+    h.handle
+        .dispatch(Command::AiSettingsSet {
+            speech_engine: "local".into(),
+            summary_engine: "cloud".into(),
+            summary_language: "auto".into(),
+            base_url: None,
+            model: None,
+            stt_model: None,
+        })
+        .unwrap();
     let id = record_and_stop(&h);
 
     wait_until("the meeting to be ready", || {
@@ -226,7 +340,7 @@ fn a_local_model_wins_and_nothing_is_uploaded() {
 }
 
 #[test]
-fn without_a_speech_model_nothing_is_spooled() {
+fn without_a_speech_model_the_call_is_spooled_for_later() {
     let uploads = Uploads::replying(200);
     let h = byok_harness(&uploads);
     configure(&h, None);
@@ -237,8 +351,20 @@ fn without_a_speech_model_nothing_is_spooled() {
         _ => None,
     });
     h.handle.dispatch(Command::MeetingStop).unwrap();
-    assert_eq!(status(&h, &id), MeetingStatus::Ready);
-    assert!(!spool_dir(&h).exists());
+    crate::testutil::wait_ready(&h, id.as_str());
+    let meeting = h.handle.shared.store.get_meeting(&id).unwrap().unwrap();
+    assert_eq!(
+        meeting.transcript_state,
+        followgrid_domain::TranscriptState::Unavailable
+    );
+    assert!(
+        spool_dir(&h)
+            .join(id.as_str())
+            .read_dir()
+            .unwrap()
+            .next()
+            .is_some()
+    );
     assert_eq!(uploads.count(), 0);
 }
 
@@ -432,7 +558,7 @@ fn a_quit_mid_run_resumes_at_the_next_launch_without_redoing_a_chunk() {
 }
 
 #[test]
-fn a_preparing_meeting_without_its_audio_is_failed_at_launch_and_a_spooled_one_resumes() {
+fn a_preparing_meeting_without_its_audio_keeps_a_failed_transcript_and_a_spooled_one_resumes() {
     let calls = Calls::default();
     let h = logging_harness(tempfile::tempdir().unwrap(), &calls, 1);
     let Harness { daemon, dir, .. } = h;
@@ -461,7 +587,14 @@ fn a_preparing_meeting_without_its_audio_is_failed_at_launch_and_a_spooled_one_r
     let h = logging_harness(dir, &calls, 1);
     let lost = MeetingId::new("lost").unwrap();
     let kept = MeetingId::new("kept").unwrap();
-    assert_eq!(status(&h, &lost), MeetingStatus::Failed);
+    wait_until("the meeting without audio to be ready", || {
+        status(&h, &lost) == MeetingStatus::Ready
+    });
+    let lost = h.handle.shared.store.get_meeting(&lost).unwrap().unwrap();
+    assert_eq!(
+        lost.transcript_state,
+        followgrid_domain::TranscriptState::Failed
+    );
     wait_until("the spooled meeting to be ready", || {
         status(&h, &kept) == MeetingStatus::Ready
     });

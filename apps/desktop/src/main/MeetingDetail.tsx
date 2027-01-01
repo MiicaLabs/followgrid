@@ -1,5 +1,6 @@
 import { t } from "../i18n";
 import { confirm } from "@ui-sdk/solid/alert-dialog";
+import { Input } from "@ui-sdk/solid/input";
 import { Menu, MenuContent, MenuItem, MenuSeparator, MenuTrigger } from "@ui-sdk/solid/menu";
 import { Tabs, TabsList, TabsPanel, TabsTab } from "@ui-sdk/solid/tabs";
 import { createEffect, createMemo, createSignal, onCleanup, Show } from "solid-js";
@@ -7,15 +8,18 @@ import type { ActionCardDto, MeetingDto, MeetingSummaryDto, NoteDto, SegmentDto 
 import {
   audioUrl,
   deleteMeeting,
+  dispatchExpecting,
   errorMessage,
   exportMarkdown,
   exportToFolder,
   getMeetingSummary,
   listNotes,
   listSegments,
+  renameMeeting,
 } from "../ipc";
-import { meetingMeta } from "../format";
+import { meetingMeta, preparationLabel } from "../format";
 import { ActionCards } from "./ActionCards";
+import { DownloadBar } from "./Models";
 import { Moments } from "./Moments";
 import { NoteEditor } from "./NoteEditor";
 import { PlayerBar } from "./PlayerBar";
@@ -80,9 +84,10 @@ export function MeetingDetail(props: MeetingDetailProps) {
     setError(failed?.status === "rejected" ? errorMessage(failed.reason) : null);
   };
 
-  // Loads on open and again when post-call processing moves the meeting to a new status.
+  // Loads on open and again when the post-call work moves the meeting on: the transcript shows
+  // as soon as it is published, while the summary is still being written.
   createEffect(
-    () => status(),
+    () => `${status()}/${props.meeting?.transcript_state}/${props.meeting?.summary_state}`,
     () => void load(),
   );
 
@@ -164,6 +169,38 @@ export function MeetingDetail(props: MeetingDetailProps) {
     }
   };
 
+  // The title is edited in place; the list refreshes once the daemon announces the change.
+  const [draft, setDraft] = createSignal(props.title);
+  createEffect(
+    () => props.title,
+    (title) => {
+      setDraft(title);
+    },
+  );
+  const rename = async () => {
+    const title = draft().trim();
+    if (title === "" || title === props.title) {
+      setDraft(props.title);
+      return;
+    }
+    try {
+      await renameMeeting(props.meetingId, title);
+    } catch (failure) {
+      setDraft(props.title);
+      setError(errorMessage(failure));
+    }
+  };
+
+  /** Puts the meeting back in the post-call work; the list refreshes on the daemon's event. */
+  const again = async (type: "meeting_transcribe" | "meeting_summarize") => {
+    setError(null);
+    try {
+      await dispatchExpecting({ type, meeting_id: props.meetingId }, "meeting");
+    } catch (failure) {
+      setError(errorMessage(failure));
+    }
+  };
+
   const onMenu = (value: unknown) => {
     if (value === "copy") void copyMarkdown();
     if (value === "export") void saveMarkdown();
@@ -171,57 +208,100 @@ export function MeetingDetail(props: MeetingDetailProps) {
   };
 
   return (
-    <article class="meeting-detail">
-      <header class="meeting-head">
-        <div class="meeting-title">
-          <h1>{props.title}</h1>
-          <Show when={props.meeting}>{(meeting) => <p class="meeting-meta">{meetingMeta(meeting())}</p>}</Show>
-        </div>
-        <span class="head-actions">
-          <span class="hint" role="status">
-            {done() === "copied" ? t().meeting.copied : done() === "saved" ? t().meeting.saved : ""}
-          </span>
-          <Menu onAction={onMenu}>
-            <MenuTrigger aria-label={t().meeting.actions}>…</MenuTrigger>
-            <MenuContent>
-              <MenuItem value="copy">{t().meeting.copy}</MenuItem>
-              <MenuItem value="export">{t().meeting.export}</MenuItem>
-              <MenuSeparator />
-              <MenuItem value="delete">{t().meeting.delete}</MenuItem>
-            </MenuContent>
-          </Menu>
-        </span>
-      </header>
-      <Show when={error()}>
-        {(message) => (
-          <p class="notice" role="alert">
-            {message()}
-          </p>
-        )}
-      </Show>
-      <Tabs defaultValue="notes">
-        <TabsList aria-label={t().meeting.sections}>
-          <TabsTab value="notes">{t().meeting.notes}</TabsTab>
-          <TabsTab value="transcription">{t().meeting.transcription}</TabsTab>
-        </TabsList>
-        <TabsPanel value="notes">
-          <div class="column">
-            <Summary summary={summary()} status={status()} onSeek={seek} onOpenSettings={props.onOpenSettings} />
-            <Moments notes={notes()} onSeek={seek} />
-            <NoteEditor meetingId={props.meetingId} />
-            <ActionCards cards={props.cards} onCard={props.onCard} />
+    <>
+      <article class="meeting-detail">
+        <header class="meeting-head">
+          <div class="meeting-title">
+            <h1>
+              <Input
+                class="title-input"
+                type="text"
+                aria-label={t().meeting.titleLabel}
+                value={draft()}
+                maxlength={200}
+                onValueChange={setDraft}
+                onBlur={() => void rename()}
+                onKeyDown={(event) => {
+                  if (event.key === "Enter") event.currentTarget.blur();
+                  if (event.key === "Escape") {
+                    setDraft(props.title);
+                    event.currentTarget.blur();
+                  }
+                }}
+              />
+            </h1>
+            <Show when={props.meeting}>{(meeting) => <p class="meeting-meta">{meetingMeta(meeting())}</p>}</Show>
           </div>
-        </TabsPanel>
-        <TabsPanel value="transcription">
-          <Transcript
-            segments={segments()}
-            active={active()}
-            status={status()}
-            onSeek={seek}
-            onOpenSettings={props.onOpenSettings}
-          />
-        </TabsPanel>
-      </Tabs>
+          <span class="head-actions">
+            <span class="hint" role="status">
+              {done() === "copied" ? t().meeting.copied : done() === "saved" ? t().meeting.saved : ""}
+            </span>
+            <Menu onAction={onMenu}>
+              <MenuTrigger aria-label={t().meeting.actions}>…</MenuTrigger>
+              <MenuContent>
+                <MenuItem value="copy">{t().meeting.copy}</MenuItem>
+                <MenuItem value="export">{t().meeting.export}</MenuItem>
+                <MenuSeparator />
+                <MenuItem value="delete">{t().meeting.delete}</MenuItem>
+              </MenuContent>
+            </Menu>
+          </span>
+        </header>
+        <Show when={error()}>
+          {(message) => (
+            <p class="notice" role="alert">
+              {message()}
+            </p>
+          )}
+        </Show>
+        <Show when={props.meeting?.preparation}>
+          {(preparation) => (
+            <div class="preparation">
+              <p role="status">{preparationLabel(preparation())}</p>
+              <DownloadBar
+                percent={
+                  preparation().total_ms > 0
+                    ? Math.min(100, Math.floor((preparation().done_ms / preparation().total_ms) * 100))
+                    : 0
+                }
+                label={preparationLabel(preparation())}
+                waiting={preparation().stage !== "transcribing"}
+              />
+            </div>
+          )}
+        </Show>
+        <Tabs defaultValue="notes">
+          <TabsList aria-label={t().meeting.sections}>
+            <TabsTab value="notes">{t().meeting.notes}</TabsTab>
+            <TabsTab value="transcription">{t().meeting.transcription}</TabsTab>
+          </TabsList>
+          <TabsPanel value="notes">
+            <div class="column">
+              <Summary
+                summary={summary()}
+                meeting={props.meeting}
+                onSeek={seek}
+                onOpenSettings={props.onOpenSettings}
+                onSummarize={() => void again("meeting_summarize")}
+              />
+              <Moments notes={notes()} onSeek={seek} />
+              <NoteEditor meetingId={props.meetingId} />
+              <ActionCards cards={props.cards} onCard={props.onCard} />
+            </div>
+          </TabsPanel>
+          <TabsPanel value="transcription">
+            <Transcript
+              segments={segments()}
+              active={active()}
+              meeting={props.meeting}
+              onSeek={seek}
+              onOpenSettings={props.onOpenSettings}
+              onTranscribe={() => void again("meeting_transcribe")}
+            />
+          </TabsPanel>
+        </Tabs>
+      </article>
+      {/* Outside the article, so it pins to the bottom of the whole pane. */}
       <Show when={playable()}>
         <audio
           hidden
@@ -248,6 +328,6 @@ export function MeetingDetail(props: MeetingDetailProps) {
         onToggle={toggle}
         onSeek={seekQuietly}
       />
-    </article>
+    </>
   );
 }

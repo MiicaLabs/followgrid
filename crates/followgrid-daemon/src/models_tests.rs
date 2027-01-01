@@ -212,14 +212,14 @@ fn model<'a>(models: &'a [ModelDto], id: &str) -> &'a ModelDto {
 }
 
 /// The ids flagged as recommended on a machine with `ram_gb`, for a catalog that adds three
-/// summary models (8, 8 and 16 GB) to the speech and embedding entries of 1 GB each.
+/// speech models (8, 8 and 16 GB) to the speech and embedding entries of 1 GB each.
 fn recommended_on(ram_gb: Option<u32>) -> Vec<String> {
     let dir = tempfile::tempdir().unwrap();
     let mut setup = setup(&dir);
-    for (id, ram) in [("llm-8", 8), ("llm-8b", 8), ("llm-16", 16)] {
-        let mut llm = entry(id, Family::Llm);
-        llm.min_ram_gb = ram;
-        setup.catalog.entries.push(llm);
+    for (id, ram) in [("stt-8", 8), ("stt-8b", 8), ("stt-16", 16)] {
+        let mut stt = entry(id, Family::Stt);
+        stt.min_ram_gb = ram;
+        setup.catalog.entries.push(stt);
     }
     setup.ram_gb = ram_gb;
     let service = ModelService::new(setup, Fake::new(false), EventHub::new(), None, None);
@@ -233,11 +233,86 @@ fn recommended_on(ram_gb: Option<u32>) -> Vec<String> {
 
 #[test]
 fn each_family_recommends_its_largest_model_the_memory_allows() {
-    assert_eq!(recommended_on(Some(16)), ["test-stt", "test-emb", "llm-16"]);
-    assert_eq!(recommended_on(Some(64)), ["test-stt", "test-emb", "llm-16"]);
+    assert_eq!(recommended_on(Some(16)), ["test-emb", "stt-16"]);
+    assert_eq!(recommended_on(Some(64)), ["test-emb", "stt-16"]);
     // The first listed wins when two models need the same memory.
-    assert_eq!(recommended_on(Some(8)), ["test-stt", "test-emb", "llm-8"]);
+    assert_eq!(recommended_on(Some(8)), ["test-emb", "stt-8"]);
     assert_eq!(recommended_on(Some(4)), ["test-stt", "test-emb"]);
+}
+
+#[test]
+fn a_language_model_is_listed_only_once_downloaded_and_never_recommended_or_installed() {
+    let dir = tempfile::tempdir().unwrap();
+    let mut setup = setup(&dir);
+    setup.catalog.entries.push(entry("llm", Family::Llm));
+    setup.ram_gb = Some(64);
+    let llm_dir = setup.dir.join("llm");
+    let service = ModelService::new(setup, Fake::new(false), EventHub::new(), None, None);
+    assert!(service.list().iter().all(|m| m.id != "llm"));
+    assert!(matches!(
+        service.install("llm"),
+        Err(DaemonError::InvalidArgument { field: "id", .. })
+    ));
+
+    // One downloaded by an earlier version stays listed, so it can be deleted.
+    std::fs::create_dir_all(&llm_dir).unwrap();
+    let listed = service.list();
+    let llm = model(&listed, "llm");
+    assert!(llm.installed && !llm.recommended && !llm.load_failed);
+}
+
+/// Counts the loads of each family.
+#[derive(Default)]
+struct CountingLoader {
+    stt: AtomicUsize,
+    embedder: AtomicUsize,
+}
+
+impl ModelLoader for CountingLoader {
+    fn stt(&self, model: VerifiedModel) -> Option<Arc<dyn SttProvider>> {
+        self.stt.fetch_add(1, Ordering::SeqCst);
+        MockLoader.stt(model)
+    }
+
+    fn embedder(&self, model: &VerifiedModel) -> Option<Arc<dyn EmbeddingProvider>> {
+        self.embedder.fetch_add(1, Ordering::SeqCst);
+        MockLoader.embedder(model)
+    }
+}
+
+#[test]
+fn the_speech_model_loads_for_each_use_and_the_embedder_is_kept_between_uses() {
+    let dir = tempfile::tempdir().unwrap();
+    let mut setup = setup(&dir);
+    let loader = Arc::new(CountingLoader::default());
+    setup.loader = loader.clone();
+    let hub = EventHub::new();
+    let rx = hub.subscribe();
+    let service = ModelService::new(setup, Fake::new(false), hub, None, None);
+    let loads = || {
+        (
+            loader.stt.load(Ordering::SeqCst),
+            loader.embedder.load(Ordering::SeqCst),
+        )
+    };
+    // Nothing is installed, so nothing loads.
+    assert!(service.stt().is_none() && service.embedder().is_none());
+    assert!(!service.stt_installed());
+
+    service.install("test-stt").unwrap();
+    wait_for(&rx, installed);
+    service.install("test-emb").unwrap();
+    wait_for(&rx, installed);
+    // Each install loads its model once to check it, and keeps nothing.
+    assert_eq!(loads(), (1, 1));
+    assert!(service.stt_installed());
+
+    assert!(service.stt().is_some() && service.stt().is_some());
+    assert!(service.embedder().is_some() && service.embedder().is_some());
+    assert_eq!(loads(), (3, 2));
+
+    service.delete("test-emb").unwrap();
+    assert!(service.embedder().is_none());
 }
 
 #[test]

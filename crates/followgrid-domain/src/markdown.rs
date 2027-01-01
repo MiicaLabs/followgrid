@@ -244,10 +244,12 @@ mod tests {
             decisions: vec![SummaryItem {
                 text: "Ship".into(),
                 citations: vec![cite(12_999), cite(3_725_000)],
+                noted: false,
             }],
             action_items: vec![SummaryItem {
                 text: "Docs".into(),
                 citations: vec![cite(0)],
+                noted: false,
             }],
             open_questions: vec![],
         };
@@ -312,6 +314,7 @@ My own **note**
             decisions: vec![SummaryItem {
                 text: hostile.into(),
                 citations: vec![cite(1_000)],
+                noted: false,
             }],
             ..MeetingSummary::default()
         };

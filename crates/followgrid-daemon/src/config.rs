@@ -16,14 +16,14 @@ use followgrid_os::{
     open_settings_url,
 };
 use followgrid_store::StoreHandle;
-use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, OnceLock};
 use std::time::Duration;
 
 #[derive(Debug, Clone)]
 pub struct DaemonConfig {
     pub paths: AppPaths,
-    /// When set, nothing may leave the machine; see [`crate::DaemonHandle::transport`].
+    /// Turns Local Strict on at start-up, where it stays until the user lifts it; see
+    /// [`crate::DaemonHandle::transport`].
     pub local_strict: bool,
     /// Take the data directory's single-instance lock at start-up (default). Only a
     /// caller that already holds it, or owns a private directory, should turn this off.
@@ -60,22 +60,14 @@ impl PolicyProvider for StaticPolicy {
     }
 }
 
-/// Runtime policy; read on every outbound call so toggling takes effect immediately.
+/// Runtime policy, read from the store on every outbound call so a change applies at once.
 pub(crate) struct DaemonPolicy {
-    local_strict: AtomicBool,
     store: StoreHandle,
 }
 
 impl DaemonPolicy {
-    pub(crate) fn new(local_strict: bool, store: StoreHandle) -> Self {
-        Self {
-            local_strict: AtomicBool::new(local_strict),
-            store,
-        }
-    }
-
-    pub(crate) fn set_local_strict(&self, on: bool) {
-        self.local_strict.store(on, Ordering::SeqCst);
+    pub(crate) fn new(store: StoreHandle) -> Self {
+        Self { store }
     }
 }
 
@@ -88,7 +80,8 @@ impl PolicyProvider for DaemonPolicy {
     }
 
     fn local_strict(&self) -> bool {
-        self.local_strict.load(Ordering::SeqCst)
+        // A setting that cannot be read keeps everything on this machine.
+        self.store.local_strict().unwrap_or(true)
     }
 }
 
@@ -258,10 +251,11 @@ pub struct Adapters {
     pub capture: Arc<dyn CaptureFactory>,
     /// Raw transport; the daemon always wraps it in the Local Strict guard.
     pub transport: Arc<dyn NetworkTransport>,
+    /// A speech provider used instead of the installed model; production leaves it `None`.
     pub stt: Option<Arc<dyn SttProvider>>,
     /// Cuts each spooled channel at its pauses before it is transcribed.
     pub chunker: Arc<dyn Chunker>,
-    /// Embeds a finished call's passages and search queries; `None` until a model is installed.
+    /// An embedding provider used instead of the installed model; production leaves it `None`.
     pub embedder: Option<Arc<dyn EmbeddingProvider>>,
     /// Catalog, trust and install directory behind the model commands; an install or a delete
     /// reloads `stt` and `embedder` from it.
@@ -278,13 +272,11 @@ pub struct Adapters {
 }
 
 impl Adapters {
-    /// Production wiring: OS capture, system TLS, platform watchers, and the speech and
-    /// embedding models installed under `<models>/<id>/` that verify against the production key.
+    /// Production wiring: OS capture, system TLS, platform watchers, and the models installed
+    /// under `<models>/<id>/`, loaded on demand once they verify against the production key.
     #[must_use]
     pub fn production(paths: &AppPaths) -> Self {
         let models = ModelSetup::production(paths.models_dir());
-        let stt = models.load_stt();
-        let embedder = models.load_embedder();
         let chunker = Arc::new(LazyChunker {
             dir: paths.root().join("vad"),
             inner: OnceLock::new(),
@@ -295,9 +287,9 @@ impl Adapters {
             transport: Arc::new(LazyTlsTransport {
                 inner: OnceLock::new(),
             }),
-            stt,
+            stt: None,
             chunker,
-            embedder,
+            embedder: None,
             models,
             power_watcher: Arc::new(PlatformPowerWatcher),
             network_watcher: Arc::new(PlatformNetworkWatcher),

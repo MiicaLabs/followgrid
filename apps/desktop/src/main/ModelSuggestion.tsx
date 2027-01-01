@@ -1,9 +1,9 @@
 import { Button } from "@ui-sdk/solid/button";
-import { createSignal, For, onSettled, Show } from "solid-js";
+import { createEffect, createSignal, For, Show } from "solid-js";
 import type { ModelDto } from "@followgrid/protocol-ts";
 import { useDaemonEvents } from "../events";
 import { t } from "../i18n";
-import { errorMessage, installModel, listModels } from "../ipc";
+import { errorMessage, getAiSettings, installModel, listModels } from "../ipc";
 import { DownloadBar, modelSize, whyOf } from "./Models";
 
 const DISMISSED_KEY = "followgrid.models-suggestion-dismissed";
@@ -17,15 +17,17 @@ const dismissed = () => {
   }
 };
 
-/** The recommended transcription and search models that are not installed yet. */
+/** The recommended transcription models that are not installed yet; search works without one. */
 export const suggestedModels = (models: ModelDto[]): ModelDto[] =>
-  models.filter(
-    (model) => model.recommended && !model.installed && (model.family === "stt" || model.family === "embeddings"),
-  );
+  models.filter((model) => model.recommended && !model.installed && model.family === "stt");
 
-/** Offers the recommended models on a first launch; downloads start only when the user agrees. */
-export function ModelSuggestion() {
+/**
+ * Offers a transcription model while speech is set to this device and none is installed; downloads
+ * start only when the user agrees. `shown` is whether the home screen is in view.
+ */
+export function ModelSuggestion(props: { shown: boolean }) {
   const [models, setModels] = createSignal<ModelDto[]>([]);
+  const [local, setLocal] = createSignal(false);
   const [hidden, setHidden] = createSignal(dismissed());
   // Ids still to download, the one running first; empty while nothing is downloading.
   const [queue, setQueue] = createSignal<string[]>([]);
@@ -38,9 +40,18 @@ export function ModelSuggestion() {
   // A failed listing leaves the banner hidden; the Models tab shows the error.
   const refresh = () => listModels().then(setModels, () => undefined);
 
-  onSettled(() => {
-    if (!hidden()) void refresh();
-  });
+  // Read again each time the home screen shows: the engine may have changed in Settings.
+  createEffect(
+    () => props.shown && !hidden(),
+    (show) => {
+      if (!show) return;
+      void refresh();
+      getAiSettings().then(
+        (settings) => setLocal(settings.speech_engine === "local"),
+        () => setLocal(false),
+      );
+    },
+  );
 
   const next = async (ids: string[]) => {
     setQueue(ids);
@@ -81,6 +92,8 @@ export function ModelSuggestion() {
   const missing = () => suggestedModels(models());
   const running = () => queue().length > 0;
   const finished = () => offered().length > 0 && !running() && rows().every((model) => model.installed);
+  const needed = () =>
+    local() && !models().some((model) => model.family === "stt" && model.installed) && rows().length > 0;
 
   const share = (model: ModelDto) => {
     if (model.installed) return 100;
@@ -117,7 +130,7 @@ export function ModelSuggestion() {
   };
 
   return (
-    <Show when={!hidden() && (rows().length > 0 || finished())}>
+    <Show when={!hidden() && (needed() || running() || finished())}>
       <aside class="model-suggestion" aria-labelledby="model-suggestion-title" data-finished={finished() ? "true" : undefined}>
         <h2 id="model-suggestion-title">{finished() ? t().suggestion.doneTitle : t().suggestion.title}</h2>
         <p class="hint">{finished() ? t().suggestion.doneBody : t().suggestion.lead(modelSize(totalBytes()))}</p>

@@ -1,7 +1,8 @@
-//! Transcription of a stopped call, on one worker thread: each spooled channel is cut at its
-//! pauses by the chunker and each chunk goes to the speech provider. Decoded text stays hidden
-//! until the whole run is published, and a resume point is saved with every chunk, so a quit
-//! or a crash costs at most the chunk being decoded.
+//! The work after a stopped call, on one worker thread, in three steps: transcribe, summarize,
+//! index. Each spooled channel is cut at its pauses by the chunker and each chunk goes to the
+//! speech provider. Decoded text stays hidden until the whole run is published, and a resume
+//! point is saved with every chunk, so a quit or a crash costs at most the chunk being decoded.
+//! The meeting turns `ready` only once every step is over, and each step is announced.
 
 use crate::error::DaemonWarning;
 use crate::event_loop::{EventHub, Warnings};
@@ -12,14 +13,15 @@ use crate::orchestrator::Status;
 use crate::spool::{Spool, SpoolReader};
 use crate::summary_job::SummaryJob;
 use followgrid_domain::{
-    Chunker, DomainError, LlmProvider, MeetingId, MeetingStatus, SttProvider, SttRequest,
+    Chunker, DomainError, LlmProvider, Meeting, MeetingId, MeetingStatus, SpeechEngine,
+    SttProvider, SttRequest, SummaryState, TranscriptState,
 };
-use followgrid_protocol::{Event, PreparationDto, Warning};
+use followgrid_protocol::{Event, PreparationDto, PreparationStageDto, Warning};
 use followgrid_store::{Gc, StoreHandle};
 use std::io;
 use std::ops::ControlFlow;
 use std::sync::atomic::{AtomicBool, Ordering};
-use std::sync::mpsc::{Receiver, Sender, channel};
+use std::sync::mpsc::{Receiver, RecvTimeoutError, Sender, channel};
 use std::sync::{Arc, Mutex, PoisonError};
 use std::thread::JoinHandle;
 use std::time::{Duration, Instant};
@@ -28,27 +30,50 @@ use std::time::{Duration, Instant};
 const SAMPLES_PER_MS: u64 = 16;
 /// How often a paused run checks whether it may go on.
 const RECORDING_POLL: Duration = Duration::from_millis(100);
+/// The least time between two progress announcements of a transcription.
+const PROGRESS_EVERY: Duration = Duration::from_secs(1);
 
-/// The speech provider in force: an installed local model, else a BYOK profile with a speech
-/// model. Read when a call starts and again when its transcription runs.
+/// The speech provider of the engine the user chose: the installed local model, or the cloud
+/// endpoint with a speech model. Read when a call starts and again when its transcription runs.
 pub(crate) struct SpeechProviders {
+    pub(crate) store: StoreHandle,
     pub(crate) models: Arc<ModelService>,
     pub(crate) byok: Arc<ProfileStt>,
 }
 
 impl SpeechProviders {
+    fn engine(&self) -> SpeechEngine {
+        // A setting that cannot be read transcribes nothing rather than guess.
+        self.store
+            .ai_settings()
+            .map_or(SpeechEngine::Off, |s| s.speech)
+    }
+
+    /// Whether a provider is in force, without loading the local model.
+    pub(crate) fn available(&self) -> bool {
+        match self.engine() {
+            SpeechEngine::Local => self.models.stt_installed(),
+            SpeechEngine::Cloud => self.byok.available(),
+            SpeechEngine::Off => false,
+        }
+    }
+
     pub(crate) fn current(&self) -> Option<Arc<dyn SttProvider>> {
-        self.models.stt().or_else(|| {
-            self.byok
+        match self.engine() {
+            SpeechEngine::Local => self.models.stt(),
+            SpeechEngine::Cloud => self
+                .byok
                 .available()
-                .then(|| Arc::clone(&self.byok) as Arc<dyn SttProvider>)
-        })
+                .then(|| Arc::clone(&self.byok) as Arc<dyn SttProvider>),
+            SpeechEngine::Off => None,
+        }
     }
 }
 
 /// Where the run being decoded stands, in samples of the spooled 16 kHz audio over every channel.
 struct Run {
     id: MeetingId,
+    stage: PreparationStageDto,
     total: u64,
     done: u64,
     /// `done` when this run began: audio decoded by an earlier launch says nothing about speed.
@@ -71,6 +96,7 @@ impl Progress {
     fn begin(&self, id: &MeetingId, total: u64, done: u64) {
         let run = Run {
             id: id.clone(),
+            stage: PreparationStageDto::Transcribing,
             total,
             done,
             base: done,
@@ -92,6 +118,24 @@ impl Progress {
         self.with(|slot| {
             if let Some(run) = slot {
                 run.waited += spent;
+            }
+        });
+    }
+
+    /// Moves the run of `id` to a later step; one with nothing to decode starts there.
+    fn enter(&self, id: &MeetingId, stage: PreparationStageDto) {
+        self.with(|slot| match slot {
+            Some(run) if run.id == *id => run.stage = stage,
+            _ => {
+                *slot = Some(Run {
+                    id: id.clone(),
+                    stage,
+                    total: 0,
+                    done: 0,
+                    base: 0,
+                    started: Instant::now(),
+                    waited: Duration::ZERO,
+                });
             }
         });
     }
@@ -119,11 +163,13 @@ impl Run {
             .saturating_sub(self.waited)
             .as_secs_f64();
         // No estimate until a chunk of this run is decoded: before that there is no speed.
-        let eta_ms = (decoded > 0 && working > 0.0).then(|| {
+        let transcribing = self.stage == PreparationStageDto::Transcribing;
+        let eta_ms = (transcribing && decoded > 0 && working > 0.0).then(|| {
             let left = self.total.saturating_sub(self.done) as f64;
             (left / (decoded as f64 / working) * 1_000.0).round() as i64
         });
         PreparationDto {
+            stage: self.stage,
             done_ms: ms(self.done),
             total_ms: ms(self.total),
             eta_ms,
@@ -206,60 +252,119 @@ impl Worker {
         }
     }
 
-    /// Transcribes one meeting and ends it `ready`, unless the daemon is stopping.
+    /// Transcribes, summarizes and indexes one meeting, then ends it `ready`, unless the daemon
+    /// is stopping: the next launch resumes from the step it was at.
     fn run(&self, id: &MeetingId, stop: &AtomicBool) {
-        let Ok(Some(mut meeting)) = self.store.get_meeting(id) else {
+        let Ok(Some(meeting)) = self.store.get_meeting(id) else {
             return;
         };
         if meeting.status != MeetingStatus::Preparing {
             return;
         }
-        let outcome = self.transcribe(id, stop);
-        self.progress.end();
-        let transcribed = match outcome {
-            Ok(Outcome::Interrupted) => return,
-            Ok(Outcome::Done) => match self.store.publish_transcript(id) {
-                Ok(_) => {
-                    if let Err(err) = self.gc.complete_transcription(id) {
-                        self.warn(DaemonWarning::Maintenance(err.to_string()));
+        let mut transcript = meeting.transcript_state;
+        if transcript == TranscriptState::Pending {
+            transcript = match self.transcribe(id, stop) {
+                Ok(Outcome::Interrupted) => {
+                    self.progress.end();
+                    return;
+                }
+                Ok(Outcome::Done) => match self.store.publish_transcript(id) {
+                    Ok(_) => {
+                        if let Err(err) = self.gc.complete_transcription(id) {
+                            self.warn(DaemonWarning::Maintenance(err.to_string()));
+                        }
+                        TranscriptState::Done
                     }
-                    true
+                    Err(err) => {
+                        self.fail(id, err.to_string());
+                        TranscriptState::Failed
+                    }
+                },
+                Err(message) => {
+                    self.fail(id, message);
+                    TranscriptState::Failed
                 }
-                Err(err) => {
-                    self.fail(id, err.to_string());
-                    false
-                }
-            },
-            Err(message) => {
-                self.fail(id, message);
-                false
+            };
+            // A failed run keeps its audio, so it can be transcribed again.
+            if transcript == TranscriptState::Done
+                && let Err(err) = self.spool.remove(id)
+            {
+                self.warn(DaemonWarning::Maintenance(err.to_string()));
             }
+            // Announced with the summary under way, so the transcript shows at once.
+            self.progress.enter(id, PreparationStageDto::Summarizing);
+            self.update(id, |m| m.transcript_state = transcript);
+        }
+        let summary = if meeting.summary_state == SummaryState::Pending {
+            let Some(summary) = self.summarize(id, stop) else {
+                self.progress.end();
+                return;
+            };
+            summary
+        } else {
+            // A resumed run whose summary was already written only indexes again.
+            meeting.summary_state
         };
-        if let Err(err) = self.spool.remove(id) {
-            self.warn(DaemonWarning::Maintenance(err.to_string()));
-        }
-        meeting.status = MeetingStatus::Ready;
-        if let Err(err) = self.store.upsert_meeting(&meeting) {
-            self.warn(DaemonWarning::Maintenance(err.to_string()));
-        }
-        if transcribed {
-            if let Some(embedder) = self.models.embedder() {
-                IndexJob {
-                    store: self.store.clone(),
-                    embedder,
-                    hub: self.hub.clone(),
-                    warnings: self.warnings.clone(),
-                }
-                .spawn(id.clone());
-            }
-            SummaryJob {
+        let embedder = (transcript == TranscriptState::Done)
+            .then(|| self.models.embedder())
+            .flatten();
+        if let Some(embedder) = embedder {
+            self.progress.enter(id, PreparationStageDto::Indexing);
+            self.updated(id);
+            let job = IndexJob {
                 store: self.store.clone(),
-                llm: Arc::clone(&self.llm),
+                embedder,
                 hub: self.hub.clone(),
                 warnings: self.warnings.clone(),
+            };
+            let meeting_id = id.clone();
+            if until_stopped(stop, move || job.run(&meeting_id)).is_none() {
+                self.progress.end();
+                return;
             }
-            .spawn(id.clone());
         }
+        self.progress.end();
+        self.update(id, |m| {
+            m.summary_state = summary;
+            m.status = MeetingStatus::Ready;
+        });
+    }
+
+    /// Writes the summary and records how it went; `None` when the daemon stopped meanwhile.
+    fn summarize(&self, id: &MeetingId, stop: &AtomicBool) -> Option<SummaryState> {
+        self.progress.enter(id, PreparationStageDto::Summarizing);
+        let job = SummaryJob {
+            store: self.store.clone(),
+            llm: Arc::clone(&self.llm),
+            hub: self.hub.clone(),
+            warnings: self.warnings.clone(),
+        };
+        let meeting_id = id.clone();
+        let summary = until_stopped(stop, move || job.run(&meeting_id))?;
+        self.update(id, |m| m.summary_state = summary);
+        Some(summary)
+    }
+
+    /// Applies `change` to the meeting as stored now, so an edit made meanwhile is kept, and
+    /// announces it.
+    fn update(&self, id: &MeetingId, change: impl FnOnce(&mut Meeting)) {
+        match self.store.get_meeting(id) {
+            Ok(Some(mut meeting)) => {
+                change(&mut meeting);
+                if let Err(err) = self.store.upsert_meeting(&meeting) {
+                    self.warn(DaemonWarning::Maintenance(err.to_string()));
+                }
+            }
+            Ok(None) => return,
+            Err(err) => self.warn(DaemonWarning::Maintenance(err.to_string())),
+        }
+        self.updated(id);
+    }
+
+    fn updated(&self, id: &MeetingId) {
+        self.hub.publish(&Event::MeetingUpdated {
+            meeting_id: id.to_string(),
+        });
     }
 
     /// Decodes every channel from its resume point. A failure is the caller's to report.
@@ -300,6 +405,7 @@ impl Worker {
                 source,
             };
             let mut interrupted = false;
+            let mut announced = Instant::now();
             self.chunker
                 .run(&mut reader, from, &mut |chunk| {
                     if !self.wait_turn(stop) {
@@ -320,6 +426,10 @@ impl Worker {
                         .map_err(|e| DomainError::Storage(e.to_string()))?;
                     self.progress.advance(end.saturating_sub(position));
                     position = end;
+                    if announced.elapsed() >= PROGRESS_EVERY {
+                        self.updated(id);
+                        announced = Instant::now();
+                    }
                     Ok(ControlFlow::Continue(()))
                 })
                 .map_err(|e| e.to_string())?;
@@ -362,6 +472,28 @@ impl Worker {
     }
 }
 
+/// Runs `job` on a thread of its own and waits for it, giving up when the daemon stops: a slow
+/// model must not hold up a quit. `None` when stopped, or when the thread could not start.
+fn until_stopped<T: Send + 'static>(
+    stop: &AtomicBool,
+    job: impl FnOnce() -> T + Send + 'static,
+) -> Option<T> {
+    let (done, result) = channel();
+    std::thread::Builder::new()
+        .name("followgrid-postcall-step".into())
+        .spawn(move || {
+            let _ = done.send(job());
+        })
+        .ok()?;
+    loop {
+        match result.recv_timeout(RECORDING_POLL) {
+            Ok(value) => return Some(value),
+            Err(RecvTimeoutError::Timeout) if !stop.load(Ordering::SeqCst) => {}
+            Err(_) => return None,
+        }
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -372,6 +504,7 @@ mod tests {
         let now = Instant::now();
         Run {
             id: MeetingId::new("m1").unwrap(),
+            stage: PreparationStageDto::Transcribing,
             total,
             done,
             base,

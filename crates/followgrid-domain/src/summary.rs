@@ -22,6 +22,9 @@ pub struct Citation {
 pub struct SummaryItem {
     pub text: String,
     pub citations: Vec<Citation>,
+    /// Written by the user as a marker in their notes, not by the model.
+    #[serde(default)]
+    pub noted: bool,
 }
 
 /// The four fixed sections of a summary.

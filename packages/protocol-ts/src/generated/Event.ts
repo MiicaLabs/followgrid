@@ -7,7 +7,7 @@ import type { Warning } from "./Warning";
 /**
  * Événements poussés par le daemon vers les interfaces.
  */
-export type Event = { "type": "audio_level" } & AudioLevelEvent | { "type": "transcript_delta" } & TranscriptDeltaEvent | { "type": "meeting_started", meeting_id: string, title: string, } | { "type": "meeting_stopped", meeting_id: string, } | { "type": "meeting_paused", meeting_id: string, paused: boolean, } | { "type": "action_state_changed", action_id: string, } | { "type": "model_progress", id: string, done: number, total: number, state: ModelStateDto, 
+export type Event = { "type": "audio_level" } & AudioLevelEvent | { "type": "transcript_delta" } & TranscriptDeltaEvent | { "type": "meeting_started", meeting_id: string, title: string, } | { "type": "meeting_stopped", meeting_id: string, } | { "type": "meeting_updated", meeting_id: string, } | { "type": "meeting_paused", meeting_id: string, paused: boolean, } | { "type": "action_state_changed", action_id: string, } | { "type": "model_progress", id: string, done: number, total: number, state: ModelStateDto, 
 /**
  * Présent pour `failed`.
  */

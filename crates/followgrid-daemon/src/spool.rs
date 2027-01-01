@@ -1,10 +1,10 @@
-//! Temporary per-channel audio for a BYOK upload after the call.
+//! Per-channel audio waiting for its transcription.
 //!
-//! The recorded track mixes both channels, so a call that will be transcribed by a remote
-//! endpoint keeps each channel here as raw 16 kHz mono signed 16-bit little-endian samples,
-//! one file per channel, positioned by offset from the start of the recording. Nothing here
-//! outlives the call: the files go after the upload, after a failure, at startup and with the
-//! meeting.
+//! The recorded track mixes both channels, so each call keeps each channel here as raw 16 kHz
+//! mono signed 16-bit little-endian samples, one file per channel, positioned by offset from
+//! the start of the recording. The files stay until the transcript is published, so a call
+//! that could not be transcribed can be later; they also go with the meeting and with its
+//! audio retention.
 
 use followgrid_domain::{
     AudioSource, DomainError, MeetingId, Result as DomainResult, SampleReader,
@@ -115,9 +115,8 @@ impl Spool {
         }
     }
 
-    /// Removes every meeting's files except those of `keep`. Run at startup, before any call can
-    /// be recording: what is left belongs to a call that will not be transcribed.
-    pub(crate) fn sweep_except(&self, keep: &[MeetingId]) -> io::Result<()> {
+    /// Removes every meeting's files that `keep` refuses; a name that is not a meeting id goes.
+    pub(crate) fn retain(&self, keep: impl Fn(&MeetingId) -> bool) -> io::Result<()> {
         let entries = match fs::read_dir(&self.root) {
             Err(err) if err.kind() == io::ErrorKind::NotFound => return Ok(()),
             other => other?,
@@ -127,7 +126,8 @@ impl Spool {
             let kept = entry
                 .file_name()
                 .to_str()
-                .is_some_and(|name| keep.iter().any(|id| id.as_str() == name));
+                .and_then(|name| MeetingId::new(name).ok())
+                .is_some_and(|id| keep(&id));
             if !kept {
                 let path = entry.path();
                 if path.is_dir() {
@@ -218,7 +218,7 @@ mod tests {
     fn remove_and_sweep_delete_the_files_and_tolerate_none() {
         let (_dir, spool, id) = spool();
         spool.remove(&id).unwrap();
-        spool.sweep_except(&[]).unwrap();
+        spool.retain(|_| false).unwrap();
 
         let other = MeetingId::new("m2").unwrap();
         spool.write(&id, AudioSource::Mic, 0, &[0.1; 16]).unwrap();
@@ -228,9 +228,9 @@ mod tests {
         spool.remove(&id).unwrap();
         assert!(spool.channels(&id).is_empty());
         assert_eq!(spool.channels(&other), [AudioSource::Mic]);
-        spool.sweep_except(std::slice::from_ref(&other)).unwrap();
+        spool.retain(|id| *id == other).unwrap();
         assert_eq!(spool.channels(&other), [AudioSource::Mic]);
-        spool.sweep_except(&[]).unwrap();
+        spool.retain(|_| false).unwrap();
         assert!(spool.channels(&other).is_empty());
     }
 

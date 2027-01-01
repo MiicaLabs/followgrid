@@ -1,27 +1,33 @@
 import { t } from "../i18n";
+import { Button } from "@ui-sdk/solid/button";
 import { For, Show } from "solid-js";
-import type { MeetingStatusDto, MeetingSummaryDto, SummaryItemDto } from "@followgrid/protocol-ts";
+import type { MeetingDto, MeetingSummaryDto, SummaryItemDto } from "@followgrid/protocol-ts";
 import { Citation } from "./Citation";
 import { EmptyState } from "./EmptyState";
 
 interface SummaryProps {
   /** `null` while no summary has been stored. */
   summary: MeetingSummaryDto | null;
-  status: MeetingStatusDto | null;
+  /** `null` when the meeting is not in the recent list. */
+  meeting: MeetingDto | null;
   onSeek: (ms: number) => void;
   onOpenSettings: () => void;
+  onSummarize: () => void;
 }
 
 function Section(props: { title: string; items: SummaryItemDto[]; onSeek: (ms: number) => void }) {
   return (
-    <Show when={props.items.length > 0}>
-      <section class="summary-section">
-        <h3>{props.title}</h3>
+    <section class="summary-section">
+      <h3>{props.title}</h3>
+      <Show when={props.items.length > 0} fallback={<p class="hint">{t().summary.nothing}</p>}>
         <ul>
           <For each={props.items}>
             {(item) => (
               <li>
                 <span>{item.text}</span>
+                <Show when={item.noted}>
+                  <span class="noted">{t().summary.noted}</span>
+                </Show>
                 <span class="citations">
                   <For each={item.citations}>
                     {(citation) => (
@@ -33,8 +39,8 @@ function Section(props: { title: string; items: SummaryItemDto[]; onSeek: (ms: n
             )}
           </For>
         </ul>
-      </section>
-    </Show>
+      </Show>
+    </section>
   );
 }
 
@@ -42,10 +48,24 @@ function Section(props: { title: string; items: SummaryItemDto[]; onSeek: (ms: n
 export function Summary(props: SummaryProps) {
   return (
     <section class="summary surface" aria-label={t().summary.title}>
-      <h2>{t().summary.title}</h2>
+      <div class="summary-head">
+        <h2>{t().summary.title}</h2>
+        <Show when={props.summary && props.meeting?.status === "ready"}>
+          <Button data-variant="ghost" data-size="sm" onClick={props.onSummarize}>
+            {t().summary.regenerate}
+          </Button>
+        </Show>
+      </div>
       <Show
         when={props.summary}
-        fallback={<EmptyState what="summary" status={props.status} onOpenSettings={props.onOpenSettings} />}
+        fallback={
+          <EmptyState
+            what="summary"
+            meeting={props.meeting}
+            onOpenSettings={props.onOpenSettings}
+            onRetry={props.onSummarize}
+          />
+        }
       >
         {(summary) => (
           <>

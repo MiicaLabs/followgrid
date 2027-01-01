@@ -108,6 +108,10 @@ export function audioUrl(meetingId: string): string {
   return convertFileSrc(meetingId, "followgrid-audio");
 }
 
+export async function renameMeeting(meetingId: string, title: string): Promise<void> {
+  await dispatchExpecting({ type: "meeting_rename", meeting_id: meetingId, title }, "meeting");
+}
+
 export async function deleteMeeting(meetingId: string): Promise<DeletionSummaryDto> {
   const reply = await dispatchExpecting(
     { type: "delete_meeting", meeting_id: meetingId },
@@ -147,16 +151,28 @@ export async function getAiSettings(): Promise<AiSettingsDto> {
   return reply.data;
 }
 
+export type AiEngines = Pick<AiSettingsDto, "speech_engine" | "summary_engine" | "summary_language">;
+
+/** Saves the engines and, when given, the endpoint; without one the saved endpoint is kept. */
 export async function setAiSettings(
-  profile: string,
-  baseUrl: string | null,
-  model: string | null,
-  sttModel: string | null,
+  engines: AiEngines,
+  endpoint: { url: string; model: string; stt: string } | null,
 ): Promise<AiSettingsDto> {
   const reply = await dispatchExpecting(
-    { type: "ai_settings_set", profile, base_url: baseUrl, model, stt_model: sttModel },
+    {
+      type: "ai_settings_set",
+      ...engines,
+      base_url: endpoint?.url ?? null,
+      model: endpoint?.model ?? null,
+      stt_model: endpoint ? endpoint.stt || null : null,
+    },
     "ai_settings",
   );
+  return reply.data;
+}
+
+export async function setLocalStrict(on: boolean): Promise<AiSettingsDto> {
+  const reply = await dispatchExpecting({ type: "local_strict_set", on }, "ai_settings");
   return reply.data;
 }
 

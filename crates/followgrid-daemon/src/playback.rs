@@ -6,7 +6,7 @@ use followgrid_domain::MeetingId;
 use followgrid_store::{AudioCodec, FsBlobStore, StoreHandle};
 use std::sync::Arc;
 
-const HEADER_BYTES: u64 = 44;
+pub(crate) const HEADER_BYTES: u64 = 44;
 
 pub const WAV_MIME: &str = "audio/wav";
 
@@ -76,6 +76,10 @@ impl MeetingAudio {
     #[must_use]
     pub fn is_empty(&self) -> bool {
         false
+    }
+
+    pub(crate) fn rate_hz(&self) -> u32 {
+        self.rate_hz
     }
 
     fn header(&self) -> [u8; 44] {

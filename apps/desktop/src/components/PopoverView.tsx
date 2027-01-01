@@ -16,6 +16,8 @@ interface PopoverViewProps {
   history: Record<AudioSourceDto, number[]>;
   status: string;
   warning: Warning | null;
+  /** A start or stop is under way. */
+  busy?: boolean;
   onToggleCapture: () => void;
   onTogglePause: () => void;
 }
@@ -72,7 +74,7 @@ export function PopoverView(props: PopoverViewProps) {
               <Legend />
             </section>
 
-            <Button class="capture" data-variant="solid" onClick={props.onToggleCapture}>
+            <Button class="capture" data-variant="solid" disabled={props.busy} onClick={props.onToggleCapture}>
               <span class="capture-dot" aria-hidden="true" />
               {t().popover.start}
             </Button>
@@ -99,15 +101,21 @@ export function PopoverView(props: PopoverViewProps) {
             type="button"
             class="ctrl"
             aria-label={props.paused ? t().popover.resume : t().popover.pause}
-            title={props.paused ? t().popover.resume : t().popover.pause}
             aria-keyshortcuts="Control+Shift+P Meta+Shift+P"
+            disabled={props.busy}
             onClick={props.onTogglePause}
           >
             <Icon d={props.paused ? PLAY : PAUSE} />
           </button>
-          <button type="button" class="ctrl ctrl-wide ctrl-stop" title={t().popover.stop} onClick={props.onToggleCapture}>
+          <button
+            type="button"
+            class="ctrl ctrl-wide ctrl-stop"
+            aria-label={t().popover.stop}
+            disabled={props.busy}
+            onClick={props.onToggleCapture}
+          >
             <Icon d={STOP} />
-            {t().popover.stopShort}
+            {props.busy ? t().popover.stopping : t().popover.stopShort}
           </button>
         </div>
       </Show>

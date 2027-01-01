@@ -245,11 +245,14 @@ fn all_commands() -> Vec<Command> {
         Command::AudioAppSet { app: None },
         Command::AiSettingsGet,
         Command::AiSettingsSet {
-            profile: "local".into(),
+            speech_engine: "local".into(),
+            summary_engine: "off".into(),
+            summary_language: "auto".into(),
             base_url: None,
             model: None,
             stt_model: None,
         },
+        Command::LocalStrictSet { on: true },
         Command::AiKeySet {
             api_key: ApiKey::new("sk-test"),
         },
@@ -262,6 +265,16 @@ fn all_commands() -> Vec<Command> {
         Command::PermissionsGet,
         Command::PermissionSettingsOpen {
             kind: PermissionKindDto::Microphone,
+        },
+        Command::MeetingTranscribe {
+            meeting_id: "m".into(),
+        },
+        Command::MeetingSummarize {
+            meeting_id: "m".into(),
+        },
+        Command::MeetingRename {
+            meeting_id: "m".into(),
+            title: "t".into(),
         },
     ]
 }
@@ -293,6 +306,7 @@ fn expected(command: &Command) -> (bool, bool) {
         | Command::AudioAppSet { .. }
         | Command::AiSettingsGet
         | Command::AiSettingsSet { .. }
+        | Command::LocalStrictSet { .. }
         | Command::AiKeySet { .. }
         | Command::AiKeyClear
         | Command::AiModelsList
@@ -301,7 +315,10 @@ fn expected(command: &Command) -> (bool, bool) {
         | Command::ModelCancel { .. }
         | Command::ModelDelete { .. }
         | Command::PermissionsGet
-        | Command::PermissionSettingsOpen { .. } => (true, false),
+        | Command::PermissionSettingsOpen { .. }
+        | Command::MeetingTranscribe { .. }
+        | Command::MeetingSummarize { .. }
+        | Command::MeetingRename { .. } => (true, false),
     }
 }
 
@@ -377,11 +394,14 @@ fn only_main_may_manage_the_ai_profile_and_key() {
     let commands = [
         Command::AiSettingsGet,
         Command::AiSettingsSet {
-            profile: "byok".into(),
+            speech_engine: "local".into(),
+            summary_engine: "off".into(),
+            summary_language: "auto".into(),
             base_url: Some("https://api.example.com/v1".into()),
             model: Some("gpt-x".into()),
             stt_model: None,
         },
+        Command::LocalStrictSet { on: true },
         Command::AiKeySet {
             api_key: ApiKey::new("sk-test"),
         },

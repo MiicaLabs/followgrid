@@ -1,5 +1,4 @@
 import { t } from "../i18n";
-import { Button } from "@ui-sdk/solid/button";
 import { Field, FieldLabel } from "@ui-sdk/solid/field";
 import { Input } from "@ui-sdk/solid/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@ui-sdk/solid/select";
@@ -41,8 +40,8 @@ export function RetentionSettings() {
       .finally(() => setLoaded(true));
   });
 
-  const save = async (event: SubmitEvent) => {
-    event.preventDefault();
+  // Saved on each change, like the AI settings: a choice, or a number once its field is left.
+  const save = async () => {
     setSaved(false);
     const gb = budget().trim() === "" ? null : Number(budget());
     const count = Number(days());
@@ -61,7 +60,14 @@ export function RetentionSettings() {
   };
 
   return (
-    <form class="retention" aria-labelledby="retention-title" onSubmit={save}>
+    <form
+      class="retention"
+      aria-labelledby="retention-title"
+      onSubmit={(event) => {
+        event.preventDefault();
+        void save();
+      }}
+    >
       <h2 id="retention-title">{t().retention.title}</h2>
       <Show when={loaded()} fallback={<p role="status">{t().ai.loading}</p>}>
         <Field>
@@ -70,7 +76,11 @@ export function RetentionSettings() {
             value={mode()}
             items={modes()}
             aria-describedby="retention-help"
-            onValueChange={(value) => value !== null && setMode(value as Mode)}
+            onValueChange={(value) => {
+              if (value === null || value === mode()) return;
+              setMode(value as Mode);
+              void save();
+            }}
           >
             <SelectTrigger>
               <SelectValue />
@@ -91,6 +101,7 @@ export function RetentionSettings() {
               aria-invalid={error() ? "true" : undefined}
               aria-describedby={error() ? "retention-error" : undefined}
               onValueChange={setDays}
+              onBlur={() => void save()}
             />
           </label>
         </Show>
@@ -104,12 +115,12 @@ export function RetentionSettings() {
             aria-invalid={error() ? "true" : undefined}
             aria-describedby={error() ? "retention-error" : undefined}
             onValueChange={setBudget}
+            onBlur={() => void save()}
           />
         </label>
         <p id="retention-help" class="hint">
           {t().retention.help}
         </p>
-        <Button type="submit">{t().ai.save}</Button>
         <Show when={error()}>
           {(message) => (
             <p id="retention-error" role="alert">

@@ -154,15 +154,17 @@
   gap: var(--spacing-8);
 }
 
+/* Every question the app asks is a deletion, so the agreeing answer is the destructive one. */
 [data-slot="alert-dialog-close"]:last-child {
-  border-color: var(--color-ink);
-  background: var(--color-ink);
+  border-color: var(--color-danger);
+  background: var(--color-danger);
   color: var(--color-eggshell);
   box-shadow: none;
 }
 
 [data-slot="alert-dialog-close"]:last-child:hover:not([data-disabled]) {
-  background: var(--color-graphite);
+  background: var(--color-danger);
+  filter: brightness(0.9);
 }
 
 /* Chip, tag, status — 7.2 */

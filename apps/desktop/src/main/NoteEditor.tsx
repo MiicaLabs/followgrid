@@ -68,7 +68,9 @@ export function NoteEditor(props: NoteEditorProps) {
   });
 
   return (
-    <section class="notes" aria-label={t().notes.label}>
+    <section class="notes" aria-labelledby="notes-title">
+      <h2 id="notes-title">{t().notes.label}</h2>
+      <p class="hint">{t().notes.markers}</p>
       <div class="editor" ref={(element) => (host = element)} />
       <Show when={error()}>
         {(message) => (

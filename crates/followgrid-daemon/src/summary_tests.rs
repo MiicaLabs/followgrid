@@ -6,6 +6,7 @@ use crate::testutil::{Harness, harness, wait_for};
 use followgrid_audio::capture::mock::Signal;
 use followgrid_domain::{
     EmbeddingProvider, HttpResponse, MeetingId, MeetingStatus, NetworkTransport, Result,
+    SummaryState, TranscriptState,
 };
 use followgrid_os::InMemorySecretStore;
 use followgrid_protocol::{ApiKey, Command, Event, MeetingSummaryDto};
@@ -13,7 +14,7 @@ use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
 
 const TRANSCRIPTION: &str = r#"{"segments":[{"start":0.0,"end":1.5,"text":"we ship friday"}]}"#;
-const GOOD: &str = r#"{"overview":"Ship on Friday.","decisions":[{"text":"Ship","citations":["S1"]}],
+const GOOD: &str = r#"{"title":"Friday launch","overview":"Ship on Friday.","decisions":[{"text":"Ship","citations":["S1"]}],
     "action_items":[{"text":"Nobody cited","citations":["S99"]}],"open_questions":[]}"#;
 
 /// Answers chat requests with `chat` and uploads with a transcript; keeps the chat prompts.
@@ -87,10 +88,18 @@ fn daemon_with(
     })
 }
 
-fn configure(h: &Harness, profile: &str, url: &str, stt_model: Option<&str>) {
+/// Saves the endpoint with this summary engine; a speech model also transcribes in the cloud.
+fn configure(h: &Harness, summary: &str, url: &str, stt_model: Option<&str>) {
     h.handle
         .dispatch(Command::AiSettingsSet {
-            profile: profile.into(),
+            speech_engine: if stt_model.is_some() {
+                "cloud"
+            } else {
+                "local"
+            }
+            .into(),
+            summary_engine: summary.into(),
+            summary_language: "auto".into(),
             base_url: Some(url.into()),
             model: Some("chat-model".into()),
             stt_model: stt_model.map(Into::into),
@@ -114,6 +123,11 @@ fn summary(h: &Harness, id: &MeetingId) -> Option<MeetingSummaryDto> {
         CommandReply::MeetingSummary(found) => found,
         other => panic!("unexpected reply: {other:?}"),
     }
+}
+
+fn states(h: &Harness, id: &MeetingId) -> (TranscriptState, SummaryState) {
+    let meeting = h.handle.shared.store.get_meeting(id).unwrap().unwrap();
+    (meeting.transcript_state, meeting.summary_state)
 }
 
 fn wait_until(what: &str, mut done: impl FnMut() -> bool) {
@@ -145,7 +159,7 @@ fn live_call(h: &Harness) -> MeetingId {
 fn a_live_transcript_is_summarized_with_valid_citations_only() {
     let models = Models::replying(GOOD);
     let h = daemon(&models, true);
-    configure(&h, "byok", "https://api.example.test/v1", None);
+    configure(&h, "cloud", "https://api.example.test/v1", None);
     let id = live_call(&h);
 
     wait_until("the summary", || summary(&h, &id).is_some());
@@ -156,14 +170,63 @@ fn a_live_transcript_is_summarized_with_valid_citations_only() {
     assert_eq!(stored.decisions[0].citations[0].kind, "segment");
     // The entry citing a reference nobody listed is dropped.
     assert!(stored.action_items.is_empty());
-    assert!(models.prompts.lock().unwrap()[0].contains("we ship friday"));
+    let request: serde_json::Value =
+        serde_json::from_str(&models.prompts.lock().unwrap()[0]).unwrap();
+    assert!(
+        request["messages"][0]["content"]
+            .as_str()
+            .unwrap()
+            .ends_with("Write in the language of the meeting.")
+    );
+    assert!(
+        request["messages"][1]["content"]
+            .as_str()
+            .unwrap()
+            .contains("we ship friday")
+    );
+    // The suggested title replaces the one the call started with.
+    let meeting = h.handle.shared.store.get_meeting(&id).unwrap().unwrap();
+    assert_eq!(meeting.title, "Friday launch");
+}
+
+#[test]
+fn a_summary_is_written_again_on_request_once_the_call_is_ready() {
+    let models = Models::replying(GOOD);
+    let h = daemon(&models, true);
+    configure(&h, "cloud", "https://api.example.test/v1", None);
+    let id = live_call(&h);
+    crate::testutil::wait_ready(&h, id.as_str());
+    let again = || {
+        h.handle.dispatch(Command::MeetingSummarize {
+            meeting_id: id.to_string(),
+        })
+    };
+    let CommandReply::Meeting(m) = again().unwrap() else {
+        panic!("expected a meeting");
+    };
+    assert_eq!(m.status, followgrid_protocol::MeetingStatusDto::Preparing);
+    crate::testutil::wait_ready(&h, id.as_str());
+    assert_eq!(summary(&h, &id).unwrap().version, 2);
+    assert_eq!(states(&h, &id).1, SummaryState::Done);
+    assert!(
+        h.handle
+            .dispatch(Command::MeetingSummarize {
+                meeting_id: "m-unknown".into(),
+            })
+            .is_err()
+    );
 }
 
 #[test]
 fn an_uploaded_call_is_summarized_once_its_transcript_is_stored() {
     let models = Models::replying(GOOD);
     let h = daemon(&models, false);
-    configure(&h, "byok", "https://api.example.test/v1", Some("whisper-1"));
+    configure(
+        &h,
+        "cloud",
+        "https://api.example.test/v1",
+        Some("whisper-1"),
+    );
     let CommandReply::Meeting(m) = h
         .handle
         .dispatch(Command::MeetingStart {
@@ -183,10 +246,29 @@ fn an_uploaded_call_is_summarized_once_its_transcript_is_stored() {
     wait_until("spooled audio", || spooled.join("mic.pcm").is_file());
     h.handle.dispatch(Command::MeetingStop).unwrap();
 
-    wait_until("the summary", || summary(&h, &id).is_some());
-    let meeting = h.handle.shared.store.get_meeting(&id).unwrap().unwrap();
-    assert_eq!(meeting.status, MeetingStatus::Ready);
+    // `ready` comes once the summary is stored.
+    crate::testutil::wait_ready(&h, id.as_str());
+    assert!(summary(&h, &id).is_some());
     assert!(models.prompts.lock().unwrap()[0].contains("we ship friday"));
+}
+
+#[test]
+fn the_summary_is_stored_before_the_meeting_turns_ready_and_each_step_is_announced() {
+    let models = Models::replying(GOOD);
+    let h = daemon(&models, true);
+    configure(&h, "cloud", "https://api.example.test/v1", None);
+    let rx = h.handle.subscribe();
+    let id = live_call(&h);
+
+    // No wait: `ready` comes after the summary.
+    assert!(summary(&h, &id).is_some());
+    assert_eq!(states(&h, &id), (TranscriptState::Done, SummaryState::Done));
+    let updates = rx
+        .try_iter()
+        .filter(|e| matches!(e, Event::MeetingUpdated { meeting_id } if *meeting_id == id.as_str()))
+        .count();
+    // The transcript, the summary and `ready` are each announced.
+    assert!(updates >= 3, "{updates} updates");
 }
 
 #[test]
@@ -194,15 +276,18 @@ fn nothing_is_requested_for_the_local_profile_or_an_empty_meeting() {
     // The local profile never sends a transcript anywhere.
     let models = Models::replying(GOOD);
     let h = daemon(&models, true);
-    configure(&h, "local", "https://api.example.test/v1", None);
+    configure(&h, "off", "https://api.example.test/v1", None);
     let id = live_call(&h);
-    std::thread::sleep(Duration::from_millis(200));
     assert_eq!((models.requests(), summary(&h, &id)), (0, None));
+    assert_eq!(
+        states(&h, &id),
+        (TranscriptState::Done, SummaryState::Unavailable)
+    );
 
     // A byok profile with no transcript has nothing to summarize.
     let models = Models::replying(GOOD);
     let h = daemon(&models, false);
-    configure(&h, "byok", "https://api.example.test/v1", None);
+    configure(&h, "cloud", "https://api.example.test/v1", None);
     let CommandReply::Meeting(m) = h
         .handle
         .dispatch(Command::MeetingStart {
@@ -213,16 +298,22 @@ fn nothing_is_requested_for_the_local_profile_or_an_empty_meeting() {
         panic!("expected a meeting");
     };
     h.handle.dispatch(Command::MeetingStop).unwrap();
-    std::thread::sleep(Duration::from_millis(200));
+    crate::testutil::wait_ready(&h, &m.id);
     assert_eq!(models.requests(), 0);
-    assert_eq!(summary(&h, &MeetingId::new(m.id).unwrap()), None);
+    let id = MeetingId::new(m.id).unwrap();
+    assert_eq!(summary(&h, &id), None);
+    // No speech provider: the transcript was never possible, and nothing was left to summarize.
+    assert_eq!(
+        states(&h, &id),
+        (TranscriptState::Unavailable, SummaryState::Empty)
+    );
 }
 
 #[test]
 fn a_bad_reply_leaves_a_warning_and_no_summary() {
     let models = Models::replying("I cannot do that.");
     let h = daemon(&models, true);
-    configure(&h, "byok", "https://api.example.test/v1", None);
+    configure(&h, "cloud", "https://api.example.test/v1", None);
     let events = h.handle.subscribe();
     let id = live_call(&h);
     wait_for(&events, |e| match e {
@@ -230,6 +321,47 @@ fn a_bad_reply_leaves_a_warning_and_no_summary() {
         _ => None,
     });
     assert_eq!(summary(&h, &id), None);
+    assert_eq!(
+        states(&h, &id),
+        (TranscriptState::Done, SummaryState::Failed)
+    );
+    // Asked twice: the first answer may have been a hiccup.
+    assert_eq!(models.requests(), 2);
+}
+
+#[test]
+fn a_call_without_a_transcript_is_summarized_from_its_notes() {
+    let models = Models::replying(GOOD);
+    let h = daemon(&models, false);
+    configure(&h, "cloud", "https://api.example.test/v1", None);
+    let CommandReply::Meeting(m) = h
+        .handle
+        .dispatch(Command::MeetingStart {
+            title: "notes only".into(),
+        })
+        .unwrap()
+    else {
+        panic!("expected a meeting");
+    };
+    h.handle
+        .dispatch(Command::NoteUpsert {
+            meeting_id: m.id.clone(),
+            timestamp_ms: Some(0),
+            tag: None,
+            doc_json: "{\"type\":\"doc\"}".into(),
+            content_md: "Ship the beta on Friday".into(),
+        })
+        .unwrap();
+    h.handle.dispatch(Command::MeetingStop).unwrap();
+    crate::testutil::wait_ready(&h, &m.id);
+    let id = MeetingId::new(m.id).unwrap();
+    assert_eq!(models.requests(), 1);
+    assert!(models.prompts.lock().unwrap()[0].contains("Ship the beta on Friday"));
+    assert!(summary(&h, &id).is_some());
+    assert_eq!(
+        states(&h, &id),
+        (TranscriptState::Unavailable, SummaryState::Done)
+    );
 }
 
 #[test]
@@ -247,7 +379,7 @@ fn local_strict_keeps_the_transcript_home_without_a_warning() {
             "we ship friday",
         )));
     });
-    configure(&h, "byok", "https://api.example.test/v1", None);
+    configure(&h, "cloud", "https://api.example.test/v1", None);
     let id = live_call(&h);
     std::thread::sleep(Duration::from_millis(200));
     assert_eq!((models.requests(), summary(&h, &id)), (0, None));
@@ -568,7 +700,12 @@ fn a_live_transcript_is_indexed_and_found_by_meaning_not_by_its_words() {
 fn an_uploaded_call_is_indexed_too() {
     let models = Models::replying(GOOD);
     let h = daemon_with(&models, false, Some(Arc::new(Fixed { fails: false })));
-    configure(&h, "byok", "https://api.example.test/v1", Some("whisper-1"));
+    configure(
+        &h,
+        "cloud",
+        "https://api.example.test/v1",
+        Some("whisper-1"),
+    );
     let CommandReply::Meeting(m) = h
         .handle
         .dispatch(Command::MeetingStart {
@@ -733,4 +870,37 @@ fn an_embedding_model_directory_that_does_not_verify_leaves_semantic_search_off(
     std::fs::write(models.join("model.onnx"), "not signed").unwrap();
     // The default trust anchor trusts no key, so nothing in the directory is ever loaded.
     assert!(crate::Adapters::production(&paths).embedder.is_none());
+}
+
+#[test]
+fn a_typed_title_survives_a_new_summary() {
+    let models = Models::replying(GOOD);
+    let h = daemon(&models, true);
+    configure(&h, "cloud", "https://api.example.test/v1", None);
+    let id = live_call(&h);
+    wait_until("the summary", || summary(&h, &id).is_some());
+
+    let rename = |title: &str| {
+        h.handle.dispatch(Command::MeetingRename {
+            meeting_id: id.to_string(),
+            title: title.into(),
+        })
+    };
+    assert!(rename("   ").is_err());
+    let CommandReply::Meeting(renamed) = rename("  Board review ").unwrap() else {
+        panic!("expected the meeting");
+    };
+    assert_eq!(renamed.title, "Board review");
+
+    h.handle
+        .dispatch(Command::MeetingSummarize {
+            meeting_id: id.to_string(),
+        })
+        .unwrap();
+    wait_until("the second summary", || {
+        summary(&h, &id).is_some_and(|s| s.version == 2)
+    });
+    crate::testutil::wait_ready(&h, &id.to_string());
+    let meeting = h.handle.shared.store.get_meeting(&id).unwrap().unwrap();
+    assert_eq!(meeting.title, "Board review");
 }

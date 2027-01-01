@@ -4,7 +4,8 @@ use crate::actor::StoreHandle;
 use crate::error::{Result, StoreError};
 use crate::read_only::ReadOnlyStore;
 use followgrid_domain::{
-    AudioSource, HybridNote, Meeting, MeetingId, MeetingStatus, RetentionPolicy, TranscriptSegment,
+    AudioSource, HybridNote, Meeting, MeetingId, MeetingStatus, RetentionPolicy, SummaryState,
+    TranscriptSegment, TranscriptState,
 };
 use rusqlite::{Connection, OptionalExtension, Row, params};
 
@@ -22,10 +23,14 @@ struct MeetingRow {
     started_at_ms: i64,
     ended_at_ms: Option<i64>,
     retention: String,
+    transcript_state: String,
+    summary_state: String,
+    voices_mixed: bool,
 }
 
 impl MeetingRow {
-    const COLUMNS: &'static str = "id, title, status, started_at_ms, ended_at_ms, retention";
+    const COLUMNS: &'static str = "id, title, status, started_at_ms, ended_at_ms, retention, \
+                                   transcript_state, summary_state, voices_mixed";
 
     fn read(row: &Row<'_>) -> rusqlite::Result<Self> {
         Ok(Self {
@@ -35,6 +40,9 @@ impl MeetingRow {
             started_at_ms: row.get(3)?,
             ended_at_ms: row.get(4)?,
             retention: row.get(5)?,
+            transcript_state: row.get(6)?,
+            summary_state: row.get(7)?,
+            voices_mixed: row.get(8)?,
         })
     }
 
@@ -46,6 +54,9 @@ impl MeetingRow {
             started_at_ms: self.started_at_ms,
             ended_at_ms: self.ended_at_ms,
             retention: RetentionPolicy::from_db_string(&self.retention)?,
+            transcript_state: TranscriptState::parse(&self.transcript_state)?,
+            summary_state: SummaryState::parse(&self.summary_state)?,
+            voices_mixed: self.voices_mixed,
         })
     }
 }
@@ -53,14 +64,17 @@ impl MeetingRow {
 fn upsert_meeting(conn: &Connection, m: &Meeting, now_ms: i64) -> Result<()> {
     conn.prepare_cached(
         "INSERT INTO meetings
-            (id, title, status, started_at_ms, ended_at_ms, retention, created_at_ms, updated_at_ms)
-         VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?7)
+            (id, title, status, started_at_ms, ended_at_ms, retention, transcript_state,
+             summary_state, voices_mixed, created_at_ms, updated_at_ms)
+         VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?10)
          ON CONFLICT (id) DO UPDATE SET
-            title = excluded.title,
             status = excluded.status,
             started_at_ms = excluded.started_at_ms,
             ended_at_ms = excluded.ended_at_ms,
             retention = excluded.retention,
+            transcript_state = excluded.transcript_state,
+            summary_state = excluded.summary_state,
+            voices_mixed = excluded.voices_mixed,
             version = version + 1,
             updated_at_ms = excluded.updated_at_ms",
     )?
@@ -71,6 +85,9 @@ fn upsert_meeting(conn: &Connection, m: &Meeting, now_ms: i64) -> Result<()> {
         m.started_at_ms,
         m.ended_at_ms,
         m.retention.to_db_string(),
+        m.transcript_state.as_str(),
+        m.summary_state.as_str(),
+        m.voices_mixed,
         now_ms,
     ])?;
     Ok(())
@@ -82,6 +99,7 @@ fn fail_open_meetings(conn: &Connection, now_ms: i64) -> Result<usize> {
     Ok(conn
         .prepare_cached(
             "UPDATE meetings SET status = 'failed', ended_at_ms = COALESCE(ended_at_ms, ?1),
+                transcript_state = 'failed', summary_state = 'empty',
                 version = version + 1, updated_at_ms = ?1
              WHERE status = 'recording'",
         )?
@@ -234,6 +252,22 @@ fn list_notes(conn: &Connection, id: &MeetingId) -> Result<Vec<HybridNote>> {
         .collect()
 }
 
+/// Sets the title; `custom` says the user typed it. A suggested title never replaces a typed one.
+fn set_title(
+    conn: &Connection,
+    id: &MeetingId,
+    title: &str,
+    custom: bool,
+    now_ms: i64,
+) -> Result<bool> {
+    Ok(conn.execute(
+        "UPDATE meetings SET title = ?2, title_custom = ?3,
+            version = version + 1, updated_at_ms = ?4
+         WHERE id = ?1 AND (?3 OR title_custom = 0)",
+        params![id.as_str(), title, custom, now_ms],
+    )? > 0)
+}
+
 fn set_transcript_complete(
     conn: &Connection,
     id: &MeetingId,
@@ -254,7 +288,8 @@ fn set_transcript_complete(
 }
 
 impl StoreHandle {
-    /// Inserts a meeting or updates its mutable fields (the transcript-complete flag is kept).
+    /// Inserts a meeting or updates its mutable fields. The title and the transcript-complete flag
+    /// are kept: they change only through their own calls.
     pub fn upsert_meeting(&self, meeting: &Meeting) -> Result<()> {
         let meeting = meeting.clone();
         let now = self.now_ms();
@@ -317,6 +352,22 @@ impl StoreHandle {
         self.read(|c| list_notes(c, meeting_id))
     }
 
+    /// The user's title for a meeting, kept from then on; `false` when no such meeting exists.
+    pub fn rename_meeting(&self, id: &MeetingId, title: &str) -> Result<bool> {
+        self.titled(id, title, true)
+    }
+
+    /// A suggested title, applied only while the user has not typed one; says whether it was.
+    pub fn suggest_title(&self, id: &MeetingId, title: &str) -> Result<bool> {
+        self.titled(id, title, false)
+    }
+
+    fn titled(&self, id: &MeetingId, title: &str, custom: bool) -> Result<bool> {
+        let (id, title) = (id.clone(), title.to_owned());
+        let now = self.now_ms();
+        self.write(move |c| set_title(c, &id, &title, custom, now))
+    }
+
     /// Marks transcription as final (or not); required before zero-audio purge applies.
     pub fn set_transcript_complete(&self, meeting_id: &MeetingId, complete: bool) -> Result<()> {
         let id = meeting_id.clone();
@@ -377,6 +428,27 @@ mod tests {
                 .unwrap()
                 .is_none()
         );
+    }
+
+    #[test]
+    fn a_typed_title_outlives_suggestions_and_later_saves() {
+        let (_dir, store, _clock) = store();
+        let m = meeting("m1", 1_000, RetentionPolicy::Keep);
+        store.upsert_meeting(&m).unwrap();
+        assert!(store.suggest_title(&m.id, "Suggested").unwrap());
+        assert_eq!(
+            store.get_meeting(&m.id).unwrap().unwrap().title,
+            "Suggested"
+        );
+
+        assert!(store.rename_meeting(&m.id, "Typed").unwrap());
+        assert!(!store.suggest_title(&m.id, "Again").unwrap());
+        // A save from a copy read before the rename keeps the typed title.
+        store.upsert_meeting(&m).unwrap();
+        assert_eq!(store.get_meeting(&m.id).unwrap().unwrap().title, "Typed");
+
+        let missing = MeetingId::new("zzz").unwrap();
+        assert!(!store.rename_meeting(&missing, "x").unwrap());
     }
 
     #[test]

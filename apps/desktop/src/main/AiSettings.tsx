@@ -2,13 +2,22 @@ import { t } from "../i18n";
 import { Button } from "@ui-sdk/solid/button";
 import { Field, FieldLabel } from "@ui-sdk/solid/field";
 import { Input } from "@ui-sdk/solid/input";
+import { Radio, RadioGroup, RadioIndicator } from "@ui-sdk/solid/radio";
+import { Switch, SwitchThumb } from "@ui-sdk/solid/switch";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@ui-sdk/solid/select";
 import { createSignal, For, onSettled, Show } from "solid-js";
 import { Models } from "./Models";
 import type { AiSettingsDto } from "@followgrid/protocol-ts";
-import { clearAiKey, errorMessage, getAiSettings, listAiModels, setAiKey, setAiSettings } from "../ipc";
-
-type Profile = "local" | "byok";
+import {
+  clearAiKey,
+  errorMessage,
+  getAiSettings,
+  listAiModels,
+  setAiKey,
+  setAiSettings,
+  setLocalStrict,
+  type AiEngines,
+} from "../ipc";
 
 type Preset = {
   id: string;
@@ -82,16 +91,61 @@ const providers = () => [...presets.map((p) => ({ value: p.id, label: p.name }))
 
 const presetFor = (url: string) => presets.find((p) => p.url === url)?.id ?? "custom";
 
-const profiles = () => [
-  { value: "local", label: t().ai.local },
-  { value: "byok", label: t().ai.byok },
+const languages = () => [
+  { value: "auto", label: t().ai.languageAuto },
+  { value: "fr", label: "Français" },
+  { value: "en", label: "English" },
 ];
 
-/** Where AI runs, and under it either the local models or the cloud provider, its model and its key. Choices save on change. */
+/** One step's engine: a radio per choice, with why a choice is greyed out under them. */
+function EngineChoice(props: {
+  id: string;
+  title: string;
+  value: string;
+  items: { value: string; label: string; disabled?: boolean }[];
+  note?: string;
+  disabled: boolean;
+  onPick: (value: string) => void;
+}) {
+  return (
+    <fieldset class="ai-engine" aria-describedby={props.note ? `${props.id}-note` : undefined}>
+      <legend>{props.title}</legend>
+      <RadioGroup
+        value={props.value}
+        disabled={props.disabled}
+        onValueChange={(value) => value !== null && value !== props.value && props.onPick(value)}
+      >
+        <For each={props.items}>
+          {(item) => (
+            <label data-slot="label">
+              <Radio value={item.value} disabled={item.disabled}>
+                <RadioIndicator />
+              </Radio>
+              {item.label}
+            </label>
+          )}
+        </For>
+      </RadioGroup>
+      <Show when={props.note}>
+        {(note) => (
+          <p id={`${props.id}-note`} class="hint">
+            {note()}
+          </p>
+        )}
+      </Show>
+    </fieldset>
+  );
+}
+
+/** Local Strict, the engine of each step, and the cloud provider they may use: its model and its key. Choices save on change. */
 export function AiSettings() {
   const [loaded, setLoaded] = createSignal(false);
-  // The branch shown: "byok" without a saved endpoint only asks for a provider.
-  const [view, setView] = createSignal<Profile>("local");
+  const [engines, setEngines] = createSignal<AiEngines>({
+    speech_engine: "local",
+    summary_engine: "off",
+    summary_language: "auto",
+  });
+  const [strict, setStrict] = createSignal(false);
   const [saved, setSaved] = createSignal({ url: "", model: "", stt: "" });
   const [provider, setProvider] = createSignal("");
   // Drafts of the Custom fields; they are sent when a field loses focus or Enter is pressed.
@@ -116,14 +170,19 @@ export function AiSettings() {
       setModelsNote(null);
       listedFor = "";
     }
-    setView(settings.profile === "byok" ? "byok" : "local");
+    setEngines({
+      speech_engine: settings.speech_engine,
+      summary_engine: settings.summary_engine,
+      summary_language: settings.summary_language,
+    });
+    setStrict(settings.local_strict);
     setSaved({ url, model: settings.model ?? "", stt: settings.stt_model ?? "" });
     setBaseUrl(url);
     setModel(settings.model ?? "");
     setSttModel(settings.stt_model ?? "");
     setProvider(url ? presetFor(url) : "");
     setKeyStored(settings.key_stored);
-    if (settings.profile === "byok" && settings.key_stored && url && listedFor !== url) {
+    if (settings.key_stored && url && listedFor !== url) {
       listedFor = url;
       void loadModels(url);
     }
@@ -150,14 +209,28 @@ export function AiSettings() {
     }
   };
 
-  const commit = (url: string, chat: string, stt: string) => run(() => setAiSettings("byok", url, chat, stt), "settings");
-
-  const pickWhere = (value: Profile) => {
-    if (value === "local") return void run(() => setAiSettings("local", null, null, null), "settings");
-    const { url, model: chat, stt } = saved();
-    if (url) void commit(url, chat, stt);
-    else setView("byok");
+  // An endpoint without a speech model cannot transcribe, so cloud transcription falls back to this machine.
+  const commit = (url: string, chat: string, stt: string) => {
+    const current = engines();
+    const speech = !stt && current.speech_engine === "cloud" ? "local" : current.speech_engine;
+    return run(() => setAiSettings({ ...current, speech_engine: speech }, { url, model: chat, stt }), "settings");
   };
+
+  const pickEngines = (patch: Partial<AiEngines>) =>
+    void run(() => setAiSettings({ ...engines(), ...patch }, null), "settings");
+
+  const speechItems = () => [
+    { value: "local", label: t().ai.speechLocal },
+    { value: "cloud", label: t().ai.speechCloud, disabled: strict() || !saved().url || !saved().stt },
+    { value: "off", label: t().ai.speechOff },
+  ];
+  const summaryItems = () => [
+    { value: "off", label: t().ai.summaryOff },
+    { value: "cloud", label: t().ai.summaryCloud, disabled: strict() || !saved().url },
+  ];
+  const speechNote = () =>
+    strict() ? t().ai.strictBlocks : !saved().url || !saved().stt ? t().ai.speechCloudNeeds : undefined;
+  const summaryNote = () => (strict() ? t().ai.strictBlocks : !saved().url ? t().ai.summaryCloudNeeds : undefined);
 
   const pickProvider = (id: string) => {
     if (id === provider()) return;
@@ -224,27 +297,60 @@ export function AiSettings() {
       <section class="ai-settings" aria-labelledby="ai-title">
         <h2 id="ai-title">{t().ai.title}</h2>
         <Show when={loaded()} fallback={<p role="status">{t().ai.loading}</p>}>
-          <Field>
-            <FieldLabel>{t().ai.whereLabel}</FieldLabel>
-            <Select
-              value={view()}
-              items={profiles()}
+          <label data-slot="label" class="ai-strict">
+            <Switch
+              checked={strict()}
               disabled={busy()}
-              aria-describedby="ai-help"
-              onValueChange={(value) => value !== null && pickWhere(value as Profile)}
+              aria-describedby="ai-strict-help"
+              onCheckedChange={(on) => void run(() => setLocalStrict(on), "settings")}
             >
-              <SelectTrigger>
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent>
-                <For each={profiles()}>{(item) => <SelectItem value={item.value}>{item.label}</SelectItem>}</For>
-              </SelectContent>
-            </Select>
-          </Field>
-          <p id="ai-help" class="hint">
-            {view() === "local" ? t().ai.helpLocal : t().ai.help}
+              <SwitchThumb />
+            </Switch>
+            {t().ai.strict}
+          </label>
+          <p id="ai-strict-help" class="hint">
+            {t().ai.strictHelp}
           </p>
-          <Show when={view() === "byok"}>
+          <EngineChoice
+            id="ai-speech"
+            title={t().ai.speechTitle}
+            value={engines().speech_engine}
+            items={speechItems()}
+            note={speechNote()}
+            disabled={busy()}
+            onPick={(value) => pickEngines({ speech_engine: value })}
+          />
+          <EngineChoice
+            id="ai-summary"
+            title={t().ai.summaryTitle}
+            value={engines().summary_engine}
+            items={summaryItems()}
+            note={summaryNote()}
+            disabled={busy()}
+            onPick={(value) => pickEngines({ summary_engine: value })}
+          />
+          <Show when={engines().summary_engine === "cloud"}>
+            <Field>
+              <FieldLabel>{t().ai.summaryLanguage}</FieldLabel>
+              <Select
+                value={engines().summary_language}
+                items={languages()}
+                disabled={busy()}
+                onValueChange={(value) => value !== null && pickEngines({ summary_language: value })}
+              >
+                <SelectTrigger>
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  <For each={languages()}>{(item) => <SelectItem value={item.value}>{item.label}</SelectItem>}</For>
+                </SelectContent>
+              </Select>
+            </Field>
+          </Show>
+          <h3 id="ai-provider-title">{t().ai.providerTitle}</h3>
+          <p id="ai-help" class="hint">
+            {t().ai.help}
+          </p>
             <Field>
               <FieldLabel>{t().ai.provider}</FieldLabel>
               <Select
@@ -274,6 +380,7 @@ export function AiSettings() {
               )}
             </Show>
             <Show when={provider() === "custom"}>
+              <p class="hint">{t().ai.urlHelp}</p>
               <label>
                 {t().ai.baseUrl}
                 <Input
@@ -342,7 +449,6 @@ export function AiSettings() {
               <For each={models()}>{(id) => <option value={id} />}</For>
             </datalist>
             <Show when={modelsNote()}>{(n) => <p class="hint">{t().ai.modelsFailed(n())}</p>}</Show>
-          </Show>
           <Show when={settingsError()}>
             {(message) => (
               <p id="ai-error" role="alert">
@@ -350,7 +456,6 @@ export function AiSettings() {
               </p>
             )}
           </Show>
-          <Show when={view() === "byok"}>
             <form onSubmit={saveKey}>
               <label>
                 {t().ai.apiKey}
@@ -383,14 +488,12 @@ export function AiSettings() {
                 </p>
               )}
             </Show>
-          </Show>
           <Show when={note()}>{(message) => <p role="status">{message()}</p>}</Show>
         </Show>
       </section>
+      {/* Only the models a step can use: no engine runs a downloaded summary model yet. */}
       <Show when={loaded()}>
-        <Show when={view() === "local"} fallback={<Models families={["stt", "embeddings"]} title={t().ai.onDevice} />}>
-          <Models />
-        </Show>
+        <Models families={["stt", "embeddings"]} title={t().ai.onDevice} />
       </Show>
     </>
   );

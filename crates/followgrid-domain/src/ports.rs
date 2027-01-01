@@ -83,7 +83,8 @@ pub trait Chunker: Send + Sync {
 
 pub trait LlmProvider: Send + Sync {
     fn name(&self) -> &'static str;
-    fn complete(&self, prompt: &str) -> Result<String>;
+    /// One exchange: `system` holds the instructions, `user` the data they apply to.
+    fn complete(&self, system: &str, user: &str) -> Result<String>;
 }
 
 /// Turns text into vectors. A provider runs on the machine and never sends text anywhere, and an

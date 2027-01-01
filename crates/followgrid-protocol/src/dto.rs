@@ -1,5 +1,6 @@
 use followgrid_domain::{
-    ActionCard, ActionState, AudioSource, HybridNote, Meeting, MeetingStatus, TranscriptSegment,
+    ActionCard, ActionState, AudioSource, HybridNote, Meeting, MeetingStatus, SummaryState,
+    TranscriptSegment, TranscriptState,
 };
 use serde::{Deserialize, Serialize};
 use ts_rs::TS;
@@ -77,11 +78,18 @@ pub struct AudioAppsDto {
     pub selected: Option<String>,
 }
 
-/// Profil IA et point d'accès BYOK. La clé n'y figure jamais : seule sa présence est indiquée.
+/// Moteurs IA, Local Strict et point d'accès BYOK. La clé n'y figure jamais : seule sa présence
+/// est indiquée.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
 pub struct AiSettingsDto {
-    /// `local` ou `byok`.
-    pub profile: String,
+    /// `local`, `cloud` ou `off`.
+    pub speech_engine: String,
+    /// `off` ou `cloud`.
+    pub summary_engine: String,
+    /// `auto`, `fr` ou `en`.
+    pub summary_language: String,
+    /// Rien ne quitte le poste, sauf un téléchargement de modèle lancé par l'utilisateur.
+    pub local_strict: bool,
     pub base_url: Option<String>,
     pub model: Option<String>,
     pub stt_model: Option<String>,
@@ -171,6 +179,48 @@ impl From<MeetingStatus> for MeetingStatusDto {
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, TS)]
 #[serde(rename_all = "snake_case")]
+pub enum TranscriptStateDto {
+    Pending,
+    Done,
+    Failed,
+    Unavailable,
+}
+
+impl From<TranscriptState> for TranscriptStateDto {
+    fn from(value: TranscriptState) -> Self {
+        match value {
+            TranscriptState::Pending => Self::Pending,
+            TranscriptState::Done => Self::Done,
+            TranscriptState::Failed => Self::Failed,
+            TranscriptState::Unavailable => Self::Unavailable,
+        }
+    }
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[serde(rename_all = "snake_case")]
+pub enum SummaryStateDto {
+    Pending,
+    Done,
+    Failed,
+    Unavailable,
+    Empty,
+}
+
+impl From<SummaryState> for SummaryStateDto {
+    fn from(value: SummaryState) -> Self {
+        match value {
+            SummaryState::Pending => Self::Pending,
+            SummaryState::Done => Self::Done,
+            SummaryState::Failed => Self::Failed,
+            SummaryState::Unavailable => Self::Unavailable,
+            SummaryState::Empty => Self::Empty,
+        }
+    }
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[serde(rename_all = "snake_case")]
 pub enum ActionStateDto {
     Draft,
     PendingReview,
@@ -214,19 +264,34 @@ pub struct MeetingDto {
     /// Millisecondes epoch Unix.
     #[ts(type = "number | null")]
     pub ended_at_ms: Option<i64>,
-    /// How far the transcript is, for a meeting being prepared; `None` otherwise.
+    pub transcript_state: TranscriptStateDto,
+    pub summary_state: SummaryStateDto,
+    /// The transcript was made from the recorded track: its lines are not told apart by speaker.
+    pub voices_mixed: bool,
+    /// Where the post-call work stands, for a meeting being prepared; `None` otherwise.
     pub preparation: Option<PreparationDto>,
 }
 
-/// Progress of a transcription run, over both channels, in milliseconds of recorded audio.
+/// The step of the post-call work, in the order they run.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[serde(rename_all = "snake_case")]
+pub enum PreparationStageDto {
+    Transcribing,
+    Summarizing,
+    Indexing,
+}
+
+/// Progress of the post-call work. The counts are those of the transcription, over both channels,
+/// in milliseconds of recorded audio.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, TS)]
 pub struct PreparationDto {
+    pub stage: PreparationStageDto,
     #[ts(type = "number")]
     pub done_ms: i64,
     #[ts(type = "number")]
     pub total_ms: i64,
-    /// Estimated time left, from the rate of the current run; `None` until its first chunk is
-    /// decoded.
+    /// Estimated time left of the transcription, from the rate of the current run; `None` until
+    /// its first chunk is decoded and after the transcription.
     #[ts(type = "number | null")]
     pub eta_ms: Option<i64>,
 }
@@ -239,6 +304,9 @@ impl From<&Meeting> for MeetingDto {
             status: m.status.into(),
             started_at_ms: m.started_at_ms,
             ended_at_ms: m.ended_at_ms,
+            transcript_state: m.transcript_state.into(),
+            summary_state: m.summary_state.into(),
+            voices_mixed: m.voices_mixed,
             preparation: None,
         }
     }
@@ -365,6 +433,8 @@ pub struct CitationDto {
 pub struct SummaryItemDto {
     pub text: String,
     pub citations: Vec<CitationDto>,
+    /// Written by the user as a marker in their notes, not by the model.
+    pub noted: bool,
 }
 
 /// The latest version of a meeting's post-call summary.

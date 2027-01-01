@@ -17,19 +17,8 @@ pub(crate) struct IndexJob {
 }
 
 impl IndexJob {
-    /// Runs the job on a thread of its own: embedding a long call takes a while and must not hold
-    /// up the transcript, the summary or the daemon.
-    pub(crate) fn spawn(&self, meeting_id: MeetingId) {
-        let job = self.clone();
-        let spawned = std::thread::Builder::new()
-            .name("followgrid-index".into())
-            .spawn(move || job.run(&meeting_id));
-        if let Err(err) = spawned {
-            self.warn(err.to_string());
-        }
-    }
-
-    fn run(&self, meeting_id: &MeetingId) {
+    /// Indexes the transcript; a failure is reported as a warning.
+    pub(crate) fn run(&self, meeting_id: &MeetingId) {
         match self.index(meeting_id) {
             Ok(()) => {}
             // A meeting erased meanwhile has nothing left to index.

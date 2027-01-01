@@ -45,6 +45,7 @@ fn main_may_send(command: &Command) -> bool {
         | Command::AudioAppSet { .. }
         | Command::AiSettingsGet
         | Command::AiSettingsSet { .. }
+        | Command::LocalStrictSet { .. }
         | Command::AiKeySet { .. }
         | Command::AiKeyClear
         | Command::AiModelsList
@@ -53,7 +54,10 @@ fn main_may_send(command: &Command) -> bool {
         | Command::ModelCancel { .. }
         | Command::ModelDelete { .. }
         | Command::PermissionsGet
-        | Command::PermissionSettingsOpen { .. } => true,
+        | Command::PermissionSettingsOpen { .. }
+        | Command::MeetingTranscribe { .. }
+        | Command::MeetingSummarize { .. }
+        | Command::MeetingRename { .. } => true,
     }
 }
 
@@ -84,6 +88,7 @@ fn popover_may_send(command: &Command) -> bool {
         | Command::AudioAppSet { .. }
         | Command::AiSettingsGet
         | Command::AiSettingsSet { .. }
+        | Command::LocalStrictSet { .. }
         | Command::AiKeySet { .. }
         | Command::AiKeyClear
         | Command::AiModelsList
@@ -92,7 +97,10 @@ fn popover_may_send(command: &Command) -> bool {
         | Command::ModelCancel { .. }
         | Command::ModelDelete { .. }
         | Command::PermissionsGet
-        | Command::PermissionSettingsOpen { .. } => false,
+        | Command::PermissionSettingsOpen { .. }
+        | Command::MeetingTranscribe { .. }
+        | Command::MeetingSummarize { .. }
+        | Command::MeetingRename { .. } => false,
     }
 }
 

@@ -7,6 +7,7 @@ use crate::event_loop::{EventHub, Warnings};
 use crate::lifecycle::CaptureGate;
 use crate::llm::{ProfileStt, key_account, settle_legacy_key};
 use crate::models::ModelService;
+use crate::playback::{HEADER_BYTES, MeetingAudio};
 use crate::postcall::{Preparation, Progress, SpeechProviders, Worker};
 use crate::recorder::Recorder;
 use crate::spool::Spool;
@@ -15,9 +16,9 @@ use followgrid_audio::{
     AudioCapture, CaptureConfig, CaptureError, CaptureKind, CaptureMode, Level, level::LevelMeter,
 };
 use followgrid_domain::{
-    ActionCardId, AiProfile, ApprovalSource, AudioSource, Chunker, Citation, CitationKind, Clock,
-    DomainError, HybridNote, LlmProvider, Meeting, MeetingId, MeetingSummary, RetentionPolicy,
-    SummaryItem, validate_base_url, validate_model,
+    ActionCardId, ApprovalSource, AudioSource, Chunker, Citation, CitationKind, Clock, DomainError,
+    HybridNote, LlmProvider, Meeting, MeetingId, MeetingSummary, RetentionPolicy, SpeechEngine,
+    SummaryEngine, SummaryItem, SummaryLanguage, validate_base_url, validate_model,
 };
 use followgrid_os::{
     NetworkEvent, PermissionChecker, PermissionKind, PermissionStatus, Platform, PowerEvent,
@@ -45,6 +46,18 @@ const MAX_API_KEY_BYTES: usize = 4096;
 const BYTES_PER_GB: u64 = 1_000_000_000;
 const MAINTENANCE_EVERY_MS: i64 = 3_600_000;
 
+/// A meeting title, trimmed: 1 to [`MAX_TITLE_CHARS`] characters.
+fn valid_title(title: &str) -> Result<&str, DaemonError> {
+    let title = title.trim();
+    if title.is_empty() || title.chars().count() > MAX_TITLE_CHARS {
+        return Err(DaemonError::InvalidArgument {
+            field: "title",
+            reason: format!("must be 1 to {MAX_TITLE_CHARS} characters"),
+        });
+    }
+    Ok(title)
+}
+
 fn settings_dto(settings: AudioSettings) -> AudioSettingsDto {
     AudioSettingsDto {
         retention: settings.retention.to_db_string(),
@@ -60,6 +73,7 @@ fn summary_dto(stored: &StoredSummary) -> Result<MeetingSummaryDto, DaemonError>
             .map(|item| SummaryItemDto {
                 text: item.text,
                 citations: item.citations.iter().map(citation_dto).collect(),
+                noted: item.noted,
             })
             .collect()
     };
@@ -487,6 +501,7 @@ impl Orchestrator {
         status: Arc<Status>,
     ) -> std::io::Result<Self> {
         let speech = Arc::new(SpeechProviders {
+            store: store.clone(),
             models: Arc::clone(&models),
             byok: Arc::clone(&byok_stt),
         });
@@ -583,6 +598,11 @@ impl Orchestrator {
                 crate::search::search(&self.store, self.models.embedder().as_ref(), &query, limit)
             }
             Command::DeleteMeeting { meeting_id } => self.delete_meeting(&meeting_id),
+            Command::MeetingTranscribe { meeting_id } => self.transcribe_again(&meeting_id),
+            Command::MeetingSummarize { meeting_id } => self.summarize_again(&meeting_id),
+            Command::MeetingRename { meeting_id, title } => {
+                self.rename_meeting(&meeting_id, &title)
+            }
             Command::ListMeetings { limit, offset } => {
                 let meetings = self.store.list_meetings_page(limit, offset)?;
                 Ok(CommandReply::Meetings(
@@ -641,11 +661,22 @@ impl Orchestrator {
             Command::AudioAppSet { app } => self.set_capture_app(app),
             Command::AiSettingsGet => self.ai_settings_reply(),
             Command::AiSettingsSet {
-                profile,
+                speech_engine,
+                summary_engine,
+                summary_language,
                 base_url,
                 model,
                 stt_model,
-            } => self.set_ai_settings(&profile, base_url, model, stt_model),
+            } => self.set_ai_settings(
+                [&speech_engine, &summary_engine, &summary_language],
+                base_url,
+                model,
+                stt_model,
+            ),
+            Command::LocalStrictSet { on } => {
+                self.store.set_local_strict(on)?;
+                self.ai_settings_reply()
+            }
             Command::AiKeySet { api_key } => self.set_ai_key(&api_key),
             Command::AiKeyClear => self.clear_ai_key(),
             Command::AiModelsList => Ok(CommandReply::AiModels(self.byok_stt.list_models()?)),
@@ -702,13 +733,7 @@ impl Orchestrator {
                 active.meeting.id.to_string(),
             ));
         }
-        let title = title.trim();
-        if title.is_empty() || title.chars().count() > MAX_TITLE_CHARS {
-            return Err(DaemonError::InvalidArgument {
-                field: "title",
-                reason: format!("must be 1 to {MAX_TITLE_CHARS} characters"),
-            });
-        }
+        let title = valid_title(title)?;
         self.stop_audio_test();
         let now = self.clock.now_ms();
         let id = MeetingId::new(new_id("m", now))?;
@@ -723,14 +748,12 @@ impl Orchestrator {
             return Err(err.into());
         }
         // Each channel is kept in the spool and transcribed after the call, by the local model
-        // when one is installed and otherwise by a BYOK profile with a speech model.
-        let has_provider = self.speech.current().is_some();
-        if !has_provider {
+        // when one is installed and otherwise by a BYOK profile with a speech model. It is kept
+        // without either, so the call can be transcribed once one is set up.
+        if !self.speech.available() {
             self.warn(DaemonWarning::NoSttProvider);
         }
-        let writer = has_provider
-            .then(|| ChannelWriter::new(Arc::clone(&self.spool), id.clone(), config.sample_rate_hz))
-            .flatten();
+        let writer = ChannelWriter::new(Arc::clone(&self.spool), id.clone(), config.sample_rate_hz);
         let recorder = Recorder::new(
             config,
             Arc::clone(&self.blobs),
@@ -827,30 +850,37 @@ impl Orchestrator {
         let _ = session.capture.stop();
         self.refresh_status();
 
-        let writer_ok = session.writer.as_ref().is_some_and(|w| !w.failed);
+        use followgrid_domain::{MeetingStatus, SummaryState, TranscriptState};
         let mut meeting = session.meeting;
         meeting.stop(self.clock.now_ms())?;
-        self.store.upsert_meeting(&meeting)?;
-        if writer_ok {
-            meeting.status = followgrid_domain::MeetingStatus::Preparing;
-            self.store.upsert_meeting(&meeting)?;
-            if self.preparation.enqueue(meeting.id.clone()) {
-                self.maintain();
-                self.hub.publish(&Event::MeetingStopped {
-                    meeting_id: meeting.id.to_string(),
-                });
-                return Ok(CommandReply::Meeting(MeetingDto::from(&meeting)));
+        meeting.transcript_state = match &session.writer {
+            Some(writer) if !writer.failed && self.speech.available() => TranscriptState::Pending,
+            Some(writer) if !writer.failed => TranscriptState::Unavailable,
+            broken => {
+                // A spool missing blocks would transcribe as gaps; the recording replaces it.
+                if broken.is_some()
+                    && let Err(err) = self.spool.remove(&meeting.id)
+                {
+                    self.warn(DaemonWarning::Maintenance(err.to_string()));
+                }
+                TranscriptState::Failed
             }
+        };
+        // The notes alone can be summarized, so the worker takes every call.
+        meeting.summary_state = SummaryState::Pending;
+        meeting.status = MeetingStatus::Preparing;
+        self.store.upsert_meeting(&meeting)?;
+        if !self.preparation.enqueue(meeting.id.clone()) {
             self.warn(DaemonWarning::Transcription(
                 "the transcription worker is not running".to_owned(),
             ));
+            if meeting.transcript_state == TranscriptState::Pending {
+                meeting.transcript_state = TranscriptState::Failed;
+            }
+            meeting.summary_state = SummaryState::Empty;
+            meeting.status = MeetingStatus::Ready;
+            self.store.upsert_meeting(&meeting)?;
         }
-        // Nothing will transcribe this audio, so it must not stay on disk.
-        if let Err(err) = self.spool.remove(&meeting.id) {
-            self.warn(DaemonWarning::Maintenance(err.to_string()));
-        }
-        meeting.status = followgrid_domain::MeetingStatus::Ready;
-        self.store.upsert_meeting(&meeting)?;
         self.maintain();
         self.hub.publish(&Event::MeetingStopped {
             meeting_id: meeting.id.to_string(),
@@ -941,6 +971,149 @@ impl Orchestrator {
     }
 
     /// Permanent erasure; the meeting being recorded cannot be deleted.
+    /// A meeting that is neither recorded nor prepared, to run part of its post-call work again.
+    fn settled_meeting(&self, meeting_id: &str) -> Result<followgrid_domain::Meeting, DaemonError> {
+        use followgrid_domain::MeetingStatus;
+        let id = MeetingId::new(meeting_id)?;
+        let meeting = self
+            .store
+            .get_meeting(&id)?
+            .ok_or_else(|| DaemonError::NotFound {
+                entity: "meeting",
+                id: id.to_string(),
+            })?;
+        if !matches!(meeting.status, MeetingStatus::Ready | MeetingStatus::Failed) {
+            return Err(DaemonError::InvalidArgument {
+                field: "meeting_id",
+                reason: "the meeting is still being recorded or prepared".to_owned(),
+            });
+        }
+        Ok(meeting)
+    }
+
+    /// Hands `meeting`, its pending steps set, to the post-call worker.
+    fn prepare_again(
+        &self,
+        mut meeting: followgrid_domain::Meeting,
+    ) -> Result<CommandReply, DaemonError> {
+        let previous = meeting.status;
+        meeting.status = followgrid_domain::MeetingStatus::Preparing;
+        self.store.upsert_meeting(&meeting)?;
+        if !self.preparation.enqueue(meeting.id.clone()) {
+            meeting.status = previous;
+            self.store.upsert_meeting(&meeting)?;
+            return Err(DaemonError::InvalidArgument {
+                field: "meeting_id",
+                reason: "the post-call worker is not running".to_owned(),
+            });
+        }
+        self.hub.publish(&Event::MeetingUpdated {
+            meeting_id: meeting.id.to_string(),
+        });
+        Ok(CommandReply::Meeting(MeetingDto::from(&meeting)))
+    }
+
+    /// Transcribes a call whose transcript failed or could not be made, then summarizes it again.
+    fn transcribe_again(&self, meeting_id: &str) -> Result<CommandReply, DaemonError> {
+        use followgrid_domain::{SummaryState, TranscriptState};
+        let mut meeting = self.settled_meeting(meeting_id)?;
+        let invalid = |reason: &str| DaemonError::InvalidArgument {
+            field: "meeting_id",
+            reason: reason.to_owned(),
+        };
+        if !matches!(
+            meeting.transcript_state,
+            TranscriptState::Failed | TranscriptState::Unavailable
+        ) {
+            return Err(invalid("the meeting already has a transcript"));
+        }
+        if !self.speech.available() {
+            return Err(invalid("no speech engine is available"));
+        }
+        self.store.discard_transcription(&meeting.id)?;
+        if self.spool.channels(&meeting.id).is_empty() {
+            if !self.spool_recording(&meeting.id)? {
+                return Err(invalid("no audio is left to transcribe"));
+            }
+            meeting.voices_mixed = true;
+        }
+        meeting.transcript_state = TranscriptState::Pending;
+        meeting.summary_state = SummaryState::Pending;
+        self.prepare_again(meeting)
+    }
+
+    /// Writes the summary again, from the transcript or from the notes alone.
+    fn rename_meeting(
+        &mut self,
+        meeting_id: &str,
+        title: &str,
+    ) -> Result<CommandReply, DaemonError> {
+        let id = MeetingId::new(meeting_id)?;
+        let title = valid_title(title)?;
+        let not_found = || DaemonError::NotFound {
+            entity: "meeting",
+            id: id.to_string(),
+        };
+        if !self.store.rename_meeting(&id, title)? {
+            return Err(not_found());
+        }
+        // The recording copy is what the popover shows.
+        if let Some(session) = self.session.as_mut().filter(|s| s.meeting.id == id) {
+            session.meeting.title = title.to_owned();
+        }
+        self.hub.publish(&Event::MeetingUpdated {
+            meeting_id: id.to_string(),
+        });
+        let meeting = self.store.get_meeting(&id)?.ok_or_else(not_found)?;
+        Ok(CommandReply::Meeting(MeetingDto::from(&meeting)))
+    }
+
+    fn summarize_again(&self, meeting_id: &str) -> Result<CommandReply, DaemonError> {
+        let mut meeting = self.settled_meeting(meeting_id)?;
+        meeting.summary_state = followgrid_domain::SummaryState::Pending;
+        self.prepare_again(meeting)
+    }
+
+    /// Spools the recorded track, where both voices are mixed, as one channel; `false` when no
+    /// recording is left.
+    // shortcut: runs on the command thread (a few seconds for an hour of audio); move it to the
+    // worker if long recordings make the app stall.
+    fn spool_recording(&self, id: &MeetingId) -> Result<bool, DaemonError> {
+        let Some(audio) = MeetingAudio::open(&self.store, Arc::clone(&self.blobs), id)? else {
+            return Ok(false);
+        };
+        let step = (audio.rate_hz() / STT_RATE_HZ) as usize;
+        if step == 0 || !audio.rate_hz().is_multiple_of(STT_RATE_HZ) {
+            return Ok(false);
+        }
+        let block_bytes = (STT_CHUNK_SAMPLES * step * 2) as u64;
+        let mut at = HEADER_BYTES;
+        let mut offset_ms = 0;
+        while at < audio.len() {
+            let end = (at + block_bytes).min(audio.len());
+            let bytes = audio.read(at, end)?;
+            // Averaging each group is a crude low-pass, as for the live channels.
+            let block: Vec<f32> = bytes
+                .chunks_exact(2 * step)
+                .map(|group| {
+                    group
+                        .chunks_exact(2)
+                        .map(|b| f32::from(i16::from_le_bytes([b[0], b[1]])) / 32_768.0)
+                        .sum::<f32>()
+                        / step as f32
+                })
+                .collect();
+            if let Err(err) = self.spool.write(id, AudioSource::System, offset_ms, &block) {
+                let _ = self.spool.remove(id);
+                return Err(err.into());
+            }
+            offset_ms +=
+                i64::try_from(block.len() as u64 * 1_000 / u64::from(STT_RATE_HZ)).unwrap_or(0);
+            at = end;
+        }
+        Ok(true)
+    }
+
     fn delete_meeting(&self, meeting_id: &str) -> Result<CommandReply, DaemonError> {
         let id = MeetingId::new(meeting_id)?;
         if self.session.as_ref().is_some_and(|s| s.meeting.id == id) {
@@ -1006,7 +1179,10 @@ impl Orchestrator {
             .key_stored(&key_account(settings.base_url.as_deref()))?
             .unwrap_or(false);
         Ok(CommandReply::AiSettings(AiSettingsDto {
-            profile: settings.profile.to_db_string().to_owned(),
+            speech_engine: settings.speech.to_db_string().to_owned(),
+            summary_engine: settings.summary.to_db_string().to_owned(),
+            summary_language: settings.summary_language.to_db_string().to_owned(),
+            local_strict: self.store.local_strict()?,
             base_url: settings.base_url,
             model: settings.model,
             stt_model: settings.stt_model,
@@ -1014,11 +1190,12 @@ impl Orchestrator {
         }))
     }
 
-    /// `local` keeps the stored endpoint; `byok` needs a valid one. Validation errors never
-    /// echo the input, which may carry credentials.
+    /// Saves the engines and, when `base_url` is given, the endpoint; without it
+    /// the stored endpoint is kept. Validation errors never echo the input, which may carry
+    /// credentials.
     fn set_ai_settings(
         &self,
-        profile: &str,
+        [speech, summary, language]: [&str; 3],
         base_url: Option<String>,
         model: Option<String>,
         stt_model: Option<String>,
@@ -1027,24 +1204,25 @@ impl Orchestrator {
             field,
             reason: reason.to_owned(),
         };
-        let profile = AiProfile::from_db_string(profile)
-            .map_err(|_| invalid("profile", "must be local or byok"))?;
-        let (base_url, model, stt_model) = match profile {
-            // Saving `local` changes nothing else, the speech model included.
-            AiProfile::Local => (None, None, self.store.ai_settings()?.stt_model),
-            AiProfile::Byok => {
-                let url = base_url
-                    .as_deref()
-                    .ok_or_else(|| invalid("base_url", "required for byok"))?;
-                let model = model
-                    .as_deref()
-                    .ok_or_else(|| invalid("model", "required for byok"))?;
-                let url = validate_base_url(url).map_err(|_| {
+        let speech = SpeechEngine::from_db_string(speech)
+            .map_err(|_| invalid("speech_engine", "must be local, cloud or off"))?;
+        let summary = SummaryEngine::from_db_string(summary)
+            .map_err(|_| invalid("summary_engine", "must be off or cloud"))?;
+        let summary_language = SummaryLanguage::from_db_string(language)
+            .map_err(|_| invalid("summary_language", "must be auto, fr or en"))?;
+        let current = self.store.ai_settings()?;
+        let (base_url, model, stt_model) = match base_url {
+            None => (current.base_url.clone(), current.model, current.stt_model),
+            Some(url) => {
+                let url = validate_base_url(&url).map_err(|_| {
                     invalid(
                         "base_url",
                         "must be an https URL (http only for localhost) without credentials, query or fragment",
                     )
                 })?;
+                let model = model
+                    .as_deref()
+                    .ok_or_else(|| invalid("model", "required with base_url"))?;
                 let model = validate_model(model)
                     .map_err(|_| invalid("model", "must be 1 to 200 characters"))?;
                 let stt_model = stt_model
@@ -1059,15 +1237,24 @@ impl Orchestrator {
                 (Some(url), Some(model), stt_model)
             }
         };
+        if (speech == SpeechEngine::Cloud || summary == SummaryEngine::Cloud) && base_url.is_none()
+        {
+            return Err(invalid("base_url", "required for a cloud engine"));
+        }
+        if speech == SpeechEngine::Cloud && stt_model.is_none() {
+            return Err(invalid("stt_model", "required to transcribe in the cloud"));
+        }
         // Settle a key saved before presets had accounts under the endpoint it belongs to, before
         // the endpoint changes.
         settle_legacy_key(
             &self.store,
             self.secrets.as_ref(),
-            self.store.ai_settings()?.base_url.as_deref(),
+            current.base_url.as_deref(),
         )?;
         self.store.set_ai_settings(AiSettings {
-            profile,
+            speech,
+            summary,
+            summary_language,
             base_url,
             model,
             stt_model,
@@ -1105,6 +1292,27 @@ impl Orchestrator {
         let result = self.store.audio_settings().and_then(|s| {
             self.gc
                 .run(s.budget_gb.map(|gb| u64::from(gb) * BYTES_PER_GB))
+        });
+        if let Err(err) = result {
+            self.warn(DaemonWarning::Maintenance(err.to_string()));
+        }
+        self.sweep_spools();
+    }
+
+    /// Drops the spool of a meeting that is gone, transcribed, or whose audio retention ran out.
+    fn sweep_spools(&self) {
+        let now = self.clock.now_ms();
+        let result = self.spool.retain(|id| match self.store.get_meeting(id) {
+            Ok(Some(m)) => {
+                m.transcript_state != followgrid_domain::TranscriptState::Done
+                    && !m.ended_at_ms.is_some_and(|end| {
+                        m.retention
+                            .should_purge_audio(now.saturating_sub(end), false)
+                    })
+            }
+            Ok(None) => false,
+            // Unsure: keep it, the next sweep decides.
+            Err(_) => true,
         });
         if let Err(err) = result {
             self.warn(DaemonWarning::Maintenance(err.to_string()));
@@ -1236,9 +1444,10 @@ impl Orchestrator {
         self.preparation.stop();
     }
 
-    /// At startup: a meeting left being transcribed resumes when its audio is still spooled and
-    /// is failed otherwise; the spool of anything else goes.
+    /// At startup: a meeting left being prepared resumes at the step it was at. One whose
+    /// audio was still to be transcribed but is no longer spooled keeps a failed transcript.
     pub(crate) fn resume_transcriptions(&mut self) {
+        use followgrid_domain::{MeetingStatus, TranscriptState};
         let unfinished = self
             .store
             .unfinished_transcriptions()
@@ -1246,29 +1455,22 @@ impl Orchestrator {
                 self.warn(DaemonWarning::Maintenance(err.to_string()));
                 Vec::new()
             });
-        let mut keep = Vec::new();
         for mut meeting in unfinished {
-            let resumable = !self.spool.channels(&meeting.id).is_empty();
-            meeting.status = if resumable {
-                followgrid_domain::MeetingStatus::Preparing
-            } else {
-                followgrid_domain::MeetingStatus::Failed
-            };
-            let saved = self.store.upsert_meeting(&meeting);
-            if !resumable {
+            if meeting.transcript_state == TranscriptState::Pending
+                && self.spool.channels(&meeting.id).is_empty()
+            {
+                meeting.transcript_state = TranscriptState::Failed;
                 let _ = self.store.discard_transcription(&meeting.id);
             }
-            match saved {
-                Ok(()) if resumable && self.preparation.enqueue(meeting.id.clone()) => {
-                    keep.push(meeting.id);
+            meeting.status = MeetingStatus::Preparing;
+            match self.store.upsert_meeting(&meeting) {
+                Ok(()) => {
+                    self.preparation.enqueue(meeting.id);
                 }
-                Ok(()) => {}
                 Err(err) => self.warn(DaemonWarning::Maintenance(err.to_string())),
             }
         }
-        if let Err(err) = self.spool.sweep_except(&keep) {
-            self.warn(DaemonWarning::Maintenance(err.to_string()));
-        }
+        self.sweep_spools();
     }
 }
 

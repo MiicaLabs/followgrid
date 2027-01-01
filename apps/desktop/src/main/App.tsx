@@ -1,7 +1,7 @@
 import { t } from "../i18n";
 import { getCurrentWindow } from "@tauri-apps/api/window";
 import { OverlayHost } from "@ui-sdk/solid/overlays";
-import { createEffect, createMemo, createSignal, onSettled, Show } from "solid-js";
+import { createMemo, createSignal, onSettled, Show } from "solid-js";
 import type { ActionCardDto, Event, MeetingDto, SearchHitDto, Warning } from "@followgrid/protocol-ts";
 import { useDaemonEvents } from "../events";
 import { dayLabel, defaultMeetingTitle, timeAndDuration } from "../format";
@@ -25,7 +25,6 @@ import "./main.css";
 const SEARCH_LIMIT = 50;
 const MEETINGS_LIMIT = 100;
 const SEARCH_DEBOUNCE_MS = 250;
-const PROCESSING_POLL_MS = 3000;
 
 export function App() {
   const [hits, setHits] = createSignal<SearchHitDto[]>([]);
@@ -92,16 +91,6 @@ export function App() {
       setError(errorMessage(failure));
     }
   };
-
-  // No event announces the end of post-call processing, so poll the list while a meeting is in it.
-  createEffect(
-    () => recent().some((meeting) => meeting.status === "processing" || meeting.status === "preparing"),
-    (processing) => {
-      if (!processing) return;
-      const id = setInterval(() => void refreshMeetings(), PROCESSING_POLL_MS);
-      return () => clearInterval(id);
-    },
-  );
 
   const loadCards = async (id: string) => {
     try {
@@ -215,10 +204,16 @@ export function App() {
     };
   });
 
+  // A call started or stopped anywhere, the popover included, opens here unless Settings are open.
+  const focus = (id: string) => {
+    if (!settingsOpen()) select(id);
+  };
+
   useDaemonEvents((event: Event) => {
     if (event.type === "meeting_started") {
       setLiveMeeting(event.meeting_id);
       void refreshMeetings();
+      focus(event.meeting_id);
     }
     if (event.type === "meeting_paused") setLivePaused(event.paused);
     if (event.type === "meeting_stopped") {
@@ -226,7 +221,9 @@ export function App() {
       setLivePaused(false);
       setWarning(null);
       void runSearch(query());
+      focus(event.meeting_id);
     }
+    if (event.type === "meeting_updated") void refreshMeetings();
     if (event.type === "action_state_changed") {
       const open = selected();
       if (open !== null) void loadCards(open);
@@ -263,7 +260,7 @@ export function App() {
             <main class="detail">
               {/* Hidden, not unmounted, off the home screen: unmounting would drop its download queue. */}
               <div hidden={settingsOpen() || selected() !== null}>
-                <ModelSuggestion />
+                <ModelSuggestion shown={!settingsOpen() && selected() === null} />
               </div>
               <Show
                 when={!settingsOpen()}
