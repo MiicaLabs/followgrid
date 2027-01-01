@@ -55,6 +55,10 @@ fn frozen_identifiers_and_window_labels() {
     assert_eq!(popover["decorations"], false);
     assert_eq!(popover["alwaysOnTop"], true);
     assert_eq!(popover["skipTaskbar"], true);
+    // A menu bar panel: narrow, its height set by the page, with the system's shadow.
+    assert_eq!(popover["width"], 300);
+    assert_eq!(popover["resizable"], false);
+    assert_eq!(popover["shadow"], true);
 }
 
 #[test]
@@ -168,6 +172,29 @@ fn windows_are_transparent_with_native_effects_and_only_main_may_drag() {
 }
 
 #[test]
+fn only_the_popover_may_open_the_main_window_and_fit_itself() {
+    let (popover, main) = (parse(POPOVER_CAP), parse(MAIN_CAP));
+    let (popover, main) = (
+        strings(&popover["permissions"]),
+        strings(&main["permissions"]),
+    );
+    for permission in ["allow-popover-open", "allow-popover-fit"] {
+        assert!(popover.contains(&permission), "{permission}");
+        assert!(!main.contains(&permission), "{permission}");
+    }
+    // Nothing else came with them: no core permission beyond events and hiding itself.
+    let core: Vec<_> = popover.iter().filter(|p| p.starts_with("core:")).collect();
+    assert_eq!(
+        core,
+        [
+            &"core:event:allow-listen",
+            &"core:event:allow-unlisten",
+            &"core:window:allow-hide"
+        ]
+    );
+}
+
+#[test]
 fn only_main_may_export_to_a_folder_and_no_window_gets_the_plugins_commands() {
     let popover = parse(POPOVER_CAP);
     let main = parse(MAIN_CAP);
@@ -175,6 +202,8 @@ fn only_main_may_export_to_a_folder_and_no_window_gets_the_plugins_commands() {
     let main = strings(&main["permissions"]);
     assert!(main.contains(&"allow-export-file"));
     assert!(!popover.contains(&"allow-export-file"));
+    assert!(main.contains(&"allow-export-preview"));
+    assert!(!popover.contains(&"allow-export-preview"));
     assert!(main.contains(&"allow-export-destinations"));
     assert!(!popover.contains(&"allow-export-destinations"));
     // The folder picker is opened by the shell, so no window may call the plugin directly.

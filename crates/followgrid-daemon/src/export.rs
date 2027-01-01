@@ -3,8 +3,8 @@
 use crate::docx::docx_of;
 use crate::error::DaemonError;
 use followgrid_domain::{
-    Block, ExportOptions, Meeting, MeetingId, MeetingSummary, build_document, export_file_name_as,
-    markdown_of, pdf_of,
+    Block, ExportOptions, Line, Meeting, MeetingId, MeetingSummary, build_document,
+    export_file_name_as, lines_of, markdown_of, pdf_of, pdf_text,
 };
 use followgrid_protocol::ExportFormatDto;
 use followgrid_store::MAX_PAGE_LIMIT;
@@ -59,6 +59,23 @@ pub(crate) fn markdown(
     let (meeting, blocks) = document(store, id, options)?;
     let text = markdown_of(&meeting, &blocks);
     Ok((meeting, text))
+}
+
+/// What the PDF or DOCX file of the meeting will say, line by line.
+pub(crate) fn preview(
+    store: &StoreHandle,
+    id: &MeetingId,
+    options: &ExportOptions,
+    format: ExportFormatDto,
+) -> Result<Vec<Line>, DaemonError> {
+    let (_, blocks) = document(store, id, options)?;
+    let mut lines = lines_of(&blocks);
+    if format == ExportFormatDto::Pdf {
+        for line in &mut lines {
+            line.text = pdf_text(&line.text);
+        }
+    }
+    Ok(lines)
 }
 
 /// The file name and bytes of the meeting in `format`.

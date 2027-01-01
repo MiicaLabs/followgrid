@@ -28,6 +28,7 @@ pub use config::{
 };
 pub use error::{DaemonError, DaemonWarning};
 pub use event_loop::EventHub;
+pub use followgrid_domain::Line;
 pub use lifecycle::{CaptureGate, Lifecycle, LifecycleState};
 pub use mcp::McpServer;
 
@@ -180,6 +181,17 @@ impl DaemonHandle {
         let id = MeetingId::new(id)?;
         let (name, bytes) = export::file(&self.shared.store, &id, &options.into(), format)?;
         export::write_new(dir, &name, &bytes)
+    }
+
+    /// What [`Self::export_to`] would write in a PDF or DOCX file, line by line.
+    pub fn export_preview(
+        &self,
+        id: &str,
+        options: followgrid_protocol::ExportOptionsDto,
+        format: followgrid_protocol::ExportFormatDto,
+    ) -> Result<Vec<Line>, DaemonError> {
+        let id = MeetingId::new(id)?;
+        export::preview(&self.shared.store, &id, &options.into(), format)
     }
 
     #[must_use]

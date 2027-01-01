@@ -51,6 +51,8 @@
 
 .prop-lights {
   position: absolute;
+  /* The window draws its lights over the page. */
+  z-index: 5;
   top: 26px;
   left: 22px;
   display: flex;
@@ -112,6 +114,7 @@
 }
 
 .prop-titlebar .brand {
+  margin-right: var(--space-10);
   padding: 0;
 }
 
@@ -138,6 +141,8 @@
 }
 
 .prop-after .toolbar-group {
+  display: flex;
+  align-items: center;
   gap: var(--space-8);
   padding: 0;
   background: transparent;

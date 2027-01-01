@@ -1,5 +1,4 @@
-/* Segmented tab and track: a 34 high pill (3 padding, 5 % ink) holding 28 high pill tabs; the selected tab has a shadow but no edge of its own. The toolbar's track is the
-   36 high glass pill (main/toolbar.css). */
+/* Segmented tab and track: a 34 high pill (3 padding, 5 % ink) holding 28 high pill tabs; the selected tab has a shadow but no edge of its own. */
 [data-slot="tabs-list"] {
   width: fit-content;
 }
@@ -50,8 +49,7 @@
 
 /* Forced colours drop backgrounds and shadows: the chosen tab keeps a system highlight. */
 @media (forced-colors: active) {
-  /* The attribute is doubled to win over the toolbar's transparent tabs. */
-  :is([data-slot="segmented-control-item"][data-checked], [data-slot="tabs-tab"][data-selected][data-selected]) {
+  :is([data-slot="segmented-control-item"][data-checked], [data-slot="tabs-tab"][data-selected]) {
     forced-color-adjust: none;
     background: Highlight;
     color: HighlightText;

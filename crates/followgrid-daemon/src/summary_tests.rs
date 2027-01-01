@@ -600,10 +600,24 @@ fn a_meeting_saves_as_pdf_and_docx_files_that_keep_their_extension_when_the_name
         panic!("expected a meeting");
     };
     h.handle.dispatch(Command::MeetingStop).unwrap();
+    let said = followgrid_domain::TranscriptSegment::new(
+        MeetingId::new(&m.id).unwrap(),
+        followgrid_domain::AudioSource::System,
+        12_000,
+        12_500,
+        "hi 日",
+        None,
+    )
+    .unwrap();
+    h.handle.shared.store.insert_segments(vec![said]).unwrap();
+    let options = ExportOptionsDto {
+        language: followgrid_protocol::ExportLanguageDto::Fr,
+        ..ExportOptionsDto::default()
+    };
     let dir = tempfile::tempdir().unwrap();
     let save = |format| {
         h.handle
-            .export_to(&m.id, dir.path(), ExportOptionsDto::default(), format)
+            .export_to(&m.id, dir.path(), options, format)
             .unwrap()
     };
     let (pdf, again) = (save(ExportFormatDto::Pdf), save(ExportFormatDto::Pdf));
@@ -612,8 +626,20 @@ fn a_meeting_saves_as_pdf_and_docx_files_that_keep_their_extension_when_the_name
     assert!(name(&pdf).ends_with(" Weekly.pdf"));
     assert!(name(&again).ends_with(" Weekly (2).pdf"));
     assert!(name(&docx).ends_with(" Weekly.docx"));
-    assert!(std::fs::read(&pdf).unwrap().starts_with(b"%PDF-1.4"));
-    assert!(std::fs::read(&docx).unwrap().starts_with(b"PK\x03\x04"));
+    let (pdf, docx) = (std::fs::read(&pdf).unwrap(), std::fs::read(&docx).unwrap());
+    assert!(pdf.starts_with(b"%PDF-1.4"));
+    assert!(docx.starts_with(b"PK\x03\x04"));
+    // The preview says what the files say: every line of it, and in DOCX nothing else.
+    let preview = |format| h.handle.export_preview(&m.id, options, format).unwrap();
+    let docx = String::from_utf8_lossy(&docx);
+    let lines = preview(ExportFormatDto::Docx);
+    for line in &lines {
+        assert!(docx.contains(&format!("{}</w:t>", line.text)), "{line:?}");
+    }
+    assert_eq!(docx.matches("</w:t>").count(), lines.len());
+    let said = preview(ExportFormatDto::Pdf).pop().unwrap().text;
+    assert_eq!(said, "[0:12] Participants à l'appel: hi ?");
+    assert!(String::from_utf8_lossy(&pdf).contains("Participants \\340 l'appel: hi ?"));
 }
 
 #[test]

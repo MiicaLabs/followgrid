@@ -5,8 +5,11 @@ const COMMANDS: &[&str] = &[
     "dispatch",
     "take_play_link",
     "export_file",
+    "export_preview",
     "export_destinations",
     "export_reveal",
+    "popover_open",
+    "popover_fit",
     "shortcut_get",
     "shortcut_set",
 ];

@@ -39,11 +39,19 @@ import { Notice } from "../components/Notice";
 import { TokensV1 } from "./TokensV1";
 import { Proposals } from "./proposals";
 
-/** Turn-taking levels for the sample popover: the other side speaks, then me. */
-const sampleHistory = {
-  mic: Array.from({ length: 64 }, (_, i) => (i < 36 ? 0.05 : 0.3 + 0.6 * Math.abs(Math.sin(i / 2.3)))),
-  system: Array.from({ length: 64 }, (_, i) => (i < 36 ? 0.3 + 0.6 * Math.abs(Math.sin(i / 1.7)) : 0.06)),
-};
+const POPOVER_IDLE = { capture: null, elapsedMs: 0, saved: null, failure: null, warning: null };
+const POPOVER_STATES = [
+  POPOVER_IDLE,
+  { ...POPOVER_IDLE, capture: { title: "Discovery call, Acme", paused: false }, elapsedMs: 768_000 },
+  {
+    ...POPOVER_IDLE,
+    capture: { title: "Weekly sync", paused: true },
+    elapsedMs: 1_325_000,
+    warning: { code: "capture_source_lost", message: "" },
+  },
+  { ...POPOVER_IDLE, saved: { meetingId: "m1", title: "Weekly sync", durationMs: 2_520_000 } },
+  { ...POPOVER_IDLE, failure: { kind: "start" as const, message: "Microphone access was denied." } },
+];
 
 const BASE_COLORS = [
   ["surface-canvas", "Fond de page, cartes"],
@@ -774,14 +782,14 @@ export function Gallery() {
         </Specimen>
       </Section>
 
-      <Section id="cartes" title="Transcription et compte rendu" note="Penpot : Ligne de transcription (Vous / Les autres x Repos / Lecture) et Carte de compte rendu (Prêt / Génération / Échec).">
+      <Section id="cartes" title="Transcription et compte rendu" note="Penpot : Ligne de transcription (Vous / Participants à l'appel x Repos / Lecture) et Carte de compte rendu (Prêt / Génération / Échec).">
         <Specimen label="Ligne de transcription">
           <ol class="transcript g-lines">
             <For each={[["mic", false], ["mic", true], ["system", false], ["system", true]] as const}>
               {([source, active]) => (
                 <li class="line" data-source={source} data-active={active ? "" : undefined}>
                   <div class="line-head">
-                    <span class="speaker">{source === "mic" ? "Vous" : "Les autres"}</span>
+                    <span class="speaker">{source === "mic" ? "Vous" : "Participants à l'appel"}</span>
                     <button type="button" class="line-time">
                       04:32
                     </button>
@@ -965,37 +973,22 @@ export function Gallery() {
         </Specimen>
       </Section>
 
-      <Section id="ecrans" title="Écrans" note="Les vraies vues de l'app avec des données d'exemple : le popover de la barre de menus (380×460) et la fenêtre principale.">
+      <Section id="ecrans" title="Écrans" note="Les vraies vues de l'app avec des données d'exemple : le popover de la barre de menus (300 px de large, haut comme son contenu) et la fenêtre principale.">
         <div class="g-frames">
-          <div class="frame frame-popover">
-            <PopoverView capturing={false} paused={false} onTogglePause={() => undefined} title="" elapsedMs={0} history={{ mic: [], system: [] }} status="Ready" warning={null} onToggleCapture={() => undefined} />
-          </div>
-          <div class="frame frame-popover">
-            <PopoverView
-              capturing
-              paused={false}
-              onTogglePause={() => undefined}
-              title="Discovery call, Acme"
-              elapsedMs={768_000}
-              history={sampleHistory}
-              status="Recording"
-              warning={{ code: "capture_simulated", message: "" }}
-              onToggleCapture={() => undefined}
-            />
-          </div>
-          <div class="frame frame-popover">
-            <PopoverView
-              capturing
-              paused
-              onTogglePause={() => undefined}
-              title="Weekly sync"
-              elapsedMs={1_325_000}
-              history={{ mic: [], system: [] }}
-              status="Recording"
-              warning={{ code: "capture_fallback", message: "" }}
-              onToggleCapture={() => undefined}
-            />
-          </div>
+          <For each={POPOVER_STATES}>
+            {(state) => (
+              <div class="frame frame-tray">
+                <PopoverView
+                  {...state}
+                  onStart={() => undefined}
+                  onStop={() => undefined}
+                  onTogglePause={() => undefined}
+                  onRetry={() => undefined}
+                  onOpen={() => undefined}
+                />
+              </div>
+            )}
+          </For>
         </div>
         <div class="g-frames-wide">
         <For each={MAIN_FRAMES}>
@@ -1030,14 +1023,13 @@ export function Gallery() {
                     <TabsTab value="actions">Actions · 2</TabsTab>
                   </TabsList>
                   <span class="toolbar-actions">
-                    <span class="toolbar-group">
-                      <Button data-size="sm">
-                        Export
-                      </Button>
-                      <button type="button" class="icon-button" aria-label="More actions">
-                        <Icon name="ellipsis" />
-                      </button>
-                    </span>
+                    <Button>
+                      <Icon name="share" />
+                      Export
+                    </Button>
+                    <button type="button" class="icon-button" aria-label="More actions">
+                      <Icon name="ellipsis" />
+                    </button>
                   </span>
                 </div>
                 <header class="meeting-head">
@@ -1051,7 +1043,7 @@ export function Gallery() {
                     </div>
                     <p class="meeting-legend">
                       <span data-source="mic">You</span>
-                      <span data-source="system">Others</span>
+                      <span data-source="system">Call participants</span>
                       <span class="badge">
                         <Icon name="lock" size={12} />
                         Captured locally
@@ -1130,7 +1122,7 @@ export function Gallery() {
       <Section
         id="export"
         title="Export"
-        note="Le dialogue « Aperçu d'export » (860 de large) avec le Markdown d'exemple servi par la galerie ; Penpot : Aperçu d'export · Markdown, PDF, DOCX."
+        note="Le dialogue d'export (860 de large) avec la réunion d'exemple servie par la galerie : page pour PDF et DOCX, source pour Markdown."
       >
         <Button data-variant="solid" onClick={() => setExporting(true)}>
           Ouvrir l'export

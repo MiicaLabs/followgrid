@@ -16,7 +16,7 @@ import {
   listActionCards,
   listMeetings,
   subscribePlay,
-  takePlayLink,
+  takeDestination,
 } from "../ipc";
 import { Icon } from "../components/Icon";
 import { Sidebar, SidebarToggles, type MeetingGroup, type MeetingRow } from "../components/Sidebar";
@@ -149,6 +149,11 @@ export function App() {
     } catch {
       // The sidebar still follows the button for this session.
     }
+    // The header that held the focus goes away: the toggle of the other one takes it.
+    if (document.activeElement?.closest(".sidebar-top, .sidebar-reveal")) {
+      const twin = value ? ".sidebar-reveal" : ".sidebar .sidebar-top";
+      setTimeout(() => document.querySelector<HTMLButtonElement>(`${twin} button:last-child`)?.focus(), 0);
+    }
   };
 
   // The field appears on the next render, so it takes focus after it.
@@ -195,12 +200,14 @@ export function App() {
     }
   };
 
-  const openPlayLink = async () => {
+  const follow = async () => {
     try {
-      const link = await takePlayLink();
-      if (link === null) return;
-      setStart({ id: link.meeting_id, ms: link.seconds * 1000 });
-      open(link.meeting_id);
+      const to = await takeDestination();
+      if (to === null) return;
+      if (to.view === "settings") return openSettings("general");
+      if (to.view === "meeting") return select(to.meeting_id);
+      setStart({ id: to.meeting_id, ms: to.seconds * 1000 });
+      open(to.meeting_id);
     } catch (failure) {
       fail(failure);
     }
@@ -240,6 +247,20 @@ export function App() {
 
   onSettled(() => {
     void needsOnboarding().then(setOnboarding);
+    // Full screen has no traffic lights, and only changes with the window's size.
+    let settle: ReturnType<typeof setTimeout> | undefined;
+    const followFullscreen = () => {
+      const check = () =>
+        void getCurrentWindow()
+          .isFullscreen()
+          .then((full) => document.documentElement.toggleAttribute("data-fullscreen", full));
+      check();
+      // macOS can report the old state while it is still animating.
+      clearTimeout(settle);
+      settle = setTimeout(check, 1000);
+    };
+    followFullscreen();
+    window.addEventListener("resize", followFullscreen);
     void refreshMeetings();
     const closeOnShortcut = (event: KeyboardEvent) => {
       if (!event.metaKey && !event.ctrlKey) return;
@@ -254,11 +275,11 @@ export function App() {
       }
     };
     window.addEventListener("keydown", closeOnShortcut);
-    // A link that opened this window is waiting; one that arrives later is announced.
-    void openPlayLink();
+    // What opened this window is waiting; a later request is announced.
+    void follow();
     let stopPlay: (() => void) | undefined;
     let closed = false;
-    void subscribePlay(() => void openPlayLink()).then((unlisten) => {
+    void subscribePlay(() => void follow()).then((unlisten) => {
       if (closed) unlisten();
       else stopPlay = unlisten;
     });
@@ -267,6 +288,8 @@ export function App() {
       stopPlay?.();
       clearTimeout(timer);
       window.removeEventListener("keydown", closeOnShortcut);
+      window.removeEventListener("resize", followFullscreen);
+      clearTimeout(settle);
     };
   });
 

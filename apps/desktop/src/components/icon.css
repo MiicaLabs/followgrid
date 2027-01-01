@@ -14,3 +14,14 @@
 .icon[data-filled] svg {
   fill: currentcolor;
 }
+
+/* The Followgrid logo: the waveform on a 22 px dark tile. */
+.brand-mark {
+  display: inline-grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  border-radius: var(--radius-tile);
+  background: var(--color-text-primary);
+  color: var(--color-text-inverse);
+}

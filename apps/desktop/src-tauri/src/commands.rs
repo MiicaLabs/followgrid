@@ -1,11 +1,12 @@
+use followgrid_daemon::Line;
 use followgrid_protocol::{Command, ExportFormatDto, ExportOptionsDto};
 use serde::{Deserialize, Serialize};
 use tauri::{AppHandle, Manager, State, WebviewWindow};
 use tauri_plugin_dialog::DialogExt;
 
 use crate::export_folder;
-use crate::pending::Pending;
-use crate::play_link::PlayLink;
+use crate::pending::{Destination, Pending};
+use crate::play_link::is_id;
 use crate::state::AppState;
 use crate::windows::{MAIN, POPOVER};
 
@@ -114,8 +115,40 @@ fn main_only(window_label: &str) -> Result<(), String> {
     }
 }
 
-/// The play link waiting for the main window, if any; no other window may ask.
-fn take_for(window_label: &str, pending: &Pending) -> Result<Option<PlayLink>, String> {
+fn popover_only(window_label: &str) -> Result<(), String> {
+    if window_label == POPOVER {
+        Ok(())
+    } else {
+        Err("not allowed from this window".to_owned())
+    }
+}
+
+/// Opens the main window, on a place when one is named. The popover can only point at it: what
+/// is there stays in the main window. `async`, so the window is not created inside the call.
+#[tauri::command]
+pub async fn popover_open(
+    window: WebviewWindow,
+    app: AppHandle,
+    to: Option<Destination>,
+) -> Result<(), String> {
+    popover_only(window.label())?;
+    if let Some(Destination::Meeting { meeting_id }) = &to
+        && !is_id(meeting_id)
+    {
+        return Err("invalid meeting id".to_owned());
+    }
+    crate::open_main(&app, to).map_err(|error| error.to_string())
+}
+
+/// Fits the popover window to its content. Not `async`: it must run on the main thread.
+#[tauri::command]
+pub fn popover_fit(window: WebviewWindow, height: f64) -> Result<(), String> {
+    popover_only(window.label())?;
+    crate::windows::fit_popover(&window, height).map_err(|error| error.to_string())
+}
+
+/// The destination waiting for the main window, if any; no other window may ask.
+fn take_for(window_label: &str, pending: &Pending) -> Result<Option<Destination>, String> {
     main_only(window_label)?;
     Ok(pending.take())
 }
@@ -158,6 +191,26 @@ pub fn export_destinations(
             .and_then(|dir| export_folder::read(&dir))
             .and_then(|dir| export_folder::display_name(&dir)),
     })
+}
+
+/// The lines of the PDF or DOCX file a meeting would be saved as, for the dialog's preview.
+#[tauri::command]
+pub async fn export_preview(
+    window: WebviewWindow,
+    state: State<'_, AppState>,
+    meeting_id: String,
+    options: ExportOptionsDto,
+    format: ExportFormatDto,
+) -> Result<Vec<Line>, String> {
+    main_only(window.label())?;
+    let handle = state.handle();
+    tauri::async_runtime::spawn_blocking(move || {
+        handle
+            .export_preview(&meeting_id, options, format)
+            .map_err(|error| error.to_string())
+    })
+    .await
+    .map_err(|error| error.to_string())?
 }
 
 /// Saves a meeting as a Markdown, PDF or DOCX file in the chosen place, and returns the file's name; `None`
@@ -262,7 +315,7 @@ pub fn export_reveal(window: WebviewWindow, app: AppHandle, name: String) -> Res
 pub fn take_play_link(
     window: WebviewWindow,
     state: State<'_, AppState>,
-) -> Result<Option<PlayLink>, String> {
+) -> Result<Option<Destination>, String> {
     take_for(window.label(), &state.pending)
 }
 
@@ -305,15 +358,15 @@ mod tests {
     #[test]
     fn a_play_link_is_handed_to_the_main_window_once_and_to_no_other() {
         let pending = Pending::default();
-        pending.set(PlayLink {
+        let link = Destination::Play(crate::play_link::PlayLink {
             meeting_id: "m1".into(),
             seconds: 5,
         });
+        pending.set(link.clone());
         assert!(take_for(POPOVER, &pending).is_err());
         assert!(take_for("other", &pending).is_err());
         // The refusals did not consume it.
-        let taken = take_for(MAIN, &pending).unwrap().unwrap();
-        assert_eq!((taken.meeting_id.as_str(), taken.seconds), ("m1", 5));
+        assert_eq!(take_for(MAIN, &pending).unwrap(), Some(link));
         assert_eq!(take_for(MAIN, &pending).unwrap(), None);
     }
 

@@ -50,6 +50,13 @@
   flex: none;
 }
 
+/* The block draws its source preview without the app's frame around it. */
+.prop-stage .export-preview-pane > .export-preview {
+  contain: size;
+  border-radius: var(--radius-control);
+  background: var(--color-surface-sunken);
+}
+
 /* ---------- "Avant", as at 47fd206: black veil, translucent macOS material, a chevron beside the value ---------- */
 
 .prop-old .prop-side > [inert] .prop-veil {
@@ -64,6 +71,12 @@
 
 .prop-old [inert] .export-body {
   min-height: 497px;
+}
+
+.prop-old [inert] .export-preview {
+  padding-bottom: var(--space-16);
+  -webkit-mask-image: none;
+  mask-image: none;
 }
 
 .prop-old [inert] .export-group [data-slot="select-trigger"] {

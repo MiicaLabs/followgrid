@@ -1,7 +1,7 @@
 import type { MeetingDto, PreparationDto } from "@followgrid/protocol-ts";
 import { type Digest, type RowNote } from "./main/digest";
 import { language, t } from "./i18n";
-import { fullDate } from "./main/time";
+import { fullDate, sentenceCase } from "./main/time";
 
 const startOfDay = (ms: number) => new Date(ms).setHours(0, 0, 0, 0);
 
@@ -17,12 +17,14 @@ export function dayLabel(ms: number, now = Date.now()): string {
   yesterday.setDate(yesterday.getDate() - 1);
   if (day === yesterday.getTime()) return t().format.yesterday;
   const sameYear = new Date(ms).getFullYear() === new Date(now).getFullYear();
-  return new Date(ms).toLocaleDateString(language(), {
-    weekday: "short",
-    day: "numeric",
-    month: "short",
-    year: sameYear ? undefined : "numeric",
-  });
+  return sentenceCase(
+    new Date(ms).toLocaleDateString(language(), {
+      weekday: "short",
+      day: "numeric",
+      month: "short",
+      year: sameYear ? undefined : "numeric",
+    }),
+  );
 }
 
 /** The sidebar heading of a day: today, yesterday, "this week" for the other days since Monday, else the date. */

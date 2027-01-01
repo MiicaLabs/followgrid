@@ -1,3 +1,5 @@
+import type { ExportFormatDto } from "@followgrid/protocol-ts";
+
 /** The characters a file name cannot hold on some system, besides control characters. */
 const FORBIDDEN = /[\\/:*?"<>|]/g;
 
@@ -13,6 +15,9 @@ export function exportFileName(title: string, startedAtMs: number, extension = "
   const name = cut.replace(/[. ]+$/, "") || "Meeting";
   return `${new Date(startedAtMs).toISOString().slice(0, 10)} ${name}.${extension}`;
 }
+
+/** The format kept from last time; PDF when nothing usable was kept. */
+export const storedFormat = (value: string | null): ExportFormatDto => (value === "docx" || value === "md" ? value : "pdf");
 
 /** Whole kilobytes (1 000 bytes), at least 1 for any content. */
 export const kilobytes = (bytes: number): number => Math.max(1, Math.round(bytes / 1000));

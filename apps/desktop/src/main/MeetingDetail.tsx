@@ -257,19 +257,18 @@ export function MeetingDetail(props: MeetingDetailProps) {
             <span class="hint" role="status">
               {done() === "copied" ? t().meeting.copied : ""}
             </span>
-            <span class="toolbar-group">
-              <Button data-size="sm" onClick={() => setExporting(true)}>
-                {t().meeting.exporter}
-              </Button>
-              <Menu onAction={(value) => value === "delete" && setDeleting(true)}>
-                <MenuTrigger class="icon-button" aria-label={t().meeting.actions}>
-                  <Icon name="ellipsis" />
-                </MenuTrigger>
-                <MenuContent>
-                  <MenuItem value="delete">{t().meeting.delete}</MenuItem>
-                </MenuContent>
-              </Menu>
-            </span>
+            <Button onClick={() => setExporting(true)}>
+              <Icon name="share" />
+              {t().meeting.exporter}
+            </Button>
+            <Menu onAction={(value) => value === "delete" && setDeleting(true)}>
+              <MenuTrigger class="icon-button" aria-label={t().meeting.actions}>
+                <Icon name="ellipsis" />
+              </MenuTrigger>
+              <MenuContent>
+                <MenuItem value="delete">{t().meeting.delete}</MenuItem>
+              </MenuContent>
+            </Menu>
           </span>
         </div>
         <header class="meeting-head">

@@ -75,7 +75,7 @@ const fn words(language: ExportLanguage) -> Words {
             transcript: "Transcript",
             marker: "Marker",
             you: "You",
-            others: "Others",
+            others: "Call participants",
         },
         ExportLanguage::Fr => Words {
             summary: "Compte rendu",
@@ -88,7 +88,7 @@ const fn words(language: ExportLanguage) -> Words {
             transcript: "Transcription",
             marker: "Repère",
             you: "Vous",
-            others: "Les autres",
+            others: "Participants à l'appel",
         },
     }
 }
@@ -218,9 +218,91 @@ pub enum Block {
     },
     /// Text from the meeting or a model, as plain text.
     Paragraph(String),
-    /// The user's own Markdown, as written; the Markdown file keeps its markup, the others show it as text.
+    /// The user's own Markdown, as written. The Markdown file keeps its markup; the others style the
+    /// headings and bullets and drop the other signs.
     Note(String),
     List(Vec<Item>),
+}
+
+/// What a line of the paged formats is, which gives it its style.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize)]
+#[serde(rename_all = "lowercase")]
+pub enum LineKind {
+    Title,
+    Meta,
+    Heading,
+    Subheading,
+    Text,
+    Item,
+}
+
+/// One line of the paged formats, without its bullet.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize)]
+pub struct Line {
+    pub kind: LineKind,
+    pub text: String,
+}
+
+/// The document as the PDF and DOCX files hold it. Their writers and the export preview all read
+/// this list, so the preview cannot say more or less than the file.
+#[must_use]
+pub fn lines_of(blocks: &[Block]) -> Vec<Line> {
+    let mut lines = Vec::new();
+    for block in blocks {
+        let mut push = |kind, text: &str| {
+            lines.push(Line {
+                kind,
+                text: text.to_owned(),
+            });
+        };
+        match block {
+            Block::Title(text) => push(LineKind::Title, text),
+            Block::Meta(text) => push(LineKind::Meta, text),
+            Block::Heading { level, text } if *level <= 2 => push(LineKind::Heading, text),
+            Block::Heading { text, .. } => push(LineKind::Subheading, text),
+            // A line break in the text starts a new line.
+            Block::Paragraph(text) => text.lines().for_each(|line| push(LineKind::Text, line)),
+            Block::Note(text) => text.lines().for_each(|line| {
+                let (kind, words) = note_line(line);
+                push(kind, &words);
+            }),
+            Block::List(items) => {
+                items
+                    .iter()
+                    .for_each(|item| push(LineKind::Item, &item.plain()));
+            }
+        }
+    }
+    lines
+}
+
+/// One line of the editor's Markdown without its signs. The editor escapes the signs the user
+/// typed, so an unescaped one is always markup.
+fn note_line(line: &str) -> (LineKind, String) {
+    let line = line.trim_start();
+    let after_hashes = line.trim_start_matches('#');
+    let (kind, rest) = match after_hashes.strip_prefix(' ') {
+        Some(rest) if after_hashes.len() < line.len() => (LineKind::Subheading, rest),
+        _ => match line.strip_prefix("- ") {
+            Some(rest) => (LineKind::Item, rest),
+            None => (LineKind::Text, line),
+        },
+    };
+    let mut words = String::with_capacity(rest.len());
+    let mut chars = rest.chars().peekable();
+    while let Some(c) = chars.next() {
+        match c {
+            '\\' => words.extend(chars.next()),
+            '*' => {}
+            // A play link keeps its time and loses its address.
+            ']' if chars.peek() == Some(&'(') => {
+                words.push(c);
+                chars.by_ref().find(|&c| c == ')');
+            }
+            _ => words.push(c),
+        }
+    }
+    (kind, words)
 }
 
 /// A list line. `at_ms` leads the line and `cites` follow it; both are empty without timestamps.
@@ -609,7 +691,7 @@ My own **note**
 ## Transcript
 
 - [0:12](followgrid://play/m-1?t=12) **You:** hello
-- [0:13](followgrid://play/m-1?t=13) **Others:** hi
+- [0:13](followgrid://play/m-1?t=13) **Call participants:** hi
 ";
         assert_eq!(md, expected);
     }
@@ -864,6 +946,54 @@ My own **note**
         for left_out in ["Pending", "Rejected", "Failed", "secret@example.com"] {
             assert!(!md.contains(left_out), "{left_out}");
         }
+    }
+
+    #[test]
+    fn the_paged_lines_drop_the_editor_signs_and_keep_the_words() {
+        let note = "## Revoir avec **Claire**\n\n- *vite* [1:05](followgrid://play/m1?t=65)\n  - 2\\*3 \\[sic\\]\n\n#tag";
+        let lines: Vec<_> = lines_of(&[Block::Note(note.into())])
+            .into_iter()
+            .map(|line| (line.kind, line.text))
+            .collect();
+        let expected = [
+            (LineKind::Subheading, "Revoir avec Claire"),
+            (LineKind::Text, ""),
+            (LineKind::Item, "vite [1:05]"),
+            (LineKind::Item, "2*3 [sic]"),
+            (LineKind::Text, ""),
+            (LineKind::Text, "#tag"),
+        ];
+        assert_eq!(lines, expected.map(|(kind, text)| (kind, text.to_owned())));
+    }
+
+    #[test]
+    fn the_paged_lines_keep_the_text_as_the_files_write_it() {
+        let blocks = build_document(
+            &meeting("Weekly"),
+            None,
+            &[note(0, None, "## Mine\n\n**kept**")],
+            &[segment(AudioSource::System, 12_000, "hi")],
+            &[],
+            &ExportOptions {
+                language: ExportLanguage::Fr,
+                ..ExportOptions::default()
+            },
+        );
+        let lines: Vec<_> = lines_of(&blocks)
+            .into_iter()
+            .map(|line| (line.kind, line.text))
+            .collect();
+        let expected = [
+            (LineKind::Title, "Weekly"),
+            (LineKind::Meta, "2023-11-14 22:13 UTC · 1:02:05"),
+            (LineKind::Heading, "Vos notes"),
+            (LineKind::Subheading, "Mine"),
+            (LineKind::Text, ""),
+            (LineKind::Text, "kept"),
+            (LineKind::Heading, "Transcription"),
+            (LineKind::Item, "[0:12] Participants à l'appel: hi"),
+        ];
+        assert_eq!(lines, expected.map(|(kind, text)| (kind, text.to_owned())));
     }
 
     #[test]

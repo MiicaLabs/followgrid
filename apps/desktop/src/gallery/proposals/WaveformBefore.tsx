@@ -9,12 +9,10 @@ interface WaveformProps {
   /** Peaks from 0 to 1, oldest first. */
   mic: number[];
   system: number[];
-  /** The meeting is stopped or paused: draw the bars at reduced strength. */
-  dimmed?: boolean;
 }
 
-/** My voice above the centre line, system audio below it; the newest level is on the right. */
-export function Waveform(props: WaveformProps) {
+/** The levels of today's popover: my voice above the centre line, system audio below it. */
+export function WaveformBefore(props: WaveformProps) {
   let canvas: HTMLCanvasElement | undefined;
 
   const draw = ([mic, system]: [number[], number[]]) => {
@@ -50,5 +48,5 @@ export function Waveform(props: WaveformProps) {
 
   createEffect(() => [props.mic, props.system] as [number[], number[]], draw);
 
-  return <canvas class="waveform" data-dimmed={props.dimmed ? "" : undefined} ref={(element) => (canvas = element)} aria-hidden="true" />;
+  return <canvas class="waveform" ref={(element) => (canvas = element)} aria-hidden="true" />;
 }

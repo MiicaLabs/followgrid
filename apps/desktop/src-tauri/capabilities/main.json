@@ -6,6 +6,7 @@
     "allow-dispatch",
     "allow-take-play-link",
     "allow-export-file",
+    "allow-export-preview",
     "allow-export-destinations",
     "allow-export-reveal",
     "allow-shortcut-get",
@@ -15,6 +16,7 @@
     "core:event:allow-listen",
     "core:event:allow-unlisten",
     "core:window:allow-close",
+    "core:window:allow-is-fullscreen",
     "core:window:allow-start-dragging"
   ]
 }

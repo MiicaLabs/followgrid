@@ -10,18 +10,18 @@ pub const EVENT_CHANNEL: &str = "followgrid-event";
 
 /// Routing table: the windows that receive each daemon event. Every event is named, so a
 /// new variant does not compile until it has been routed. The popover only gets what its
-/// capture controls display; transcripts and action changes go to `main` alone.
+/// capture controls display; levels, transcripts and action changes go to `main` alone.
 ///
 /// This narrows what the shell sends. It is not a boundary against a compromised webview:
 /// a page that registers a listener without a window target is not filtered by the shell.
 pub fn recipients(event: &Event) -> &'static [&'static str] {
     match event {
-        Event::AudioLevel(_)
-        | Event::MeetingStarted { .. }
+        Event::MeetingStarted { .. }
         | Event::MeetingStopped { .. }
         | Event::MeetingPaused { .. }
         | Event::Warning(_) => &[MAIN, POPOVER],
-        Event::TranscriptDelta(_)
+        Event::AudioLevel(_)
+        | Event::TranscriptDelta(_)
         | Event::MeetingUpdated { .. }
         | Event::ActionStateChanged { .. }
         | Event::ModelProgress { .. } => &[MAIN],
@@ -105,7 +105,8 @@ mod tests {
             code: "capture_simulated".into(),
             message: "simulated".into(),
         });
-        for event in [level, started, stopped, paused, warning] {
+        assert_eq!(recipients(&level), [MAIN]);
+        for event in [started, stopped, paused, warning] {
             assert_eq!(recipients(&event), [MAIN, POPOVER], "{event:?}");
         }
     }

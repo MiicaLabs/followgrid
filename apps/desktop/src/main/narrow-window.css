@@ -1,8 +1,4 @@
 @media (max-width: 1024px) {
-  .layout:not([data-collapsed]) {
-    grid-template-columns: 232px minmax(0, 1fr);
-  }
-
   .meeting-id {
     display: -webkit-box;
     -webkit-line-clamp: 2;
