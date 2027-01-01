@@ -544,8 +544,8 @@ export const en = {
     wholeSystem: "Whole system",
     notRunning: (id: string) => `${id} (not running)`,
     refresh: "Refresh the list",
-    help: "Wear headphones, or the microphone also picks up the call's sound.",
-    more: "Only apps playing sound now are listed. The choice applies from the next recording, and a recording does not start if the chosen app is not running. Your microphone is not filtered.",
+    help: "Headphones separate your voice from the call's best.",
+    more: "Without headphones, the microphone also hears the speakers. Followgrid takes that echo out of the transcript, but words you say softly while the call plays may go missing. Only apps playing sound now are listed. The choice applies from the next recording, and a recording does not start if the chosen app is not running. This choice does not affect your microphone.",
   },
   problems: {
     details: "Technical details",

@@ -631,6 +631,56 @@ fn a_preparing_meeting_without_its_audio_keeps_a_failed_transcript_and_a_spooled
 }
 
 #[test]
+fn what_the_microphone_heard_from_the_speakers_is_not_transcribed_as_the_user() {
+    let calls = Calls::default();
+    let Harness { daemon, dir, .. } = logging_harness(tempfile::tempdir().unwrap(), &calls, 1);
+    daemon.shutdown().unwrap();
+
+    let paths = AppPaths::with_root(dir.path().join("Followgrid"));
+    let store = followgrid_store::StoreHandle::open_default(paths.db_path()).unwrap();
+    let id = MeetingId::new("video").unwrap();
+    let mut meeting = followgrid_domain::Meeting::start(
+        id.clone(),
+        "video".to_owned(),
+        1_000,
+        followgrid_domain::RetentionPolicy::Keep,
+    );
+    meeting.stop(21_000).unwrap();
+    meeting.status = MeetingStatus::Preparing;
+    store.upsert_meeting(&meeting).unwrap();
+    store.shutdown().unwrap();
+    // 20 s of a tone whose loudness changes every 100 ms, five times softer in the microphone.
+    let pcm = |gain: f32| -> Vec<u8> {
+        (0..320_000_usize)
+            .flat_map(|i| {
+                let loudness = ((i / 1_600) * 7 % 11) as f32 / 11.0;
+                let phase = std::f32::consts::TAU * 600.0 * (i % 16_000) as f32 / 16_000.0;
+                ((gain * loudness * phase.sin() * 20_000.0) as i16).to_le_bytes()
+            })
+            .collect()
+    };
+    let spooled = paths.spool_dir().join("video");
+    std::fs::create_dir_all(&spooled).unwrap();
+    std::fs::write(spooled.join("mic.pcm"), pcm(0.2)).unwrap();
+    std::fs::write(spooled.join("system.pcm"), pcm(1.0)).unwrap();
+
+    let log = Arc::clone(&calls);
+    let h = harness_in(dir, false, move |a| {
+        a.stt = Some(Arc::new(Logging {
+            calls: log,
+            delay: Duration::ZERO,
+        }));
+        a.chunker = Arc::new(crate::testutil::NonSilentChunker);
+    });
+    wait_until("the meeting to be ready", || {
+        status(&h, &id) == MeetingStatus::Ready
+    });
+    let calls = calls.lock().unwrap();
+    assert!(!calls.is_empty());
+    assert!(calls.iter().all(|call| call.1 == AudioSource::System));
+}
+
+#[test]
 fn decoding_waits_while_a_meeting_is_recorded_and_calls_run_in_order() {
     let calls = Calls::default();
     let h = logging_harness(tempfile::tempdir().unwrap(), &calls, 20);

@@ -6,6 +6,7 @@
 //! The mock backend keeps the rest of the pipeline testable on every OS.
 
 pub mod capture;
+pub mod echo;
 pub mod encoder;
 pub mod level;
 pub mod mix;
@@ -16,6 +17,7 @@ pub use capture::{
     AudioApp, AudioCapture, AudioFrame, CaptureConfig, CaptureError, CaptureKind, CaptureMode,
     DeviceEvent, FrameData, SampleFormat, default_capture, default_capture_for, list_audio_apps,
 };
+pub use echo::{EchoMask, Loudness};
 pub use encoder::{
     CODEC_OPUS, CODEC_PCM_S16LE, EncoderConfig, EncoderError, OpusApplication, OpusEncoder,
     PcmEncoder,

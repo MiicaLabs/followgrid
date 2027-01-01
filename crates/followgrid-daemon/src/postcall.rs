@@ -12,9 +12,10 @@ use crate::models::ModelService;
 use crate::orchestrator::Status;
 use crate::spool::{Spool, SpoolReader};
 use crate::summary_job::SummaryJob;
+use followgrid_audio::EchoMask;
 use followgrid_domain::{
-    Chunker, DomainError, LlmProvider, Meeting, MeetingId, MeetingStatus, SpeechEngine,
-    SttProvider, SttRequest, SummaryFailure, SummaryState, TranscriptState,
+    AudioSource, Chunker, DomainError, LlmProvider, Meeting, MeetingId, MeetingStatus,
+    SpeechEngine, SttProvider, SttRequest, SummaryFailure, SummaryState, TranscriptState,
 };
 use followgrid_protocol::{Event, PreparationDto, PreparationStageDto, Warning};
 use followgrid_store::{Gc, StoreHandle};
@@ -432,11 +433,16 @@ impl Worker {
             if from >= total {
                 continue;
             }
+            let echo = match source {
+                AudioSource::Mic => self.spool.echo(id).map_err(|e| e.to_string())?,
+                AudioSource::System => EchoMask::default(),
+            };
             let mut position = from;
             let mut reader = SpoolReader {
                 spool: &self.spool,
                 id,
                 source,
+                echo,
             };
             let mut interrupted = false;
             let mut announced = Instant::now();
