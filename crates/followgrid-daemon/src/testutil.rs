@@ -46,12 +46,24 @@ impl Harness {
 }
 
 pub(crate) fn harness(local_strict: bool, tweak: impl FnOnce(&mut Adapters)) -> Harness {
-    let dir = tempfile::tempdir().unwrap();
+    harness_in(tempfile::tempdir().unwrap(), local_strict, tweak)
+}
+
+/// Like [`harness`], over a data directory that may already hold a daemon's files.
+pub(crate) fn harness_in(
+    dir: TempDir,
+    local_strict: bool,
+    tweak: impl FnOnce(&mut Adapters),
+) -> Harness {
     let paths = AppPaths::with_root(dir.path().join("Followgrid"));
     let clock = FakeClock::new(1_700_000_000_000);
     let mut adapters = Adapters::production(&paths);
     adapters.clock = clock.clone();
     adapters.tick = Duration::from_millis(5);
+    // Tones are not speech, so a real VAD would cut nothing: one chunk per channel instead.
+    adapters.chunker = Arc::new(followgrid_ai::FakeChunker {
+        chunk_samples: 600 * 16_000,
+    });
     // Never open real audio hardware from a test: it may be missing or need a permission.
     adapters.capture = Arc::new(MockCaptureFactory {
         mic: Signal::Silence,
@@ -85,5 +97,85 @@ pub(crate) fn wait_for<T>(
         if let Some(found) = pred(&event) {
             return found;
         }
+    }
+}
+
+/// Emits each run of non-zero samples as a chunk, like a VAD that hears every sound.
+pub(crate) struct NonSilentChunker;
+
+impl followgrid_domain::Chunker for NonSilentChunker {
+    fn run(
+        &self,
+        reader: &mut dyn followgrid_domain::SampleReader,
+        from: u64,
+        emit: &mut dyn FnMut(
+            followgrid_domain::Chunk,
+        ) -> followgrid_domain::Result<std::ops::ControlFlow<()>>,
+    ) -> followgrid_domain::Result<()> {
+        let mut all = Vec::new();
+        loop {
+            let block = reader.read(from + all.len() as u64, 160_000)?;
+            if block.is_empty() {
+                break;
+            }
+            all.extend(block);
+        }
+        let mut at = 0;
+        while at < all.len() {
+            if all[at] == 0.0 {
+                at += 1;
+                continue;
+            }
+            let end = all[at..]
+                .iter()
+                .position(|s| *s == 0.0)
+                .map_or(all.len(), |n| at + n);
+            let chunk = followgrid_domain::Chunk {
+                start_sample: from + at as u64,
+                samples: all[at..end].to_vec(),
+            };
+            if emit(chunk)?.is_break() {
+                break;
+            }
+            at = end;
+        }
+        Ok(())
+    }
+}
+
+/// Waits until the meeting has left `processing` for `ready`.
+pub(crate) fn wait_ready(h: &Harness, id: &str) {
+    let id = followgrid_domain::MeetingId::new(id).unwrap();
+    let deadline = Instant::now() + Duration::from_secs(10);
+    loop {
+        let status = h
+            .handle
+            .shared
+            .store
+            .get_meeting(&id)
+            .unwrap()
+            .unwrap()
+            .status;
+        if status == followgrid_domain::MeetingStatus::Ready {
+            return;
+        }
+        assert!(Instant::now() < deadline, "the meeting never became ready");
+        std::thread::sleep(Duration::from_millis(10));
+    }
+}
+
+/// Waits until a channel of the meeting has audio in the spool.
+pub(crate) fn wait_for_spool(h: &Harness, id: &str) {
+    let file = h
+        .dir
+        .path()
+        .join("Followgrid")
+        .join("spool")
+        .join(id)
+        .join("mic.pcm");
+    let deadline = Instant::now() + Duration::from_secs(10);
+    while !file.is_file() {
+        assert!(Instant::now() < deadline, "no audio reached the spool");
+        std::thread::sleep(Duration::from_millis(10));
     }
 }

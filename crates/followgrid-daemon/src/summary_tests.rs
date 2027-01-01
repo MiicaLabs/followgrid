@@ -126,7 +126,6 @@ fn wait_until(what: &str, mut done: impl FnMut() -> bool) {
 
 /// Records a call with the live model until a transcript line exists, then stops it.
 fn live_call(h: &Harness) -> MeetingId {
-    let events = h.handle.subscribe();
     let CommandReply::Meeting(m) = h
         .handle
         .dispatch(Command::MeetingStart {
@@ -136,11 +135,9 @@ fn live_call(h: &Harness) -> MeetingId {
     else {
         panic!("expected a meeting");
     };
-    wait_for(&events, |e| match e {
-        Event::TranscriptDelta(_) => Some(()),
-        _ => None,
-    });
+    crate::testutil::wait_for_spool(h, &m.id);
     h.handle.dispatch(Command::MeetingStop).unwrap();
+    crate::testutil::wait_ready(h, &m.id);
     MeetingId::new(m.id).unwrap()
 }
 
@@ -591,7 +588,10 @@ fn an_uploaded_call_is_indexed_too() {
     wait_until("spooled audio", || spooled.join("mic.pcm").is_file());
     h.handle.dispatch(Command::MeetingStop).unwrap();
     wait_until("the passages", || !passages_of(&h).is_empty());
-    assert_eq!(passages_of(&h), ["we ship friday"]);
+    // Both channels carry the same words, and close segments of both channels share a passage.
+    let passages = passages_of(&h);
+    assert_eq!(passages.len(), 1);
+    assert!(passages[0].starts_with("we ship friday"));
 }
 
 #[test]

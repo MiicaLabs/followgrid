@@ -23,7 +23,7 @@ const speechOf = (models: ModelDto[]): Speech => {
 function reason(what: EmptyStateProps["what"], status: MeetingStatusDto | null, speech: Speech): string {
   const text = t().empty[what];
   if (status === "recording") return text.recording;
-  if (status === "processing") return text.processing;
+  if (status === "processing" || status === "preparing") return text.processing;
   if (status === "failed") return text.failed;
   if (what === "transcript" && speech !== "none") {
     return speech === "broken" ? t().empty.transcript.modelFailed : t().empty.transcript.noSpeech;

@@ -306,11 +306,6 @@ impl Daemon {
         if let Err(err) = gc.sweep_orphans() {
             warnings.push(DaemonWarning::Maintenance(err.to_string()));
         }
-        // Spooled call audio of a run that never reached its upload.
-        if let Err(err) = spool.sweep() {
-            warnings.push(DaemonWarning::Maintenance(err.to_string()));
-        }
-
         let models = ModelService::new(
             adapters.models,
             adapters.transport,
@@ -326,6 +321,7 @@ impl Daemon {
             adapters.capture,
             Arc::clone(&models),
             byok_stt,
+            adapters.chunker,
             Arc::clone(&llm),
             spool,
             adapters.permissions,
@@ -334,7 +330,8 @@ impl Daemon {
             hub.clone(),
             warnings.clone(),
             Arc::clone(&status),
-        );
+        )?;
+        orchestrator.resume_transcriptions();
         orchestrator.maintain();
         let (tx, rx) = mpsc::channel();
         let worker = event_loop::spawn(orchestrator, rx, adapters.tick)?;

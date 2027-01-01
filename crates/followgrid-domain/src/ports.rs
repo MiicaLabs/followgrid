@@ -4,6 +4,7 @@ use crate::error::Result;
 use crate::ids::MeetingId;
 use crate::meeting::{AudioSource, TranscriptSegment};
 use crate::retention::RetentionPolicy;
+use std::ops::ControlFlow;
 use std::path::Path;
 use std::time::{SystemTime, UNIX_EPOCH};
 
@@ -53,6 +54,31 @@ pub struct SttRequest<'a> {
 pub trait SttProvider: Send + Sync {
     fn name(&self) -> &'static str;
     fn transcribe(&self, request: &SttRequest<'_>) -> Result<Vec<TranscriptSegment>>;
+}
+
+/// Pull source of one channel's 16 kHz mono samples, addressed by absolute sample index.
+pub trait SampleReader {
+    /// Up to `max` samples from `start`; empty at or past the end.
+    fn read(&mut self, start: u64, max: usize) -> Result<Vec<f32>>;
+}
+
+/// A stretch of one channel cut at pauses, with its absolute start sample.
+#[derive(Debug, Clone, PartialEq)]
+pub struct Chunk {
+    pub start_sample: u64,
+    pub samples: Vec<f32>,
+}
+
+/// Cuts one channel into chunks at its pauses without ever holding the whole channel.
+pub trait Chunker: Send + Sync {
+    /// Streams the channel from sample `from`, calling `emit` for each chunk in order, until
+    /// the channel ends or `emit` breaks.
+    fn run(
+        &self,
+        reader: &mut dyn SampleReader,
+        from: u64,
+        emit: &mut dyn FnMut(Chunk) -> Result<ControlFlow<()>>,
+    ) -> Result<()>;
 }
 
 pub trait LlmProvider: Send + Sync {

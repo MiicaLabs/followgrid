@@ -7,6 +7,9 @@ export const en = {
     underAMinute: "under a minute",
     minutes: (n: number) => `${n} min`,
     inProgress: "in progress",
+    preparing: (percent: number) => `Preparing the transcript · ${percent} %`,
+    preparingLeft: (percent: number, left: string) => `Preparing the transcript · ${percent} % · about ${left} left`,
+    preparingAlmost: (percent: number) => `Preparing the transcript · ${percent} % · almost done`,
   },
   warnings: {
     captureSimulated: "Capture simulated: nothing is being recorded from your microphone or system audio.",

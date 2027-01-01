@@ -76,15 +76,29 @@ fn upsert_meeting(conn: &Connection, m: &Meeting, now_ms: i64) -> Result<()> {
     Ok(())
 }
 
-/// Closes meetings a crash left in `recording` or `processing`.
+/// Closes meetings a crash left in `recording`. One being transcribed (`processing` or
+/// `preparing`) may resume, so it is left for the caller to settle.
 fn fail_open_meetings(conn: &Connection, now_ms: i64) -> Result<usize> {
     Ok(conn
         .prepare_cached(
             "UPDATE meetings SET status = 'failed', ended_at_ms = COALESCE(ended_at_ms, ?1),
                 version = version + 1, updated_at_ms = ?1
-             WHERE status IN ('recording', 'processing')",
+             WHERE status = 'recording'",
         )?
         .execute([now_ms])?)
+}
+
+fn unfinished_transcriptions(conn: &Connection) -> Result<Vec<Meeting>> {
+    let sql = format!(
+        "SELECT {} FROM meetings WHERE status IN ('processing', 'preparing')
+         ORDER BY started_at_ms, id",
+        MeetingRow::COLUMNS
+    );
+    let rows = conn
+        .prepare_cached(&sql)?
+        .query_map([], MeetingRow::read)?
+        .collect::<rusqlite::Result<Vec<_>>>()?;
+    rows.into_iter().map(MeetingRow::into_domain).collect()
 }
 
 fn get_meeting(conn: &Connection, id: &MeetingId) -> Result<Option<Meeting>> {
@@ -258,6 +272,11 @@ impl StoreHandle {
         self.read(|c| get_meeting(c, id))
     }
 
+    /// Meetings stopped but not yet transcribed (`processing` or `preparing`), oldest first.
+    pub fn unfinished_transcriptions(&self) -> Result<Vec<Meeting>> {
+        self.read(unfinished_transcriptions)
+    }
+
     /// Most recent meetings first; `limit` is capped at [`MAX_PAGE_LIMIT`].
     pub fn list_meetings(&self, limit: u32) -> Result<Vec<Meeting>> {
         self.list_meetings_page(limit, 0)
@@ -361,7 +380,7 @@ mod tests {
     }
 
     #[test]
-    fn a_meeting_left_recording_or_processing_is_marked_failed() {
+    fn a_meeting_left_recording_is_failed_and_one_being_transcribed_is_kept() {
         let (_dir, store, _clock) = store();
         let open = meeting("open", 1_000, RetentionPolicy::Keep);
         store.upsert_meeting(&open).unwrap();
@@ -373,13 +392,30 @@ mod tests {
         done.status = MeetingStatus::Ready;
         store.upsert_meeting(&done).unwrap();
 
-        assert_eq!(store.fail_open_meetings().unwrap(), 2);
+        let mut preparing = meeting("preparing", 6_000, RetentionPolicy::Keep);
+        preparing.stop(7_000).unwrap();
+        preparing.status = MeetingStatus::Preparing;
+        store.upsert_meeting(&preparing).unwrap();
+
+        assert_eq!(store.fail_open_meetings().unwrap(), 1);
         let loaded = store.get_meeting(&open.id).unwrap().unwrap();
         assert_eq!(loaded.status, MeetingStatus::Failed);
         assert!(loaded.ended_at_ms.is_some());
         let stuck = store.get_meeting(&stuck.id).unwrap().unwrap();
-        assert_eq!(stuck.status, MeetingStatus::Failed);
-        assert_eq!(stuck.ended_at_ms, Some(3_000));
+        assert_eq!(stuck.status, MeetingStatus::Processing);
+        let pending: Vec<_> = store
+            .unfinished_transcriptions()
+            .unwrap()
+            .into_iter()
+            .map(|m| (m.id.to_string(), m.status))
+            .collect();
+        assert_eq!(
+            pending,
+            [
+                ("stuck".to_owned(), MeetingStatus::Processing),
+                ("preparing".to_owned(), MeetingStatus::Preparing)
+            ]
+        );
         let untouched = store.get_meeting(&done.id).unwrap().unwrap();
         assert_eq!(untouched.status, MeetingStatus::Ready);
     }

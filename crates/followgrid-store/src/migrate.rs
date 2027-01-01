@@ -7,41 +7,62 @@ use rusqlite::{Connection, TransactionBehavior};
 pub(crate) struct Migration {
     pub version: u32,
     pub sql: &'static str,
+    /// A table rebuild: applied with foreign keys off (the pragma does nothing inside a
+    /// transaction, and a `DROP TABLE` with them on cascades into the child tables), then
+    /// checked with `foreign_key_check` before it commits.
+    pub rebuilds_table: bool,
 }
 
 const MIGRATIONS: &[Migration] = &[
     Migration {
         version: 1,
         sql: include_str!("migrations/0001_init.sql"),
+        rebuilds_table: false,
     },
     Migration {
         version: 2,
         sql: include_str!("migrations/0002_codec_lease.sql"),
+        rebuilds_table: false,
     },
     Migration {
         version: 3,
         sql: include_str!("migrations/0003_settings.sql"),
+        rebuilds_table: false,
     },
     Migration {
         version: 4,
         sql: include_str!("migrations/0004_note_tag.sql"),
+        rebuilds_table: false,
     },
     Migration {
         version: 5,
         sql: include_str!("migrations/0005_summaries.sql"),
+        rebuilds_table: false,
     },
     Migration {
         version: 6,
         sql: include_str!("migrations/0006_title_search.sql"),
+        rebuilds_table: false,
     },
     Migration {
         version: 7,
         sql: include_str!("migrations/0007_passages.sql"),
+        rebuilds_table: false,
+    },
+    Migration {
+        version: 8,
+        sql: include_str!("migrations/0008_preparing_status.sql"),
+        rebuilds_table: true,
+    },
+    Migration {
+        version: 9,
+        sql: include_str!("migrations/0009_transcription_resume.sql"),
+        rebuilds_table: false,
     },
 ];
 
 /// Highest schema version this build understands.
-pub const LATEST_VERSION: u32 = 7;
+pub const LATEST_VERSION: u32 = 9;
 
 /// Reads the database's current schema version.
 pub fn schema_version(conn: &Connection) -> Result<u32> {
@@ -60,16 +81,46 @@ pub(crate) fn apply(conn: &mut Connection, migrations: &[Migration]) -> Result<u
     let latest = migrations.last().map_or(0, |m| m.version);
     guard_downgrade(conn, latest)?;
     for migration in migrations {
-        // Re-read under the write lock so two processes cannot apply the same step.
-        let tx = conn.transaction_with_behavior(TransactionBehavior::Immediate)?;
-        if schema_version(&tx)? >= migration.version {
+        if schema_version(conn)? >= migration.version {
             continue;
         }
-        tx.execute_batch(migration.sql)?;
-        tx.pragma_update(None, "user_version", migration.version)?;
-        tx.commit()?;
+        if !migration.rebuilds_table {
+            apply_one(conn, migration)?;
+            continue;
+        }
+        let were_on: bool = conn.query_row("PRAGMA foreign_keys", [], |row| row.get(0))?;
+        conn.pragma_update(None, "foreign_keys", false)?;
+        let applied = apply_one(conn, migration);
+        // Restored whatever happened, before the error is reported.
+        let restored = conn.pragma_update(None, "foreign_keys", were_on);
+        applied?;
+        restored?;
     }
     Ok(latest)
+}
+
+fn apply_one(conn: &mut Connection, migration: &Migration) -> Result<()> {
+    // Re-read under the write lock so two processes cannot apply the same step.
+    let tx = conn.transaction_with_behavior(TransactionBehavior::Immediate)?;
+    if schema_version(&tx)? >= migration.version {
+        return Ok(());
+    }
+    tx.execute_batch(migration.sql)?;
+    if migration.rebuilds_table {
+        let broken: i64 =
+            tx.query_row("SELECT count(*) FROM pragma_foreign_key_check", [], |r| {
+                r.get(0)
+            })?;
+        if broken > 0 {
+            return Err(StoreError::InvalidData(format!(
+                "migration {} left {broken} rows breaking a foreign key",
+                migration.version
+            )));
+        }
+    }
+    tx.pragma_update(None, "user_version", migration.version)?;
+    tx.commit()?;
+    Ok(())
 }
 
 /// Requires the schema to be exactly [`LATEST_VERSION`] without ever modifying it.
@@ -158,6 +209,7 @@ mod tests {
         let broken = [Migration {
             version: 1,
             sql: "CREATE TABLE t (a); THIS IS NOT SQL;",
+            rebuilds_table: false,
         }];
         assert!(apply(&mut conn, &broken).is_err());
         assert_eq!(schema_version(&conn).unwrap(), 0);
@@ -343,5 +395,165 @@ mod tests {
         assert!(insert("action_dispatch").is_ok());
         assert!(insert("entity_sync").is_ok());
         assert!(insert("sync").is_err());
+    }
+
+    fn count(conn: &Connection, table: &str) -> i64 {
+        conn.query_row(&format!("SELECT count(*) FROM {table}"), [], |r| r.get(0))
+            .unwrap()
+    }
+
+    /// A version-7 database with two meetings and a row in every table that references them.
+    fn populated_version_7() -> Connection {
+        let mut conn = Connection::open_in_memory().unwrap();
+        conn.execute_batch("PRAGMA foreign_keys = ON;").unwrap();
+        apply(&mut conn, &MIGRATIONS[..7]).unwrap();
+        for (id, title) in [("m1", "Réunion budget"), ("m2", "Point équipe")] {
+            conn.execute(
+                "INSERT INTO meetings (id, title, status, started_at_ms, created_at_ms, updated_at_ms)
+                 VALUES (?1, ?2, 'ready', 0, 0, 0)",
+                [id, title],
+            )
+            .unwrap();
+            conn.execute(
+                "INSERT INTO transcript_segments (meeting_id, source, start_ms, end_ms, text)
+                 VALUES (?1, 'me', 0, 1, 'bonjour a tous')",
+                [id],
+            )
+            .unwrap();
+            conn.execute(
+                "INSERT INTO notes (meeting_id, timestamp_ms, doc_json, content_md, updated_at_ms)
+                 VALUES (?1, 0, '{}', 'note', 0)",
+                [id],
+            )
+            .unwrap();
+            conn.execute(
+                "INSERT INTO action_cards (id, meeting_id, kind, state, title, payload_json, origin,
+                                           created_at_ms, updated_at_ms)
+                 VALUES ('c-' || ?1, ?1, 'webhook', 'draft', 't', '{}', 'ai', 0, 0)",
+                [id],
+            )
+            .unwrap();
+            conn.execute(
+                "INSERT INTO audio_blobs (meeting_id, sha256, size_bytes, start_ms, end_ms,
+                                          created_at_ms, last_accessed_ms)
+                 VALUES (?1, ?2, 1, 0, 1, 0, 0)",
+                [id, &"a".repeat(64)],
+            )
+            .unwrap();
+            conn.execute(
+                "INSERT INTO meeting_summaries (meeting_id, version, created_at_ms, model, content_json)
+                 VALUES (?1, 1, 0, 'm', '{}')",
+                [id],
+            )
+            .unwrap();
+            conn.execute(
+                "INSERT INTO passages (meeting_id, start_ms, end_ms, text, model, embedding)
+                 VALUES (?1, 0, 1, 'x', 'm', x'00000000')",
+                [id],
+            )
+            .unwrap();
+        }
+        conn
+    }
+
+    #[test]
+    fn upgrading_from_schema_7_keeps_every_row_and_adds_the_preparing_status() {
+        let mut conn = populated_version_7();
+        migrate(&mut conn).unwrap();
+        assert_eq!(schema_version(&conn).unwrap(), LATEST_VERSION);
+
+        for table in [
+            "meetings",
+            "transcript_segments",
+            "notes",
+            "action_cards",
+            "audio_blobs",
+            "meeting_summaries",
+            "passages",
+        ] {
+            assert_eq!(count(&conn, table), 2, "rows of {table}");
+        }
+        let broken: i64 = conn
+            .query_row("SELECT count(*) FROM pragma_foreign_key_check", [], |r| {
+                r.get(0)
+            })
+            .unwrap();
+        assert_eq!(broken, 0);
+        let integrity: String = conn
+            .query_row("PRAGMA integrity_check", [], |r| r.get(0))
+            .unwrap();
+        assert_eq!(integrity, "ok");
+        let foreign_keys: bool = conn
+            .query_row("PRAGMA foreign_keys", [], |r| r.get(0))
+            .unwrap();
+        assert!(foreign_keys, "foreign keys are on again");
+
+        // The new status is accepted, an unknown one still is not.
+        conn.execute(
+            "UPDATE meetings SET status = 'preparing' WHERE id = 'm1'",
+            [],
+        )
+        .unwrap();
+        assert!(
+            conn.execute("UPDATE meetings SET status = 'nope' WHERE id = 'm1'", [])
+                .is_err()
+        );
+
+        // Title search still finds, follows a rename and forgets a deleted meeting.
+        let find = |conn: &Connection, word: &str| -> i64 {
+            conn.query_row(
+                "SELECT count(*) FROM meetings_fts WHERE meetings_fts MATCH ?1",
+                [word],
+                |r| r.get(0),
+            )
+            .unwrap()
+        };
+        assert_eq!(find(&conn, "budget"), 1);
+        conn.execute("UPDATE meetings SET title = 'Revue' WHERE id = 'm1'", [])
+            .unwrap();
+        assert_eq!((find(&conn, "budget"), find(&conn, "revue")), (0, 1));
+        conn.execute("DELETE FROM meetings WHERE id = 'm1'", [])
+            .unwrap();
+        assert_eq!(find(&conn, "revue"), 0);
+        // The cascade still reaches every child table.
+        for table in [
+            "transcript_segments",
+            "notes",
+            "action_cards",
+            "audio_blobs",
+            "passages",
+        ] {
+            assert_eq!(count(&conn, table), 1, "rows of {table} after the delete");
+        }
+        conn.execute(
+            "INSERT INTO meetings (id, title, status, started_at_ms, created_at_ms, updated_at_ms)
+                      VALUES ('m3', 'neuf', 'preparing', 0, 0, 0)",
+            [],
+        )
+        .unwrap();
+        assert_eq!(find(&conn, "neuf"), 1);
+
+        // A second run changes nothing.
+        assert_eq!(migrate(&mut conn).unwrap(), LATEST_VERSION);
+        assert_eq!(count(&conn, "meetings"), 2);
+    }
+
+    #[test]
+    fn a_rebuild_that_breaks_a_foreign_key_rolls_back_and_restores_the_pragma() {
+        let mut conn = Connection::open_in_memory().unwrap();
+        conn.execute_batch("PRAGMA foreign_keys = ON;").unwrap();
+        let broken = [Migration {
+            version: 1,
+            sql: "CREATE TABLE p (id INTEGER PRIMARY KEY);
+                  CREATE TABLE c (p_id INTEGER REFERENCES p (id));
+                  INSERT INTO c VALUES (42);",
+            rebuilds_table: true,
+        }];
+        assert!(apply(&mut conn, &broken).is_err());
+        assert_eq!(schema_version(&conn).unwrap(), 0);
+        let foreign_keys: bool = conn
+            .query_row("PRAGMA foreign_keys", [], |r| r.get(0))
+            .unwrap();
+        assert!(foreign_keys);
     }
 }

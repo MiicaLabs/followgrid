@@ -1,4 +1,4 @@
-import type { MeetingDto } from "@followgrid/protocol-ts";
+import type { MeetingDto, PreparationDto } from "@followgrid/protocol-ts";
 import { language, t } from "./i18n";
 
 const startOfDay = (ms: number) => new Date(ms).setHours(0, 0, 0, 0);
@@ -31,6 +31,15 @@ export function durationLabel(ms: number): string {
   return `${Math.floor(minutes / 60)} h ${String(minutes % 60).padStart(2, "0")}`;
 }
 
+/** "Preparing the transcript · 42 % · about 6 min left"; the percent alone until a speed is known. */
+export function preparationLabel(preparation: PreparationDto): string {
+  const percent =
+    preparation.total_ms > 0 ? Math.min(100, Math.floor((preparation.done_ms / preparation.total_ms) * 100)) : 0;
+  if (preparation.eta_ms === null) return t().format.preparing(percent);
+  if (preparation.eta_ms < 60_000) return t().format.preparingAlmost(percent);
+  return t().format.preparingLeft(percent, durationLabel(preparation.eta_ms));
+}
+
 /** "Today, 08:02 · 12 min": the day label ahead of {@link timeAndDuration}. */
 export const meetingMeta = (meeting: MeetingDto) =>
   `${dayLabel(meeting.started_at_ms)}, ${timeAndDuration(meeting)}`;
@@ -43,5 +52,6 @@ export function timeAndDuration(meeting: MeetingDto): string {
   });
   if (meeting.status === "recording") return `${time} · ${t().format.inProgress}`;
   if (meeting.ended_at_ms === null || meeting.ended_at_ms < meeting.started_at_ms) return time;
-  return `${time} · ${durationLabel(meeting.ended_at_ms - meeting.started_at_ms)}`;
+  const line = `${time} · ${durationLabel(meeting.ended_at_ms - meeting.started_at_ms)}`;
+  return meeting.preparation ? `${line} · ${preparationLabel(meeting.preparation)}` : line;
 }

@@ -1,6 +1,15 @@
 Followgrid
 Licensed under the Apache License 2.0 (see LICENSE).
 
+Voice activity detection model shipped with the app
+---------------------------------------------------
+
+Silero VAD (voice activity detection)
+  Copyright (c) 2020-present Silero Team. License: MIT.
+  Source: https://github.com/snakers4/silero-vad
+  The file crates/followgrid-ai/assets/silero_vad.onnx is the upstream file from the
+  commit pinned in crates/followgrid-ai/src/catalog.json, unchanged.
+
 Models in the built-in catalog
 ------------------------------
 
@@ -13,10 +22,6 @@ Parakeet TDT 0.6B v3 (speech to text)
   Source: https://huggingface.co/nvidia/parakeet-tdt-0.6b-v3
   Changes: int8 quantization and sherpa-onnx export by k2-fsa
   (https://huggingface.co/csukuangfj/sherpa-onnx-nemo-parakeet-tdt-0.6b-v3-int8).
-
-Silero VAD (voice activity detection)
-  Copyright (c) 2020-present Silero Team. License: MIT.
-  Source: https://github.com/snakers4/silero-vad
 
 multilingual-e5-small (search embeddings)
   By Liang Wang et al. (Microsoft). License: MIT.

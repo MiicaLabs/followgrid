@@ -40,6 +40,8 @@ apps/desktop/src-tauri/gen/
 
 # Modèles locaux
 *.onnx
+# The one model compiled into the app (MIT, see NOTICE).
+!crates/followgrid-ai/assets/silero_vad.onnx
 *.gguf
 *.safetensors
 models/

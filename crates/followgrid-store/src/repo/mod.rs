@@ -9,3 +9,4 @@ pub mod passages;
 pub mod search;
 pub mod settings;
 pub mod summaries;
+pub mod transcription;

@@ -38,7 +38,10 @@ impl AudioSource {
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum MeetingStatus {
     Recording,
+    /// Stopped; the call is being handed to the transcription.
     Processing,
+    /// The transcript is being decoded, or waits to resume after a quit.
+    Preparing,
     Ready,
     Failed,
 }
@@ -49,6 +52,7 @@ impl MeetingStatus {
         match self {
             Self::Recording => "recording",
             Self::Processing => "processing",
+            Self::Preparing => "preparing",
             Self::Ready => "ready",
             Self::Failed => "failed",
         }
@@ -58,6 +62,7 @@ impl MeetingStatus {
         match raw {
             "recording" => Ok(Self::Recording),
             "processing" => Ok(Self::Processing),
+            "preparing" => Ok(Self::Preparing),
             "ready" => Ok(Self::Ready),
             "failed" => Ok(Self::Failed),
             other => Err(DomainError::InvalidValue {

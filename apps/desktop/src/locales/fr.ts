@@ -9,6 +9,9 @@ export const fr: Messages = {
     underAMinute: "moins d'une minute",
     minutes: (n) => `${n} min`,
     inProgress: "en cours",
+    preparing: (percent) => `Préparation de la transcription · ${percent} %`,
+    preparingLeft: (percent, left) => `Préparation de la transcription · ${percent} % · environ ${left} restantes`,
+    preparingAlmost: (percent) => `Préparation de la transcription · ${percent} % · presque terminé`,
   },
   warnings: {
     captureSimulated: "Capture simulée : rien n'est enregistré depuis votre micro ni l'audio système.",
