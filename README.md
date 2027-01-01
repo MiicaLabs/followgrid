@@ -3,39 +3,58 @@
 > **Gardez vos appels humains. Automatisez la suite, sous votre contrôle.**  
 > *Keep calls human. Automate what's next, on your terms.*
 
-**Followgrid** est un assistant de réunion **open source**, **local-first** et **sans bot**. Il capture l'audio directement sur votre poste sans jamais inviter de robot dans vos visioconférences, combine vos notes humaines avec une synthèse structurée et indexe vos échanges en local.
+**Followgrid** est un assistant de réunion open source pour Mac. Il enregistre l'appel directement sur votre ordinateur, sans inviter de bot, le transcrit et rédige un compte rendu relié à l'audio.
 
-[![License: Apache-2.0](https://img.shields.io/badge/License-Apache--2.0-blue.svg)](LICENSE)
-[![Local-First](https://img.shields.io/badge/Architecture-Local--First-orange.svg)](#principes-fondamentaux)
-[![Bot-Free](https://img.shields.io/badge/Meeting%20Bot-None%20(Zero%20Bot)-success.svg)](#principes-fondamentaux)
+[![Licence : Apache-2.0](https://img.shields.io/badge/Licence-Apache--2.0-blue.svg)](LICENSE)
 
----
+![La page d'accueil de Followgrid, avec la dernière réunion et le bouton Enregistrer](docs/images/accueil.png)
 
-## Pourquoi Followgrid ?
+## Installer
 
-* **Zéro bot intrusif :** pas de participant virtuel dans Google Meet, Zoom ou Teams qui perturbe vos clients, candidats ou partenaires.
-* **Vos données restent chez vous :** base locale **SQLite WAL**, stockage audio **Opus** sur disque (ou mode **Zéro Audio** supprimant l'enregistrement dès la transcription terminée) et exécution locale possible de la transcription et des embeddings.
-* **Notes hybrides, pas un mur de texte :** vous notez l'essentiel sur le vif ; Followgrid relie vos repères aux horodatages audio (`followgrid://`) et structure les décisions et prochaines étapes.
+Il faut un Mac à puce Apple et macOS 14.2 ou plus récent.
 
----
+```bash
+brew trust --cask miicalabs/tap/followgrid
+brew install --cask miicalabs/tap/followgrid
+```
 
-## Principes fondamentaux
+Vous pouvez aussi télécharger le `.dmg` de la [dernière version](https://github.com/MiicaLabs/followgrid/releases/latest). L'application n'est pas encore notarisée par Apple : le [guide d'installation](site/src/content/docs/docs/premiers-pas.mdx) explique comment l'ouvrir la première fois.
 
-1. **Capture Dual-Stream sans bot :** séparation locale de votre microphone et de l'audio système (CoreAudio Tap sur macOS, WASAPI loopback sur Windows).
-2. **Confidentialité par conception :** un mode **Local Strict** coupe tout appel réseau sortant ; les clés API (BYOK) et jetons restent dans le trousseau de l'OS (`Keychain` / `Credential Manager`), jamais dans la base de données.
-3. **IA modulaire (Local & BYOK) :** transcription locale (`sherpa-onnx` avec détection d'activité vocale Silero VAD) et embeddings locaux ONNX, ou connexion à vos propres fournisseurs (Mistral, endpoints OpenAI-compatibles, etc.).
-4. **Démon résident léger + UI réactive :** un Popover Tray instantané pendant l'appel et une fenêtre principale libérée à la fermeture pour préserver la mémoire.
+## Ce que fait Followgrid
 
----
+### Enregistrer sans bot
 
-## Fonctionnalités clés
+Votre micro et le son de l'appel sont captés à part, avec n'importe quel outil de visioconférence. Personne d'autre ne rejoint l'appel. L'enregistrement démarre dans la fenêtre, dans la barre des menus ou avec `⌥⌘R`.
 
-* **Popover Tray instantané :** démarrage, pause et arrêt de capture, niveaux micro/système, sans quitter votre appel.
-* **Éditeur hybride horodaté :** notes riches structurées (**ProseMirror / TipTap Core**) avec citations audio cliquables (`followgrid://play/<id>?t=<sec>`) et export Markdown propre (compatible Obsidian).
-* **Recherche locale hybride :** recherche plein texte (**FTS5**) et sémantique locale (**`sqlite-vec`**) sur l'ensemble de vos réunions.
-* **Gestion audio & mode Zéro Audio :** stockage adressé par contenu (**CAS**) en Opus (~10–15 Mo/h), purge automatique LRU configurable ou suppression immédiate post-transcription.
-* **Serveur MCP local & CLI :** exposez votre mémoire locale à vos outils compatibles Model Context Protocol (`followgrid mcp`) et vérifiez l'état du poste (`followgrid doctor`).
-* **Compagnon navigateur :** extension Chrome communicant en local via Native Messaging (`followgrid-nmh`).
+![Le premier lancement : deux autorisations et un test du son](docs/images/premier-lancement.png)
+
+### Lire un compte rendu qui cite ses sources
+
+Décisions, prochaines étapes et questions ouvertes renvoient chacune au moment de l'appel d'où elles viennent. Un clic lance l'audio à cet endroit. Vos notes restent telles que vous les avez écrites.
+
+![La page d'une réunion : qui a parlé quand, le compte rendu et ses horodatages](docs/images/compte-rendu.png)
+
+### Retrouver ce qui a été dit
+
+La transcription distingue votre voix de celles de l'appel. La recherche couvre les titres, les notes et les transcriptions, hors connexion, et aussi par le sens avec un modèle à télécharger.
+
+![La transcription d'une réunion, réplique par réplique](docs/images/transcription.png)
+
+### Exporter
+
+En PDF, en Word ou en Markdown, avec un aperçu. L'export se fait sur votre Mac.
+
+![La fenêtre d'export et son aperçu](docs/images/export.png)
+
+### Choisir où passent vos réunions
+
+Par défaut, la transcription se fait sur votre Mac et rien n'est envoyé. Vous pouvez choisir un fournisseur (Mistral, Scaleway, OVHcloud, OpenAI, Groq, Google Gemini, Claude ou toute API compatible OpenAI) avec votre propre clé, conservée dans le trousseau de macOS. Le mode **Local Strict** bloque les fournisseurs cloud.
+
+![Les réglages IA montrent où passe chaque étape d'une réunion](docs/images/reglages-ia.png)
+
+Le compte rendu demande un fournisseur, ou un serveur de modèles sur votre Mac comme Ollama.
+
+La [documentation](site/src/content/docs/docs/index.mdx) détaille chaque fonction, et le [journal des versions](CHANGELOG.md) liste les limites connues. Les réunions de ces captures sont fictives.
 
 ---
 
@@ -50,8 +69,8 @@ followgrid/
 ├── crates/
 │   ├── followgrid-domain/      # Entités métier pures, règles & traits d'extension
 │   ├── followgrid-protocol/    # Contrats IPC, événements & sync annotés #[derive(TS)] (ts-rs)
-│   ├── followgrid-store/       # rusqlite (acteur single-writer WAL), FTS5, sqlite-vec, CAS Opus, sync_outbox
-│   ├── followgrid-audio/       # Capture Dual-Stream (CoreAudio Tap / WASAPI) & encodage Opus
+│   ├── followgrid-store/       # rusqlite (acteur single-writer WAL), FTS5, stockage audio par empreinte, sync_outbox
+│   ├── followgrid-audio/       # Capture du micro et du son de l'appel (CoreAudio Tap / WASAPI)
 │   ├── followgrid-ai/          # Traits SttProvider/LlmProvider, sherpa-onnx, embeddings ONNX (ort), BYOK
 │   ├── followgrid-os/          # System Tray, raccourcis, Keychain, Sleep/Wake, TLS système
 │   └── followgrid-daemon/      # Orchestration locale, machines à états & serveur MCP
