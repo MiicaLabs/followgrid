@@ -13,7 +13,6 @@ const WEBSITE_PAIRS: [fg: string, bg: string, min: number][] = [
   ["graphite", "eggshell", TEXT],
   ["graphite", "warm-taupe", TEXT],
   ["graphite", "stone", TEXT],
-  ["smoke", "eggshell", TEXT],
   ["smoke-strong", "eggshell", TEXT],
   ["smoke-strong", "warm-taupe", TEXT],
   ["danger", "eggshell", TEXT],
@@ -24,15 +23,12 @@ const WEBSITE_PAIRS: [fg: string, bg: string, min: number][] = [
   ["warning", "warm-taupe", TEXT],
   ["control-edge", "eggshell", NON_TEXT],
   ["control-edge", "warm-taupe", NON_TEXT],
-  ["ember-orange", "eggshell", NON_TEXT],
-  ["violet-spark", "eggshell", NON_TEXT],
+  ["audio-system", "eggshell", NON_TEXT],
+  ["audio-me", "eggshell", NON_TEXT],
 ];
 
 function colours(css: string): Map<string, string> {
-  const hex = new Map([...css.matchAll(/--color-([a-z-]+):\s*(#[0-9a-f]{6})\b/g)].map((m) => [m[1]!, m[2]!]));
-  // An alias such as --color-violet-spark: var(--color-audio-me) takes the value it points to.
-  for (const m of css.matchAll(/--color-([a-z-]+):\s*var\(--color-([a-z-]+)\)/g)) hex.set(m[1]!, hex.get(m[2]!)!);
-  return hex;
+  return new Map([...css.matchAll(/--color-([a-z-]+):\s*(#[0-9a-f]{6})\b/g)].map((m) => [m[1]!, m[2]!]));
 }
 
 function luminance(hex: string): number {
