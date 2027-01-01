@@ -6,7 +6,7 @@ const BASE =
   "inline-flex cursor-default items-center justify-center gap-2 rounded-pill border select-none " +
   "transition-[background-color,scale] delay-0 motion-safe:not-data-disabled:active:scale-98 data-disabled:opacity-(--opacity-disabled) " +
   "data-pending:before:box-border data-pending:before:size-4 data-pending:before:animate-spin data-pending:before:rounded-full " +
-  "data-pending:before:border-2 data-pending:before:border-fill-lane data-pending:before:border-t-current";
+  "data-pending:before:border-2 data-pending:before:border-current/30 data-pending:before:border-t-current";
 
 /** Each dark fill has a focus line of its own: the ink one would vanish on it. */
 const VARIANTS = {
